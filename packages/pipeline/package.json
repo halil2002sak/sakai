@@ -1,0 +1,16 @@
+{
+  "name": "@sakai/pipeline",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@sakai/protocol": "workspace:*",
+    "@sakai/registry": "workspace:*",
+    "@sakai/util": "workspace:*",
+    "@sakai/adapter-openai": "workspace:*",
+    "@sakai/adapter-anthropic": "workspace:*",
+    "@sakai/adapter-google": "workspace:*",
+    "@sakai/tools": "workspace:*"
+  }
+}
+

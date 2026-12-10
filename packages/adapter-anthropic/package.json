@@ -1,0 +1,11 @@
+{
+  "name": "@sakai/adapter-anthropic",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@sakai/protocol": "workspace:*",
+    "@sakai/util": "workspace:*"
+  }
+}
+

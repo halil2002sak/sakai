@@ -1,0 +1,19 @@
+{
+  "name": "sakai",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "devDependencies": {
+    "@sakai/sdk": "workspace:*",
+    "@types/bun": "^1.4.5",
+    "playwright-core": "^1.66.0",
+    "typescript": "^7.0.2"
+  },
+  "scripts": {
+    "start": "bun run apps/gateway/src/index.ts",
+    "web": "bun run apps/web/build.ts && bun run apps/web/server.ts",
+    "connect": "bun run packages/connect/src/cli.ts",
+    "test": "bun run test/offline.ts",
+    "typecheck": "tsc --noEmit"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "format": "sakai/pools/models/1",
+  "models": [
+    {
+      "ref": "mock/mock-code",
+      "provider": "mock",
+      "native": "mock-code",
+      "caps": [
+        "text",
+        "tools",
+        "stream"
+      ],
+      "tags": [
+        "code"
+      ]
+    },
+    {
+      "ref": "mock/mock-fast",
+      "provider": "mock",
+      "native": "mock-fast",
+      "caps": [
+        "text",
+        "tools",
+        "stream"
+      ],
+      "tags": [
+        "fast"
+      ]
+    }
+  ]
+}

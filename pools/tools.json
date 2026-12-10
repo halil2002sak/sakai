@@ -1,0 +1,69 @@
+{
+  "format": "sakai/pools/tools/1",
+  "tools": [
+    {
+      "name": "time",
+      "description": "Su anki zamani ISO 8601 olarak dondurur.",
+      "parameters": { "type": "object", "properties": {} },
+      "kind": "builtin",
+      "builtin": "time"
+    },
+    {
+      "name": "decider_sor",
+      "description": "Ask the decider prepared questions. Returns probabilities. Use before deciding. questions: name -> {type}. type=noul: {instructions, criteria:{true,false}}. type=choice: {instructions, criteria:{optionId: description}}. type=score: {instructions, criteria:[level0, level1, ...]}.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "questions": {
+            "type": "object",
+            "description": "Soru adi -> {type: noul|choice|score, instructions, criteria}"
+          }
+        },
+        "required": ["questions"]
+      },
+      "kind": "task",
+      "task": "decide"
+    },
+    {
+      "name": "guardrail",
+      "description": "Metnin guvenli olup olmadigini kontrol eder. safe true/false doner.",
+      "parameters": {
+        "type": "object",
+        "properties": { "text": { "type": "string" } },
+        "required": ["text"]
+      },
+      "kind": "task",
+      "task": "safety"
+    },
+    {
+      "name": "pii_cikar",
+      "description": "Metinden kisisel veri cikarir (e-posta, telefon, isim, kart, IBAN...).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string" },
+          "labels": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["text"]
+      },
+      "kind": "task",
+      "task": "pii"
+    },
+    {
+      "name": "cevap_ver",
+      "description": "Final kararini bu aracla ver. Baska sekilde cevap yazma.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "sonuc": { "type": "string", "description": "Karar veya cevap" },
+          "model": { "type": "string", "description": "Secilen sohbet modeli ref (orn. go/gpt-6-luna). Karar modeli secmiyorsa bos birak." },
+          "guven": { "type": "number", "description": "0-1 arasi guven" },
+          "gerekce": { "type": "string" }
+        },
+        "required": ["sonuc"]
+      },
+      "kind": "builtin",
+      "builtin": "echo"
+    }
+  ]
+}

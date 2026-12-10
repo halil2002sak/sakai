@@ -1,0 +1,586 @@
+// server.ts - tek kapi: /sakai/v1
+// Port 8520, yalniz 127.0.0.1.
+
+import { Sakai } from "@sakai/sdk";
+import type { Block, Level, Message, SakaiRequest } from "@sakai/protocol";
+import { POOLS_DIR, loadPools, loadTiers } from "@sakai/pools";
+import { runTask } from "@sakai/tasks";
+import { rec, arr, toolCallsOf } from "@sakai/util";
+
+const PORT = Number(process.env.PORT ?? 8520);
+const HOST = "127.0.0.1";
+const IDLE = 255;
+
+const pools = await loadPools();
+const tiers = await loadTiers();
+
+if (!pools.models.length) {
+  console.error("model havuzu bos. once: bun run connect");
+}
+
+// siklet dosyasini modele isle
+const tierOf = new Map<string, Level>();
+for (const [lv, grup] of Object.entries(tiers?.tiers ?? {})) {
+  for (const ref of grup.models) tierOf.set(ref, lv as Level);
+}
+const models = pools.models.map((m) => ({ ...m, tier: m.tier ?? tierOf.get(m.ref) }));
+
+// gorev calistirici (harici + arac) — karar akisinda state enjekte edilir
+async function calistirGorev(ad: string, args: unknown, state?: string): Promise<unknown> {
+  const def = pools.tasks.find((t) => t.name === ad);
+  if (!def) throw new Error(`gorev yok: ${ad}`);
+
+  const sag = pools.providers.find((p) => p.id === def.provider);
+  if (!sag) throw new Error(`saglayici yok: ${def.provider}`);
+
+  const anahtar = process.env[sag.keyEnv] ?? "";
+  if (!anahtar) throw new Error(`anahtar yok: ${sag.keyEnv}`);
+
+  const govde = { ...rec(args) } as Record<string, unknown>;
+  if (def.kind === "decisions" && !govde.state) govde.state = state ?? "";
+  if (def.kind === "rerank" && !govde.query) govde.query = state ?? "";
+
+  const taban = (rec(def.options).baseUrl as string) ?? sag.baseUrl;
+
+  return runTask(
+    def,
+    { baseUrl: taban, key: anahtar, headers: sag.headers, model: def.model },
+    govde,
+  );
+}
+
+const sakai = new Sakai({
+  providers: pools.providers,
+  models,
+  tools: pools.tools,
+  runTask: (ad, args) => calistirGorev(ad, args),
+  keys: process.env as Record<string, string>,
+  timeoutMs: 300_000,
+});
+
+const CORS: Record<string, string> = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "*",
+};
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", ...CORS },
+  });
+}
+
+async function govde(req: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const v: unknown = await req.json();
+    return typeof v === "object" && v !== null ? (v as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+// --- havuzlar ---
+
+const HAVUZLAR: Record<string, unknown[]> = {
+  providers: pools.providers,
+  models,
+  tools: pools.tools,
+  tasks: pools.tasks,
+  workflows: pools.workflows,
+  agents: pools.agents,
+  swarms: pools.swarms,
+};
+
+function havuzListe(tur: string): Response {
+  const v = HAVUZLAR[tur];
+  if (!v) return json({ code: "not_found", message: `havuz yok: ${tur}` }, 404);
+  return json({ type: tur, count: v.length, items: v });
+}
+
+function havuzTek(tur: string, id: string): Response {
+  const v = HAVUZLAR[tur];
+  if (!v) return json({ code: "not_found", message: `havuz yok: ${tur}` }, 404);
+
+  const bulunan = (v as Record<string, unknown>[]).find(
+    (x) => x.id === id || x.ref === id || x.name === id,
+  );
+  if (!bulunan) return json({ code: "not_found", message: `kayit yok: ${tur}/${id}` }, 404);
+  return json(bulunan);
+}
+
+// --- gorevler (sohbet olmayan modeller) ---
+
+async function gorev(req: Request, ad: string): Promise<Response> {
+  const def = pools.tasks.find((t) => t.name === ad);
+  if (!def) return json({ code: "not_found", message: `gorev yok: ${ad}` }, 404);
+
+  const body = (await govde(req)) ?? {};
+
+  try {
+    return json(await calistirGorev(ad, body));
+  } catch (e) {
+    return json({ code: "upstream", message: (e as Error).message }, 502);
+  }
+}
+
+// --- karar: bolt + decider + guardrail + pii ---
+
+const KARAR_ARACLARI = ["decider_sor", "guardrail", "pii_cikar", "cevap_ver"];
+
+function refOf(r: { provider: string; native: string }): string {
+  return r.native.startsWith(`${r.provider}/`) ? r.native : `${r.provider}/${r.native}`;
+}
+
+function metinBirlestir(content: Block[]): string {
+  return content
+    .filter((b): b is Extract<Block, { type: "text" }> => b.type === "text")
+    .map((b) => b.text)
+    .join("");
+}
+
+type Karar = {
+  hakem: string;
+  karar: Record<string, unknown> | null;
+  secilen?: string;
+  icerik?: unknown;
+};
+
+async function kararVer(
+  state: string,
+  opts: { tier?: Level; adaylar?: string[] } = {},
+): Promise<Karar> {
+  const modelRef = process.env.SAKAI_JUDGE ?? "nvidia/nemotron-3.5-bolt-e4b";
+
+  const adaylar = [...new Set((opts.adaylar ?? []).filter(Boolean))];
+  const araclar = pools.tools
+    .filter((t) => KARAR_ARACLARI.includes(t.name))
+    .map((t) => ({ name: t.name, description: t.description, parameters: t.parameters }));
+
+  if (!araclar.length) throw new Error("karar araclari eksik (pools/tools.json)");
+
+  const hakem = new Sakai({
+    providers: pools.providers,
+    models,
+    tools: pools.tools,
+    keys: process.env as Record<string, string>,
+    timeoutMs: 300_000,
+    stopTool: "cevap_ver",
+    runTask: (ad, args) => calistirGorev(ad, args, state),
+  });
+
+  const adayNotu = adaylar.length
+    ? `\n\nAvailable chat models (${opts.tier ?? "any"} tier). Choose exactly one and put its ref in the "model" field of cevap_ver:\n` +
+      adaylar.map((a) => `- ${a}`).join("\n")
+    : "\n\nDo not fill the model field.";
+
+  const sistem =
+    "You are the decision maker. Think carefully. First call decider_sor with the questions you need. " +
+    "You may call guardrail to check safety and pii_cikar to extract personal data when useful. " +
+    "Give the final answer ONLY by calling cevap_ver. Never write plain text." +
+    adayNotu;
+
+  const istek: SakaiRequest = {
+    version: "v1",
+    target: modelRef,
+    stream: false,
+    instructions: sistem,
+    messages: [{ role: "user", content: [{ type: "text", text: state }] }],
+    tools: araclar,
+  };
+
+  const sonuc = await hakem.run(istek);
+  let cevap = toolCallsOf(sonuc.content).find((c) => c.name === "cevap_ver");
+
+  // model final cevabi vermediyse bir kez zorla
+  if (!cevap) {
+    const zorla = await hakem.run({
+      version: "v1",
+      target: modelRef,
+      stream: false,
+      instructions: `Give the final answer now by calling cevap_ver. Never write plain text.${adayNotu}`,
+      messages: [
+        { role: "user", content: [{ type: "text", text: state }] },
+        { role: "assistant", content: sonuc.content },
+        { role: "user", content: [{ type: "text", text: "Call cevap_ver now." }] },
+      ],
+      tools: araclar.filter((t) => t.name === "cevap_ver"),
+    });
+    cevap = toolCallsOf(zorla.content).find((c) => c.name === "cevap_ver");
+    if (!cevap) {
+      return { hakem: refOf(zorla), karar: null, icerik: zorla.content };
+    }
+  }
+
+  const karar = rec(cevap.args) as Record<string, unknown>;
+  const ham = typeof karar.model === "string" ? karar.model : undefined;
+  const secilen = ham && (!adaylar.length || adaylar.includes(ham)) ? ham : undefined;
+
+  return { hakem: refOf(sonuc), karar, ...(secilen ? { secilen } : {}) };
+}
+
+async function karar(req: Request): Promise<Response> {
+  const body = (await govde(req)) ?? {};
+  const state = String(body.state ?? body.text ?? "").trim();
+  if (!state) return json({ code: "bad_request", message: "state gerekli" }, 400);
+
+  const tier = body.tier === "low" || body.tier === "medium" || body.tier === "high" ? body.tier : undefined;
+
+  // aday listesi: istekten ya da sikletten
+  const verilen = Array.isArray(body.adaylar) ? (body.adaylar as unknown[]).map(String) : [];
+  const adaylar = verilen.length
+    ? verilen
+    : models.filter((m) => !tier || m.tier === tier).map((m) => m.ref);
+
+  try {
+    const sonuc = await kararVer(state, { tier, adaylar });
+    return json({ model: sonuc.hakem, tier, ...sonuc });
+  } catch (e) {
+    const err = e as { code?: string; message?: string };
+    return json({ code: err.code ?? "internal", message: err.message ?? "karar hatasi" }, 400);
+  }
+}
+
+// --- guvenlik kapisi (istege bagli) ---
+
+function sonKullaniciMetni(istek: SakaiRequest): string {
+  for (let i = istek.messages.length - 1; i >= 0; i--) {
+    const m = istek.messages[i];
+    if (!m || m.role !== "user") continue;
+    return m.content
+      .filter((b): b is Extract<typeof b, { type: "text" }> => b.type === "text")
+      .map((b) => b.text)
+      .join("\n");
+  }
+  return "";
+}
+
+async function guvenliMi(metin: string): Promise<boolean> {
+  const def = pools.tasks.find((t) => t.kind === "safety");
+  if (!def || !metin.trim()) return true;
+
+  const sag = pools.providers.find((p) => p.id === def.provider);
+  if (!sag) return true;
+
+  const anahtar = process.env[sag.keyEnv] ?? "";
+  if (!anahtar) return true;
+
+  try {
+    const sonuc = (await runTask(
+      def,
+      { baseUrl: sag.baseUrl, key: anahtar, headers: sag.headers, model: def.model },
+      { text: metin },
+    )) as { safe?: boolean };
+    return sonuc.safe !== false;
+  } catch {
+    // kontrol duserse is durmaz
+    return true;
+  }
+}
+
+// --- modalite: gorme / duyma yardimcilari ---
+
+type Medya = "image" | "audio" | "video";
+const MEDYA = new Set<string>(["image", "audio", "video"]);
+
+const MEDYA_ISTEM =
+  "You are a modality reader. Describe the attached media in plain text for another AI that cannot see or hear it. " +
+  "Give facts only: objects, people, actions, visible or spoken words, numbers, tone. No opinions. No markdown. Turkish.";
+
+async function medyaResponses(ref: string, kind: Medya, url: string): Promise<string> {
+  const i = ref.indexOf("/");
+  const pid = i < 0 ? ref : ref.slice(0, i);
+  const native = i < 0 ? ref : ref.slice(i + 1);
+
+  const sag = pools.providers.find((p) => p.id === pid);
+  if (!sag) throw new Error(`saglayici yok: ${pid}`);
+
+  const anahtar = process.env[sag.keyEnv] ?? "";
+  if (!anahtar) throw new Error(`anahtar yok: ${sag.keyEnv}`);
+
+  const icerik: unknown[] =
+    kind === "image"
+      ? [{ type: "input_image", image_url: url }]
+      : [{ type: "input_file", file_url: url }];
+  icerik.push({ type: "input_text", text: MEDYA_ISTEM });
+
+  const oturum = rec(sag.options).sessionHeader;
+  const r = await fetch(`${sag.baseUrl.replace(/\/+$/, "")}/responses`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${anahtar}`,
+      ...(sag.headers ?? {}),
+      ...(typeof oturum === "string" ? { [oturum]: "medya" } : {}),
+    },
+    body: JSON.stringify({ model: native, input: [{ role: "user", content: icerik }] }),
+    signal: AbortSignal.timeout(180_000),
+  });
+
+  const j = (await r.json()) as Record<string, unknown>;
+  if (!r.ok) throw new Error(`HTTP ${r.status}: ${JSON.stringify(rec(j.error)).slice(0, 160)}`);
+
+  const parca: string[] = [];
+  for (const o of arr(j.output)) {
+    for (const c of arr(rec(o).content)) {
+      const t = rec(c).text;
+      if (typeof t === "string") parca.push(t);
+    }
+  }
+  return parca.join(" ").trim();
+}
+
+const medyaBellek = new Map<string, string>();
+const BELLEK_SINIR = 80;
+
+async function medyaAnlat(kind: Medya, url: string, level: Level): Promise<string> {
+  const anahtar = `${kind}:${url}`;
+  const hazir = medyaBellek.get(anahtar);
+  if (hazir) return hazir;
+
+  const oku = tiers?.modality?.read?.[kind];
+  const ref = (level === "high" ? oku?.high : oku?.low) ?? oku?.low ?? oku?.high;
+  if (!ref) return `[${kind}: ${url}]`;
+
+  let sonuc: string;
+  try {
+    // responses API: video ve ses icin tek gercek yol
+    if (rec(pools.providers.find((p) => p.id === ref.split("/")[0])?.options).responses === true) {
+      sonuc = (await medyaResponses(ref, kind, url)) || `[${kind}: bos]`;
+    } else {
+      const out = await sakai.run({
+        version: "v1",
+        target: ref,
+        stream: false,
+        reasoning: { modality: false },
+        instructions: MEDYA_ISTEM,
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: kind, url } as Block,
+              { type: "text", text: "Describe this media." },
+            ],
+          },
+        ],
+      });
+      sonuc = metinBirlestir(out.content) || `[${kind}: bos]`;
+    }
+  } catch (e) {
+    // hata belleğe girmez, sonra tekrar denenebilir
+    return `[${kind}: okunamadi (${(e as Error).message})]`;
+  }
+
+  if (medyaBellek.size >= BELLEK_SINIR) medyaBellek.clear();
+  medyaBellek.set(anahtar, sonuc);
+  return sonuc;
+}
+
+async function medyaBrifi(metin: string): Promise<string> {
+  const ref = tiers?.modality?.write;
+  if (!ref) return metin;
+  try {
+    const out = await sakai.run({
+      version: "v1",
+      target: ref,
+      stream: false,
+      reasoning: { modality: false },
+      instructions:
+        "Compress the raw media description into a tight factual brief for another AI. " +
+        "Keep every fact and number. No opinions. Plain text. Turkish.",
+      messages: [{ role: "user", content: [{ type: "text", text: metin }] }],
+    });
+    return metinBirlestir(out.content) || metin;
+  } catch {
+    return metin;
+  }
+}
+
+/** Asil model medyayi gormez; yardimci modeller yaziya cevirir. */
+async function modalite(istek: SakaiRequest): Promise<SakaiRequest> {
+  if (istek.reasoning?.modality === false) return istek;
+
+  const level: Level = istek.reasoning?.tier ?? "medium";
+  let degisti = false;
+  const parcalar: string[] = [];
+  const messages: Message[] = [];
+
+  for (const m of istek.messages) {
+    if (m.role !== "user" || !m.content.some((b) => MEDYA.has(b.type))) {
+      messages.push(m);
+      continue;
+    }
+
+    const content: Block[] = [];
+    for (const b of m.content) {
+      if (!MEDYA.has(b.type)) {
+        content.push(b);
+        continue;
+      }
+      degisti = true;
+      const kind = b.type as Medya;
+      const d = await medyaAnlat(kind, (b as { url: string }).url, level);
+      parcalar.push(`${kind}: ${d}`);
+    }
+    messages.push({ role: "user", content });
+  }
+
+  if (!degisti) return istek;
+
+  let metin = parcalar.join("\n");
+  if (level === "high") metin = await medyaBrifi(metin);
+
+  // son kullanici mesajina yazili medya notu ekle
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (m?.role === "user") {
+      messages[i] = {
+        role: "user",
+        content: [...m.content, { type: "text", text: `[medya]\n${metin}` }],
+      };
+      break;
+    }
+  }
+
+  return { ...istek, messages };
+}
+
+// --- cagri ---
+
+async function cagri(req: Request): Promise<Response> {
+  const body = await govde(req);
+  if (!body) return json({ code: "bad_request", message: "govde json degil" }, 400);
+
+  let istek = body as unknown as SakaiRequest;
+  const r = istek.reasoning;
+
+  // secim ile medya okuma paralel calisir
+  const secimIsi =
+    (istek.target ?? "auto") === "auto" && r?.judge
+      ? (async () => {
+          const adaylar = models
+            .filter((m) => !r.tier || m.tier === r.tier)
+            .filter((m) => !r.enabled?.length || r.enabled.includes(m.ref))
+            .map((m) => m.ref);
+          try {
+            return (await kararVer(sonKullaniciMetni(istek), { tier: r.tier, adaylar })).secilen;
+          } catch {
+            return undefined;
+          }
+        })()
+      : Promise.resolve(undefined);
+
+  // medya: asil model gormez, yardimci model anlatir
+  istek = await modalite(istek);
+
+  const secilen = await secimIsi;
+  if (secilen) istek = { ...istek, target: secilen };
+
+  if (process.env.SAKAI_SAFETY === "1") {
+    const metin = sonKullaniciMetni(istek);
+    if (!(await guvenliMi(metin))) {
+      return json(
+        { code: "bad_request", message: "icerik guvenlik kontrolunden gecmedi" },
+        422,
+      );
+    }
+  }
+
+
+  if (!istek.stream) {
+    try {
+      return json(await sakai.run(istek));
+    } catch (e) {
+      const err = e as { code?: string; message?: string; provider?: string };
+      return json(
+        { code: err.code ?? "internal", message: err.message ?? "hata", provider: err.provider },
+        400,
+      );
+    }
+  }
+
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      try {
+        for await (const ev of sakai.stream(istek)) {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify(ev)}\n\n`));
+        }
+      } catch (e) {
+        const err = e as { code?: string; message?: string };
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({
+              type: "error",
+              error: { code: err.code ?? "internal", message: err.message ?? "hata" },
+            })}\n\n`,
+          ),
+        );
+      } finally {
+        controller.close();
+      }
+    },
+  });
+
+  return new Response(stream, {
+    headers: { "content-type": "text/event-stream; charset=utf-8", ...CORS },
+  });
+}
+
+// --- yonlendirme ---
+
+const sunucu = Bun.serve({
+  port: PORT,
+  hostname: HOST,
+  idleTimeout: IDLE,
+  async fetch(req) {
+    const url = new URL(req.url);
+    const yol = url.pathname;
+
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+
+    if (yol === "/health") return json({ ok: true });
+
+    // tek cagri yolu
+    if (yol === "/sakai/v1/calls" && req.method === "POST") return cagri(req);
+
+    // cagrilabilir modeller: tek isim
+    if (yol === "/sakai/v1/models") {
+      return json({
+        object: "list",
+        data: [{ id: "auto", object: "model", owned_by: "sakai" }],
+      });
+    }
+
+    // havuzlar
+    const parca = yol.split("/").filter(Boolean);
+    if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "pools") {
+      const tur = parca[3] ?? "";
+      const id = parca[4];
+      if (id) return havuzTek(tur, decodeURIComponent(id));
+      return havuzListe(tur);
+    }
+
+    // sikletler + modalite yardimcilari
+    if (yol === "/sakai/v1/tiers") {
+      const sayi: Record<string, number> = {};
+      for (const lv of ["low", "medium", "high"]) {
+        sayi[lv] = models.filter((m) => m.tier === lv).length;
+      }
+      return json({ ...(tiers ?? { tiers: {} }), counts: sayi });
+    }
+
+    // gorevler
+    if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "tasks" && parca[3] && req.method === "POST") {
+      return gorev(req, decodeURIComponent(parca[3]));
+    }
+
+    // karar: bolt + decider
+    if (yol === "/sakai/v1/decide" && req.method === "POST") return karar(req);
+
+    return json({ code: "not_found", message: `yol yok: ${yol}` }, 404);
+  },
+});
+
+console.log(`sakai dinliyor: http://${HOST}:${sunucu.port}`);
+console.log(`havuz: ${POOLS_DIR} | model: ${pools.models.length} | saglayici: ${pools.providers.length}`);

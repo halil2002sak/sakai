@@ -1,0 +1,94 @@
+// api.ts - gateway istemcisi
+export const VARSAYILAN = "http://127.0.0.1:8520";
+
+export type ModelSatir = {
+  ref: string;
+  provider: string;
+  native: string;
+  tier?: "low" | "medium" | "high";
+  tags?: string[];
+  caps?: string[];
+};
+
+export type SaglayiciSatir = { id: string; adapter: string };
+
+export type Olay =
+  | { type: "start"; id: string; provider: string; native: string }
+  | { type: "text"; text: string }
+  | { type: "tool"; phase: string; index: number; id?: string; name?: string; text?: string }
+  | { type: "done"; finish: string; usage: { input: number; output: number } }
+  | { type: "error"; error: { code: string; message: string } };
+
+export type Blok =
+  | { type: "text"; text: string }
+  | { type: "image"; url: string }
+  | { type: "audio"; url: string }
+  | { type: "video"; url: string };
+
+export type Mesaj = { role: "user" | "assistant"; content: Blok[] };
+
+export function urlAyarla(v: string): string {
+  const t = v.trim().replace(/\/+$/, "");
+  return t || VARSAYILAN;
+}
+
+async function al<T>(gateway: string, yol: string): Promise<T> {
+  const r = await fetch(`${gateway}${yol}`);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return (await r.json()) as T;
+}
+
+export async function saglik(gateway: string): Promise<boolean> {
+  try {
+    const r = await fetch(`${gateway}/health`, { signal: AbortSignal.timeout(2500) });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+export const havuz = {
+  modeller: (g: string) => al<{ count: number; items: ModelSatir[] }>(g, "/sakai/v1/pools/models"),
+  saglayicilar: (g: string) =>
+    al<{ count: number; items: SaglayiciSatir[] }>(g, "/sakai/v1/pools/providers"),
+  sayi: (g: string, tur: string) => al<{ count: number }>(g, `/sakai/v1/pools/${tur}`),
+};
+
+export async function* akis(
+  gateway: string,
+  govde: unknown,
+): AsyncGenerator<Olay> {
+  const r = await fetch(`${gateway}/sakai/v1/calls`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(govde),
+  });
+
+  if (!r.ok || !r.body) {
+    const h = (await r.json().catch(() => ({}))) as { message?: string };
+    throw new Error(h.message || `HTTP ${r.status}`);
+  }
+
+  const okuyucu = r.body.getReader();
+  const cozucu = new TextDecoder();
+  let tampon = "";
+
+  while (true) {
+    const { done, value } = await okuyucu.read();
+    if (done) break;
+    tampon += cozucu.decode(value, { stream: true });
+
+    const parcalar = tampon.split("\n\n");
+    tampon = parcalar.pop() ?? "";
+
+    for (const p of parcalar) {
+      const satir = p.split("\n").find((s) => s.startsWith("data:"));
+      if (!satir) continue;
+      try {
+        yield JSON.parse(satir.slice(5).trim()) as Olay;
+      } catch {
+        /* atla */
+      }
+    }
+  }
+}
