@@ -16,7 +16,7 @@
 
 ## Kullanım
 
-- Satır içi SVG olarak gömün; renk `color` ile verilir.
+- Arayüzde `Wordmark` bileşeniyle gömülür; rengi `color` ile verilir.
 - Rayda 64 px'te okunur; daha küçük kullanmayın. İnce çizgiler 40 px altında kaybolur.
 - Küçük yerlerde (sekme, durum çubuğu) torii işareti kalır.
 
