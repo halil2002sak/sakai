@@ -2,6 +2,7 @@
 export const VARSAYILAN = "http://127.0.0.1:8520";
 
 export type Level = "low" | "medium" | "high";
+export type Tier = Level | "auto";
 
 export type TiersInfo = {
   tiers?: Record<string, { label?: string; desc?: string; models: string[] }>;

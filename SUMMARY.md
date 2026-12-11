@@ -128,8 +128,8 @@ Model ref biçimi: `<provider>/<native>`. Örnek: `go/gpt-6-luna`, `nvidia/nemot
 
 ## 6. Zeka katmanı (3 kayar)
 
-1. **Intelligence (tier):** `low | medium | high`.
-   Seçim yalnız o gruptan yapılır. Grupta açık model yoksa istek hata verir; başka gruba kaçmaz.
+1. **Intelligence (tier):** `auto | low | medium | high`.
+   `auto` (varsayılan) sistemin seçmesi. Diğerlerinde seçim yalnız o gruptan yapılır; grupta açık model yoksa istek hata verir.
    Gruplar maliyet ve güce göre: low 23, medium 12, high 11.
 
 2. **Reasoning (effort):** `low=3000`, `medium=5000`, `high=8000` token.
@@ -237,10 +237,12 @@ Yerleşim:
 - Sağ panel: olaylar + bilgi; durum çubuğundan açılır.
 - Alt durum çubuğu: bağlantı, seçilen model, mesaj sayısı, dil, sürüm.
 
+Durum çubuğu:
+- Intelligence (`auto/low/medium/high`), Reasoning (`3k/5k/8k`), Passes (`2/4/6`): tek tıkla dönen butonlar
+- modalite switch
+
 Yazma kutusu:
-- Intelligence / Reasoning / Passes kayarları
-- modalite aç/kapa
-- görsel dosya, video/ses bağlantısı
+- tek `+` düğmesi: görsel, video, ses
 - gönder
 - her cevabın altında **Neden?** (model, ayarlar, araçlar, süre)
 
@@ -248,7 +250,9 @@ Ctrl+K komut paleti (18 komut): yeni sohbet, modeller, bağlantılar, ayarlar, k
 
 Model paneli (`Open models`): tüm modeller tek pencerede; siklet grupları; modalite yardımcıları; her model için aç/kapa ve bütçe (`Default / 3k / 5k / 8k`, `sakai_perModel`).
 
-Ayarlar: geçit adresi, dil, modalite, otomatik seçim, model paneli, bağlantılar.
+Ayarlar: geçit adresi, isim, dil, modalite, otomatik seçim, model paneli, bağlantılar, kişilik profilleri.
+
+Persona: temel talimatlar sabit. Profiller temelden miras alır, üstüne kendi metnini ekler. Tarayıcıda saklanır.
 
 Diğer:
 - Bekleme göstergesi: `Thinking Ns`.
@@ -278,6 +282,7 @@ Ek scriptler: `test/offline.ts` (sahte fetch), `test/server-check.ts`.
 - Thread'ler ve olaylar sunucuda, `data/sakai.db` (SQLite). Eski tarayıcı oturumları ilk açılışta bir kez içe aktarılır.
 - Bağlam kurma, özetleme ve retrieval henüz yok; istek mesaj listesini olduğu gibi gönderir.
 - Fork, artifact görünümü ve geçmiş arama henüz yok. “Neden?” yalnız son cevabın tarifini gösterir.
+- Persona profilleri tarayıcıda (`localStorage`) saklanır; sunucuda değil.
 - Maliyet takibi yok (token sayısı var, fiyat yok).
 - Kimlik doğrulama yok; yalnız localhost.
 - Ses, muse modellerine sağlayıcı API'si üzerinden ulaşmıyor; omni kullanılıyor.
@@ -318,5 +323,6 @@ test/*.test.ts               testler
 
 - Gateway ve web çalışır durumda (8520 / 8522).
 - 46 sohbet modeli, 6 görev modeli.
-- Thread kaydı (SQLite) + “Neden?” paneli + hazır ikon paketi eklendi.
+- Thread kaydı (SQLite) + “Neden?” paneli + hazır ikon paketi.
+- Ana sayfa, ince ray, durum çubuğu kontrolleri, auto zeka, persona profilleri.
 - Çalışma alanı temiz.

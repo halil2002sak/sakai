@@ -36,9 +36,12 @@ export type Params = {
 
 export type Level = "low" | "medium" | "high";
 
+/** zeka secimi: auto ise sistem karar verir */
+export type Tier = Level | "auto";
+
 export type Reasoning = {
-  /** model sikleti: hangi gruptan secilecek */
-  tier?: Level;
+  /** model sikleti: hangi gruptan secilecek; auto = serbest */
+  tier?: Tier;
   /** native muhakeme token butcesi: 3k / 5k / 8k */
   effort?: Level;
   /** modele ozel butce; secilen ref varsa bu kazanir */

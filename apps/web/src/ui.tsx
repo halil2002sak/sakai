@@ -122,6 +122,29 @@ export function Field(props: { label: string; hint?: string; children: ReactNode
   );
 }
 
+export function Cycle<T extends string>(props: {
+  label: string;
+  value: T;
+  options: { value: T; label: string; title?: string }[];
+  onChange: (v: T) => void;
+}) {
+  const i = Math.max(0, props.options.findIndex((o) => o.value === props.value));
+  const simdiki = props.options[i]!;
+  const sonraki = props.options[(i + 1) % props.options.length]!;
+
+  return (
+    <button
+      type="button"
+      className={`cyc v-${props.value}`}
+      title={`${props.label}: ${simdiki.title ?? simdiki.label} → ${sonraki.title ?? sonraki.label}`}
+      onClick={() => props.onChange(sonraki.value)}
+    >
+      <span className="cyc-ad">{props.label}</span>
+      <span className="cyc-deger">{simdiki.label}</span>
+    </button>
+  );
+}
+
 export function Kbd({ children }: { children: ReactNode }) {
   return <kbd className="kbd">{children}</kbd>;
 }

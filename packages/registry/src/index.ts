@@ -105,8 +105,8 @@ export function pick(reg: Registry, req: SakaiRequest): Resolved | SakaiError {
     return { code: "unsupported", message: `bu istek icin model yok: ${need.join(", ")}` };
   }
 
-  // siklet: istenen grup zorunlu. o grupta acik model yoksa hata.
-  if (tier) {
+  // siklet: istenen grup zorunlu. auto ise serbest.
+  if (tier && tier !== "auto") {
     const grup = uygun.filter((i) => i.model.tier === tier);
     if (grup.length) uygun = grup;
     else if (uygun.some((i) => i.model.tier)) {

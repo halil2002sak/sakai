@@ -172,7 +172,7 @@ type Karar = {
 
 async function kararVer(
   state: string,
-  opts: { tier?: Level; adaylar?: string[] } = {},
+  opts: { tier?: Level | "auto"; adaylar?: string[] } = {},
 ): Promise<Karar> {
   const modelRef = process.env.SAKAI_JUDGE ?? "nvidia/nemotron-3.5-bolt-e4b";
 
@@ -248,13 +248,18 @@ async function karar(req: Request): Promise<Response> {
   const state = String(body.state ?? body.text ?? "").trim();
   if (!state) return json({ code: "bad_request", message: "state gerekli" }, 400);
 
-  const tier = body.tier === "low" || body.tier === "medium" || body.tier === "high" ? body.tier : undefined;
+  const tier =
+    body.tier === "low" || body.tier === "medium" || body.tier === "high" || body.tier === "auto"
+      ? body.tier
+      : undefined;
 
   // aday listesi: istekten ya da sikletten
   const verilen = Array.isArray(body.adaylar) ? (body.adaylar as unknown[]).map(String) : [];
   const adaylar = verilen.length
     ? verilen
-    : models.filter((m) => !tier || m.tier === tier).map((m) => m.ref);
+    : models
+        .filter((m) => !tier || tier === "auto" || m.tier === tier)
+        .map((m) => m.ref);
 
   try {
     const sonuc = await kararVer(state, { tier, adaylar });
@@ -629,7 +634,11 @@ async function medyaBrifi(metin: string): Promise<string> {
 async function modalite(istek: SakaiRequest): Promise<SakaiRequest> {
   if (istek.reasoning?.modality === false) return istek;
 
-  const level: Level = istek.reasoning?.tier ?? "medium";
+  const secilenTier = istek.reasoning?.tier;
+  const level: Level =
+    secilenTier === "low" || secilenTier === "medium" || secilenTier === "high"
+      ? secilenTier
+      : "medium";
   let degisti = false;
   const parcalar: string[] = [];
   const messages: Message[] = [];
@@ -730,7 +739,7 @@ async function cagri(req: Request): Promise<Response> {
     (istek.target ?? "auto") === "auto" && r?.judge
       ? (async () => {
           const adaylar = models
-            .filter((m) => !r.tier || m.tier === r.tier)
+            .filter((m) => !r.tier || r.tier === "auto" || m.tier === r.tier)
             .filter((m) => !r.enabled?.length || r.enabled.includes(m.ref))
             .map((m) => m.ref);
           try {

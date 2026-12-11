@@ -15,6 +15,7 @@ import {
   type Mesaj,
   type ModelSatir,
   type ThreadSatir,
+  type Tier,
   type TiersInfo,
 } from "./api";
 import { ceviri, type Dil } from "./i18n";
@@ -36,7 +37,9 @@ import { ModelsPanel } from "./models";
 import { Palette, type Komut } from "./palette";
 import { SettingsSheet } from "./settings";
 import { ConnectionsSheet } from "./connections";
-import { IconBtn, Segmented, Sheet } from "./ui";
+import { PersonaSheet } from "./persona";
+import { ilkProfiller, profilTalimat, type Profil } from "./persona";
+import { IconBtn, Cycle, Segmented, Sheet, Switch } from "./ui";
 
 const SURUM = "v1";
 
@@ -170,9 +173,16 @@ export function App() {
   const [threadId, setThreadId] = useState(() => localStorage.getItem("sakai_thread") ?? "");
   const [why, setWhy] = useState<number | null>(null);
   const [isim, setIsim] = useState(() => localStorage.getItem("sakai_isim") ?? "");
+  const [profiller, setProfiller] = useState<Profil[]>(() =>
+    oku<Profil[]>("sakai_profiller", ilkProfiller()),
+  );
+  const [profilId, setProfilId] = useState(
+    () => localStorage.getItem("sakai_profil") ?? "default",
+  );
 
   const [girdi, setGirdi] = useState("");
   const [ekler, setEkler] = useState<Blok[]>([]);
+  const [ekleAcik, setEkleAcik] = useState(false);
   const [gecen, setGecen] = useState(0);
   const [mesgul, setMesgul] = useState(false);
 
@@ -181,7 +191,7 @@ export function App() {
   const [secilenModel, setSecilenModel] = useState("");
 
   const [dil, setDil] = useState<Dil>(() => oku<Dil>("sakai_lang", "en"));
-  const [tier, setTier] = useState<Level>(() => oku<Level>("sakai_tier", "medium"));
+  const [tier, setTier] = useState<Tier>(() => oku<Tier>("sakai_tier", "auto"));
   const [effort, setEffort] = useState<Level>(() => oku<Level>("sakai_effort", "low"));
   const [rounds, setRounds] = useState<Level>(() => oku<Level>("sakai_rounds", "low"));
   const [medya, setMedya] = useState<boolean>(() => oku<boolean>("sakai_medya", true));
@@ -199,6 +209,7 @@ export function App() {
   const [ayarAcik, setAyarAcik] = useState(false);
   const [modellerAcik, setModellerAcik] = useState(false);
   const [baglantiAcik, setBaglantiAcik] = useState(false);
+  const [personaAcik, setPersonaAcik] = useState(false);
   const [yenile, setYenile] = useState(0);
 
   const sonRef = useRef<HTMLDivElement | null>(null);
@@ -353,6 +364,7 @@ export function App() {
   }, []);
 
   const acikModeller = useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
+  const aktifProfil = profiller.find((p) => p.id === profilId) ?? profiller[0];
 
   function ayarYaz(anahtar: string, deger: unknown) {
     yaz(anahtar, deger);
@@ -361,6 +373,11 @@ export function App() {
   function secildi(v: Level, set: (x: Level) => void, anahtar: string) {
     set(v);
     ayarYaz(anahtar, v);
+  }
+
+  function tierSec(v: Tier) {
+    setTier(v);
+    ayarYaz("sakai_tier", v);
   }
 
   function dilSec(d: Dil) {
@@ -452,6 +469,7 @@ export function App() {
     setMesgul(true);
     setWhy(null);
     setGirdi("");
+    setEkleAcik(false);
 
     const onceki = mesajlar;
     const icerik: Blok[] = [
@@ -471,6 +489,7 @@ export function App() {
         session: tid,
         threadId: tid,
         stream: true,
+        instructions: profilTalimat(aktifProfil),
         reasoning: {
           tier,
           effort,
@@ -668,58 +687,6 @@ export function App() {
       }}
     >
       <div className="yaz-kutu">
-        <div className="yaz-kontrol">
-          <div className="kontrol">
-            <span className="kontrol-ad">{t("intelligence")}</span>
-            <Segmented
-              size="sm"
-              value={tier}
-              options={(["low", "medium", "high"] as Level[]).map((lv) => ({
-                value: lv,
-                label: t(`level.${lv}`),
-              }))}
-              onChange={(v) => secildi(v, setTier, "sakai_tier")}
-            />
-          </div>
-          <div className="kontrol">
-            <span className="kontrol-ad">{t("effort")}</span>
-            <Segmented
-              size="sm"
-              value={effort}
-              options={(["low", "medium", "high"] as Level[]).map((lv) => ({
-                value: lv,
-                label: t(`effort.${lv}`),
-              }))}
-              onChange={(v) => secildi(v, setEffort, "sakai_effort")}
-            />
-          </div>
-          <div className="kontrol">
-            <span className="kontrol-ad">{t("turns")}</span>
-            <Segmented
-              size="sm"
-              value={rounds}
-              options={(["low", "medium", "high"] as Level[]).map((lv) => ({
-                value: lv,
-                label: t(`turns.${lv}`),
-              }))}
-              onChange={(v) => secildi(v, setRounds, "sakai_rounds")}
-            />
-          </div>
-          <div className="kontrol">
-            <span className="kontrol-ad">{t("modality")}</span>
-            <IconBtn
-              title={t("modality")}
-              active={medya}
-              onClick={() => {
-                const y = !medya;
-                setMedya(y);
-                yaz("sakai_medya", y);
-              }}
-            >
-              <Spark />
-            </IconBtn>
-          </div>
-        </div>
 
         {ekler.length > 0 && (
           <div className="ekler">
@@ -754,17 +721,44 @@ export function App() {
         />
 
         <div className="yaz-alt">
-          <div className="ekle">
+          <div className={`ekle ${ekleAcik ? "acik" : ""}`}>
             <input ref={dosyaRef} type="file" accept="image/*" hidden onChange={dosyaAl} />
-            <IconBtn title={t("attach.image")} onClick={gorselSec}>
-              <ImageIcon />
+            <IconBtn
+              title={ekleAcik ? t("attach.remove") : t("attach.add")}
+              onClick={() => setEkleAcik((v) => !v)}
+              active={ekleAcik}
+            >
+              {ekleAcik ? <Close /> : <Plus />}
             </IconBtn>
-            <IconBtn title={t("attach.video")} onClick={() => baglantiEkle("video")}>
-              <VideoIcon />
-            </IconBtn>
-            <IconBtn title={t("attach.audio")} onClick={() => baglantiEkle("audio")}>
-              <AudioIcon />
-            </IconBtn>
+            <div className="ekle-grup">
+              <IconBtn
+                title={t("attach.image")}
+                onClick={() => {
+                  setEkleAcik(false);
+                  gorselSec();
+                }}
+              >
+                <ImageIcon />
+              </IconBtn>
+              <IconBtn
+                title={t("attach.video")}
+                onClick={() => {
+                  setEkleAcik(false);
+                  baglantiEkle("video");
+                }}
+              >
+                <VideoIcon />
+              </IconBtn>
+              <IconBtn
+                title={t("attach.audio")}
+                onClick={() => {
+                  setEkleAcik(false);
+                  baglantiEkle("audio");
+                }}
+              >
+                <AudioIcon />
+              </IconBtn>
+            </div>
           </div>
           <span className="esnek" />
           <span className="ipucu">{t("composer.enter")}</span>
@@ -805,11 +799,6 @@ export function App() {
         </button>
 
         <div className="ust-sag">
-          {secilenModel && (
-            <span className="secik mono" title={t("status.model")}>
-              {kisa(secilenModel)}
-            </span>
-          )}
           <IconBtn title={t("nav.settings")} onClick={() => setAyarAcik(true)}>
             <SettingsIcon />
           </IconBtn>
@@ -900,7 +889,12 @@ export function App() {
                 const bekliyor = !yazi && mesgul && i === mesajlar.length - 1;
                 return (
                   <div key={i} className={`mesaj ${m.role === "user" ? "ben" : "model"}`}>
-                    <div className="mesaj-kim">{m.role === "user" ? t("msg.you") : t("msg.model")}</div>
+                    <div className="mesaj-kim">
+                      {m.role === "user" ? t("msg.you") : t("msg.model")}
+                      {m.role === "assistant" && m.meta?.model && (
+                        <span className="mesaj-model"> · {kisa(m.meta.model)}</span>
+                      )}
+                    </div>
                     <div className="mesaj-govde">
                       {bekliyor ? (
                         <span className="bekle">
@@ -982,8 +976,46 @@ export function App() {
           <span className="ayrac">·</span>
           <span className="mono">{gateway.replace(/^https?:\/\//, "")}</span>
         </div>
-        <div className="durum-orta mono">
-          {secilenModel || "auto"} · {t(`tier.${tier}`)} · {t(`effort.${effort}`)} · {t(`turns.${rounds}`)}
+        <div className="durum-orta">
+          <Cycle
+            label={t("intelligence")}
+            value={tier}
+            options={[
+              { value: "auto" as Tier, label: t("level.auto"), title: t("level.autoHint") },
+              { value: "low" as Tier, label: t("level.low") },
+              { value: "medium" as Tier, label: t("level.medium") },
+              { value: "high" as Tier, label: t("level.high") },
+            ]}
+            onChange={tierSec}
+          />
+          <Cycle
+            label={t("effort")}
+            value={effort}
+            options={(["low", "medium", "high"] as Level[]).map((lv) => ({
+              value: lv,
+              label: t(`effort.${lv}`),
+            }))}
+            onChange={(v) => secildi(v, setEffort, "sakai_effort")}
+          />
+          <Cycle
+            label={t("turns")}
+            value={rounds}
+            options={(["low", "medium", "high"] as Level[]).map((lv) => ({
+              value: lv,
+              label: t(`turns.${lv}`),
+            }))}
+            onChange={(v) => secildi(v, setRounds, "sakai_rounds")}
+          />
+          <span className="durum-mod" title={t("modality")}>
+            <Spark size={12} />
+            <Switch
+              checked={medya}
+              onChange={(v) => {
+                setMedya(v);
+                yaz("sakai_medya", v);
+              }}
+            />
+          </span>
         </div>
         <div className="durum-sag">
           <span>
@@ -1048,6 +1080,10 @@ export function App() {
           setAyarAcik(false);
           setBaglantiAcik(true);
         }}
+        onPersona={() => {
+          setAyarAcik(false);
+          setPersonaAcik(true);
+        }}
         version={SURUM}
         t={t}
       />
@@ -1057,6 +1093,22 @@ export function App() {
         onClose={() => setBaglantiAcik(false)}
         gateway={gateway}
         onChanged={() => setYenile((n) => n + 1)}
+        t={t}
+      />
+
+      <PersonaSheet
+        open={personaAcik}
+        onClose={() => setPersonaAcik(false)}
+        profiller={profiller}
+        aktifId={profilId}
+        onSec={(id) => {
+          setProfilId(id);
+          localStorage.setItem("sakai_profil", id);
+        }}
+        onChange={(l) => {
+          setProfiller(l);
+          yaz("sakai_profiller", l);
+        }}
         t={t}
       />
 

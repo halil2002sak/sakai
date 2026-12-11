@@ -44,6 +44,11 @@ describe("pick", () => {
     expect(ref(pick(reg, r))).toBe("x/orta");
   });
 
+  test("siklet auto tum gruplardan secer", () => {
+    const s = pick(reg, istek({ tier: "auto" }));
+    expect(ref(s)).toBe("x/hizli");
+  });
+
   test("kapali model secilmez", () => {
     const s = pick(reg, istek({ tier: "low", enabled: ["x/agir"] }));
     expect("code" in s ? s.code : "").toBe("unsupported");
