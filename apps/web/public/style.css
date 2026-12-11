@@ -2071,50 +2071,97 @@ button {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  background: var(--bg);
 }
 
 .tarayici-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: 3px;
+  padding: 7px 9px;
   border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
 
-.tarayici-bar input {
+.tarayici-btn {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.tarayici-btn:hover:not(:disabled) {
+  background: var(--panel-3);
+  color: var(--text);
+}
+
+.tarayici-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.tarayici-adres {
   flex: 1;
   min-width: 0;
-  padding: 6px 9px;
-  border: 1px solid var(--line-2);
-  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  margin: 0 5px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
   background: var(--bg-2);
+  color: var(--faint);
+}
+
+.tarayici-adres:focus-within {
+  border-color: var(--line-2);
+  color: var(--muted);
+}
+
+.tarayici-adres input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
   outline: none;
   font-family: var(--mono);
   font-size: 11.5px;
   color: var(--text);
 }
 
-.tarayici-bar button {
-  height: 28px;
-  padding: 0 12px;
-  border-radius: 6px;
-  border: 1px solid var(--line-2);
-  background: var(--panel-3);
-  color: var(--text);
-  font-size: 11.5px;
+.tarayici-yuk {
+  flex: 0 0 2px;
+  height: 2px;
+  background: transparent;
+  overflow: hidden;
 }
 
-.tarayici-dis {
-  font-size: 10.5px;
-  color: var(--muted);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  white-space: nowrap;
+.tarayici-yuk.acik::after {
+  content: "";
+  display: block;
+  width: 30%;
+  height: 2px;
+  background: var(--accent);
+  animation: tarayici-yuk 0.9s ease-in-out infinite;
 }
 
-.tarayici-dis:hover {
-  color: var(--text);
+@keyframes tarayici-yuk {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(380%);
+  }
 }
 
 .tarayici-cerceve {
@@ -2128,8 +2175,41 @@ button {
   flex: 1;
   display: grid;
   place-items: center;
-  color: var(--faint);
-  font-size: 12.5px;
+  padding: 24px;
+}
+
+.tarayici-bos-kart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 380px;
+  text-align: center;
+}
+
+.tarayici-bos-ikon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel-2);
+  color: var(--muted);
+}
+
+.tarayici-bos-kart h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tarayici-bos-kart p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.55;
 }
 
 /* --- 12 renk / 4 varyant --- */

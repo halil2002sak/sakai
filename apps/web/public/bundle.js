@@ -12600,6 +12600,11 @@ var en = {
   "tab.browser": "Browser",
   "tab.newBrowser": "New browser tab",
   "browser.go": "Go",
+  "browser.back": "Back",
+  "browser.forward": "Forward",
+  "browser.reload": "Reload",
+  "browser.address": "Address",
+  "browser.emptyTitle": "Open a page",
   "browser.external": "Open externally",
   "browser.hint": "Enter an address. Some sites do not allow embedding.",
   "home.morning": "Good morning",
@@ -12781,6 +12786,11 @@ var tr = {
   "tab.browser": "Tarayıcı",
   "tab.newBrowser": "Yeni tarayıcı sekmesi",
   "browser.go": "Git",
+  "browser.back": "Geri",
+  "browser.forward": "İleri",
+  "browser.reload": "Yenile",
+  "browser.address": "Adres",
+  "browser.emptyTitle": "Bir sayfa aç",
   "browser.external": "Dışta aç",
   "browser.hint": "Adres yaz. Bazı siteler gömülmeyi engeller.",
   "home.morning": "Günaydın",
@@ -13229,8 +13239,30 @@ var __iconData4 = {
 };
 __iconData4.node;
 var Trash = createLucideIcon(__iconData4);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/arrow-left.mjs
 var __iconData5 = {
+  name: "arrow-left",
+  size: 24,
+  node: [
+    ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
+    ["path", { d: "M19 12H5", key: "x3x0zl" }]
+  ]
+};
+__iconData5.node;
+var ArrowLeft = createLucideIcon(__iconData5);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/arrow-right.mjs
+var __iconData6 = {
+  name: "arrow-right",
+  size: 24,
+  node: [
+    ["path", { d: "M5 12h14", key: "1ays0h" }],
+    ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
+  ]
+};
+__iconData6.node;
+var ArrowRight = createLucideIcon(__iconData6);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
+var __iconData7 = {
   name: "arrow-up",
   size: 24,
   node: [
@@ -13238,10 +13270,10 @@ var __iconData5 = {
     ["path", { d: "M12 19V5", key: "x0mq9r" }]
   ]
 };
-__iconData5.node;
-var ArrowUp = createLucideIcon(__iconData5);
+__iconData7.node;
+var ArrowUp = createLucideIcon(__iconData7);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/audio-lines.mjs
-var __iconData6 = {
+var __iconData8 = {
   name: "audio-lines",
   size: 24,
   node: [
@@ -13253,10 +13285,34 @@ var __iconData6 = {
     ["path", { d: "M22 10v3", key: "154ddg" }]
   ]
 };
-__iconData6.node;
-var AudioLines = createLucideIcon(__iconData6);
+__iconData8.node;
+var AudioLines = createLucideIcon(__iconData8);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/external-link.mjs
+var __iconData9 = {
+  name: "external-link",
+  size: 24,
+  node: [
+    ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
+    ["path", { d: "M10 14 21 3", key: "gplh6r" }],
+    ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
+  ]
+};
+__iconData9.node;
+var ExternalLink = createLucideIcon(__iconData9);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/globe.mjs
+var __iconData10 = {
+  name: "globe",
+  size: 24,
+  node: [
+    ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+    ["path", { d: "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20", key: "13o1zl" }],
+    ["path", { d: "M2 12h20", key: "9i4pu4" }]
+  ]
+};
+__iconData10.node;
+var Globe = createLucideIcon(__iconData10);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/image.mjs
-var __iconData7 = {
+var __iconData11 = {
   name: "image",
   size: 24,
   node: [
@@ -13265,10 +13321,21 @@ var __iconData7 = {
     ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
   ]
 };
-__iconData7.node;
-var Image = createLucideIcon(__iconData7);
+__iconData11.node;
+var Image = createLucideIcon(__iconData11);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/lock.mjs
+var __iconData12 = {
+  name: "lock",
+  size: 24,
+  node: [
+    ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
+    ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
+  ]
+};
+__iconData12.node;
+var Lock = createLucideIcon(__iconData12);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/message-square.mjs
-var __iconData8 = {
+var __iconData13 = {
   name: "message-square",
   size: 24,
   node: [
@@ -13281,18 +13348,18 @@ var __iconData8 = {
     ]
   ]
 };
-__iconData8.node;
-var MessageSquare = createLucideIcon(__iconData8);
+__iconData13.node;
+var MessageSquare = createLucideIcon(__iconData13);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/minus.mjs
-var __iconData9 = {
+var __iconData14 = {
   name: "minus",
   size: 24,
   node: [["path", { d: "M5 12h14", key: "1ays0h" }]]
 };
-__iconData9.node;
-var Minus = createLucideIcon(__iconData9);
+__iconData14.node;
+var Minus = createLucideIcon(__iconData14);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData10 = {
+var __iconData15 = {
   name: "plus",
   size: 24,
   node: [
@@ -13300,10 +13367,21 @@ var __iconData10 = {
     ["path", { d: "M12 5v14", key: "s699le" }]
   ]
 };
-__iconData10.node;
-var Plus = createLucideIcon(__iconData10);
+__iconData15.node;
+var Plus = createLucideIcon(__iconData15);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
+var __iconData16 = {
+  name: "rotate-cw",
+  size: 24,
+  node: [
+    ["path", { d: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8", key: "1p45f6" }],
+    ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
+  ]
+};
+__iconData16.node;
+var RotateCw = createLucideIcon(__iconData16);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/scroll-text.mjs
-var __iconData11 = {
+var __iconData17 = {
   name: "scroll-text",
   size: 24,
   node: [
@@ -13319,10 +13397,10 @@ var __iconData11 = {
     ]
   ]
 };
-__iconData11.node;
-var ScrollText = createLucideIcon(__iconData11);
+__iconData17.node;
+var ScrollText = createLucideIcon(__iconData17);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData12 = {
+var __iconData18 = {
   name: "search",
   size: 24,
   node: [
@@ -13330,10 +13408,10 @@ var __iconData12 = {
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
   ]
 };
-__iconData12.node;
-var Search = createLucideIcon(__iconData12);
+__iconData18.node;
+var Search = createLucideIcon(__iconData18);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/settings-2.mjs
-var __iconData13 = {
+var __iconData19 = {
   name: "settings-2",
   size: 24,
   node: [
@@ -13343,18 +13421,18 @@ var __iconData13 = {
     ["circle", { cx: "7", cy: "7", r: "3", key: "dfmy0x" }]
   ]
 };
-__iconData13.node;
-var Settings2 = createLucideIcon(__iconData13);
+__iconData19.node;
+var Settings2 = createLucideIcon(__iconData19);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/square.mjs
-var __iconData14 = {
+var __iconData20 = {
   name: "square",
   size: 24,
   node: [["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]]
 };
-__iconData14.node;
-var Square = createLucideIcon(__iconData14);
+__iconData20.node;
+var Square = createLucideIcon(__iconData20);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/user.mjs
-var __iconData15 = {
+var __iconData21 = {
   name: "user",
   size: 24,
   node: [
@@ -13362,10 +13440,10 @@ var __iconData15 = {
     ["circle", { cx: "12", cy: "7", r: "4", key: "17ys0d" }]
   ]
 };
-__iconData15.node;
-var User = createLucideIcon(__iconData15);
+__iconData21.node;
+var User = createLucideIcon(__iconData21);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/video.mjs
-var __iconData16 = {
+var __iconData22 = {
   name: "video",
   size: 24,
   node: [
@@ -13379,10 +13457,10 @@ var __iconData16 = {
     ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2", key: "158x01" }]
   ]
 };
-__iconData16.node;
-var Video = createLucideIcon(__iconData16);
+__iconData22.node;
+var Video = createLucideIcon(__iconData22);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData17 = {
+var __iconData23 = {
   name: "x",
   size: 24,
   node: [
@@ -13390,8 +13468,8 @@ var __iconData17 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData17.node;
-var X = createLucideIcon(__iconData17);
+__iconData23.node;
+var X = createLucideIcon(__iconData23);
 // apps/web/src/icons.tsx
 var jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var s = 1.7;
@@ -13520,6 +13598,42 @@ function ChatIcon({ size = 15 }) {
 }
 function UserIcon({ size = 15 }) {
   return /* @__PURE__ */ jsx_runtime.jsx(User, {
+    size,
+    strokeWidth: s
+  });
+}
+function ArrowLeft2({ size = 15 }) {
+  return /* @__PURE__ */ jsx_runtime.jsx(ArrowLeft, {
+    size,
+    strokeWidth: s
+  });
+}
+function ArrowRight2({ size = 15 }) {
+  return /* @__PURE__ */ jsx_runtime.jsx(ArrowRight, {
+    size,
+    strokeWidth: s
+  });
+}
+function ExternalLink2({ size = 15 }) {
+  return /* @__PURE__ */ jsx_runtime.jsx(ExternalLink, {
+    size,
+    strokeWidth: s
+  });
+}
+function Globe2({ size = 15 }) {
+  return /* @__PURE__ */ jsx_runtime.jsx(Globe, {
+    size,
+    strokeWidth: s
+  });
+}
+function Lock2({ size = 15 }) {
+  return /* @__PURE__ */ jsx_runtime.jsx(Lock, {
+    size,
+    strokeWidth: s
+  });
+}
+function RotateCw2({ size = 15 }) {
+  return /* @__PURE__ */ jsx_runtime.jsx(RotateCw, {
     size,
     strokeWidth: s
   });
@@ -14166,18 +14280,75 @@ function SettingsView(props) {
 // apps/web/src/browser.tsx
 var import_react8 = __toESM(require_react(), 1);
 var jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
+function gez(v) {
+  const ham = v.trim();
+  if (!ham)
+    return "";
+  if (/^https?:\/\//i.test(ham))
+    return ham;
+  if (/^(localhost|127\.|192\.168\.|10\.)/i.test(ham))
+    return `http://${ham}`;
+  return `https://${ham}`;
+}
+function goster(u) {
+  return u.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+}
 function BrowserView(props) {
   const { t } = props;
   const [adres, setAdres] = import_react8.useState(props.url);
-  import_react8.useEffect(() => setAdres(props.url), [props.url]);
-  function git() {
-    const v = adres.trim();
-    if (!v)
+  const [gecmis, setGecmis] = import_react8.useState(props.url ? [props.url] : []);
+  const [konum, setKonum] = import_react8.useState(props.url ? 0 : -1);
+  const [anahtar, setAnahtar] = import_react8.useState(0);
+  const [yukleniyor, setYukleniyor] = import_react8.useState(false);
+  const girdiRef = import_react8.useRef(null);
+  import_react8.useEffect(() => {
+    const dinle = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        girdiRef.current?.focus();
+        girdiRef.current?.select();
+      }
+    };
+    window.addEventListener("keydown", dinle);
+    return () => window.removeEventListener("keydown", dinle);
+  }, []);
+  function ac(u, kaydet) {
+    if (!u)
       return;
-    const u = /^https?:\/\//.test(v) ? v : `https://${v}`;
     setAdres(u);
+    setYukleniyor(true);
+    setAnahtar((k) => k + 1);
     props.onUrl(u);
+    if (!kaydet)
+      return;
+    const yeni = [...gecmis.slice(0, konum + 1), u];
+    setGecmis(yeni);
+    setKonum(yeni.length - 1);
   }
+  function git() {
+    ac(gez(adres), true);
+  }
+  function geri() {
+    if (konum <= 0)
+      return;
+    const i = konum - 1;
+    setKonum(i);
+    ac(gecmis[i], false);
+  }
+  function ileri() {
+    if (konum >= gecmis.length - 1)
+      return;
+    const i = konum + 1;
+    setKonum(i);
+    ac(gecmis[i], false);
+  }
+  function yenile() {
+    if (!props.url)
+      return;
+    setYukleniyor(true);
+    setAnahtar((k) => k + 1);
+  }
+  const guvenli = props.url.startsWith("https://");
   return /* @__PURE__ */ jsx_runtime6.jsxs("div", {
     className: "tarayici",
     children: [
@@ -14188,34 +14359,97 @@ function BrowserView(props) {
           git();
         },
         children: [
-          /* @__PURE__ */ jsx_runtime6.jsx("input", {
-            value: adres,
-            spellCheck: false,
-            placeholder: "https://example.com",
-            onChange: (e) => setAdres(e.target.value)
+          /* @__PURE__ */ jsx_runtime6.jsx("button", {
+            type: "button",
+            className: "tarayici-btn",
+            title: t("browser.back"),
+            disabled: konum <= 0,
+            onClick: geri,
+            children: /* @__PURE__ */ jsx_runtime6.jsx(ArrowLeft2, {})
           }),
           /* @__PURE__ */ jsx_runtime6.jsx("button", {
-            type: "submit",
-            children: t("browser.go")
+            type: "button",
+            className: "tarayici-btn",
+            title: t("browser.forward"),
+            disabled: konum >= gecmis.length - 1,
+            onClick: ileri,
+            children: /* @__PURE__ */ jsx_runtime6.jsx(ArrowRight2, {})
           }),
-          props.url && /* @__PURE__ */ jsx_runtime6.jsx("a", {
-            className: "tarayici-dis",
-            href: props.url,
+          /* @__PURE__ */ jsx_runtime6.jsx("button", {
+            type: "button",
+            className: "tarayici-btn",
+            title: t("browser.reload"),
+            disabled: !props.url,
+            onClick: yenile,
+            children: /* @__PURE__ */ jsx_runtime6.jsx(RotateCw2, {
+              size: 14
+            })
+          }),
+          /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+            className: "tarayici-adres",
+            children: [
+              props.url && guvenli ? /* @__PURE__ */ jsx_runtime6.jsx(Lock2, {
+                size: 12
+              }) : /* @__PURE__ */ jsx_runtime6.jsx(Globe2, {
+                size: 12
+              }),
+              /* @__PURE__ */ jsx_runtime6.jsx("input", {
+                ref: girdiRef,
+                value: adres,
+                spellCheck: false,
+                placeholder: t("browser.address"),
+                "aria-label": t("browser.address"),
+                onChange: (e) => setAdres(e.target.value),
+                onBlur: () => setAdres(props.url || adres)
+              })
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime6.jsx("a", {
+            className: "tarayici-btn",
+            href: props.url || undefined,
             target: "_blank",
             rel: "noreferrer",
-            children: t("browser.external")
+            title: t("browser.external"),
+            "aria-label": t("browser.external"),
+            onClick: (e) => {
+              if (!props.url)
+                e.preventDefault();
+            },
+            children: /* @__PURE__ */ jsx_runtime6.jsx(ExternalLink2, {
+              size: 14
+            })
           })
         ]
+      }),
+      /* @__PURE__ */ jsx_runtime6.jsx("div", {
+        className: `tarayici-yuk ${yukleniyor && props.url ? "acik" : ""}`
       }),
       props.url ? /* @__PURE__ */ jsx_runtime6.jsx("iframe", {
         className: "tarayici-cerceve",
         src: props.url,
-        title: "browser",
+        title: goster(props.url),
         sandbox: "allow-scripts allow-same-origin allow-forms allow-popups",
-        referrerPolicy: "no-referrer"
-      }) : /* @__PURE__ */ jsx_runtime6.jsx("div", {
+        referrerPolicy: "no-referrer",
+        onLoad: () => setYukleniyor(false)
+      }, anahtar) : /* @__PURE__ */ jsx_runtime6.jsx("div", {
         className: "tarayici-bos",
-        children: t("browser.hint")
+        children: /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+          className: "tarayici-bos-kart",
+          children: [
+            /* @__PURE__ */ jsx_runtime6.jsx("span", {
+              className: "tarayici-bos-ikon",
+              children: /* @__PURE__ */ jsx_runtime6.jsx(Globe2, {
+                size: 22
+              })
+            }),
+            /* @__PURE__ */ jsx_runtime6.jsx("h3", {
+              children: t("browser.emptyTitle")
+            }),
+            /* @__PURE__ */ jsx_runtime6.jsx("p", {
+              children: t("browser.hint")
+            })
+          ]
+        })
       })
     ]
   });
@@ -15808,7 +16042,14 @@ function App() {
       return t("tab.settings");
     if (s.kind === "profile")
       return t("profile.title");
-    return s.url ? s.url.replace(/^https?:\/\//, "").slice(0, 30) : t("tab.browser");
+    if (s.url) {
+      try {
+        return new URL(s.url).host.replace(/^www\./, "");
+      } catch {
+        return s.url.slice(0, 30);
+      }
+    }
+    return t("tab.browser");
   }
   function sekmeIkon(s) {
     if (s.kind === "chat")
@@ -15816,7 +16057,7 @@ function App() {
         size: 12
       });
     if (s.kind === "browser")
-      return /* @__PURE__ */ jsx_runtime11.jsx(Search2, {
+      return /* @__PURE__ */ jsx_runtime11.jsx(Globe2, {
         size: 12
       });
     if (s.kind === "profile")
@@ -16223,13 +16464,17 @@ function App() {
               t
             })
           }),
-          aktif.kind === "browser" && /* @__PURE__ */ jsx_runtime11.jsx("div", {
-            className: "panel",
-            children: /* @__PURE__ */ jsx_runtime11.jsx(BrowserView, {
-              url: aktif.url,
-              onUrl: (u) => setSekmeler((l) => l.map((s) => s.id === aktif.id ? { ...s, url: u } : s)),
-              t
-            })
+          sekmeler.map((s) => {
+            if (s.kind !== "browser")
+              return null;
+            return /* @__PURE__ */ jsx_runtime11.jsx("div", {
+              className: `panel ${s.id === aktifSekme ? "" : "gizli"}`,
+              children: /* @__PURE__ */ jsx_runtime11.jsx(BrowserView, {
+                url: s.url,
+                onUrl: (u) => setSekmeler((l) => l.map((x) => x.id === s.id ? { ...x, url: u } : x)),
+                t
+              })
+            }, s.id);
           })
         ]
       }),

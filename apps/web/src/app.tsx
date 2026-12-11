@@ -22,6 +22,7 @@ import {
   ChatIcon,
   Close,
   Logo,
+  Globe,
   LogIcon,
   Minus,
   More,
@@ -652,12 +653,19 @@ export function App() {
     }
     if (s.kind === "settings") return t("tab.settings");
     if (s.kind === "profile") return t("profile.title");
-    return s.url ? s.url.replace(/^https?:\/\//, "").slice(0, 30) : t("tab.browser");
+    if (s.url) {
+      try {
+        return new URL(s.url).host.replace(/^www\./, "");
+      } catch {
+        return s.url.slice(0, 30);
+      }
+    }
+    return t("tab.browser");
   }
 
   function sekmeIkon(s: Sekme) {
     if (s.kind === "chat") return <ChatIcon size={12} />;
-    if (s.kind === "browser") return <Search size={12} />;
+    if (s.kind === "browser") return <Globe size={12} />;
     if (s.kind === "profile") return <UserIcon size={12} />;
     return <SettingsIcon size={12} />;
   }
@@ -979,17 +987,20 @@ export function App() {
           </div>
         )}
 
-        {aktif.kind === "browser" && (
-          <div className="panel">
-            <BrowserView
-              url={aktif.url}
-              onUrl={(u) =>
-                setSekmeler((l) => l.map((s) => (s.id === aktif.id ? { ...s, url: u } : s)))
-              }
-              t={t}
-            />
-          </div>
-        )}
+        {sekmeler.map((s) => {
+          if (s.kind !== "browser") return null;
+          return (
+            <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
+              <BrowserView
+                url={s.url}
+                onUrl={(u) =>
+                  setSekmeler((l) => l.map((x) => (x.id === s.id ? { ...x, url: u } : x)))
+                }
+                t={t}
+              />
+            </div>
+          );
+        })}
       </div>
 
       {logAcik && (

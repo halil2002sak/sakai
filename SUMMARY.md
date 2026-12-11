@@ -241,7 +241,7 @@ Yerleşim:
 - Orta: boş oturumda ana sayfa (saate göre selamlama, ortada büyük yazma kutusu, 3 öneri). Sohbet başlayınca mesajlar + altta yazma kutusu.
 - Sağ panel: olaylar + bilgi; durum çubuğundan açılır.
 - Alt durum çubuğu: bağlantı, zeka/muhakeme/tur dönen düğmeleri + modalite switch, seçilen model, sürüm.
-- Tarayıcı sekmesi: adres çubuğu + iframe; gömülmeyi engelleyen siteler için “dışta aç”.
+- Tarayıcı sekmesi: geri / ileri / yenile, adres çubuğu (kilit simgesi), dışta aç. Her tarayıcı sekmesi kendi geçmişini tutar; sekme değişince yüklenmiş sayfa korunur. `Ctrl+L` adres çubuğuna odaklanır. Gömülmeyi engelleyen siteler için boş durumda uyarı var.
 
 Durum çubuğu:
 - Intelligence (`auto/low/medium/high`), Reasoning (`3k/5k/8k`), Passes (`2/4/6`): tek tıkla dönen butonlar

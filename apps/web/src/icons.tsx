@@ -24,6 +24,12 @@ import {
   Languages as LLang,
   Boxes as LBoxes,
   Plug as LPlug,
+  ArrowLeft as LArrowLeft,
+  ArrowRight as LArrowRight,
+  ExternalLink as LExternalLink,
+  Globe as LGlobe,
+  Lock as LLock,
+  RotateCw as LRotate,
 } from "lucide-react";
 
 type P = { size?: number; className?: string };
@@ -145,4 +151,28 @@ export function Boxes({ size = 15 }: P) {
 
 export function Plug({ size = 15 }: P) {
   return <LPlug size={size} strokeWidth={s} />;
+}
+
+export function ArrowLeft({ size = 15 }: P) {
+  return <LArrowLeft size={size} strokeWidth={s} />;
+}
+
+export function ArrowRight({ size = 15 }: P) {
+  return <LArrowRight size={size} strokeWidth={s} />;
+}
+
+export function ExternalLink({ size = 15 }: P) {
+  return <LExternalLink size={size} strokeWidth={s} />;
+}
+
+export function Globe({ size = 15 }: P) {
+  return <LGlobe size={size} strokeWidth={s} />;
+}
+
+export function Lock({ size = 15 }: P) {
+  return <LLock size={size} strokeWidth={s} />;
+}
+
+export function RotateCw({ size = 15 }: P) {
+  return <LRotate size={size} strokeWidth={s} />;
 }
