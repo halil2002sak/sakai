@@ -957,12 +957,6 @@ button {
 
 /* --- ayarlar --- */
 
-.ayar-bolum + .ayar-bolum {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-
 .ayar-bolum h3 {
   margin: 0 0 10px;
   font-size: 10px;
