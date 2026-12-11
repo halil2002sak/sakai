@@ -2,13 +2,10 @@
 import { useEffect, useState } from "react";
 import { saglayiciApi, type SaglayiciDetay, type TestSonuc } from "./api";
 import { Plus, Trash } from "./icons";
-import { Sheet } from "./ui";
 
 const ADAPTORLER = ["openai", "anthropic", "google"];
 
-export function ConnectionsSheet(props: {
-  open: boolean;
-  onClose: () => void;
+export function ConnectionsView(props: {
   gateway: string;
   onChanged: () => void;
   t: (k: string) => string;
@@ -33,14 +30,12 @@ export function ConnectionsSheet(props: {
   }
 
   useEffect(() => {
-    if (props.open) {
-      yukle();
-      setForm({ id: "", adapter: "openai", baseUrl: "", key: "" });
-      setFormTest(null);
-      setBilgi("");
-      setTestler({});
-    }
-  }, [props.open, props.gateway]);
+    yukle();
+    setForm({ id: "", adapter: "openai", baseUrl: "", key: "" });
+    setFormTest(null);
+    setBilgi("");
+    setTestler({});
+  }, [props.gateway]);
 
   async function testEt(p: SaglayiciDetay) {
     setMesgul(true);
@@ -108,13 +103,11 @@ export function ConnectionsSheet(props: {
   }
 
   return (
-    <Sheet
-      open={props.open}
-      onClose={props.onClose}
-      title={t("connections.title")}
-      subtitle={t("connections.hint")}
-      closeLabel={t("action.close")}
-    >
+    <div className="panel-govde">
+      <header className="panel-bas">
+        <h2>{t("connections.title")}</h2>
+        <p>{t("connections.hint")}</p>
+      </header>
       <div className="baglantilar">
         {liste.length === 0 && <div className="baglanti-bos">{t("connections.empty")}</div>}
 
@@ -241,6 +234,6 @@ export function ConnectionsSheet(props: {
           </button>
         </div>
       </div>
-    </Sheet>
+    </div>
   );
 }

@@ -1,6 +1,5 @@
-// persona.tsx - kisilik profilleri ve panel
+// persona.tsx - kisilik profilleri
 import { Plus, Trash } from "./icons";
-import { Sheet } from "./ui";
 
 export type Profil = { id: string; ad: string; not: string };
 
@@ -17,9 +16,7 @@ export function profilTalimat(p: Profil | undefined): string {
 ${p.not.trim()}`;
 }
 
-export function PersonaSheet(props: {
-  open: boolean;
-  onClose: () => void;
+export function PersonaView(props: {
   profiller: Profil[];
   aktifId: string;
   onSec: (id: string) => void;
@@ -57,14 +54,11 @@ export function PersonaSheet(props: {
   }
 
   return (
-    <Sheet
-      open={props.open}
-      onClose={props.onClose}
-      title={t("persona.title")}
-      subtitle={t("persona.hint")}
-      wide
-      closeLabel={t("action.close")}
-    >
+    <div className="panel-govde">
+      <header className="panel-bas">
+        <h2>{t("persona.title")}</h2>
+        <p>{t("persona.hint")}</p>
+      </header>
       <div className="persona">
         <div className="persona-liste">
           <div className="persona-bas">
@@ -143,6 +137,6 @@ export function PersonaSheet(props: {
           )}
         </div>
       </div>
-    </Sheet>
+    </div>
   );
 }

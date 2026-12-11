@@ -234,12 +234,12 @@ Davranış:
 Tek pencere uygulama, sekmeli. İngilizce varsayılan, Türkçe çeviri var (`apps/web/src/i18n.ts`, `sakai_lang`).
 
 Yerleşim:
-- Üst çubuk: torii logo + `Command` (Ctrl+K).
-- Sekmeler: Chat, Settings, tarayıcı. Ayarlar ayrı sekmede; `+` yeni tarayıcı sekmesi açar.
-- Sol ray: ince ikon şeridi (52 px). Açılınca thread listesi (SQLite; ilk mesajdan ad; sil) + havuz sayıları.
+- Pencere: çerçevesiz. Kendi başlık çubuğu. Sağ üstte tek düğme; tıklayınca küçült / büyüt / kapat çıkar.
+- Sekmeler: başlık çubuğunda. Her sohbet kendi sekmesinde; aynı anda birden fazla sohbet açılabilir. `+` menüsü: yeni sohbet, ayarlar, modeller, bağlantılar, kişilik, tarayıcı. Aktif sekme içerikle birleşir.
+- Sol ray: tam boy, varsayılan dar (48 px). Logo üstüne gelince daralt/genişlet düğmesine döner. Geniş (248 px) halde oturum kartları 3:2; altta havuz sayıları, dil düğmesi, ayarlar ve kayıt.
 - Orta: boş oturumda ana sayfa (saate göre selamlama, ortada büyük yazma kutusu, 3 öneri). Sohbet başlayınca mesajlar + altta yazma kutusu.
 - Sağ panel: olaylar + bilgi; durum çubuğundan açılır.
-- Alt durum çubuğu: bağlantı, zeka/muhakeme/tur dönen düğmeleri + modalite switch, mesaj sayısı, dil, sürüm, ayar ve kayıt ikonları.
+- Alt durum çubuğu: bağlantı, zeka/muhakeme/tur dönen düğmeleri + modalite switch, seçilen model, sürüm.
 - Tarayıcı sekmesi: adres çubuğu + iframe; gömülmeyi engelleyen siteler için “dışta aç”.
 
 Durum çubuğu:
@@ -251,20 +251,24 @@ Yazma kutusu:
 - gönder
 - her cevabın altında **Neden?** (model, ayarlar, araçlar, süre)
 
-Ctrl+K komut paleti (18 komut): yeni sohbet, modeller, bağlantılar, ayarlar, kayıt, zeka/muhakeme/tur seviyeleri, dil, modalite, olay temizleme.
+Ctrl+K komut paleti (20 komut): yeni sohbet, modeller, bağlantılar, ayarlar, kişilik, tarayıcı, kayıt, zeka/muhakeme/tur seviyeleri, dil, modalite, olay temizleme.
 
-Model paneli (`Open models`): tüm modeller tek pencerede; siklet grupları; modalite yardımcıları; her model için aç/kapa ve bütçe (`Default / 3k / 5k / 8k`, `sakai_perModel`).
+Model paneli: ayrı sekme. Tüm modeller tek sayfada; siklet grupları; modalite yardımcıları; her model için aç/kapa ve bütçe (`Default / 3k / 5k / 8k`, `sakai_perModel`).
 
-Ayarlar sekmesi: geçit adresi, isim, dil, modalite, otomatik seçim, model paneli, bağlantılar, kişilik profilleri.
+Ayarlar sekmesi: geçit adresi, isim, dil, modalite, otomatik seçim; model, bağlantı ve kişilik sekmelerine geçiş.
+
+Bağlantılar ve kişilik profilleri de ayrı sekme. Overlay (sheet) kullanılmıyor.
 
 Persona: temel talimatlar sabit. Profiller temelden miras alır, üstüne kendi metnini ekler. SQLite’ta saklanır.
 
 Diğer:
 - Gönder düğmesi boş kutuda pasiftir.
 - İçerik ekleme tek `+` düğmesiyle açılır (görsel/video/ses), açıkken `×` olur.
+- Yazma kutusunun yanında ipucu metni yok.
 - Palet siyah-gri. 12 ana renk × 4 varyant CSS değişkeni olarak tanımlı (`--h-*`, `--accent-1..4`).
 - Bekleme göstergesi: `Thinking Ns`.
-- `Ctrl+K`, `Ctrl+,` kısayolları (`Ctrl+,` ayarlar sekmesini açar).
+- `Ctrl+K` komut paleti, `Ctrl+,` ayarlar, `Ctrl+T` yeni sohbet, `Ctrl+W` sekme kapat.
+- Başlık çubuğu sürüklenebilir; çift tık büyütür.
 - PWA manifest + SVG ikon. Torii logo; sürüm etiketi üst çubukta yok.
 - Masaüstü: `apps/desktop/electron/main.cjs` Electron kabuğu. Gateway/web kapalıysa kendisi açar, pencere kapanınca kapatır. Pencere boyutu `data/desktop/window.json` içinde. Kabuk `--no-sandbox` ile çalışır (bu Windows sürümünde sandbox çöküyor).
 
@@ -291,6 +295,8 @@ Ek scriptler: `test/offline.ts` (sahte fetch), `test/server-check.ts`.
 - Bağlam kurma, özetleme ve retrieval henüz yok; istek mesaj listesini olduğu gibi gönderir.
 - Fork, artifact görünümü ve geçmiş arama henüz yok. Otomatik artifact sekmesi yok. “Neden?” yalnız son cevabın tarifini gösterir.
 - Persona profilleri SQLite (`profiles`) tablosunda; aktif profil kimliği tarayıcıda.
+- Profil panosu ve birleşik ayar istasyonu yok; ayarlar ayrı sekmede.
+- Oturum kartlarında açıklama/etiket yok; başlık, mesaj sayısı ve tarih var.
 - Tarayıcı sekmesi iframe kullanır; bazı siteler gömülmeyi engeller.
 - Masaüstü Electron kabuğu; kurulum paketi (installer) ve uygulama ikonu henüz yok.
 - Electron `--no-sandbox` ile açılıyor. Tarayıcı sekmesi keyfi site yüklediği için bu bir güvenlik ödünü.
@@ -318,7 +324,9 @@ packages/connect/src/scan.ts sağlayıcı tarama (modalities okuma)
 packages/connect/src/cli.ts  bun run connect
 apps/gateway/src/index.ts    uçlar, seçim, modalite, bağlantı yönetimi
 apps/gateway/src/store.ts    SQLite: threads, events, profiles
-apps/web/src/app.tsx         kabuk, sohbet, sekmeler, durum çubuğu
+apps/web/src/app.tsx         kabuk, sekmeler, sol ray, durum çubuğu
+apps/web/src/chat.tsx        sohbet paneli (sekme başına bir kopya)
+apps/web/src/win.ts          pencere köprüsü tipleri
 apps/web/src/models.tsx      model paneli
 apps/web/src/connections.tsx bağlantı paneli
 apps/web/src/persona.tsx     kişilik profilleri
@@ -329,7 +337,8 @@ apps/web/src/ui.tsx          seg/switch/cycle/sheet parçaları
 apps/web/src/i18n.ts         en/tr
 apps/web/public/style.css    tema değişkenleri, siyah-gri palet
 apps/web/public/kavramlar.html kavram haritası (wireframe)
-apps/desktop/electron/main.cjs  Electron kabuğu (servis + pencere)
+apps/desktop/electron/main.cjs  Electron kabuğu (servis + çerçevesiz pencere)
+apps/desktop/electron/preload.cjs  pencere düğmeleri köprüsü
 apps/desktop/launch.ts       eski pencere başlatıcı (Edge/Chrome --app)
 test/*.test.ts               testler
 ```
@@ -344,5 +353,7 @@ test/*.test.ts               testler
 - Thread kaydı (SQLite), “Neden?” paneli, persona profilleri (SQLite `profiles`).
 - Ana sayfa, ince ray, sekmeler (Chat/Settings/Tarayıcı), siyah-gri palet, torii logo.
 - Masaüstü Electron kabuğu; servisleri kendisi açar, pencere kapanınca kapatır.
+- Pencere çerçevesiz; pencere düğmeleri tek düğmede. Sekmeler çoklu sohbet destekler.
+- Sol panel daraltılmış başlar; oturum kartları 3:2.
 - Son kod commit: `b675785`.
 - Çalışma alanı temiz.

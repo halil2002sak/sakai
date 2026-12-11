@@ -10,9 +10,19 @@ import {
   AudioLines as LAudio,
   ScrollText as LLog,
   PanelLeft as LPanel,
+  PanelLeftClose as LPanelClose,
+  PanelLeftOpen as LPanelOpen,
   Search as LSearch,
   Sparkles as LSpark,
   Check as LCheck,
+  Minus as LMinus,
+  Square as LSquare,
+  ChevronDown as LChevronDown,
+  MessageSquare as LChat,
+  User as LUser,
+  Languages as LLang,
+  Boxes as LBoxes,
+  Plug as LPlug,
 } from "lucide-react";
 
 type P = { size?: number; className?: string };
@@ -90,4 +100,44 @@ export function Spark({ size = 14 }: P) {
 
 export function Check({ size = 14 }: P) {
   return <LCheck size={size} strokeWidth={s} />;
+}
+
+export function PanelClose({ size = 16 }: P) {
+  return <LPanelClose size={size} strokeWidth={s} />;
+}
+
+export function PanelOpen({ size = 16 }: P) {
+  return <LPanelOpen size={size} strokeWidth={s} />;
+}
+
+export function Minus({ size = 14 }: P) {
+  return <LMinus size={size} strokeWidth={s} />;
+}
+
+export function Square({ size = 11 }: P) {
+  return <LSquare size={size} strokeWidth={s} />;
+}
+
+export function ChevronDown({ size = 14 }: P) {
+  return <LChevronDown size={size} strokeWidth={s} />;
+}
+
+export function ChatIcon({ size = 15 }: P) {
+  return <LChat size={size} strokeWidth={s} />;
+}
+
+export function UserIcon({ size = 15 }: P) {
+  return <LUser size={size} strokeWidth={s} />;
+}
+
+export function LangIcon({ size = 15 }: P) {
+  return <LLang size={size} strokeWidth={s} />;
+}
+
+export function Boxes({ size = 15 }: P) {
+  return <LBoxes size={size} strokeWidth={s} />;
+}
+
+export function Plug({ size = 15 }: P) {
+  return <LPlug size={size} strokeWidth={s} />;
 }

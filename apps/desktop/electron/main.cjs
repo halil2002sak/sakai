@@ -2,7 +2,7 @@
 // Starts the local gateway and web server if they are not running,
 // then shows the app in a native window.
 
-const { app, BrowserWindow, Menu, shell, dialog, nativeTheme } = require("electron");
+const { app, BrowserWindow, Menu, shell, dialog, nativeTheme, ipcMain } = require("electron");
 const { spawn, spawnSync } = require("node:child_process");
 const net = require("node:net");
 const fs = require("node:fs");
@@ -165,15 +165,23 @@ function createWindow() {
     minHeight: 600,
     backgroundColor: "#0a0a0a",
     title: "sakai",
+    frame: false,
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
       spellcheck: true,
     },
   });
+
+  const tell = () => {
+    if (!win.isDestroyed()) win.webContents.send("win:state", win.isMaximized());
+  };
+  win.on("maximize", tell);
+  win.on("unmaximize", tell);
 
   if (bounds.maximized) win.maximize();
 
@@ -241,8 +249,24 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
-const gotLock = app.requestSingleInstanceLock();
-if (!gotLock) {
+ipcMain.on("win:minimize", () => {
+  BrowserWindow.getFocusedWindow()?.minimize();
+});
+
+ipcMain.on("win:toggle-max", () => {
+  const win = BrowserWindow.getFocusedWindow();
+  if (!win) return;
+  if (win.isMaximized()) win.unmaximize();
+  else win.maximize();
+});
+
+ipcMain.on("win:close", () => {
+  BrowserWindow.getFocusedWindow()?.close();
+});
+
+ipcMain.handle("win:is-max", () => BrowserWindow.getFocusedWindow()?.isMaximized() ?? false);
+
+const gotLock = app.requestSingleInstanceLock();if (!gotLock) {
   log("another instance is running, quitting");
   app.quit();
 } else {
