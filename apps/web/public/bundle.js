@@ -12647,6 +12647,10 @@ var en = {
   "models.empty": "No model matches",
   "settings.title": "Settings",
   "settings.general": "General",
+  "settings.generalHint": "Connection, name and display.",
+  "settings.connection": "Connection",
+  "settings.behavior": "Behavior",
+  "settings.behaviorHint": "Modality sends media to helper models. Judge picks the model for you.",
   "settings.gateway": "Gateway",
   "settings.gatewayHint": "Local API address. Default 127.0.0.1:8520.",
   "settings.name": "Name",
@@ -12656,6 +12660,7 @@ var en = {
   "settings.connectionsLink": "Manage connections",
   "settings.personaLink": "Persona profiles",
   "settings.advanced": "Advanced",
+  "settings.advancedHint": "Technical details of this install.",
   "settings.version": "Version",
   "settings.saved": "Saved",
   "action.close": "Close",
@@ -12823,6 +12828,10 @@ var tr = {
   "models.empty": "Eşleşen model yok",
   "settings.title": "Ayarlar",
   "settings.general": "Genel",
+  "settings.generalHint": "Bağlantı, isim ve görünüm.",
+  "settings.connection": "Bağlantı",
+  "settings.behavior": "Davranış",
+  "settings.behaviorHint": "Modalite medyayı yardımcı modellere gönderir. Hakem modeli senin yerine seçer.",
   "settings.gateway": "Geçit",
   "settings.gatewayHint": "Yerel API adresi. Varsayılan 127.0.0.1:8520.",
   "settings.name": "İsim",
@@ -12832,6 +12841,7 @@ var tr = {
   "settings.connectionsLink": "Bağlantıları yönet",
   "settings.personaLink": "Kişilik profilleri",
   "settings.advanced": "Gelişmiş",
+  "settings.advancedHint": "Bu kurulumun teknik bilgileri.",
   "settings.version": "Sürüm",
   "settings.saved": "Kaydedildi",
   "action.close": "Kapat",
@@ -13964,82 +13974,114 @@ function SettingsView(props) {
       /* @__PURE__ */ jsx_runtime5.jsxs("div", {
         className: "ayar-icerik",
         children: [
-          props.section === "general" && /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-            className: "ayar-bolum",
+          props.section === "general" && /* @__PURE__ */ jsx_runtime5.jsxs(jsx_runtime5.Fragment, {
             children: [
-              /* @__PURE__ */ jsx_runtime5.jsx("h3", {
-                children: t("settings.general")
-              }),
-              /* @__PURE__ */ jsx_runtime5.jsx(Field, {
-                label: t("settings.gateway"),
-                hint: t("settings.gatewayHint"),
-                children: /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-                  className: "satir-grup",
-                  children: [
-                    /* @__PURE__ */ jsx_runtime5.jsx("input", {
-                      className: "girdi",
-                      value: adres,
-                      spellCheck: false,
-                      onChange: (e) => setAdres(e.target.value),
-                      onKeyDown: (e) => {
-                        if (e.key === "Enter")
-                          props.onGateway(adres);
-                      }
-                    }),
-                    /* @__PURE__ */ jsx_runtime5.jsx("button", {
-                      type: "button",
-                      onClick: () => props.onGateway(adres),
-                      children: t("action.save")
-                    })
-                  ]
-                })
-              }),
-              /* @__PURE__ */ jsx_runtime5.jsx(Field, {
-                label: t("settings.name"),
-                hint: t("settings.nameHint"),
-                children: /* @__PURE__ */ jsx_runtime5.jsx("input", {
-                  className: "girdi",
-                  value: props.name,
-                  spellCheck: false,
-                  placeholder: "Halil",
-                  onChange: (e) => props.onName(e.target.value)
-                })
-              }),
-              /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-                className: "ayar-satir",
+              /* @__PURE__ */ jsx_runtime5.jsxs("header", {
+                className: "ayar-bas",
                 children: [
-                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                    children: t("language")
+                  /* @__PURE__ */ jsx_runtime5.jsx("h2", {
+                    children: t("settings.general")
                   }),
-                  /* @__PURE__ */ jsx_runtime5.jsx(Segmented, {
-                    value: props.lang,
-                    options: DILLER.map((d) => ({ value: d.value, label: d.label })),
-                    onChange: props.onLang,
-                    size: "sm"
+                  /* @__PURE__ */ jsx_runtime5.jsx("p", {
+                    children: t("settings.generalHint")
                   })
                 ]
               }),
               /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-                className: "ayar-satir",
+                className: "ayar-cift",
                 children: [
-                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                    children: t("modality")
+                  /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                    className: "ayar-bolum",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime5.jsx("h3", {
+                        children: t("settings.connection")
+                      }),
+                      /* @__PURE__ */ jsx_runtime5.jsx(Field, {
+                        label: t("settings.gateway"),
+                        hint: t("settings.gatewayHint"),
+                        children: /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                          className: "satir-grup",
+                          children: [
+                            /* @__PURE__ */ jsx_runtime5.jsx("input", {
+                              className: "girdi",
+                              value: adres,
+                              spellCheck: false,
+                              onChange: (e) => setAdres(e.target.value),
+                              onKeyDown: (e) => {
+                                if (e.key === "Enter")
+                                  props.onGateway(adres);
+                              }
+                            }),
+                            /* @__PURE__ */ jsx_runtime5.jsx("button", {
+                              type: "button",
+                              onClick: () => props.onGateway(adres),
+                              children: t("action.save")
+                            })
+                          ]
+                        })
+                      }),
+                      /* @__PURE__ */ jsx_runtime5.jsx(Field, {
+                        label: t("settings.name"),
+                        hint: t("settings.nameHint"),
+                        children: /* @__PURE__ */ jsx_runtime5.jsx("input", {
+                          className: "girdi",
+                          value: props.name,
+                          spellCheck: false,
+                          placeholder: "Halil",
+                          onChange: (e) => props.onName(e.target.value)
+                        })
+                      })
+                    ]
                   }),
-                  /* @__PURE__ */ jsx_runtime5.jsx(Switch, {
-                    checked: props.modality,
-                    onChange: props.onModality
-                  })
-                ]
-              }),
-              /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-                className: "ayar-satir",
-                children: [
-                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                    children: t("judge")
-                  }),
-                  /* @__PURE__ */ jsx_runtime5.jsx(Switch, {
-                    checked: props.judge,
-                    onChange: props.onJudge
+                  /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                    className: "ayar-bolum",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime5.jsx("h3", {
+                        children: t("settings.behavior")
+                      }),
+                      /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                        className: "ayar-satir",
+                        children: [
+                          /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                            children: t("language")
+                          }),
+                          /* @__PURE__ */ jsx_runtime5.jsx(Segmented, {
+                            value: props.lang,
+                            options: DILLER.map((d) => ({ value: d.value, label: d.label })),
+                            onChange: props.onLang,
+                            size: "sm"
+                          })
+                        ]
+                      }),
+                      /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                        className: "ayar-satir",
+                        children: [
+                          /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                            children: t("modality")
+                          }),
+                          /* @__PURE__ */ jsx_runtime5.jsx(Switch, {
+                            checked: props.modality,
+                            onChange: props.onModality
+                          })
+                        ]
+                      }),
+                      /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                        className: "ayar-satir",
+                        children: [
+                          /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                            children: t("judge")
+                          }),
+                          /* @__PURE__ */ jsx_runtime5.jsx(Switch, {
+                            checked: props.judge,
+                            onChange: props.onJudge
+                          })
+                        ]
+                      }),
+                      /* @__PURE__ */ jsx_runtime5.jsx("p", {
+                        className: "ayar-not",
+                        children: t("settings.behaviorHint")
+                      })
+                    ]
                   })
                 ]
               })
@@ -14066,8 +14108,16 @@ function SettingsView(props) {
           props.section === "advanced" && /* @__PURE__ */ jsx_runtime5.jsxs("div", {
             className: "ayar-bolum",
             children: [
-              /* @__PURE__ */ jsx_runtime5.jsx("h3", {
-                children: t("settings.advanced")
+              /* @__PURE__ */ jsx_runtime5.jsxs("header", {
+                className: "ayar-bas",
+                children: [
+                  /* @__PURE__ */ jsx_runtime5.jsx("h2", {
+                    children: t("settings.advanced")
+                  }),
+                  /* @__PURE__ */ jsx_runtime5.jsx("p", {
+                    children: t("settings.advancedHint")
+                  })
+                ]
               }),
               /* @__PURE__ */ jsx_runtime5.jsxs("div", {
                 className: "ayar-satir",

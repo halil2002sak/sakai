@@ -54,56 +54,71 @@ export function SettingsView(props: {
 
       <div className="ayar-icerik">
         {props.section === "general" && (
-          <div className="ayar-bolum">
-            <h3>{t("settings.general")}</h3>
+          <>
+            <header className="ayar-bas">
+              <h2>{t("settings.general")}</h2>
+              <p>{t("settings.generalHint")}</p>
+            </header>
 
-            <Field label={t("settings.gateway")} hint={t("settings.gatewayHint")}>
-              <div className="satir-grup">
-                <input
-                  className="girdi"
-                  value={adres}
-                  spellCheck={false}
-                  onChange={(e) => setAdres(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") props.onGateway(adres);
-                  }}
-                />
-                <button type="button" onClick={() => props.onGateway(adres)}>
-                  {t("action.save")}
-                </button>
+            <div className="ayar-cift">
+              <div className="ayar-bolum">
+                <h3>{t("settings.connection")}</h3>
+
+                <Field label={t("settings.gateway")} hint={t("settings.gatewayHint")}>
+                  <div className="satir-grup">
+                    <input
+                      className="girdi"
+                      value={adres}
+                      spellCheck={false}
+                      onChange={(e) => setAdres(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") props.onGateway(adres);
+                      }}
+                    />
+                    <button type="button" onClick={() => props.onGateway(adres)}>
+                      {t("action.save")}
+                    </button>
+                  </div>
+                </Field>
+
+                <Field label={t("settings.name")} hint={t("settings.nameHint")}>
+                  <input
+                    className="girdi"
+                    value={props.name}
+                    spellCheck={false}
+                    placeholder="Halil"
+                    onChange={(e) => props.onName(e.target.value)}
+                  />
+                </Field>
               </div>
-            </Field>
 
-            <Field label={t("settings.name")} hint={t("settings.nameHint")}>
-              <input
-                className="girdi"
-                value={props.name}
-                spellCheck={false}
-                placeholder="Halil"
-                onChange={(e) => props.onName(e.target.value)}
-              />
-            </Field>
+              <div className="ayar-bolum">
+                <h3>{t("settings.behavior")}</h3>
 
-            <div className="ayar-satir">
-              <span>{t("language")}</span>
-              <Segmented
-                value={props.lang}
-                options={DILLER.map((d) => ({ value: d.value, label: d.label }))}
-                onChange={props.onLang}
-                size="sm"
-              />
+                <div className="ayar-satir">
+                  <span>{t("language")}</span>
+                  <Segmented
+                    value={props.lang}
+                    options={DILLER.map((d) => ({ value: d.value, label: d.label }))}
+                    onChange={props.onLang}
+                    size="sm"
+                  />
+                </div>
+
+                <div className="ayar-satir">
+                  <span>{t("modality")}</span>
+                  <Switch checked={props.modality} onChange={props.onModality} />
+                </div>
+
+                <div className="ayar-satir">
+                  <span>{t("judge")}</span>
+                  <Switch checked={props.judge} onChange={props.onJudge} />
+                </div>
+
+                <p className="ayar-not">{t("settings.behaviorHint")}</p>
+              </div>
             </div>
-
-            <div className="ayar-satir">
-              <span>{t("modality")}</span>
-              <Switch checked={props.modality} onChange={props.onModality} />
-            </div>
-
-            <div className="ayar-satir">
-              <span>{t("judge")}</span>
-              <Switch checked={props.judge} onChange={props.onJudge} />
-            </div>
-          </div>
+          </>
         )}
 
         {props.section === "models" && (
@@ -120,7 +135,10 @@ export function SettingsView(props: {
 
         {props.section === "advanced" && (
           <div className="ayar-bolum">
-            <h3>{t("settings.advanced")}</h3>
+            <header className="ayar-bas">
+              <h2>{t("settings.advanced")}</h2>
+              <p>{t("settings.advancedHint")}</p>
+            </header>
             <div className="ayar-satir">
               <span>{t("settings.version")}</span>
               <span className="mono kucuk">{props.version}</span>
