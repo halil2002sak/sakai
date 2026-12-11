@@ -23,6 +23,7 @@ export function PersonaView(props: {
   onChange: (liste: Profil[]) => void;
   onKaydet: (p: Profil) => void;
   onSil: (id: string) => void;
+  duzenle: boolean;
   t: (k: string) => string;
 }) {
   const { t } = props;
@@ -63,10 +64,12 @@ export function PersonaView(props: {
         <div className="persona-liste">
           <div className="persona-bas">
             <span>{t("persona.list")}</span>
-            <button type="button" className="mini-btn" onClick={ekle}>
-              <Plus size={12} />
-              {t("persona.new")}
-            </button>
+            {props.duzenle && (
+              <button type="button" className="btn mini" onClick={ekle}>
+                <Plus size={12} />
+                {t("persona.new")}
+              </button>
+            )}
           </div>
 
           {props.profiller.map((p) => (
@@ -77,10 +80,10 @@ export function PersonaView(props: {
             >
               <span className="persona-ad">{p.ad || t("persona.unnamed")}</span>
               {p.id === "default" && <span className="chip">{t("persona.base")}</span>}
-              {p.id !== "default" && (
+              {props.duzenle && p.id !== "default" && (
                 <button
                   type="button"
-                  className="mini-btn tehlike"
+                  className="btn mini danger"
                   title={t("persona.delete")}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -100,7 +103,7 @@ export function PersonaView(props: {
             <input
               className="girdi"
               value={aktif?.ad ?? ""}
-              disabled={varsayilan}
+              disabled={varsayilan || !props.duzenle}
               spellCheck={false}
               onChange={(e) => guncelle("ad", e.target.value)}
               onBlur={() => aktif && !varsayilan && props.onKaydet(aktif)}
@@ -113,7 +116,7 @@ export function PersonaView(props: {
               className="girdi persona-metin"
               rows={11}
               value={varsayilan ? TEMEL : aktif?.not ?? ""}
-              disabled={varsayilan}
+              disabled={varsayilan || !props.duzenle}
               spellCheck={false}
               onChange={(e) => guncelle("not", e.target.value)}
               onBlur={() => aktif && !varsayilan && props.onKaydet(aktif)}
@@ -124,11 +127,11 @@ export function PersonaView(props: {
             {varsayilan ? t("persona.defaultNote") : t("persona.inherit")}
           </div>
 
-          {!varsayilan && (
+          {!varsayilan && props.duzenle && (
             <div className="form-alt">
               <button
                 type="button"
-                className="kaydet-btn"
+                className="btn primary"
                 onClick={() => aktif && props.onKaydet(aktif)}
               >
                 {t("action.save")}

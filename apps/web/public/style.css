@@ -962,6 +962,9 @@ button {
 }
 
 .mcard-ad {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
   font-family: var(--mono);
   font-size: 11.5px;
   color: var(--text);
@@ -1926,15 +1929,17 @@ button {
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1240px);
-  justify-content: center;
-  align-content: start;
-  padding: 26px 0 64px;
+  overflow-x: hidden;
+}
+
+.ayar-kolon {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px 64px;
 }
 
 .ayar-blok {
-  padding: 0 24px;
+  padding: 0;
   scroll-margin-top: 20px;
 }
 
@@ -3000,6 +3005,207 @@ button:focus {
 button:focus-visible {
   outline: 1px solid var(--line-2);
   outline-offset: 1px;
+}
+
+/* --- dugme sistemi --- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  background: var(--panel-3);
+  color: var(--text);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--line-2);
+  background: var(--panel-2);
+}
+
+.btn.ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.btn.ghost:hover:not(:disabled) {
+  background: var(--panel-2);
+  border-color: var(--line-2);
+  color: var(--text);
+}
+
+.btn.primary {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: #fff;
+  border-color: #fff;
+}
+
+.btn.danger {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.btn.danger:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--bad-line);
+  color: var(--bad);
+}
+
+.btn.mini {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 10.5px;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.seg button:disabled,
+.sw:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.girdi:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* --- ayar ust cubugu --- */
+
+.ayar-ustbar {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 14px 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.ayar-ustbar-ad {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* --- baglanti araci --- */
+
+.baglanti-arac {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.baglanti-form-ad {
+  color: var(--faint);
+}
+
+/* --- model duzenleme --- */
+
+.mcard.secilebilir {
+  cursor: pointer;
+}
+
+.mcard.secili {
+  border-color: var(--line-2);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+.mcard-sec {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  color: var(--bg);
+}
+
+.mcard-sec.on {
+  background: var(--text);
+  border-color: var(--text);
+}
+
+.model-arac {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+
+.model-hepsi {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.model-hepsi input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: transparent;
+}
+
+.model-hepsi input:checked {
+  background: var(--text);
+  border-color: var(--text);
+}
+
+.model-hepsi input:checked::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--bg);
+}
+
+.model-secili {
+  color: var(--faint);
+}
+
+.model-butce-etiket {
+  margin-left: 4px;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
 }
 
 

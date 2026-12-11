@@ -1,13 +1,20 @@
 // models.tsx - tum modeller tek panelde
 import { useMemo, useState } from "react";
 import type { Level, ModelSatir, TiersInfo } from "./api";
-import { Search } from "./icons";
+import { Check, Search } from "./icons";
 import { Segmented, Switch } from "./ui";
 
 const SIRA: { id: Level; key: string }[] = [
   { id: "low", key: "tier.low" },
   { id: "medium", key: "tier.medium" },
   { id: "high", key: "tier.high" },
+];
+
+const BUTCE: { value: "default" | Level; label: string }[] = [
+  { value: "default", label: "—" },
+  { value: "low", label: "3k" },
+  { value: "medium", label: "5k" },
+  { value: "high", label: "8k" },
 ];
 
 function kisa(ref: string): string {
@@ -25,10 +32,12 @@ export function ModelsPanel(props: {
   perModel: Record<string, Level>;
   onEffort: (ref: string, v: Level | "default") => void;
   tiers: TiersInfo | null;
+  duzenle: boolean;
   t: (k: string) => string;
 }) {
   const { t } = props;
   const [ara, setAra] = useState("");
+  const [secili, setSecili] = useState<Set<string>>(new Set());
 
   const gorunen = useMemo(() => {
     const q = ara.trim().toLowerCase();
@@ -51,6 +60,30 @@ export function ModelsPanel(props: {
 
   const toplam = props.models.length;
   const acik = props.models.filter((m) => !props.off[m.ref]).length;
+  const seciliAdet = secili.size;
+  const hepsiSecili = gorunen.length > 0 && gorunen.every((m) => secili.has(m.ref));
+
+  function secim(ref: string) {
+    setSecili((s) => {
+      const y = new Set(s);
+      if (y.has(ref)) y.delete(ref);
+      else y.add(ref);
+      return y;
+    });
+  }
+
+  function hepsi() {
+    setSecili(hepsiSecili ? new Set() : new Set(gorunen.map((m) => m.ref)));
+  }
+
+  function topluKapat(kapali: boolean) {
+    for (const r of secili) props.onOff(r, kapali);
+  }
+
+  function topluButce(v: Level | "default") {
+    for (const r of secili) props.onEffort(r, v);
+    setSecili(new Set());
+  }
 
   return (
     <div className="modeller">
@@ -66,6 +99,58 @@ export function ModelsPanel(props: {
           {acik}/{toplam} {t("models.enabled")}
         </span>
       </div>
+
+      {props.duzenle && (
+        <div className="model-arac">
+          <label className="model-hepsi">
+            <input type="checkbox" checked={hepsiSecili} onChange={hepsi} />
+            <span>{t("models.selectAll")}</span>
+          </label>
+
+          <span className="esnek" />
+
+          <span className="mono model-secili">
+            {seciliAdet} {t("models.selected")}
+          </span>
+
+          <button
+            type="button"
+            className="btn mini"
+            disabled={!seciliAdet}
+            onClick={() => topluKapat(false)}
+          >
+            {t("models.turnOn")}
+          </button>
+          <button
+            type="button"
+            className="btn mini"
+            disabled={!seciliAdet}
+            onClick={() => topluKapat(true)}
+          >
+            {t("models.turnOff")}
+          </button>
+
+          <span className="model-butce-etiket">{t("effort")}</span>
+          <Segmented
+            size="sm"
+            value={"default" as "default" | Level}
+            options={BUTCE.map((b) => ({ value: b.value, label: b.label }))}
+            onChange={(v) => {
+              if (!seciliAdet) return;
+              topluButce(v);
+            }}
+            disabled={!seciliAdet}
+          />
+          <button
+            type="button"
+            className="btn mini ghost"
+            disabled={!seciliAdet}
+            onClick={() => setSecili(new Set())}
+          >
+            {t("action.clear")}
+          </button>
+        </div>
+      )}
 
       {!ara && (
         <section className="grup">
@@ -102,18 +187,34 @@ export function ModelsPanel(props: {
             <div className="mizgara">
               {liste.map((m) => {
                 const kapali = !!props.off[m.ref];
-                const secili = props.perModel[m.ref] ?? "default";
+                const seciliMi = secili.has(m.ref);
+                const butce = props.perModel[m.ref] ?? "default";
                 return (
-                  <div key={m.ref} className={`mcard ${kapali ? "kapali" : ""}`}>
+                  <div
+                    key={m.ref}
+                    className={`mcard ${kapali ? "kapali" : ""} ${
+                      props.duzenle ? "secilebilir" : ""
+                    } ${seciliMi ? "secili" : ""}`}
+                    onClick={props.duzenle ? () => secim(m.ref) : undefined}
+                  >
                     <div className="mcard-ust">
+                      {props.duzenle && (
+                        <span className={`mcard-sec ${seciliMi ? "on" : ""}`}>
+                          {seciliMi && <Check size={9} />}
+                        </span>
+                      )}
                       <span className="mcard-ad" title={m.ref}>
                         {kisa(m.ref)}
                       </span>
-                      <Switch
-                        checked={!kapali}
-                        onChange={(v) => props.onOff(m.ref, !v)}
-                        title={m.ref}
-                      />
+                      {props.duzenle && (
+                        <span onClick={(e) => e.stopPropagation()}>
+                          <Switch
+                            checked={!kapali}
+                            onChange={(v) => props.onOff(m.ref, !v)}
+                            title={m.ref}
+                          />
+                        </span>
+                      )}
                     </div>
                     <div className="mcard-alt">
                       <span className="chip">{m.provider}</span>
@@ -123,20 +224,22 @@ export function ModelsPanel(props: {
                         </span>
                       ))}
                     </div>
-                    <div className="mcard-butce">
-                      <span className="etiket">{t("effort")}</span>
-                      <Segmented
-                        size="sm"
-                        value={secili === "default" ? "default" : (secili as Level)}
-                        options={[
-                          { value: "default" as const, label: t("default") },
-                          { value: "low" as const, label: "3k" },
-                          { value: "medium" as const, label: "5k" },
-                          { value: "high" as const, label: "8k" },
-                        ]}
-                        onChange={(v) => props.onEffort(m.ref, v)}
-                      />
-                    </div>
+                    {props.duzenle && (
+                      <div className="mcard-butce" onClick={(e) => e.stopPropagation()}>
+                        <span className="etiket">{t("effort")}</span>
+                        <Segmented
+                          size="sm"
+                          value={butce === "default" ? "default" : (butce as Level)}
+                          options={[
+                            { value: "default" as const, label: t("default") },
+                            { value: "low" as const, label: "3k" },
+                            { value: "medium" as const, label: "5k" },
+                            { value: "high" as const, label: "8k" },
+                          ]}
+                          onChange={(v) => props.onEffort(m.ref, v)}
+                        />
+                      </div>
+                    )}
                   </div>
                 );
               })}

@@ -21,6 +21,8 @@ export function SettingsView(props: {
   version: string;
   hedef: AyarBolum | null;
   hedefAnahtar: number;
+  mod: "view" | "edit";
+  onMod: (v: "view" | "edit") => void;
   models: ReactNode;
   connections: ReactNode;
   persona: ReactNode;
@@ -107,6 +109,20 @@ export function SettingsView(props: {
   return (
     <div className="ayar-sayfa">
       <div className="ayar-icerik" ref={kapRef}>
+        <div className="ayar-kolon">
+          <div className="ayar-ustbar">
+          <span className="ayar-ustbar-ad">{t("settings.title")}</span>
+          <Segmented
+            size="sm"
+            value={props.mod}
+            options={[
+              { value: "view" as const, label: t("settings.view") },
+              { value: "edit" as const, label: t("settings.edit") },
+            ]}
+            onChange={props.onMod}
+          />
+        </div>
+
         <section className="ayar-blok" ref={generalRef}>
           <header className="ayar-bas">
             <h2>{t("settings.general")}</h2>
@@ -123,14 +139,21 @@ export function SettingsView(props: {
                     className="girdi"
                     value={adres}
                     spellCheck={false}
+                    disabled={props.mod === "view"}
                     onChange={(e) => setAdres(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") props.onGateway(adres);
                     }}
                   />
-                  <button type="button" onClick={() => props.onGateway(adres)}>
-                    {t("action.save")}
-                  </button>
+                  {props.mod === "edit" && (
+                    <button
+                      type="button"
+                      className="btn primary"
+                      onClick={() => props.onGateway(adres)}
+                    >
+                      {t("action.save")}
+                    </button>
+                  )}
                 </div>
               </Field>
 
@@ -140,6 +163,7 @@ export function SettingsView(props: {
                   value={props.name}
                   spellCheck={false}
                   placeholder="Halil"
+                  disabled={props.mod === "view"}
                   onChange={(e) => props.onName(e.target.value)}
                 />
               </Field>
@@ -155,17 +179,26 @@ export function SettingsView(props: {
                   options={DILLER.map((d) => ({ value: d.value, label: d.label }))}
                   onChange={props.onLang}
                   size="sm"
+                  disabled={props.mod === "view"}
                 />
               </div>
 
               <div className="ayar-satir">
                 <span>{t("modality")}</span>
-                <Switch checked={props.modality} onChange={props.onModality} />
+                <Switch
+                  checked={props.modality}
+                  onChange={props.onModality}
+                  disabled={props.mod === "view"}
+                />
               </div>
 
               <div className="ayar-satir">
                 <span>{t("judge")}</span>
-                <Switch checked={props.judge} onChange={props.onJudge} />
+                <Switch
+                  checked={props.judge}
+                  onChange={props.onJudge}
+                  disabled={props.mod === "view"}
+                />
               </div>
 
               <p className="ayar-not">{t("settings.behaviorHint")}</p>
@@ -209,6 +242,7 @@ export function SettingsView(props: {
             </div>
           </div>
         </section>
+        </div>
       </div>
 
       <nav className="ayar-nokta" aria-label={t("settings.sections")}>

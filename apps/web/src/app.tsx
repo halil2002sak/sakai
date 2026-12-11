@@ -279,6 +279,9 @@ export function App() {
   const [paletAcik, setPaletAcik] = useState(false);
   const [menuAcik, setMenuAcik] = useState(false);
   const [ayarHedef, setAyarHedef] = useState<{ bolum: AyarBolum; n: number } | null>(null);
+  const [ayarMod, setAyarMod] = useState<"view" | "edit">(() =>
+    oku<"view" | "edit">("sakai_ayar_mod", "view"),
+  );
   const [yenile, setYenile] = useState(0);
 
   const [sekmeler, setSekmeler] = useState<Sekme[]>(() => [
@@ -490,6 +493,11 @@ export function App() {
   function ayarAc(b: AyarBolum) {
     setAyarHedef({ bolum: b, n: Date.now() });
     sekmeAc("settings");
+  }
+
+  function ayarModSec(v: "view" | "edit") {
+    setAyarMod(v);
+    yaz("sakai_ayar_mod", v);
   }
 
   function sekmeKapat(id: string) {
@@ -936,6 +944,8 @@ export function App() {
               version={SURUM}
               hedef={ayarHedef?.bolum ?? null}
               hedefAnahtar={ayarHedef?.n ?? 0}
+              mod={ayarMod}
+              onMod={ayarModSec}
               models={
                 <ModelsPanel
                   models={modeller}
@@ -944,6 +954,7 @@ export function App() {
                   perModel={perModel}
                   onEffort={modelButce}
                   tiers={tipler}
+                  duzenle={ayarMod === "edit"}
                   t={t}
                 />
               }
@@ -951,6 +962,7 @@ export function App() {
                 <ConnectionsView
                   gateway={gateway}
                   onChanged={() => setYenile((n) => n + 1)}
+                  duzenle={ayarMod === "edit"}
                   t={t}
                 />
               }
@@ -965,6 +977,7 @@ export function App() {
                   onChange={(l) => setProfiller(l)}
                   onKaydet={profilKaydet}
                   onSil={profilSilServer}
+                  duzenle={ayarMod === "edit"}
                   t={t}
                 />
               }

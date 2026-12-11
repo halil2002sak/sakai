@@ -254,11 +254,11 @@ Yazma kutusu:
 
 Ctrl+K komut paleti (21 komut): yeni sohbet, modeller, bağlantılar, ayarlar, kişilik, profil, tarayıcı, kayıt, zeka/muhakeme/tur seviyeleri, dil, modalite, olay temizleme.
 
-Ayarlar sekmesi: tek sayfa. Bölümler alt alta: General, Models, Connections, Persona profiles, Advanced. Sağ kenarda ince nokta şeridi: tıklayınca bölüme kayar, kaydırınca aktif nokta değişir. Komutlar (Open models vb.) doğru bölüme kaydırır.
+Ayarlar sekmesi: tek sayfa. Bölümler alt alta: General, Models, Connections, Persona profiles, Advanced. Üstte yapışkan çubuk: View / Edit. Görünüm modunda alanlar pasif, düzenleme kontrolleri gizli. Düzenleme modunda formlar, anahtarlar ve toplu model araçları açılır. Sağ kenarda ince nokta şeridi: tıklayınca bölüme kayar, kaydırınca aktif nokta değişir. Komutlar (Open models vb.) doğru bölüme kaydırır.
 
-Model paneli: General yerine Models bölümünde. Tüm modeller tek sayfada; siklet grupları; modalite yardımcıları; her model için aç/kapa ve bütçe (`Default / 3k / 5k / 8k`, `sakai_perModel`).
+Model paneli: General yerine Models bölümünde. Tüm modeller tek sayfada; siklet grupları; modalite yardımcıları; her model için aç/kapa ve bütçe (`Default / 3k / 5k / 8k`, `sakai_perModel`). Düzenleme modunda seçim kutuları ve toplu araç çubuğu: hepsini seç, aç/kapat, toplu bütçe.
 
-Bağlantılar ve kişilik profilleri: aynı sekmenin bölümleri. Overlay (sheet) kullanılmıyor.
+Bağlantılar ve kişilik profilleri: aynı sekmenin bölümleri. Bağlantı ekleme formu yalnız düzenleme modunda; mevcut sağlayıcı düzenlenebilir (kimlik sabit). Overlay (sheet) kullanılmıyor.
 
 Persona: temel talimatlar sabit. Profiller temelden miras alır, üstüne kendi metnini ekler. SQLite’ta saklanır.
 

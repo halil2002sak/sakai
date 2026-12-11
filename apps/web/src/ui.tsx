@@ -8,6 +8,7 @@ export function Segmented<T extends string>(props: {
   onChange: (v: T) => void;
   size?: "sm" | "md";
   label?: string;
+  disabled?: boolean;
 }) {
   return (
     <div className={`seg ${props.size ?? "md"}`} role="group" aria-label={props.label}>
@@ -17,6 +18,7 @@ export function Segmented<T extends string>(props: {
           type="button"
           className={props.value === o.value ? "on" : ""}
           title={o.title ?? o.label}
+          disabled={props.disabled}
           onClick={() => props.onChange(o.value)}
         >
           {o.label}
@@ -31,6 +33,7 @@ export function Switch(props: {
   onChange: (v: boolean) => void;
   label?: string;
   title?: string;
+  disabled?: boolean;
 }) {
   return (
     <button
@@ -40,6 +43,7 @@ export function Switch(props: {
       aria-label={props.label ?? props.title}
       title={props.title ?? props.label}
       className={`sw ${props.checked ? "on" : ""}`}
+      disabled={props.disabled}
       onClick={() => props.onChange(!props.checked)}
     >
       <span className="sw-nokta" />
