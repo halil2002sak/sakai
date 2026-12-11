@@ -24,6 +24,8 @@ export function PersonaSheet(props: {
   aktifId: string;
   onSec: (id: string) => void;
   onChange: (liste: Profil[]) => void;
+  onKaydet: (p: Profil) => void;
+  onSil: (id: string) => void;
   t: (k: string) => string;
 }) {
   const { t } = props;
@@ -39,10 +41,9 @@ export function PersonaSheet(props: {
 
   function ekle() {
     const id = crypto.randomUUID().slice(0, 8);
-    props.onChange([
-      ...props.profiller,
-      { id, ad: t("persona.newName"), not: "" },
-    ]);
+    const yeni: Profil = { id, ad: t("persona.newName"), not: "" };
+    props.onChange([...props.profiller, yeni]);
+    props.onKaydet(yeni);
     props.onSec(id);
   }
 
@@ -51,6 +52,7 @@ export function PersonaSheet(props: {
     if (!window.confirm(t("persona.delete"))) return;
     const kalan = props.profiller.filter((p) => p.id !== id);
     props.onChange(kalan);
+    props.onSil(id);
     if (props.aktifId === id) props.onSec("default");
   }
 
@@ -107,6 +109,7 @@ export function PersonaSheet(props: {
               disabled={varsayilan}
               spellCheck={false}
               onChange={(e) => guncelle("ad", e.target.value)}
+              onBlur={() => aktif && !varsayilan && props.onKaydet(aktif)}
             />
           </label>
 
@@ -119,12 +122,25 @@ export function PersonaSheet(props: {
               disabled={varsayilan}
               spellCheck={false}
               onChange={(e) => guncelle("not", e.target.value)}
+              onBlur={() => aktif && !varsayilan && props.onKaydet(aktif)}
             />
           </label>
 
           <div className="alan-not">
             {varsayilan ? t("persona.defaultNote") : t("persona.inherit")}
           </div>
+
+          {!varsayilan && (
+            <div className="form-alt">
+              <button
+                type="button"
+                className="kaydet-btn"
+                onClick={() => aktif && props.onKaydet(aktif)}
+              >
+                {t("action.save")}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </Sheet>

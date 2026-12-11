@@ -1,11 +1,9 @@
-// settings.tsx - ayar sayfasi
+// settings.tsx - ayar sekmesi (overlay degil)
 import { useEffect, useState } from "react";
 import { DILLER, type Dil } from "./i18n";
-import { Field, Segmented, Sheet, Switch } from "./ui";
+import { Field, Segmented, Switch } from "./ui";
 
-export function SettingsSheet(props: {
-  open: boolean;
-  onClose: () => void;
+export function SettingsView(props: {
   gateway: string;
   onGateway: (v: string) => void;
   name: string;
@@ -25,17 +23,10 @@ export function SettingsSheet(props: {
   const { t } = props;
   const [adres, setAdres] = useState(props.gateway);
 
-  useEffect(() => {
-    if (props.open) setAdres(props.gateway);
-  }, [props.open, props.gateway]);
+  useEffect(() => setAdres(props.gateway), [props.gateway]);
 
   return (
-    <Sheet
-      open={props.open}
-      onClose={props.onClose}
-      title={t("settings.title")}
-      closeLabel={t("action.close")}
-    >
+    <div className="ayar-govde">
       <div className="ayar-bolum">
         <h3>{t("settings.general")}</h3>
 
@@ -109,7 +100,11 @@ export function SettingsSheet(props: {
           <span>API</span>
           <span className="mono kucuk">/sakai/v1</span>
         </div>
+        <div className="ayar-satir">
+          <span>DB</span>
+          <span className="mono kucuk">data/sakai.db</span>
+        </div>
       </div>
-    </Sheet>
+    </div>
   );
 }

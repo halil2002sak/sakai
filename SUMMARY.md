@@ -231,11 +231,13 @@ Davranış:
 Tek sayfa uygulama. İngilizce varsayılan, Türkçe çeviri var (`apps/web/src/i18n.ts`, `sakai_lang`).
 
 Yerleşim:
-- Üst çubuk: logo, `Command` (Ctrl+K), son seçilen model, ayar.
+- Üst çubuk: torii logo + `Command` (Ctrl+K).
+- Sekmeler: Chat, Settings, tarayıcı. Ayarlar ayrı sekmede; `+` yeni tarayıcı sekmesi açar.
 - Sol ray: ince ikon şeridi (52 px). Açılınca thread listesi (SQLite; ilk mesajdan ad; sil) + havuz sayıları.
 - Orta: boş oturumda ana sayfa (saate göre selamlama, ortada büyük yazma kutusu, 3 öneri). Sohbet başlayınca mesajlar + altta yazma kutusu.
 - Sağ panel: olaylar + bilgi; durum çubuğundan açılır.
-- Alt durum çubuğu: bağlantı, seçilen model, mesaj sayısı, dil, sürüm.
+- Alt durum çubuğu: bağlantı, zeka/muhakeme/tur dönen düğmeleri + modalite switch, mesaj sayısı, dil, sürüm, ayar ve kayıt ikonları.
+- Tarayıcı sekmesi: adres çubuğu + iframe; gömülmeyi engelleyen siteler için “dışta aç”.
 
 Durum çubuğu:
 - Intelligence (`auto/low/medium/high`), Reasoning (`3k/5k/8k`), Passes (`2/4/6`): tek tıkla dönen butonlar
@@ -250,9 +252,9 @@ Ctrl+K komut paleti (18 komut): yeni sohbet, modeller, bağlantılar, ayarlar, k
 
 Model paneli (`Open models`): tüm modeller tek pencerede; siklet grupları; modalite yardımcıları; her model için aç/kapa ve bütçe (`Default / 3k / 5k / 8k`, `sakai_perModel`).
 
-Ayarlar: geçit adresi, isim, dil, modalite, otomatik seçim, model paneli, bağlantılar, kişilik profilleri.
+Ayarlar sekmesi: geçit adresi, isim, dil, modalite, otomatik seçim, model paneli, bağlantılar, kişilik profilleri.
 
-Persona: temel talimatlar sabit. Profiller temelden miras alır, üstüne kendi metnini ekler. Tarayıcıda saklanır.
+Persona: temel talimatlar sabit. Profiller temelden miras alır, üstüne kendi metnini ekler. SQLite’ta saklanır.
 
 Diğer:
 - Bekleme göstergesi: `Thinking Ns`.
@@ -282,7 +284,9 @@ Ek scriptler: `test/offline.ts` (sahte fetch), `test/server-check.ts`.
 - Thread'ler ve olaylar sunucuda, `data/sakai.db` (SQLite). Eski tarayıcı oturumları ilk açılışta bir kez içe aktarılır.
 - Bağlam kurma, özetleme ve retrieval henüz yok; istek mesaj listesini olduğu gibi gönderir.
 - Fork, artifact görünümü ve geçmiş arama henüz yok. “Neden?” yalnız son cevabın tarifini gösterir.
-- Persona profilleri tarayıcıda (`localStorage`) saklanır; sunucuda değil.
+- Persona profilleri SQLite (`profiles`) tablosunda; aktif profil kimliği tarayıcıda.
+- Tarayıcı sekmesi iframe kullanır; bazı siteler gömülmeyi engeller.
+- Masaüstü şu an Edge/Chrome `--app` penceresi; Tauri/Electron kabuğu sonraki adım.
 - Maliyet takibi yok (token sayısı var, fiyat yok).
 - Kimlik doğrulama yok; yalnız localhost.
 - Ses, muse modellerine sağlayıcı API'si üzerinden ulaşmıyor; omni kullanılıyor.
@@ -325,4 +329,5 @@ test/*.test.ts               testler
 - 46 sohbet modeli, 6 görev modeli.
 - Thread kaydı (SQLite) + “Neden?” paneli + hazır ikon paketi.
 - Ana sayfa, ince ray, durum çubuğu kontrolleri, auto zeka, persona profilleri.
+- Sekmeler (Chat/Settings/Tarayıcı), siyah-gri palet, torii logo, profiller SQLite’ta.
 - Çalışma alanı temiz.

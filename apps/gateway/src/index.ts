@@ -475,6 +475,23 @@ async function threadIceAktar(req: Request): Promise<Response> {
   return json({ ok: true, threads: items.length, events: sayi });
 }
 
+// --- persona profilleri ---
+
+async function profilKaydet(req: Request): Promise<Response> {
+  const b = (await govde(req)) ?? {};
+  const id = typeof b.id === "string" ? b.id : undefined;
+  try {
+    const p = store.profilKaydet(
+      id,
+      String(b.ad ?? "Profile").slice(0, 60),
+      String(b.not ?? b.notlar ?? ""),
+    );
+    return json(p);
+  } catch (e) {
+    return json({ code: "bad_request", message: (e as Error).message }, 400);
+  }
+}
+
 // --- guvenlik kapisi (istege bagli) ---
 
 function sonKullaniciMetni(istek: SakaiRequest): string {
@@ -886,6 +903,19 @@ const sunucu = Bun.serve({
 
     // havuzlar
     const parca = yol.split("/").filter(Boolean);
+
+    // persona profilleri
+    if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "profiles") {
+      const id = parca[3];
+      if (!id && req.method === "GET") {
+        const liste = store.profiller();
+        return json({ count: liste.length, items: liste });
+      }
+      if (!id && req.method === "POST") return profilKaydet(req);
+      if (id && req.method === "DELETE") {
+        return json({ ok: store.profilSil(decodeURIComponent(id)) });
+      }
+    }
 
     // thread kaydi
     if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "threads") {

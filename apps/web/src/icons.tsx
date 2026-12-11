@@ -32,8 +32,10 @@ export function Logo({ size = 22 }: P) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <rect x="3" y="3" width="18" height="18" rx="6" />
-      <path d="M16 8.7c-.5-1.4-2-2.1-4-2.1s-3.8.9-3.8 2.6c0 1.6 1.6 2.2 3.8 2.6s3.8 1 3.8 2.6c0 1.7-1.8 2.6-3.8 2.6s-3.5-.7-4-2.1" />
+      <path d="M3 6c3-1.2 15-1.2 18 0" />
+      <path d="M5 10h14" />
+      <path d="M7 7.2V20M17 7.2V20" />
+      <path d="M5 20h14" />
     </svg>
   );
 }

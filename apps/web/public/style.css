@@ -1,18 +1,18 @@
 /* sakai - arayuz */
 
 :root {
-  --bg: #0a0b0d;
-  --bg-2: #0e1013;
-  --panel: #121417;
-  --panel-2: #171a1f;
-  --panel-3: #1d2127;
-  --line: #22262d;
-  --line-2: #2c323a;
-  --text: #e9ebef;
-  --muted: #8d949f;
-  --faint: #626a75;
-  --accent: #9aa8ff;
-  --accent-soft: #2c3450;
+  --bg: #050505;
+  --bg-2: #0a0a0b;
+  --panel: #0c0c0e;
+  --panel-2: #111114;
+  --panel-3: #17171b;
+  --line: #1e1e22;
+  --line-2: #2a2a30;
+  --text: #ececef;
+  --muted: #8b8b93;
+  --faint: #5f5f68;
+  --accent: #b9b9c2;
+  --accent-soft: #2a2a33;
   --ok: #6fd08c;
   --bad: #ff7b72;
   --warn: #e3b341;
@@ -445,8 +445,8 @@ button {
 }
 
 .yaz-kutu:focus-within {
-  border-color: #3a4150;
-  box-shadow: 0 0 0 3px rgba(154, 168, 255, 0.07);
+  border-color: #33333a;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.04);
 }
 
 .yaz-kontrol {
@@ -739,12 +739,12 @@ button {
 
 .sw.on {
   background: var(--accent-soft);
-  border-color: #3d4a70;
+  border-color: #3a3a42;
 }
 
 .sw.on .sw-nokta {
   transform: translateX(13px);
-  background: #cfd8ff;
+  background: #e8e8ec;
 }
 
 /* --- perde + sayfa --- */
@@ -1006,7 +1006,7 @@ button {
 }
 
 .girdi:focus {
-  border-color: #3a4150;
+  border-color: #33333a;
 }
 
 .satir-grup {
@@ -1024,7 +1024,7 @@ button {
 }
 
 .satir-grup button:hover {
-  border-color: #3a4150;
+  border-color: #33333a;
 }
 
 .ayar-satir {
@@ -1054,7 +1054,7 @@ button {
 
 .genis-btn:hover {
   background: var(--panel-2);
-  border-color: #3a4150;
+  border-color: #33333a;
 }
 
 /* --- komut paneli --- */
@@ -1751,5 +1751,206 @@ button {
 
 .persona-satir.aktif {
   box-shadow: inset 2px 0 0 var(--accent);
+}
+
+
+/* --- sekmeler --- */
+
+.ana {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sekmeler {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 34px;
+  padding: 0 8px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+
+.sekme {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sekme:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.sekme.aktif {
+  background: var(--panel-2);
+  border-color: var(--line);
+  color: var(--text);
+}
+
+.sekme-ad {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sekme-kapat {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--faint);
+}
+
+.sekme-kapat:hover {
+  background: var(--panel-3);
+  color: var(--text);
+}
+
+.sekme-ekle {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--faint);
+}
+
+.sekme-ekle:hover {
+  background: var(--panel-2);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+.sekme-govde {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.sekme-govde > .sohbet {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ayar-govde {
+  flex: 1;
+  overflow-y: auto;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 22px 24px 40px;
+}
+
+/* --- tarayici --- */
+
+.tarayici {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tarayici-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.tarayici-bar input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: var(--bg-2);
+  outline: none;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text);
+}
+
+.tarayici-bar button {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--line-2);
+  background: var(--panel-3);
+  color: var(--text);
+  font-size: 11.5px;
+}
+
+.tarayici-dis {
+  font-size: 10.5px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.tarayici-dis:hover {
+  color: var(--text);
+}
+
+.tarayici-cerceve {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}
+
+.tarayici-bos {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+/* --- 12 renk / 4 varyant --- */
+
+:root {
+  --h-red: 0;
+  --h-orange: 25;
+  --h-amber: 42;
+  --h-lime: 85;
+  --h-green: 145;
+  --h-teal: 175;
+  --h-cyan: 190;
+  --h-blue: 220;
+  --h-indigo: 245;
+  --h-violet: 275;
+  --h-pink: 330;
+  --h-rose: 350;
+  --accent-h: 245;
+  --accent-1: hsl(var(--accent-h) 55% 20%);
+  --accent-2: hsl(var(--accent-h) 55% 36%);
+  --accent-3: hsl(var(--accent-h) 55% 58%);
+  --accent-4: hsl(var(--accent-h) 65% 76%);
 }
 

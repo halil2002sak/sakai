@@ -26,6 +26,8 @@ export type OlaySatir = {
 
 export type ThreadDetay = { thread: ThreadSatir; events: OlaySatir[] };
 
+export type ProfilSatir = { id: string; ad: string; not: string; updatedAt: number };
+
 type HamOlay = {
   id: string;
   seq: number;
@@ -57,6 +59,14 @@ CREATE TABLE IF NOT EXISTS events (
   content TEXT NOT NULL,
   meta TEXT,
   created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS profiles (
+  id TEXT PRIMARY KEY,
+  ad TEXT NOT NULL,
+  notlar TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS ix_events_thread ON events (thread_id, seq);
@@ -184,6 +194,39 @@ export class Store {
     }
 
     return id;
+  }
+
+  profiller(): ProfilSatir[] {
+    return this.db
+      .query(
+        "SELECT id, ad, notlar AS [not], updated_at AS updatedAt FROM profiles ORDER BY updated_at DESC",
+      )
+      .all() as ProfilSatir[];
+  }
+
+  profilKaydet(id: string | undefined, ad: string, not: string): ProfilSatir {
+    const pid = (id ?? "").trim() || crypto.randomUUID().slice(0, 8);
+    if (pid === "default") throw new Error("default profil degistirilemez");
+    const now = Date.now();
+    this.db
+      .query(
+        `INSERT INTO profiles (id, ad, notlar, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           ad = excluded.ad,
+           notlar = excluded.notlar,
+           updated_at = excluded.updated_at`,
+      )
+      .run(pid, ad.slice(0, 60), not, now, now);
+
+    return this.db
+      .query("SELECT id, ad, notlar AS [not], updated_at AS updatedAt FROM profiles WHERE id = ?")
+      .get(pid) as ProfilSatir;
+  }
+
+  profilSil(id: string): boolean {
+    if (id === "default") return false;
+    return this.db.query("DELETE FROM profiles WHERE id = ?").run(id).changes > 0;
   }
 
   iceAktar(items: { title?: string; messages?: { role: string; content: Block[] }[] }[]): number {

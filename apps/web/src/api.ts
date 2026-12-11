@@ -162,6 +162,19 @@ export const saglayiciApi = {
     yaz<TestSonuc>(g, `/sakai/v1/providers/${encodeURIComponent(id)}/test`, {}),
 };
 
+// --- persona profilleri ---
+
+export type ProfilSatir = { id: string; ad: string; not: string; updatedAt: number };
+
+export const profilApi = {
+  liste: (g: string) =>
+    al<{ count: number; items: ProfilSatir[] }>(g, "/sakai/v1/profiles"),
+  kaydet: (g: string, p: { id?: string; ad: string; not: string }) =>
+    yaz<ProfilSatir>(g, "/sakai/v1/profiles", p),
+  sil: (g: string, id: string) =>
+    yaz<{ ok: boolean }>(g, `/sakai/v1/profiles/${encodeURIComponent(id)}`, undefined, "DELETE"),
+};
+
 // --- thread kaydi ---
 
 export const threadApi = {
