@@ -6,6 +6,7 @@ import { Field, Segmented, Switch } from "./ui";
 export type AyarBolum = "general" | "models" | "connections" | "persona" | "advanced";
 
 const SIRA: AyarBolum[] = ["general", "models", "connections", "persona", "advanced"];
+const UST = 64;
 
 export function SettingsView(props: {
   gateway: string;
@@ -80,7 +81,7 @@ export function SettingsView(props: {
       kap.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
-    const ust = el.getBoundingClientRect().top - kap.getBoundingClientRect().top + kap.scrollTop - 12;
+    const ust = el.getBoundingClientRect().top - kap.getBoundingClientRect().top + kap.scrollTop - UST;
     kap.scrollTo({ top: Math.max(0, ust), behavior: "smooth" });
   }, [props.hedef, props.hedefAnahtar]);
 
@@ -93,7 +94,7 @@ export function SettingsView(props: {
       setAktif(b);
       return;
     }
-    const ust = el.getBoundingClientRect().top - kap.getBoundingClientRect().top + kap.scrollTop - 12;
+    const ust = el.getBoundingClientRect().top - kap.getBoundingClientRect().top + kap.scrollTop - UST;
     kap.scrollTo({ top: Math.max(0, ust), behavior: "smooth" });
     setAktif(b);
   }

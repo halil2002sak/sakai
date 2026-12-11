@@ -14247,6 +14247,7 @@ function Palette(props) {
 var import_react7 = __toESM(require_react(), 1);
 var jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
 var SIRA2 = ["general", "models", "connections", "persona", "advanced"];
+var UST = 64;
 function SettingsView(props) {
   const { t } = props;
   const [adres, setAdres] = import_react7.useState(props.gateway);
@@ -14297,7 +14298,7 @@ function SettingsView(props) {
       kap.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
-    const ust = el.getBoundingClientRect().top - kap.getBoundingClientRect().top + kap.scrollTop - 12;
+    const ust = el.getBoundingClientRect().top - kap.getBoundingClientRect().top + kap.scrollTop - UST;
     kap.scrollTo({ top: Math.max(0, ust), behavior: "smooth" });
   }, [props.hedef, props.hedefAnahtar]);
   function atla(b) {
@@ -14310,7 +14311,7 @@ function SettingsView(props) {
       setAktif(b);
       return;
     }
-    const ust = el.getBoundingClientRect().top - kap.getBoundingClientRect().top + kap.scrollTop - 12;
+    const ust = el.getBoundingClientRect().top - kap.getBoundingClientRect().top + kap.scrollTop - UST;
     kap.scrollTo({ top: Math.max(0, ust), behavior: "smooth" });
     setAktif(b);
   }

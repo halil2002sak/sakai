@@ -361,6 +361,7 @@ test/*.test.ts               testler
 - Oturum arşivi (30 gün) ve otomatik başlık/açıklama.
 - Ana sayfa, ince ray, sekmeler (Chat/Settings/Tarayıcı), siyah-gri palet, torii logo.
 - Masaüstü Electron kabuğu; servisleri kendisi açar, pencere kapanınca kapatır.
+- Paylaşım ekran görüntüleri: `docs/screenshots/` (7 PNG, 1600×900).
 - Pencere çerçevesiz; pencere düğmeleri tek düğmede. Sekmeler çoklu sohbet destekler.
 - Ayarlar tek sekmede; modeller, bağlantılar, kişilik aynı yerin bölümleri.
 - Profil sekmesi ve sol altta avatar düğmesi.
