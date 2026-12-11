@@ -228,7 +228,7 @@ Davranış:
 
 ## 11. Web arayüzü
 
-Tek sayfa uygulama. İngilizce varsayılan, Türkçe çeviri var (`apps/web/src/i18n.ts`, `sakai_lang`).
+Tek pencere uygulama, sekmeli. İngilizce varsayılan, Türkçe çeviri var (`apps/web/src/i18n.ts`, `sakai_lang`).
 
 Yerleşim:
 - Üst çubuk: torii logo + `Command` (Ctrl+K).
@@ -257,18 +257,21 @@ Ayarlar sekmesi: geçit adresi, isim, dil, modalite, otomatik seçim, model pane
 Persona: temel talimatlar sabit. Profiller temelden miras alır, üstüne kendi metnini ekler. SQLite’ta saklanır.
 
 Diğer:
+- Gönder düğmesi boş kutuda pasiftir.
+- İçerik ekleme tek `+` düğmesiyle açılır (görsel/video/ses), açıkken `×` olur.
+- Palet siyah-gri. 12 ana renk × 4 varyant CSS değişkeni olarak tanımlı (`--h-*`, `--accent-1..4`).
 - Bekleme göstergesi: `Thinking Ns`.
-- `Ctrl+K`, `Ctrl+,` kısayolları.
-- PWA manifest + SVG ikon.
+- `Ctrl+K`, `Ctrl+,` kısayolları (`Ctrl+,` ayarlar sekmesini açar).
+- PWA manifest + SVG ikon. Torii logo; sürüm etiketi üst çubukta yok.
 - Masaüstü: `apps/desktop/launch.ts` Edge/Chrome `--app` modunda pencere açar.
 
 ---
 
 ## 12. Test ve kalite
 
-`bun test` → 4 dosya, 28 test:
+`bun test` → 4 dosya, 29 test:
 - `test/protocol.test.ts` — sözleşme doğrulama.
-- `test/registry.test.ts` — siklet, yetenek, açık/kapalı seçim.
+- `test/registry.test.ts` — siklet (auto dahil), yetenek, açık/kapalı seçim.
 - `test/pipeline.test.ts` — turlar, bütçe, modele özel bütçe, düşünce etiketi temizliği, durdurucu araç, akış.
 - `test/pools.test.ts` — havuz bağlantıları: siklet ref, ajan araç/model, akış adımı, sürü üyesi, görev bağlantısı.
 
@@ -283,7 +286,7 @@ Ek scriptler: `test/offline.ts` (sahte fetch), `test/server-check.ts`.
 - `agents`, `workflows`, `swarms` şimdilik yalnız tanım; çalıştırıcı yok.
 - Thread'ler ve olaylar sunucuda, `data/sakai.db` (SQLite). Eski tarayıcı oturumları ilk açılışta bir kez içe aktarılır.
 - Bağlam kurma, özetleme ve retrieval henüz yok; istek mesaj listesini olduğu gibi gönderir.
-- Fork, artifact görünümü ve geçmiş arama henüz yok. “Neden?” yalnız son cevabın tarifini gösterir.
+- Fork, artifact görünümü ve geçmiş arama henüz yok. Otomatik artifact sekmesi yok. “Neden?” yalnız son cevabın tarifini gösterir.
 - Persona profilleri SQLite (`profiles`) tablosunda; aktif profil kimliği tarayıcıda.
 - Tarayıcı sekmesi iframe kullanır; bazı siteler gömülmeyi engeller.
 - Masaüstü şu an Edge/Chrome `--app` penceresi; Tauri/Electron kabuğu sonraki adım.
@@ -310,13 +313,18 @@ packages/tools/src/          builtin/http araç çalıştırma
 packages/connect/src/scan.ts sağlayıcı tarama (modalities okuma)
 packages/connect/src/cli.ts  bun run connect
 apps/gateway/src/index.ts    uçlar, seçim, modalite, bağlantı yönetimi
-apps/web/src/app.tsx         kabuk, sohbet, durum çubuğu
+apps/gateway/src/store.ts    SQLite: threads, events, profiles
+apps/web/src/app.tsx         kabuk, sohbet, sekmeler, durum çubuğu
 apps/web/src/models.tsx      model paneli
 apps/web/src/connections.tsx bağlantı paneli
+apps/web/src/persona.tsx     kişilik profilleri
+apps/web/src/browser.tsx     tarayıcı sekmesi (iframe)
 apps/web/src/palette.tsx     Ctrl+K
-apps/web/src/settings.tsx    ayarlar
+apps/web/src/settings.tsx    ayarlar sekmesi
+apps/web/src/ui.tsx          seg/switch/cycle/sheet parçaları
 apps/web/src/i18n.ts         en/tr
-apps/web/public/style.css    tema değişkenleri
+apps/web/public/style.css    tema değişkenleri, siyah-gri palet
+apps/web/public/kavramlar.html kavram haritası (wireframe)
 apps/desktop/launch.ts       pencere başlatıcı
 test/*.test.ts               testler
 ```
@@ -327,7 +335,8 @@ test/*.test.ts               testler
 
 - Gateway ve web çalışır durumda (8520 / 8522).
 - 46 sohbet modeli, 6 görev modeli.
-- Thread kaydı (SQLite) + “Neden?” paneli + hazır ikon paketi.
-- Ana sayfa, ince ray, durum çubuğu kontrolleri, auto zeka, persona profilleri.
-- Sekmeler (Chat/Settings/Tarayıcı), siyah-gri palet, torii logo, profiller SQLite’ta.
+- 29 test geçiyor, `tsc --noEmit` temiz.
+- Thread kaydı (SQLite), “Neden?” paneli, persona profilleri (SQLite `profiles`).
+- Ana sayfa, ince ray, sekmeler (Chat/Settings/Tarayıcı), siyah-gri palet, torii logo.
+- Son commit: `24f1849`.
 - Çalışma alanı temiz.
