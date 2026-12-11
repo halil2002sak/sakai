@@ -344,5 +344,5 @@ test/*.test.ts               testler
 - Thread kaydı (SQLite), “Neden?” paneli, persona profilleri (SQLite `profiles`).
 - Ana sayfa, ince ray, sekmeler (Chat/Settings/Tarayıcı), siyah-gri palet, torii logo.
 - Masaüstü Electron kabuğu; servisleri kendisi açar, pencere kapanınca kapatır.
-- Son commit: `2d1660b`.
+- Son kod commit: `b675785`.
 - Çalışma alanı temiz.
