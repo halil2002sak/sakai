@@ -241,7 +241,7 @@ Yerleşim:
 - Orta: boş oturumda ana sayfa (saate göre selamlama, ortada büyük yazma kutusu, 3 öneri). Sohbet başlayınca mesajlar + altta yazma kutusu.
 - Sağ panel: olaylar + bilgi; durum çubuğundan açılır.
 - Alt durum çubuğu: bağlantı, zeka/muhakeme/tur dönen düğmeleri + modalite switch, seçilen model, sürüm.
-- Tarayıcı sekmesi: geri / ileri / yenile, adres çubuğu (kilit simgesi), dışta aç. Her tarayıcı sekmesi kendi geçmişini tutar; sekme değişince yüklenmiş sayfa korunur. `Ctrl+L` adres çubuğuna odaklanır. Gömülmeyi engelleyen siteler için boş durumda uyarı var.
+- Tarayıcı sekmesi: masaüstünde gerçek Chromium görünümü (`<webview>`); tarayıcıda açılınca iframe yedeği. Geri / ileri / yenile, adres çubuğu (kilit simgesi), dışta aç. Her sekme kendi geçmişini tutar; sekme değişince sayfa korunur. `Ctrl+L` adres çubuğuna odaklanır. Google gibi gömülmeyi engelleyen siteler masaüstünde açılır.
 
 Durum çubuğu:
 - Intelligence (`auto/low/medium/high`), Reasoning (`3k/5k/8k`), Passes (`2/4/6`): tek tıkla dönen butonlar
@@ -300,7 +300,7 @@ Ek scriptler: `test/offline.ts` (sahte fetch), `test/server-check.ts`.
 - Persona profilleri SQLite (`profiles`) tablosunda; aktif profil kimliği tarayıcıda.
 - Profil panosu temel: sayımlar ve yerel bilgiler var; kullanıcı verisi için ayrı tablo yok.
 - Oturum kartlarında açıklama/etiket yok; başlık, mesaj sayısı ve tarih var.
-- Tarayıcı sekmesi iframe kullanır; bazı siteler gömülmeyi engeller.
+- Tarayıcı sekmesi masaüstünde Chromium `webview` kullanır; tarayıcıda (Edge/Chrome) iframe yedeğine düşer, orada gömme engeli olabilir.
 - Masaüstü Electron kabuğu; kurulum paketi (installer) ve uygulama ikonu henüz yok.
 - Electron `--no-sandbox` ile açılıyor. Tarayıcı sekmesi keyfi site yüklediği için bu bir güvenlik ödünü.
 - Maliyet takibi yok (token sayısı var, fiyat yok).

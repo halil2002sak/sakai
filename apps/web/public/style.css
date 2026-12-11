@@ -2166,6 +2166,7 @@ button {
 
 .tarayici-cerceve {
   flex: 1;
+  display: flex;
   width: 100%;
   border: 0;
   background: #fff;

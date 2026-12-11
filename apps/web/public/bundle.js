@@ -14279,6 +14279,13 @@ function SettingsView(props) {
 
 // apps/web/src/browser.tsx
 var import_react8 = __toESM(require_react(), 1);
+
+// apps/web/src/win.ts
+function winApi() {
+  return window.sakaiWin ?? null;
+}
+
+// apps/web/src/browser.tsx
 var jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
 function gez(v) {
   const ham = v.trim();
@@ -14295,12 +14302,19 @@ function goster(u) {
 }
 function BrowserView(props) {
   const { t } = props;
+  const chromium = Boolean(winApi());
   const [adres, setAdres] = import_react8.useState(props.url);
-  const [gecmis, setGecmis] = import_react8.useState(props.url ? [props.url] : []);
-  const [konum, setKonum] = import_react8.useState(props.url ? 0 : -1);
-  const [anahtar, setAnahtar] = import_react8.useState(0);
+  const [geri, setGeri] = import_react8.useState(false);
+  const [ileri, setIleri] = import_react8.useState(false);
   const [yukleniyor, setYukleniyor] = import_react8.useState(false);
+  const [anahtar, setAnahtar] = import_react8.useState(0);
   const girdiRef = import_react8.useRef(null);
+  const cerceveRef = import_react8.useRef(null);
+  const ilkUrl = import_react8.useRef(props.url);
+  if (!props.url)
+    ilkUrl.current = "";
+  else if (!ilkUrl.current)
+    ilkUrl.current = props.url;
   import_react8.useEffect(() => {
     const dinle = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {
@@ -14312,41 +14326,68 @@ function BrowserView(props) {
     window.addEventListener("keydown", dinle);
     return () => window.removeEventListener("keydown", dinle);
   }, []);
-  function ac(u, kaydet) {
+  import_react8.useEffect(() => {
+    setAdres(props.url);
+  }, [props.url]);
+  import_react8.useEffect(() => {
+    const el = cerceveRef.current;
+    if (!el || !chromium)
+      return;
+    const urlDegisti = (e) => {
+      const u = e.url ?? el.getURL();
+      if (!u)
+        return;
+      setAdres(u);
+      props.onUrl(u);
+    };
+    const basla = () => setYukleniyor(true);
+    const bitir = () => {
+      setYukleniyor(false);
+      setGeri(el.canGoBack());
+      setIleri(el.canGoForward());
+    };
+    el.addEventListener("did-start-loading", basla);
+    el.addEventListener("did-stop-loading", bitir);
+    el.addEventListener("did-navigate", urlDegisti);
+    el.addEventListener("did-navigate-in-page", urlDegisti);
+    el.addEventListener("dom-ready", bitir);
+    return () => {
+      el.removeEventListener("did-start-loading", basla);
+      el.removeEventListener("did-stop-loading", bitir);
+      el.removeEventListener("did-navigate", urlDegisti);
+      el.removeEventListener("did-navigate-in-page", urlDegisti);
+      el.removeEventListener("dom-ready", bitir);
+    };
+  }, [props.url, chromium, anahtar]);
+  function git(ham) {
+    const u = gez(ham);
     if (!u)
       return;
     setAdres(u);
-    setYukleniyor(true);
-    setAnahtar((k) => k + 1);
     props.onUrl(u);
-    if (!kaydet)
-      return;
-    const yeni = [...gecmis.slice(0, konum + 1), u];
-    setGecmis(yeni);
-    setKonum(yeni.length - 1);
+    setYukleniyor(true);
+    if (chromium && cerceveRef.current) {
+      cerceveRef.current.loadURL(u);
+    } else {
+      setAnahtar((k) => k + 1);
+    }
   }
-  function git() {
-    ac(gez(adres), true);
+  function geriGit() {
+    if (chromium)
+      cerceveRef.current?.goBack();
   }
-  function geri() {
-    if (konum <= 0)
-      return;
-    const i = konum - 1;
-    setKonum(i);
-    ac(gecmis[i], false);
-  }
-  function ileri() {
-    if (konum >= gecmis.length - 1)
-      return;
-    const i = konum + 1;
-    setKonum(i);
-    ac(gecmis[i], false);
+  function ileriGit() {
+    if (chromium)
+      cerceveRef.current?.goForward();
   }
   function yenile() {
     if (!props.url)
       return;
     setYukleniyor(true);
-    setAnahtar((k) => k + 1);
+    if (chromium)
+      cerceveRef.current?.reload();
+    else
+      setAnahtar((k) => k + 1);
   }
   const guvenli = props.url.startsWith("https://");
   return /* @__PURE__ */ jsx_runtime6.jsxs("div", {
@@ -14356,23 +14397,23 @@ function BrowserView(props) {
         className: "tarayici-bar",
         onSubmit: (e) => {
           e.preventDefault();
-          git();
+          git(adres);
         },
         children: [
           /* @__PURE__ */ jsx_runtime6.jsx("button", {
             type: "button",
             className: "tarayici-btn",
             title: t("browser.back"),
-            disabled: konum <= 0,
-            onClick: geri,
+            disabled: !chromium || !geri,
+            onClick: geriGit,
             children: /* @__PURE__ */ jsx_runtime6.jsx(ArrowLeft2, {})
           }),
           /* @__PURE__ */ jsx_runtime6.jsx("button", {
             type: "button",
             className: "tarayici-btn",
             title: t("browser.forward"),
-            disabled: konum >= gecmis.length - 1,
-            onClick: ileri,
+            disabled: !chromium || !ileri,
+            onClick: ileriGit,
             children: /* @__PURE__ */ jsx_runtime6.jsx(ArrowRight2, {})
           }),
           /* @__PURE__ */ jsx_runtime6.jsx("button", {
@@ -14424,7 +14465,15 @@ function BrowserView(props) {
       /* @__PURE__ */ jsx_runtime6.jsx("div", {
         className: `tarayici-yuk ${yukleniyor && props.url ? "acik" : ""}`
       }),
-      props.url ? /* @__PURE__ */ jsx_runtime6.jsx("iframe", {
+      props.url ? chromium ? import_react8.createElement("webview", {
+        key: `${anahtar}-${ilkUrl.current}`,
+        ref: (el) => {
+          cerceveRef.current = el;
+        },
+        src: ilkUrl.current,
+        allowpopups: "true",
+        className: "tarayici-cerceve"
+      }) : /* @__PURE__ */ jsx_runtime6.jsx("iframe", {
         className: "tarayici-cerceve",
         src: props.url,
         title: goster(props.url),
@@ -15431,11 +15480,6 @@ function ChatPane(props) {
       })
     ]
   });
-}
-
-// apps/web/src/win.ts
-function winApi() {
-  return window.sakaiWin ?? null;
 }
 
 // apps/web/src/app.tsx

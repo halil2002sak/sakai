@@ -174,6 +174,7 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: true,
       spellcheck: true,
+      webviewTag: true,
     },
   });
 
@@ -184,6 +185,12 @@ function createWindow() {
   win.on("unmaximize", tell);
 
   if (bounds.maximized) win.maximize();
+
+  win.webContents.on("will-attach-webview", (_event, prefs) => {
+    delete prefs.preload;
+    prefs.nodeIntegration = false;
+    prefs.contextIsolation = true;
+  });
 
   win.once("ready-to-show", () => win.show());
 
@@ -265,6 +272,17 @@ ipcMain.on("win:close", () => {
 });
 
 ipcMain.handle("win:is-max", () => BrowserWindow.getFocusedWindow()?.isMaximized() ?? false);
+
+app.on("web-contents-created", (_event, contents) => {
+  if (contents.getType() !== "webview") return;
+  contents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) shell.openExternal(url);
+    return { action: "deny" };
+  });
+  contents.on("will-navigate", (e, url) => {
+    if (!/^https?:/i.test(url)) e.preventDefault();
+  });
+});
 
 const gotLock = app.requestSingleInstanceLock();if (!gotLock) {
   log("another instance is running, quitting");

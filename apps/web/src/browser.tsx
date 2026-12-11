@@ -1,6 +1,17 @@
-// browser.tsx - ufak tarayici sekmesi
-import { useEffect, useRef, useState } from "react";
+// browser.tsx - gercek chromium gorunumu (Electron webview), tarayicida iframe yedegi
+import { createElement, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ExternalLink, Globe, Lock, RotateCw } from "./icons";
+import { winApi } from "./win";
+
+type WebviewEl = HTMLElement & {
+  loadURL: (url: string) => void;
+  goBack: () => void;
+  goForward: () => void;
+  reload: () => void;
+  canGoBack: () => boolean;
+  canGoForward: () => boolean;
+  getURL: () => string;
+};
 
 function gez(v: string): string {
   const ham = v.trim();
@@ -20,13 +31,20 @@ export function BrowserView(props: {
   t: (k: string) => string;
 }) {
   const { t } = props;
+  const chromium = Boolean(winApi());
+
   const [adres, setAdres] = useState(props.url);
-  const [gecmis, setGecmis] = useState<string[]>(props.url ? [props.url] : []);
-  const [konum, setKonum] = useState(props.url ? 0 : -1);
-  const [anahtar, setAnahtar] = useState(0);
+  const [geri, setGeri] = useState(false);
+  const [ileri, setIleri] = useState(false);
   const [yukleniyor, setYukleniyor] = useState(false);
+  const [anahtar, setAnahtar] = useState(0);
 
   const girdiRef = useRef<HTMLInputElement | null>(null);
+  const cerceveRef = useRef<WebviewEl | null>(null);
+  const ilkUrl = useRef(props.url);
+
+  if (!props.url) ilkUrl.current = "";
+  else if (!ilkUrl.current) ilkUrl.current = props.url;
 
   useEffect(() => {
     const dinle = (e: KeyboardEvent) => {
@@ -40,41 +58,69 @@ export function BrowserView(props: {
     return () => window.removeEventListener("keydown", dinle);
   }, []);
 
-  function ac(u: string, kaydet: boolean) {
+  useEffect(() => {
+    setAdres(props.url);
+  }, [props.url]);
+
+  useEffect(() => {
+    const el = cerceveRef.current;
+    if (!el || !chromium) return;
+
+    const urlDegisti = (e: Event) => {
+      const u = (e as Event & { url?: string }).url ?? el.getURL();
+      if (!u) return;
+      setAdres(u);
+      props.onUrl(u);
+    };
+    const basla = () => setYukleniyor(true);
+    const bitir = () => {
+      setYukleniyor(false);
+      setGeri(el.canGoBack());
+      setIleri(el.canGoForward());
+    };
+
+    el.addEventListener("did-start-loading", basla);
+    el.addEventListener("did-stop-loading", bitir);
+    el.addEventListener("did-navigate", urlDegisti);
+    el.addEventListener("did-navigate-in-page", urlDegisti);
+    el.addEventListener("dom-ready", bitir);
+
+    return () => {
+      el.removeEventListener("did-start-loading", basla);
+      el.removeEventListener("did-stop-loading", bitir);
+      el.removeEventListener("did-navigate", urlDegisti);
+      el.removeEventListener("did-navigate-in-page", urlDegisti);
+      el.removeEventListener("dom-ready", bitir);
+    };
+  }, [props.url, chromium, anahtar]);
+
+  function git(ham: string) {
+    const u = gez(ham);
     if (!u) return;
     setAdres(u);
-    setYukleniyor(true);
-    setAnahtar((k) => k + 1);
     props.onUrl(u);
+    setYukleniyor(true);
 
-    if (!kaydet) return;
-    const yeni = [...gecmis.slice(0, konum + 1), u];
-    setGecmis(yeni);
-    setKonum(yeni.length - 1);
+    if (chromium && cerceveRef.current) {
+      cerceveRef.current.loadURL(u);
+    } else {
+      setAnahtar((k) => k + 1);
+    }
   }
 
-  function git() {
-    ac(gez(adres), true);
+  function geriGit() {
+    if (chromium) cerceveRef.current?.goBack();
   }
 
-  function geri() {
-    if (konum <= 0) return;
-    const i = konum - 1;
-    setKonum(i);
-    ac(gecmis[i]!, false);
-  }
-
-  function ileri() {
-    if (konum >= gecmis.length - 1) return;
-    const i = konum + 1;
-    setKonum(i);
-    ac(gecmis[i]!, false);
+  function ileriGit() {
+    if (chromium) cerceveRef.current?.goForward();
   }
 
   function yenile() {
     if (!props.url) return;
     setYukleniyor(true);
-    setAnahtar((k) => k + 1);
+    if (chromium) cerceveRef.current?.reload();
+    else setAnahtar((k) => k + 1);
   }
 
   const guvenli = props.url.startsWith("https://");
@@ -85,15 +131,15 @@ export function BrowserView(props: {
         className="tarayici-bar"
         onSubmit={(e) => {
           e.preventDefault();
-          git();
+          git(adres);
         }}
       >
         <button
           type="button"
           className="tarayici-btn"
           title={t("browser.back")}
-          disabled={konum <= 0}
-          onClick={geri}
+          disabled={!chromium || !geri}
+          onClick={geriGit}
         >
           <ArrowLeft />
         </button>
@@ -101,8 +147,8 @@ export function BrowserView(props: {
           type="button"
           className="tarayici-btn"
           title={t("browser.forward")}
-          disabled={konum >= gecmis.length - 1}
-          onClick={ileri}
+          disabled={!chromium || !ileri}
+          onClick={ileriGit}
         >
           <ArrowRight />
         </button>
@@ -147,15 +193,27 @@ export function BrowserView(props: {
       <div className={`tarayici-yuk ${yukleniyor && props.url ? "acik" : ""}`} />
 
       {props.url ? (
-        <iframe
-          key={anahtar}
-          className="tarayici-cerceve"
-          src={props.url}
-          title={goster(props.url)}
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-          referrerPolicy="no-referrer"
-          onLoad={() => setYukleniyor(false)}
-        />
+        chromium ? (
+          createElement("webview", {
+            key: `${anahtar}-${ilkUrl.current}`,
+            ref: (el: unknown) => {
+              cerceveRef.current = el as WebviewEl | null;
+            },
+            src: ilkUrl.current,
+            allowpopups: "true",
+            className: "tarayici-cerceve",
+          })
+        ) : (
+          <iframe
+            key={anahtar}
+            className="tarayici-cerceve"
+            src={props.url}
+            title={goster(props.url)}
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+            referrerPolicy="no-referrer"
+            onLoad={() => setYukleniyor(false)}
+          />
+        )
       ) : (
         <div className="tarayici-bos">
           <div className="tarayici-bos-kart">
