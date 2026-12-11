@@ -30,6 +30,7 @@ Temel fikir: **karar modeli ile cevap modeli ayrıdır.** Ucuz modeller karar ve
 |---|---|
 | `bun run start` | gateway (8520) |
 | `bun run web` | arayüz derle + sun (8522) |
+| `bun run dev` | geliştirme: gateway + web + kaydet-yenile döngüsü |
 | `bun run app` | Electron penceresi; servisler kapalıysa açar |
 | `bun run app:edge` | eski yol: Edge/Chrome `--app` penceresi |
 | `bun run desktop:smoke` | pencereyi açar, ekran görüntüsü alır, kapanır (test) |
@@ -327,6 +328,7 @@ packages/connect/src/cli.ts  bun run connect
 apps/gateway/src/index.ts    uçlar, seçim, modalite, bağlantı yönetimi
 apps/gateway/src/store.ts    SQLite: threads, events, profiles
 apps/web/src/app.tsx         kabuk, sekmeler, sol ray, durum çubuğu
+apps/web/dev.ts              geliştirme döngüsü (izle + yenile)
 apps/web/src/chat.tsx        sohbet paneli (sekme başına bir kopya)
 apps/web/src/win.ts          pencere köprüsü tipleri
 apps/web/src/profile.tsx     profil panosu

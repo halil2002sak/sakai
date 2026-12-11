@@ -17,6 +17,7 @@
   "scripts": {
     "start": "bun run apps/gateway/src/index.ts",
     "web": "bun run apps/web/build.ts && bun run apps/web/server.ts",
+    "dev": "bun run apps/web/dev.ts",
     "app": "electron apps/desktop/electron/main.cjs --no-sandbox",
     "app:edge": "bun run apps/desktop/launch.ts",
     "desktop:smoke": "electron apps/desktop/electron/main.cjs --smoke --no-sandbox",
