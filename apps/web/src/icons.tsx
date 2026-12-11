@@ -32,6 +32,8 @@ import {
   RotateCw as LRotate,
   Archive as LArchive,
   ArchiveRestore as LArchiveRestore,
+  Copy as LCopy,
+  Info as LInfo,
 } from "lucide-react";
 
 type P = { size?: number; className?: string };
@@ -197,4 +199,12 @@ export function Archive({ size = 15 }: P) {
 
 export function ArchiveRestore({ size = 15 }: P) {
   return <LArchiveRestore size={size} strokeWidth={s} />;
+}
+
+export function Copy({ size = 14 }: P) {
+  return <LCopy size={size} strokeWidth={s} />;
+}
+
+export function InfoIcon({ size = 15 }: P) {
+  return <LInfo size={size} strokeWidth={s} />;
 }

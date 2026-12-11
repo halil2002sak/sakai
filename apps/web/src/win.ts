@@ -6,6 +6,7 @@ export type WinApi = {
   close: () => void;
   isMax: () => Promise<boolean>;
   onState: (cb: (max: boolean) => void) => () => void;
+  tray: (state: "idle" | "busy" | "error" | "offline") => void;
 };
 
 declare global {

@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld("sakaiWin", {
   toggleMax: () => ipcRenderer.send("win:toggle-max"),
   close: () => ipcRenderer.send("win:close"),
   isMax: () => ipcRenderer.invoke("win:is-max"),
+  tray: (state) => ipcRenderer.send("win:tray", state),
   onState: (cb) => {
     const handler = (_event, value) => cb(value);
     ipcRenderer.on("win:state", handler);

@@ -2,7 +2,7 @@
 // Starts the local gateway and web server if they are not running,
 // then shows the app in a native window.
 
-const { app, BrowserWindow, Menu, shell, dialog, nativeTheme, ipcMain } = require("electron");
+const { app, BrowserWindow, Menu, Tray, nativeImage, shell, dialog, nativeTheme, ipcMain } = require("electron");
 const { spawn, spawnSync } = require("node:child_process");
 const net = require("node:net");
 const fs = require("node:fs");
@@ -183,6 +183,8 @@ function createWindow() {
   };
   win.on("maximize", tell);
   win.on("unmaximize", tell);
+  win.on("show", () => trayMenu());
+  win.on("hide", () => trayMenu());
 
   if (bounds.maximized) win.maximize();
 
@@ -233,7 +235,78 @@ function createWindow() {
   });
 
   win.loadURL(WEB_URL);
+  winRef = win;
+  ensureTray();
   return win;
+}
+
+// --- tray ---
+
+let tray = null;
+let winRef = null;
+let trayState = "idle";
+
+function trayImage(state) {
+  const s = ["busy", "error", "offline"].includes(state) ? state : "idle";
+  return nativeImage.createFromPath(path.join(__dirname, "tray", `tray-${s}-16.png`));
+}
+
+function windowVisible() {
+  return Boolean(winRef && !winRef.isDestroyed() && winRef.isVisible() && !winRef.isMinimized());
+}
+
+function toggleWindow() {
+  if (!winRef || winRef.isDestroyed()) return;
+  if (windowVisible()) {
+    winRef.hide();
+  } else {
+    winRef.show();
+    winRef.focus();
+  }
+  trayMenu();
+}
+
+function trayMenu() {
+  if (!tray) return;
+  const menu = Menu.buildFromTemplate([
+    { label: windowVisible() ? "Hide" : "Show", click: toggleWindow },
+    { type: "separator" },
+    { label: `sakai · ${trayState}`, enabled: false },
+    { type: "separator" },
+    {
+      label: "Reload",
+      click: () => {
+        if (winRef && !winRef.isDestroyed()) winRef.webContents.reload();
+      },
+    },
+    { label: "Quit", click: () => app.quit() },
+  ]);
+  tray.setContextMenu(menu);
+}
+
+function ensureTray() {
+  if (tray) {
+    trayMenu();
+    return;
+  }
+  tray = new Tray(trayImage(trayState));
+  tray.setToolTip("sakai");
+  tray.on("click", toggleWindow);
+  tray.on("double-click", toggleWindow);
+  trayMenu();
+  log("tray ready");
+}
+
+function setTrayState(next) {
+  trayState = ["idle", "busy", "error", "offline"].includes(next) ? next : "idle";
+  if (!tray) return;
+  try {
+    tray.setImage(trayImage(trayState));
+    tray.setToolTip(`sakai · ${trayState}`);
+    trayMenu();
+  } catch (err) {
+    log(`tray: ${err && err.message}`);
+  }
 }
 
 function buildMenu() {
@@ -272,6 +345,8 @@ ipcMain.on("win:close", () => {
 });
 
 ipcMain.handle("win:is-max", () => BrowserWindow.getFocusedWindow()?.isMaximized() ?? false);
+
+ipcMain.on("win:tray", (_event, state) => setTrayState(state));
 
 app.on("web-contents-created", (_event, contents) => {
   if (contents.getType() !== "webview") return;

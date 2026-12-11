@@ -11,6 +11,9 @@ export function ProfileView(props: {
   messages: number;
   models: number;
   tools: number;
+  agents: number;
+  flows: number;
+  swarms: number;
   onSettings: () => void;
   t: (k: string) => string;
 }) {
@@ -22,6 +25,9 @@ export function ProfileView(props: {
     { ad: t("profile.messages"), deger: props.messages },
     { ad: t("profile.models"), deger: props.models },
     { ad: t("profile.tools"), deger: props.tools },
+    { ad: t("pool.agents"), deger: props.agents },
+    { ad: t("pool.flows"), deger: props.flows },
+    { ad: t("pool.swarms"), deger: props.swarms },
   ];
 
   return (

@@ -37,8 +37,12 @@ function kisa(ref: string): string {
 export function ChatPane(props: {
   gateway: string;
   threadId: string;
+  taslak?: string;
   ayar: ChatAyar;
   t: (k: string) => string;
+  gezinti: { url: string; ad: string }[];
+  onOpenSite: (url: string) => void;
+  onTray: (s: "busy" | "idle" | "error") => void;
   onThread: (id: string) => void;
   onThreads: () => void;
   onPick: (ref: string) => void;
@@ -50,7 +54,7 @@ export function ChatPane(props: {
   const { gateway, t, threadId } = props;
 
   const [mesajlar, setMesajlar] = useState<Mesaj[]>([]);
-  const [girdi, setGirdi] = useState("");
+  const [girdi, setGirdi] = useState(props.taslak ?? "");
   const [ekler, setEkler] = useState<Blok[]>([]);
   const [ekleAcik, setEkleAcik] = useState(false);
   const [gecen, setGecen] = useState(0);
@@ -58,6 +62,7 @@ export function ChatPane(props: {
 
   const sonRef = useRef<HTMLDivElement | null>(null);
   const dosyaRef = useRef<HTMLInputElement | null>(null);
+  const girdiRef = useRef<HTMLTextAreaElement | null>(null);
   const atlaRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -153,6 +158,7 @@ export function ChatPane(props: {
     }
 
     setMesgul(true);
+    props.onTray("busy");
     setGirdi("");
     setEkleAcik(false);
 
@@ -222,6 +228,7 @@ export function ChatPane(props: {
         }
       }
 
+      props.onTray("idle");
       if (!toplam) {
         setMesajlar((g) => {
           const k = [...g];
@@ -240,6 +247,7 @@ export function ChatPane(props: {
         return k;
       });
       props.onEvent(m);
+      props.onTray("error");
     } finally {
       setMesgul(false);
     }
@@ -332,6 +340,7 @@ export function ChatPane(props: {
           )}
 
           <textarea
+            ref={girdiRef}
             className="girdi-alani"
             rows={2}
             value={girdi}
@@ -408,12 +417,50 @@ export function ChatPane(props: {
       </form>
 
       {ev && (
-        <div className="ev-oneriler">
-          {["home.s1", "home.s2", "home.s3"].map((k) => (
-            <button key={k} type="button" className="oneri" onClick={() => setGirdi(t(k))}>
-              {t(k)}
-            </button>
-          ))}
+        <div className="ev-widget">
+          {props.gezinti.length > 0 && (
+            <section className="widget">
+              <div className="widget-bas">
+                <span>{t("widget.sites")}</span>
+              </div>
+              <div className="site-izgara">
+                {props.gezinti.map((g) => (
+                  <button
+                    key={g.url}
+                    type="button"
+                    className="site-kart"
+                    onClick={() => props.onOpenSite(g.url)}
+                    title={g.url}
+                  >
+                    <span className="site-ad">{g.ad}</span>
+                    <span className="site-url">{g.url.replace(/^https?:\/\//, "").slice(0, 28)}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="widget">
+            <div className="widget-bas">
+              <span>{t("widget.scenarios")}</span>
+            </div>
+            <div className="senaryo-izgara">
+              {[1, 2, 3].map((i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="senaryo"
+                  onClick={() => {
+                    setGirdi(t(`scenario.${i}.prompt`));
+                    girdiRef.current?.focus();
+                  }}
+                >
+                  <b>{t(`scenario.${i}.ad`)}</b>
+                  <span>{t(`scenario.${i}.not`)}</span>
+                </button>
+              ))}
+            </div>
+          </section>
         </div>
       )}
     </main>

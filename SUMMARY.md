@@ -236,21 +236,28 @@ Tek pencere uygulama, sekmeli. İngilizce varsayılan, Türkçe çeviri var (`ap
 
 Yerleşim:
 - Pencere: çerçevesiz. Kendi başlık çubuğu. Sağ üstte tek düğme; tıklayınca küçült / büyüt / kapat çıkar.
-- Sekmeler: başlık çubuğunda. Her sohbet kendi sekmesinde; aynı anda birden fazla sohbet açılabilir. `+` menüsü: yeni sohbet, ayarlar, tarayıcı. Aktif sekme içerikle birleşir.
-- Sol ray: tam boy, varsayılan dar (48 px). Üstte kelime logu (`SAKAI`, 72 px); daralınca yalnızca panel açma düğmesi kalır. Geniş (248 px) halde oturum kartları 3:2: başlık, kısa açıklama, tarih ve kısa kimlik. Silinen oturum arşive gider (30 gün). Altta havuz sayıları, solda profil düğmesi, sağda dil düğmesi, ayarlar ve kayıt.
-- Orta: boş oturumda ana sayfa (saate göre selamlama, ortada büyük yazma kutusu, 3 öneri). Sohbet başlayınca mesajlar + altta yazma kutusu.
-- Sağ panel: olaylar + bilgi; durum çubuğundan açılır.
-- Alt durum çubuğu: bağlantı, zeka/muhakeme/tur dönen düğmeleri + modalite switch, seçilen model, sürüm.
-- Tarayıcı sekmesi: masaüstünde gerçek Chromium görünümü (`<webview>`); tarayıcıda açılınca iframe yedeği. Geri / ileri / yenile, adres çubuğu (kilit simgesi), dışta aç. Her sekme kendi geçmişini tutar; sekme değişince sayfa korunur. `Ctrl+L` adres çubuğuna odaklanır. Google gibi gömülmeyi engelleyen siteler masaüstünde açılır.
+- Başlık çubuğu: solda `SAKAI` kelime logu, sonra sekmeler. `+` menüsü: sohbet, oturumlar, tarayıcı, etkinlik, API, profil, ayarlar. Aktif sekme içerikle birleşir. Sol ray yok.
+- Oturumlar sekmesi: tam sayfa liste; arama, arşiv aç/kapat, yeni sohbet. Kartlarda başlık, kısa açıklama, mesaj sayısı, tarih ve kısa kimlik. Silinen oturum arşive gider (30 gün), tek tıkla geri alınır.
+- Etkinlik sekmesi: olay kaydı + bilgi; “Neden?” bu sekmeyi açar ve cevabın tarifini gösterir.
+- API sekmesi: yerel taban adresi, kopyalama, uçlar ve örnek `curl`. Durum çubuğundaki renkli nokta bu sekmeyi açar.
+- Orta: boş oturumda ana sayfa (saate göre selamlama, büyük yazma kutusu, altında widget’lar). Eski öneri düğmeleri kaldırıldı.
+- Widget’lar: son siteler (tarayıcıda gezilen en fazla 8 adres, küçük kartlar) + üç örnek senaryo. Senaryoya tıklayınca komut metni yazma kutusuna gelir.
+- Alt durum çubuğu: solda bağlantı noktası (yeşil/kırmızı, tıklayınca API), ortada zeka/muhakeme/tur düğmeleri + modalite switch, sağda kişilik menüsü ve info düğmesi. Sürüm ve model adı buradan kaldırıldı.
+- Tarayıcı sekmesi: masaüstünde gerçek Chromium görünümü (`<webview>`); tarayıcıda açılınca iframe yedeği. Geri / ileri / yenile, adres çubuğu (kilit simgesi), dışta aç. Her sekme kendi geçmişini tutar; sekme değişince sayfa korunur. `Ctrl+L` adres çubuğuna odaklanır. Google gibi gömülmeyi engelleyen siteler masaüstünde açılır. Gezilen adresler “son siteler” widget’ına yazılır.
 
 Durum çubuğu:
+- solda bağlantı noktası: yeşil bağlı, kırmızı kapalı. Tıklayınca API sekmesi. Yazı yok.
 - Intelligence (`auto/low/medium/high`), Reasoning (`3k/5k/8k`), Passes (`2/4/6`): tek tıkla dönen butonlar
 - modalite switch
+- sağda kişilik menüsü (yukarı açılır; varsayılan + özel profiller) ve info düğmesi
+
+Bilgi penceresi: kelime logu, sürüm, geçit, DB yolu, kısayollar. Sürüm yalnız burada.
+Onay: silme gibi işlemlerde `window.confirm` yok; ekranı karartan uygulama içi diyalog var.
 
 Yazma kutusu:
 - tek `+` düğmesi: görsel, video, ses
 - gönder
-- her cevabın altında **Neden?** (model, ayarlar, araçlar, süre)
+- her cevabın altında **Neden?** (model, ayarlar, araçlar, süre) — Etkinlik sekmesinde açılır
 
 Ctrl+K komut paleti (21 komut): yeni sohbet, modeller, bağlantılar, ayarlar, kişilik, profil, tarayıcı, kayıt, zeka/muhakeme/tur seviyeleri, dil, modalite, olay temizleme.
 
@@ -262,7 +269,8 @@ Bağlantılar ve kişilik profilleri: aynı sekmenin bölümleri. Bağlantı ekl
 
 Persona: temel talimatlar sabit. Profiller temelden miras alır, üstüne kendi metnini ekler. SQLite’ta saklanır.
 
-Profil: ayrı sekme. Sol alttaki yuvarlak avatar düğmesi açar (isim yoksa torii). Sayfada isim, oturum/mesaj/model/araç sayıları, aktif persona, dil, geçit, DB ve sürüm var. “Open settings” ayarlara geçer.
+Profil: ayrı sekme. Sayfada isim, oturum/mesaj/model/araç/ajan/akış/sürü sayıları, aktif persona, dil, geçit, DB ve sürüm var. “Open settings” ayarlara geçer.
+Havuz sayıları (araç, ajan, akış, sürü) artık profilde; sol ray kaldırıldı.
 
 Diğer:
 - Gönder düğmesi boş kutuda pasiftir.
@@ -272,8 +280,9 @@ Diğer:
 - Bekleme göstergesi: `Thinking Ns`.
 - `Ctrl+K` komut paleti, `Ctrl+,` ayarlar, `Ctrl+T` yeni sohbet, `Ctrl+W` sekme kapat.
 - Başlık çubuğu sürüklenebilir; çift tık büyütür.
-- PWA manifest + SVG ikon. Torii logo; sürüm etiketi üst çubukta yok.
+- PWA manifest + SVG ikon. Kelime logu başlık çubuğunda; torii yalnız profil avatarında.
 - Masaüstü: `apps/desktop/electron/main.cjs` Electron kabuğu. Gateway/web kapalıysa kendisi açar, pencere kapanınca kapatır. Pencere boyutu `data/desktop/window.json` içinde. Kabuk `--no-sandbox` ile çalışır (bu Windows sürümünde sandbox çöküyor).
+- Tray: durum rengi taşıyan torii ikonu (`apps/desktop/electron/tray/`): boşta gri, çalışırken beyaz, hatada kırmızı, bağlantı yoksa koyu. Menüde Göster/Gizle, durum, Reload, Quit. İkon tıklaması pencereyi gizler/gösterir.
 
 ---
 
@@ -299,9 +308,11 @@ Ek scriptler: `test/offline.ts` (sahte fetch), `test/server-check.ts`.
 - Oturum başlığı ve kısa açıklaması otomatik üretilir; kullanıcı yeniden adlandırmaz. Başlık ilk 3 mesajda konuya göre güncellenebilir, sonra sabitlenir. Açıklama ilk cevaptan alınır.
 - Bağlam kurma, özetleme ve retrieval henüz yok; istek mesaj listesini olduğu gibi gönderir.
 - Fork, artifact görünümü ve geçmiş arama henüz yok. Otomatik artifact sekmesi yok. “Neden?” yalnız son cevabın tarifini gösterir.
+- Terminal, editör ve dosya yöneticisi sekmesi henüz yok.
+- Tema yöneticisi yok; palet sabit (siyah-gri).
+- Model havuzu görev havuzuna bölünmedi; embed/rerank gibi işlerin modeli hâlâ `tasks.json` içinde sabit.
 - Persona profilleri SQLite (`profiles`) tablosunda; aktif profil kimliği tarayıcıda.
 - Profil panosu temel: sayımlar ve yerel bilgiler var; kullanıcı verisi için ayrı tablo yok.
-- Oturum kartlarında açıklama/etiket yok; başlık, mesaj sayısı ve tarih var.
 - Tarayıcı sekmesi masaüstünde Chromium `webview` kullanır; tarayıcıda (Edge/Chrome) iframe yedeğine düşer, orada gömme engeli olabilir.
 - Masaüstü Electron kabuğu; kurulum paketi (installer) ve uygulama ikonu henüz yok.
 - Electron `--no-sandbox` ile açılıyor. Tarayıcı sekmesi keyfi site yüklediği için bu bir güvenlik ödünü.
@@ -329,7 +340,11 @@ packages/connect/src/scan.ts sağlayıcı tarama (modalities okuma)
 packages/connect/src/cli.ts  bun run connect
 apps/gateway/src/index.ts    uçlar, seçim, modalite, bağlantı yönetimi
 apps/gateway/src/store.ts    SQLite: threads, events, profiles
-apps/web/src/app.tsx         kabuk, sekmeler, sol ray, durum çubuğu
+apps/web/src/app.tsx         kabuk, sekmeler, durum çubuğu, kişilik menüsü
+apps/web/src/sessions.tsx    oturum listesi (tam sayfa, arama, arşiv)
+apps/web/src/logs.tsx        etkinlik kaydı + “Neden?” detayı
+apps/web/src/api-view.tsx    API sekmesi (adres, uçlar, örnek)
+apps/web/src/info.tsx        hakkında penceresi + onay diyalogu
 apps/web/dev.ts              geliştirme döngüsü (izle + yenile)
 apps/web/src/chat.tsx        sohbet paneli (sekme başına bir kopya)
 apps/web/src/win.ts          pencere köprüsü tipleri
@@ -346,8 +361,9 @@ apps/web/public/style.css    tema değişkenleri, siyah-gri palet
 apps/web/public/logo.svg     SAKAI kelime logu (path, currentColor)
 docs/brand/                  kelime logu notu + önizleme
 apps/web/public/kavramlar.html kavram haritası (wireframe)
-apps/desktop/electron/main.cjs  Electron kabuğu (servis + çerçevesiz pencere)
-apps/desktop/electron/preload.cjs  pencere düğmeleri köprüsü
+apps/desktop/electron/main.cjs  Electron kabuğu (servis + çerçevesiz pencere + tray)
+apps/desktop/electron/preload.cjs  pencere düğmeleri ve tray köprüsü
+apps/desktop/electron/tray/  durum renkli tray PNG'leri
 apps/desktop/launch.ts       eski pencere başlatıcı (Edge/Chrome --app)
 test/*.test.ts               testler
 ```
@@ -361,16 +377,16 @@ test/*.test.ts               testler
 - 33 test geçiyor, `tsc --noEmit` temiz.
 - Thread kaydı (SQLite), “Neden?” paneli, persona profilleri (SQLite `profiles`).
 - Oturum arşivi (30 gün) ve otomatik başlık/açıklama.
-- Ana sayfa, ince ray, sekmeler (Chat/Settings/Tarayıcı), siyah-gri palet, torii logo.
-- Masaüstü Electron kabuğu; servisleri kendisi açar, pencere kapanınca kapatır.
-- Paylaşım ekran görüntüleri: `docs/screenshots/` (7 PNG, 1600×900).
-- Kelime logu `SAKAI`: `apps/web/public/logo.svg`, maskeyle çizilir; yalnızca sol ray başlığında (72 px).
+- Ana sayfa, sekmeler (Sohbet/Oturumlar/Etkinlik/API/Tarayıcı/Ayarlar/Profil), siyah-gri palet, kelime logu.
+- Sol ray kaldırıldı; oturumlar ve olaylar tam sayfa sekmesi. Durum çubuğu yalnız durum + seçim taşır.
+- Masaüstü Electron kabuğu; servisleri kendisi açar, pencere kapanınca kapatır. Tray durum renkleriyle çalışır.
+- Paylaşım ekran görüntüleri: `docs/screenshots/` (7 PNG, 1600×900) — ray düzeninden önce çekildi.
+- Kelime logu `SAKAI`: `apps/web/public/logo.svg`, maskeyle çizilir; başlık çubuğunda (58 px).
 - Pencere çerçevesiz; pencere düğmeleri tek düğmede. Sekmeler çoklu sohbet destekler.
 - Ayarlar tek sekmede; modeller, bağlantılar, kişilik aynı yerin bölümleri.
 - Ayarlarda View/Edit modu: formlar ve model seçimi yalnız düzenlemede; modellerde toplu aç/kapat ve bütçe.
 - Tarayıcı gerçek Chromium (`webview`); Google gibi siteler açılıyor.
 - `bun run dev`: gateway + web + kaydet-yenile döngüsü.
-- Profil sekmesi ve sol altta avatar düğmesi.
-- Sol panel daraltılmış başlar; oturum kartları 3:2.
-- Son kod commit: `445ce66`.
+- Profil sekmesi: kişi, 7 sayım, persona, dil, geçit, DB, sürüm.
+- Son kod commit: `6876304`; bu düzenleme ayrı commit.
 - Çalışma alanı temiz.

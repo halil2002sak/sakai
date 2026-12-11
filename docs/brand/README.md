@@ -17,8 +17,8 @@
 ## Kullanım
 
 - Arayüzde `Wordmark` bileşeniyle gömülür; rengi `color` ile verilir.
-- 72 px'te okunur; 40 px altında ince çizgiler kaybolur.
-- Logo yalnızca sol ray başlığında. Simge (torii) yalnızca profil avatarında kalır.
+- Başlık çubuğunda 58 px. 40 px altında ince çizgiler kaybolur.
+- Logo yalnızca başlık çubuğunda. Simge (torii) yalnızca profil avatarında kalır.
 
 ## Arayüzde
 
@@ -38,8 +38,7 @@
 
 | Yer | Genişlik | Not |
 |---|---|---|
-| Sol ray (açık) | 72 px | Tek logo; yanında simge yok. |
-| Sol ray (dar) | — | Yalnızca panel açma düğmesi. |
+| Başlık çubuğu | 58 px | Sol üstte; yanında simge yok. |
 
 
 ## Lisans

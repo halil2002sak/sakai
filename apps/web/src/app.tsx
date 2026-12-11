@@ -1,4 +1,4 @@
-// app.tsx - sakai kabugu: pencere basligi, sekmeler, sol ray, durum cubugu
+// app.tsx - sakai kabugu: pencere basligi, sekmeler, durum cubugu
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -19,22 +19,19 @@ import {
 } from "./api";
 import { ceviri, type Dil } from "./i18n";
 import {
-  Archive,
-  ArchiveRestore,
+  Check,
+  ChevronDown,
   ChatIcon,
   Close,
-  Logo,
   Globe,
+  InfoIcon,
   LogIcon,
   Minus,
   More,
-  PanelClose,
-  PanelOpen,
+  Plug,
   Plus,
-  Search,
   Settings as SettingsIcon,
   Square,
-  Trash,
   UserIcon,
   Wordmark,
 } from "./icons";
@@ -47,6 +44,10 @@ import { PersonaView } from "./persona";
 import { ProfileView } from "./profile";
 import { ilkProfiller, profilTalimat, type Profil } from "./persona";
 import { ChatPane } from "./chat";
+import { SessionsView } from "./sessions";
+import { LogsView } from "./logs";
+import { ApiView } from "./api-view";
+import { ConfirmDialog, InfoDialog, type Onay } from "./info";
 import { Cycle, IconBtn, Switch } from "./ui";
 import { winApi } from "./win";
 
@@ -73,10 +74,6 @@ function saat(): string {
   return new Date().toLocaleTimeString();
 }
 
-function kisa(ref: string): string {
-  return ref.replace(/^[^/]+\//, "");
-}
-
 function adOf(mesajlar: Mesaj[]): string {
   for (const m of mesajlar) {
     if (m.role !== "user") continue;
@@ -93,10 +90,15 @@ function adOf(mesajlar: Mesaj[]): string {
 type Oturum = { id: string; ad: string; mesajlar: Mesaj[]; guncelleme: number };
 
 type Sekme =
-  | { id: string; kind: "chat"; threadId: string }
+  | { id: string; kind: "chat"; threadId: string; taslak?: string }
   | { id: string; kind: "settings" }
   | { id: string; kind: "profile" }
-  | { id: string; kind: "browser"; url: string };
+  | { id: string; kind: "browser"; url: string }
+  | { id: string; kind: "sessions" }
+  | { id: string; kind: "logs" }
+  | { id: string; kind: "api" };
+
+type Gezinti = { url: string; ad: string };
 
 function kimlik(): string {
   return crypto.randomUUID().slice(0, 8);
@@ -160,86 +162,64 @@ function PencereKontrol({ t }: { t: (k: string) => string }) {
   );
 }
 
-function WhyPanel(props: {
-  mesajlar: Mesaj[];
-  index: number;
-  onClose: () => void;
+function PersonaMenu(props: {
+  profiller: Profil[];
+  aktifId: string;
+  onSec: (id: string) => void;
   t: (k: string) => string;
 }) {
-  const { t, index } = props;
-  const m = props.mesajlar[index];
-  if (!m) return null;
+  const [acik, setAcik] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
 
-  const meta = m.meta;
-  let soru = "";
-  for (let i = index - 1; i >= 0; i--) {
-    const x = props.mesajlar[i];
-    if (x?.role === "user") {
-      soru = x.content
-        .filter((b) => b.type === "text")
-        .map((b) => (b.type === "text" ? b.text : ""))
-        .join("");
-      break;
-    }
-  }
+  useEffect(() => {
+    if (!acik) return;
+    const kapat = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setAcik(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAcik(false);
+    };
+    window.addEventListener("mousedown", kapat);
+    window.addEventListener("keydown", esc);
+    return () => {
+      window.removeEventListener("mousedown", kapat);
+      window.removeEventListener("keydown", esc);
+    };
+  }, [acik]);
+
+  const aktif = props.profiller.find((p) => p.id === props.aktifId) ?? props.profiller[0];
 
   return (
-    <>
-      <div className="gunluk-ust">
-        <span>{t("why.title")}</span>
-        <button type="button" className="mini-btn" onClick={props.onClose}>
-          {t("why.close")}
-        </button>
-      </div>
-
-      <div className="why">
-        <div className="why-satir">
-          <b>{t("why.message")}</b>
-          <span>{soru || "—"}</span>
+    <div className="durum-menu-kap" ref={ref}>
+      <button
+        type="button"
+        className="durum-kisi"
+        title={props.t("persona.pick")}
+        onClick={() => setAcik((v) => !v)}
+      >
+        <span className="durum-kisi-ad">{aktif?.ad ?? "Default"}</span>
+        <ChevronDown size={12} />
+      </button>
+      {acik && (
+        <div className="durum-menu">
+          <span className="durum-menu-bas">{props.t("persona.pick")}</span>
+          {props.profiller.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className={p.id === props.aktifId ? "secili" : ""}
+              onClick={() => {
+                props.onSec(p.id);
+                setAcik(false);
+              }}
+            >
+              <span>{p.ad}</span>
+              {p.id === props.aktifId && <Check size={12} />}
+            </button>
+          ))}
         </div>
-
-        {meta ? (
-          <>
-            <div className="why-satir">
-              <b>{t("why.choice")}</b>
-              <span className="mono">{meta.model ?? "—"}</span>
-            </div>
-            <div className="why-satir">
-              <b>{t("why.settings")}</b>
-              <span className="mono">
-                {[meta.tier, meta.effort, meta.passes].filter(Boolean).join(" · ") || "—"}
-              </span>
-            </div>
-            <div className="why-satir">
-              <b>{t("why.pick")}</b>
-              <span>{meta.judge ? t("why.judge") : t("why.auto")}</span>
-            </div>
-            <div className="why-satir">
-              <b>{t("why.tools")}</b>
-              <span>{meta.tools?.length ? meta.tools.join(", ") : "—"}</span>
-            </div>
-            <div className="why-satir">
-              <b>{t("why.usage")}</b>
-              <span className="mono">
-                {meta.usage?.input ?? 0} → {meta.usage?.output ?? 0} · {meta.ms ?? 0} ms
-              </span>
-            </div>
-          </>
-        ) : (
-          <div className="why-satir soluk">{t("why.none")}</div>
-        )}
-
-        <div className="why-satir">
-          <b>{t("why.answer")}</b>
-          <span>
-            {m.content
-              .filter((b) => b.type === "text")
-              .map((b) => (b.type === "text" ? b.text : ""))
-              .join("")}
-          </span>
-        </div>
-      </div>
-    </>
+      )}
+    </div>
   );
 }
 
@@ -277,9 +257,11 @@ export function App() {
     oku<Record<string, Level>>("sakai_perModel", {}),
   );
 
-  const [ray, setRay] = useState(() => oku<boolean>("sakai_ray", false));
   const [arsiv, setArsiv] = useState(false);
-  const [logAcik, setLogAcik] = useState(false);
+  const [infoAcik, setInfoAcik] = useState(false);
+  const [onay, setOnay] = useState<Onay | null>(null);
+  const [gezinti, setGezinti] = useState<Gezinti[]>(() => oku<Gezinti[]>("sakai_gezinti", []));
+  const [trayDurum, setTrayDurum] = useState<"idle" | "busy" | "error">("idle");
   const [paletAcik, setPaletAcik] = useState(false);
   const [menuAcik, setMenuAcik] = useState(false);
   const [ayarHedef, setAyarHedef] = useState<{ bolum: AyarBolum; n: number } | null>(null);
@@ -314,6 +296,10 @@ export function App() {
       clearInterval(z);
     };
   }, [gateway]);
+
+  useEffect(() => {
+    winApi()?.tray(acik ? trayDurum : "offline");
+  }, [acik, trayDurum]);
 
   async function threadlerYukle() {
     try {
@@ -480,17 +466,23 @@ export function App() {
     });
   }
 
-  function sekmeAc(kind: "chat" | "settings" | "profile" | "browser") {
+  function sekmeAc(
+    kind: "chat" | "settings" | "profile" | "browser" | "sessions" | "logs" | "api",
+    ek = "",
+  ) {
     setMenuAcik(false);
     if (kind === "chat") {
       const id = `chat-${kimlik()}`;
-      setSekmeler((l) => [...l, { id, kind: "chat", threadId: "" }]);
+      setSekmeler((l) => [
+        ...l,
+        { id, kind: "chat", threadId: "", ...(ek ? { taslak: ek } : {}) },
+      ]);
       setAktifSekme(id);
       return;
     }
     if (kind === "browser") {
       const id = `br-${kimlik()}`;
-      setSekmeler((l) => [...l, { id, kind: "browser", url: "" }]);
+      setSekmeler((l) => [...l, { id, kind: "browser", url: ek }]);
       setAktifSekme(id);
       return;
     }
@@ -555,7 +547,18 @@ export function App() {
   }
 
   async function oturumSil(id: string) {
-    if (!window.confirm(t(arsiv ? "session.deleteForever" : "session.archiveConfirm"))) return;
+    setOnay({
+      baslik: arsiv ? t("session.deleteForever") : t("session.delete"),
+      metin: arsiv ? undefined : t("session.archiveConfirm"),
+      onay: arsiv ? t("session.deleteForever") : t("session.archive"),
+      tehlike: arsiv,
+      onYes: () => {
+        void silOnay(id);
+      },
+    });
+  }
+
+  async function silOnay(id: string) {
     try {
       await threadApi.sil(gateway, id, arsiv);
       setThreads((l) => l.filter((x) => x.id !== id));
@@ -588,11 +591,30 @@ export function App() {
     }
   }
 
-  function rayDegistir() {
-    setRay((v) => {
-      yaz("sakai_ray", !v);
-      return !v;
+  function siteAc(url: string) {
+    const id = `br-${kimlik()}`;
+    setSekmeler((l) => [...l, { id, kind: "browser", url }]);
+    setAktifSekme(id);
+  }
+
+  function gezintiEkle(url: string) {
+    if (!url) return;
+    let ad = url;
+    try {
+      ad = new URL(url).host.replace(/^www\./, "");
+    } catch {
+      /* adres degil */
+    }
+    setGezinti((l) => {
+      const y = [{ url, ad }, ...l.filter((x) => x.url !== url)].slice(0, 8);
+      yaz("sakai_gezinti", y);
+      return y;
     });
+  }
+
+  function profilSec(id: string) {
+    setProfilId(id);
+    localStorage.setItem("sakai_profil", id);
   }
 
   function profilKaydet(p: Profil) {
@@ -624,7 +646,10 @@ export function App() {
       { id: "persona", label: t("persona.title"), run: () => ayarAc("persona") },
       { id: "profile", label: t("profile.title"), run: () => sekmeAc("profile") },
       { id: "browser", label: t("tab.browser"), run: () => sekmeAc("browser") },
-      { id: "log", label: t("cmd.log"), run: () => setLogAcik((v) => !v) },
+      { id: "sessions", label: t("session.list"), run: () => sekmeAc("sessions") },
+      { id: "log", label: t("cmd.log"), run: () => sekmeAc("logs") },
+      { id: "api", label: t("tab.api"), run: () => sekmeAc("api") },
+      { id: "info", label: t("info.shortcuts"), run: () => setInfoAcik(true) },
       { id: "clear", label: t("cmd.clearLog"), run: () => setOlaylar([]) },
     ];
     for (const lv of ["low", "medium", "high"] as Level[]) {
@@ -681,6 +706,9 @@ export function App() {
     }
     if (s.kind === "settings") return t("tab.settings");
     if (s.kind === "profile") return t("profile.title");
+    if (s.kind === "sessions") return t("tab.sessions");
+    if (s.kind === "logs") return t("tab.logs");
+    if (s.kind === "api") return t("tab.api");
     if (s.url) {
       try {
         return new URL(s.url).host.replace(/^www\./, "");
@@ -695,10 +723,12 @@ export function App() {
     if (s.kind === "chat") return <ChatIcon size={12} />;
     if (s.kind === "browser") return <Globe size={12} />;
     if (s.kind === "profile") return <UserIcon size={12} />;
+    if (s.kind === "sessions") return <ChatIcon size={12} />;
+    if (s.kind === "logs") return <LogIcon size={12} />;
+    if (s.kind === "api") return <Plug size={12} />;
     return <SettingsIcon size={12} />;
   }
 
-  const durum = acik ? t("status.connected") : t("status.offline");
   const ayar = {
     tier,
     effort,
@@ -714,155 +744,11 @@ export function App() {
   };
 
   return (
-    <div className={`uygulama ${ray ? "ray-acik" : ""} ${logAcik ? "loglu" : ""}`}>
-      <aside className="ray">
-        <div className="ray-tepe">
-          <button
-            type="button"
-            className="ray-marka"
-            title={ray ? t("nav.collapse") : t("nav.expand")}
-            onClick={rayDegistir}
-          >
-            {ray && <Wordmark width={72} />}
-            <span className="ray-katla">
-              {ray ? <PanelClose size={15} /> : <PanelOpen size={15} />}
-            </span>
-          </button>
-        </div>
-
-        {!ray && (
-          <div className="ray-ince">
-            <IconBtn title={t("nav.command")} onClick={() => setPaletAcik(true)}>
-              <Search />
-            </IconBtn>
-            <IconBtn title={t("session.new")} onClick={yeniSohbet}>
-              <Plus />
-            </IconBtn>
-          </div>
-        )}
-
-        {ray && (
-          <>
-            <div className="ray-eylem-ust">
-              <button type="button" className="ray-yeni" onClick={yeniSohbet}>
-                <Plus size={14} />
-                <span>{t("session.new")}</span>
-              </button>
-              <IconBtn
-                title={t("session.archive")}
-                active={arsiv}
-                onClick={() => setArsiv((v) => !v)}
-              >
-                <Archive />
-              </IconBtn>
-              <IconBtn title={t("nav.command")} onClick={() => setPaletAcik(true)}>
-                <Search />
-              </IconBtn>
-            </div>
-
-            <div className="ray-liste">
-              {arsiv && <div className="ray-liste-bas">{t("session.archive")}</div>}
-              {threads.length === 0 && (
-                <div className="ray-bos">
-                  {arsiv ? t("session.archiveEmpty") : t("session.empty")}
-                </div>
-              )}
-              {threads.map((o) => (
-                <div
-                  key={o.id}
-                  className={`ray-kart ${o.id === aktifThreadId ? "aktif" : ""} ${
-                    arsiv ? "arsivde" : ""
-                  }`}
-                  onClick={() => (arsiv ? undefined : sohbetAc(o.id))}
-                  title={o.title || t("session.untitled")}
-                >
-                  <div className="ray-kart-ust">
-                    <span className="ray-kart-ikon">
-                      <ChatIcon size={12} />
-                    </span>
-                    <span className="ray-kart-sayi">
-                      {o.count} {t("status.messages")}
-                    </span>
-                    <button
-                      type="button"
-                      className={`ray-kart-sil ${arsiv ? "geri" : ""}`}
-                      title={arsiv ? t("session.restore") : t("session.delete")}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (arsiv) oturumGeriAl(o.id);
-                        else oturumSil(o.id);
-                      }}
-                    >
-                      {arsiv ? <ArchiveRestore size={12} /> : <Trash size={12} />}
-                    </button>
-                  </div>
-                  <div className="ray-kart-ad">{o.title || t("session.untitled")}</div>
-                  {o.summary && <div className="ray-kart-not">{o.summary}</div>}
-                  <div className="ray-kart-alt">
-                    <span className="chip">{new Date(o.updatedAt).toLocaleDateString()}</span>
-                    <span className="mono ray-kart-id">#{o.id.slice(0, 6)}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-
-        <div className="ray-alt">
-          {ray && (
-            <div className="ray-istat">
-              <span>
-                <b>{sayilar.tools ?? 0}</b>
-                {t("pool.tools")}
-              </span>
-              <span>
-                <b>{sayilar.agents ?? 0}</b>
-                {t("pool.agents")}
-              </span>
-              <span>
-                <b>{sayilar.workflows ?? 0}</b>
-                {t("pool.flows")}
-              </span>
-              <span>
-                <b>{sayilar.swarms ?? 0}</b>
-                {t("pool.swarms")}
-              </span>
-            </div>
-          )}
-          <div className="ray-eylemler">
-            <button
-              type="button"
-              className="ray-profil"
-              title={t("profile.title")}
-              onClick={() => sekmeAc("profile")}
-            >
-              <span className="avatar">
-                {isim.trim() ? isim.trim()[0]!.toUpperCase() : <Logo size={13} />}
-              </span>
-            </button>
-            <button
-              type="button"
-              className="ray-dil"
-              title={t("language")}
-              onClick={() => dilSec(dil === "en" ? "tr" : "en")}
-            >
-              {dil.toUpperCase()}
-            </button>
-            <IconBtn
-              title={t("nav.settings")}
-              onClick={() => ayarAc("general")}
-              active={aktifSekme === "settings"}
-            >
-              <SettingsIcon />
-            </IconBtn>
-            <IconBtn title={t("nav.log")} onClick={() => setLogAcik((v) => !v)} active={logAcik}>
-              <LogIcon />
-            </IconBtn>
-          </div>
-        </div>
-      </aside>
-
+    <div className="uygulama">
       <header className="baslik">
+        <div className="baslik-marka">
+          <Wordmark width={58} />
+        </div>
         <div className="baslik-sekmeler">
           {sekmeler.map((s) => (
             <div
@@ -906,9 +792,12 @@ export function App() {
               {(
                 [
                   ["chat", t("tab.newChat")],
-                  ["settings", t("tab.settings")],
-                  ["profile", t("profile.title")],
+                  ["sessions", t("tab.sessions")],
                   ["browser", t("tab.browser")],
+                  ["logs", t("tab.logs")],
+                  ["api", t("tab.api")],
+                  ["profile", t("profile.title")],
+                  ["settings", t("tab.settings")],
                 ] as const
               ).map(([kind, label]) => (
                 <button
@@ -936,8 +825,12 @@ export function App() {
               <ChatPane
                 gateway={gateway}
                 threadId={s.threadId}
+                taslak={s.taslak}
                 ayar={ayar}
                 t={t}
+                gezinti={gezinti}
+                onOpenSite={siteAc}
+                onTray={setTrayDurum}
                 onThread={(id) => {
                   sekmeThread(s.id, id);
                   threadlerYukle();
@@ -947,7 +840,7 @@ export function App() {
                 onEvent={olay}
                 onInfo={setBilgi}
                 onWhy={(mesajlar, index) => setWhy({ mesajlar, index })}
-                onOpenLog={() => setLogAcik(true)}
+                onOpenLog={() => sekmeAc("logs")}
               />
             </div>
           );
@@ -1032,6 +925,9 @@ export function App() {
               messages={threads.reduce((a, x) => a + x.count, 0)}
               models={modeller.length}
               tools={sayilar.tools ?? 0}
+              agents={sayilar.agents ?? 0}
+              flows={sayilar.workflows ?? 0}
+              swarms={sayilar.swarms ?? 0}
               onSettings={() => ayarAc("general")}
               t={t}
             />
@@ -1044,53 +940,61 @@ export function App() {
             <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
               <BrowserView
                 url={s.url}
-                onUrl={(u) =>
-                  setSekmeler((l) => l.map((x) => (x.id === s.id ? { ...x, url: u } : x)))
-                }
+                onUrl={(u) => {
+                  setSekmeler((l) => l.map((x) => (x.id === s.id ? { ...x, url: u } : x)));
+                  gezintiEkle(u);
+                }}
                 t={t}
               />
             </div>
           );
         })}
-      </div>
 
-      {logAcik && (
-        <aside className="gunluk">
-          {why ? (
-            <WhyPanel
-              mesajlar={why.mesajlar}
-              index={why.index}
-              onClose={() => setWhy(null)}
+        {aktif.kind === "sessions" && (
+          <div className="panel">
+            <SessionsView
+              threads={threads}
+              arsiv={arsiv}
+              onArsiv={setArsiv}
+              onOpen={sohbetAc}
+              onNew={yeniSohbet}
+              onDelete={oturumSil}
+              onRestore={oturumGeriAl}
               t={t}
             />
-          ) : (
-            <>
-              <div className="gunluk-ust">
-                <span>{t("events.title")}</span>
-                <IconBtn title={t("action.clear")} onClick={() => setOlaylar([])}>
-                  <Trash />
-                </IconBtn>
-              </div>
-              <div className="gunluk-liste">
-                {olaylar.map((o, i) => (
-                  <div key={i} className="gunluk-satir">
-                    {o}
-                  </div>
-                ))}
-              </div>
-              <div className="gunluk-ust">{t("info.title")}</div>
-              <div className="gunluk-bilgi">{bilgi}</div>
-            </>
-          )}
-        </aside>
-      )}
+          </div>
+        )}
+
+        {aktif.kind === "logs" && (
+          <div className="panel">
+            <LogsView
+              olaylar={olaylar}
+              bilgi={bilgi}
+              why={why}
+              onCloseWhy={() => setWhy(null)}
+              onClear={() => setOlaylar([])}
+              t={t}
+            />
+          </div>
+        )}
+
+        {aktif.kind === "api" && (
+          <div className="panel">
+            <ApiView gateway={gateway} acik={acik} t={t} />
+          </div>
+        )}
+      </div>
 
       <footer className="durum">
         <div className="durum-sol">
-          <span className={`nokta ${acik ? "iyi" : "kotu"}`} />
-          <span>{durum}</span>
-          <span className="ayrac">·</span>
-          <span className="mono">{gateway.replace(/^https?:\/\//, "")}</span>
+          <button
+            type="button"
+            className="durum-nokta"
+            title={`${acik ? t("status.connected") : t("status.offline")} · ${t("tab.api")}`}
+            onClick={() => sekmeAc("api")}
+          >
+            <span className={`nokta ${acik ? "iyi" : "kotu"}`} />
+          </button>
         </div>
         <div className="durum-orta">
           <Cycle
@@ -1133,11 +1037,21 @@ export function App() {
           </span>
         </div>
         <div className="durum-sag">
-          <span className="secik">{secilenModel ? kisa(secilenModel) : "auto"}</span>
-          <span className="ayrac">·</span>
-          <span className="mono">{SURUM}</span>
+          <PersonaMenu profiller={profiller} aktifId={profilId} onSec={profilSec} t={t} />
+          <IconBtn title={t("info.shortcuts")} onClick={() => setInfoAcik(true)}>
+            <InfoIcon />
+          </IconBtn>
         </div>
       </footer>
+
+      <InfoDialog
+        open={infoAcik}
+        onClose={() => setInfoAcik(false)}
+        gateway={gateway}
+        version={SURUM}
+        t={t}
+      />
+      <ConfirmDialog onay={onay} onClose={() => setOnay(null)} t={t} />
 
       <Palette open={paletAcik} onClose={() => setPaletAcik(false)} commands={komutlar} t={t} />
     </div>
