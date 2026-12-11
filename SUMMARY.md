@@ -364,7 +364,10 @@ test/*.test.ts               testler
 - Paylaşım ekran görüntüleri: `docs/screenshots/` (7 PNG, 1600×900).
 - Pencere çerçevesiz; pencere düğmeleri tek düğmede. Sekmeler çoklu sohbet destekler.
 - Ayarlar tek sekmede; modeller, bağlantılar, kişilik aynı yerin bölümleri.
+- Ayarlarda View/Edit modu: formlar ve model seçimi yalnız düzenlemede; modellerde toplu aç/kapat ve bütçe.
+- Tarayıcı gerçek Chromium (`webview`); Google gibi siteler açılıyor.
+- `bun run dev`: gateway + web + kaydet-yenile döngüsü.
 - Profil sekmesi ve sol altta avatar düğmesi.
 - Sol panel daraltılmış başlar; oturum kartları 3:2.
-- Son kod commit: `3432c87`.
+- Son kod commit: `445ce66`.
 - Çalışma alanı temiz.
