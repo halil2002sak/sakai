@@ -16,6 +16,14 @@
   --ok: #6fd08c;
   --bad: #ff7b72;
   --warn: #e3b341;
+  --ok-bg: #12241a;
+  --ok-line: #24452f;
+  --bad-bg: #241315;
+  --bad-line: #4a2027;
+  --danger-bg: #2a1a1c;
+  --danger-solid: #8a2424;
+  --scroll: #272d36;
+  --scroll-hover: #333a45;
   --r-sm: 7px;
   --r-md: 10px;
   --r-lg: 14px;
@@ -67,7 +75,7 @@ button {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #272d36 transparent;
+  scrollbar-color: var(--scroll) transparent;
 }
 
 ::-webkit-scrollbar {
@@ -80,14 +88,14 @@ button {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #272d36;
+  background: var(--scroll);
   border-radius: 999px;
   border: 3px solid transparent;
   background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #333a45;
+  background: var(--scroll-hover);
   background-clip: padding-box;
 }
 
@@ -258,7 +266,7 @@ button {
   gap: 6px;
   padding: 6px 8px;
   border-radius: var(--r-sm);
-  color: #b9c0ca;
+  color: var(--muted);
   cursor: pointer;
   font-size: 12px;
 }
@@ -305,7 +313,7 @@ button {
 }
 
 .oturum-sil:hover {
-  background: #2a1a1c;
+  background: var(--danger-bg);
   color: var(--bad);
 }
 
@@ -389,7 +397,7 @@ button {
 .mesaj-govde {
   white-space: pre-wrap;
   word-break: break-word;
-  color: #dde1e7;
+  color: var(--text);
   max-width: 100%;
 }
 
@@ -445,7 +453,7 @@ button {
 }
 
 .yaz-kutu:focus-within {
-  border-color: #33333a;
+  border-color: var(--line-2);
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.04);
 }
 
@@ -518,9 +526,9 @@ button {
   height: 30px;
   padding: 0 13px;
   border-radius: 8px;
-  border: 1px solid #e8ecf2;
-  background: #e8ecf2;
-  color: #0a0b0d;
+  border: 1px solid var(--text);
+  background: var(--text);
+  color: var(--bg);
   font-size: 12px;
   font-weight: 600;
 }
@@ -568,7 +576,7 @@ button {
 }
 
 .ek-sil:hover {
-  background: #2a1a1c;
+  background: var(--danger-bg);
   color: var(--bad);
 }
 
@@ -603,12 +611,12 @@ button {
   font-family: var(--mono);
   font-size: 10.5px;
   line-height: 1.7;
-  color: #9aa2ae;
+  color: var(--muted);
 }
 
 .gunluk-satir {
   padding: 3px 0;
-  border-bottom: 1px dashed #1e232a;
+  border-bottom: 1px dashed var(--line);
   word-break: break-word;
 }
 
@@ -617,7 +625,7 @@ button {
   font-family: var(--mono);
   font-size: 10.5px;
   line-height: 1.7;
-  color: #9aa2ae;
+  color: var(--muted);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -672,7 +680,7 @@ button {
 }
 
 .ayrac {
-  color: #333a45;
+  color: var(--scroll-hover);
 }
 
 /* --- seg + switch --- */
@@ -722,7 +730,7 @@ button {
   padding: 0;
   border-radius: 999px;
   border: 1px solid var(--line-2);
-  background: #242a33;
+  background: var(--panel-3);
   flex: 0 0 auto;
 }
 
@@ -733,18 +741,18 @@ button {
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: #8b93a0;
+  background: var(--muted);
   transition: transform 0.16s ease, background 0.16s ease;
 }
 
 .sw.on {
   background: var(--accent-soft);
-  border-color: #3a3a42;
+  border-color: var(--line-2);
 }
 
 .sw.on .sw-nokta {
   transform: translateX(13px);
-  background: #e8e8ec;
+  background: var(--text);
 }
 
 /* --- perde + sayfa --- */
@@ -1000,7 +1008,7 @@ button {
 }
 
 .girdi:focus {
-  border-color: #33333a;
+  border-color: var(--line-2);
 }
 
 .satir-grup {
@@ -1018,7 +1026,7 @@ button {
 }
 
 .satir-grup button:hover {
-  border-color: #33333a;
+  border-color: var(--line-2);
 }
 
 .ayar-satir {
@@ -1048,7 +1056,7 @@ button {
 
 .genis-btn:hover {
   background: var(--panel-2);
-  border-color: #33333a;
+  border-color: var(--line-2);
 }
 
 /* --- komut paneli --- */
@@ -1107,7 +1115,7 @@ button {
   border: 0;
   border-radius: var(--r-sm);
   background: transparent;
-  color: #c6ccd5;
+  color: var(--text);
   font-size: 12.5px;
   text-align: left;
 }
@@ -1275,7 +1283,7 @@ button {
 
 .chip.tehlike {
   color: var(--bad);
-  border-color: #4a2027;
+  border-color: var(--bad-line);
 }
 
 .mini-btn {
@@ -1303,17 +1311,17 @@ button {
 
 .mini-btn.tehlike:hover {
   color: var(--bad);
-  border-color: #4a2027;
-  background: #2a1a1c;
+  border-color: var(--bad-line);
+  background: var(--danger-bg);
 }
 
 .kaydet-btn {
   height: 28px;
   padding: 0 13px;
   border-radius: 6px;
-  border: 1px solid #e8ecf2;
-  background: #e8ecf2;
-  color: #0a0b0d;
+  border: 1px solid var(--text);
+  background: var(--text);
+  color: var(--bg);
   font-size: 11.5px;
   font-weight: 600;
 }
@@ -1385,15 +1393,15 @@ button {
 }
 
 .test-not.iyi {
-  color: #9fe3b3;
-  border-color: #24452f;
-  background: #12241a;
+  color: var(--ok);
+  border-color: var(--ok-line);
+  background: var(--ok-bg);
 }
 
 .test-not.kotu {
-  color: #ffb3ae;
-  border-color: #4a2027;
-  background: #241315;
+  color: var(--bad);
+  border-color: var(--bad-line);
+  background: var(--bad-bg);
 }
 
 .form-alt {
@@ -1438,7 +1446,7 @@ button {
 .why-satir {
   display: grid;
   gap: 2px;
-  border-left: 2px solid #2c3450;
+  border-left: 2px solid var(--line-2);
   padding-left: 8px;
   font-size: 11.5px;
   color: var(--muted);
@@ -2358,7 +2366,7 @@ button {
 }
 
 .ray-kart-sil:hover {
-  background: #2a1a1c;
+  background: var(--danger-bg);
   color: var(--bad);
 }
 
@@ -2718,7 +2726,7 @@ button {
 }
 
 .pencere-grup button.kapat:hover {
-  background: #8a2424;
+  background: var(--danger-solid);
   color: #fff;
 }
 
