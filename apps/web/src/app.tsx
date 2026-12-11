@@ -167,8 +167,9 @@ export function App() {
 
   const [mesajlar, setMesajlar] = useState<Mesaj[]>(() => oku<Mesaj[]>("sakai_history", []));
   const [threads, setThreads] = useState<ThreadSatir[]>([]);
-  const [threadId, setThreadId] = useState("");
+  const [threadId, setThreadId] = useState(() => localStorage.getItem("sakai_thread") ?? "");
   const [why, setWhy] = useState<number | null>(null);
+  const [isim, setIsim] = useState(() => localStorage.getItem("sakai_isim") ?? "");
 
   const [girdi, setGirdi] = useState("");
   const [ekler, setEkler] = useState<Blok[]>([]);
@@ -192,7 +193,7 @@ export function App() {
     oku<Record<string, Level>>("sakai_perModel", {}),
   );
 
-  const [ray, setRay] = useState(() => oku<boolean>("sakai_ray", true));
+  const [ray, setRay] = useState(() => oku<boolean>("sakai_ray", false));
   const [logAcik, setLogAcik] = useState(false);
   const [paletAcik, setPaletAcik] = useState(false);
   const [ayarAcik, setAyarAcik] = useState(false);
@@ -202,6 +203,7 @@ export function App() {
 
   const sonRef = useRef<HTMLDivElement | null>(null);
   const dosyaRef = useRef<HTMLInputElement | null>(null);
+  const atlaRef = useRef<string | null>(null);
 
   const t = useMemo(() => ceviri(dil), [dil]);
 
@@ -280,12 +282,17 @@ export function App() {
   }, [gateway, yenile]);
 
   useEffect(() => {
-    if (!threadId && threads.length) setThreadId(threads[0]!.id);
-  }, [threads, threadId]);
+    if (threadId) localStorage.setItem("sakai_thread", threadId);
+    else localStorage.removeItem("sakai_thread");
+  }, [threadId]);
 
   useEffect(() => {
     if (!threadId) {
       setMesajlar([]);
+      return;
+    }
+    if (atlaRef.current === threadId) {
+      atlaRef.current = null;
       return;
     }
     let iptal = false;
@@ -302,7 +309,13 @@ export function App() {
         );
       })
       .catch((e) => {
-        if (!iptal) olay(`thread load: ${(e as Error).message}`);
+        if (iptal) return;
+        const m = (e as Error).message;
+        if (m.includes("404")) {
+          setThreadId("");
+          setMesajlar([]);
+        }
+        olay(`thread load: ${m}`);
       });
     return () => {
       iptal = true;
@@ -431,6 +444,7 @@ export function App() {
       });
       if (!t) return;
       tid = t.id;
+      atlaRef.current = t.id;
       setThreads((l) => [t, ...l]);
       setThreadId(t.id);
     }
@@ -534,24 +548,19 @@ export function App() {
     }
   }
 
-  async function yeniSohbet() {
-    try {
-      const t = await threadApi.olustur(gateway);
-      setThreads((l) => [t, ...l.filter((x) => x.id !== t.id)]);
-      setThreadId(t.id);
-      setMesajlar([]);
-      setGirdi("");
-      setEkler([]);
-      setWhy(null);
-      olay("new thread");
-    } catch (e) {
-      olay(`thread error: ${(e as Error).message}`);
-    }
+  function yeniSohbet() {
+    setThreadId("");
+    setMesajlar([]);
+    setGirdi("");
+    setEkler([]);
+    setWhy(null);
+    olay("new thread");
   }
 
   function oturumAc(id: string) {
     if (id === threadId) return;
     setThreadId(id);
+    setMesajlar([]);
     setGirdi("");
     setEkler([]);
     setWhy(null);
@@ -644,15 +653,145 @@ export function App() {
     return liste;
   }, [t, tier, effort, rounds, dil, medya, modeller.length]);
 
+  const saatSimdi = new Date().getHours();
+  const selamKey =
+    saatSimdi < 5 ? "night" : saatSimdi < 12 ? "morning" : saatSimdi < 18 ? "afternoon" : saatSimdi < 23 ? "evening" : "night";
+  const selam = `${t(`home.${selamKey}`)}${isim ? `, ${isim}` : ""}`;
+  const ev = !threadId || mesajlar.length === 0;
+
+  const composer = (buyuk: boolean) => (
+    <form
+      className={`yaz ${buyuk ? "buyuk" : ""}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        gonder();
+      }}
+    >
+      <div className="yaz-kutu">
+        <div className="yaz-kontrol">
+          <div className="kontrol">
+            <span className="kontrol-ad">{t("intelligence")}</span>
+            <Segmented
+              size="sm"
+              value={tier}
+              options={(["low", "medium", "high"] as Level[]).map((lv) => ({
+                value: lv,
+                label: t(`level.${lv}`),
+              }))}
+              onChange={(v) => secildi(v, setTier, "sakai_tier")}
+            />
+          </div>
+          <div className="kontrol">
+            <span className="kontrol-ad">{t("effort")}</span>
+            <Segmented
+              size="sm"
+              value={effort}
+              options={(["low", "medium", "high"] as Level[]).map((lv) => ({
+                value: lv,
+                label: t(`effort.${lv}`),
+              }))}
+              onChange={(v) => secildi(v, setEffort, "sakai_effort")}
+            />
+          </div>
+          <div className="kontrol">
+            <span className="kontrol-ad">{t("turns")}</span>
+            <Segmented
+              size="sm"
+              value={rounds}
+              options={(["low", "medium", "high"] as Level[]).map((lv) => ({
+                value: lv,
+                label: t(`turns.${lv}`),
+              }))}
+              onChange={(v) => secildi(v, setRounds, "sakai_rounds")}
+            />
+          </div>
+          <div className="kontrol">
+            <span className="kontrol-ad">{t("modality")}</span>
+            <IconBtn
+              title={t("modality")}
+              active={medya}
+              onClick={() => {
+                const y = !medya;
+                setMedya(y);
+                yaz("sakai_medya", y);
+              }}
+            >
+              <Spark />
+            </IconBtn>
+          </div>
+        </div>
+
+        {ekler.length > 0 && (
+          <div className="ekler">
+            {ekler.map((e, i) => (
+              <span key={`${e.type}-${i}`} className="ek">
+                {e.type === "image" ? t("attach.image") : e.type === "video" ? t("attach.video") : t("attach.audio")}
+                <button
+                  type="button"
+                  className="ek-sil"
+                  title={t("attach.remove")}
+                  onClick={() => ekSil(i)}
+                >
+                  <Close size={11} />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+
+        <textarea
+          className="girdi-alani"
+          rows={2}
+          value={girdi}
+          placeholder={t("composer.placeholder")}
+          onChange={(e) => setGirdi(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              gonder();
+            }
+          }}
+        />
+
+        <div className="yaz-alt">
+          <div className="ekle">
+            <input ref={dosyaRef} type="file" accept="image/*" hidden onChange={dosyaAl} />
+            <IconBtn title={t("attach.image")} onClick={gorselSec}>
+              <ImageIcon />
+            </IconBtn>
+            <IconBtn title={t("attach.video")} onClick={() => baglantiEkle("video")}>
+              <VideoIcon />
+            </IconBtn>
+            <IconBtn title={t("attach.audio")} onClick={() => baglantiEkle("audio")}>
+              <AudioIcon />
+            </IconBtn>
+          </div>
+          <span className="esnek" />
+          <span className="ipucu">{t("composer.enter")}</span>
+          <button className="gonder" type="submit" disabled={mesgul}>
+            {mesgul ? (
+              <span className="bekle">
+                <span className="nokta-nabiz" />
+                {gecen}s
+              </span>
+            ) : (
+              <>
+                <Send />
+                {t("composer.send")}
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+
   const durum = acik ? t("status.connected") : t("status.offline");
 
   return (
     <div className={`uygulama ${ray ? "" : "raysiz"} ${logAcik ? "loglu" : ""}`}>
       <header className="ust">
         <div className="marka">
-          <IconBtn title={t("session.list")} onClick={rayDegistir} active={ray}>
-            <PanelIcon />
-          </IconBtn>
           <span className="marka-ikon">
             <Logo size={20} />
           </span>
@@ -678,49 +817,73 @@ export function App() {
       </header>
 
       <div className="govde">
-        {ray && (
-          <aside className="kenar">
-            <div className="kenar-ust">
-              <span>{t("session.list")}</span>
+        <aside className={`kenar ${ray ? "" : "ince"}`}>
+          {ray ? (
+            <>
+              <div className="kenar-ust">
+                <span>{t("session.list")}</span>
+                <span className="kenar-dugme">
+                  <IconBtn title={t("session.new")} onClick={yeniSohbet}>
+                    <Plus />
+                  </IconBtn>
+                  <IconBtn title={t("nav.collapse")} onClick={rayDegistir}>
+                    <PanelIcon />
+                  </IconBtn>
+                </span>
+              </div>
+              <div className="kenar-liste">
+                {threads.length === 0 && <div className="kenar-bos">{t("session.empty")}</div>}
+                {threads.map((o) => (
+                  <div
+                    key={o.id}
+                    className={`oturum ${o.id === threadId ? "aktif" : ""}`}
+                    onClick={() => oturumAc(o.id)}
+                    title={o.title || t("session.untitled")}
+                  >
+                    <span className="oturum-ad">{o.title || t("session.untitled")}</span>
+                    <span className="oturum-sayi">{o.count}</span>
+                    <button
+                      type="button"
+                      className="oturum-sil"
+                      title={t("session.delete")}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        oturumSil(o.id);
+                      }}
+                    >
+                      <Trash />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div className="kenar-alt">
+                <span className="mono">{sayilar.tools ?? 0} {t("pool.tools")}</span>
+                <span className="mono">{sayilar.agents ?? 0} {t("pool.agents")}</span>
+                <span className="mono">{sayilar.workflows ?? 0} {t("pool.flows")}</span>
+                <span className="mono">{sayilar.swarms ?? 0} {t("pool.swarms")}</span>
+              </div>
+            </>
+          ) : (
+            <div className="ince-ic">
+              <IconBtn title={t("nav.expand")} onClick={rayDegistir}>
+                <PanelIcon />
+              </IconBtn>
               <IconBtn title={t("session.new")} onClick={yeniSohbet}>
                 <Plus />
               </IconBtn>
             </div>
-            <div className="kenar-liste">
-              {threads.length === 0 && <div className="kenar-bos">{t("session.empty")}</div>}
-              {threads.map((o) => (
-                <div
-                  key={o.id}
-                  className={`oturum ${o.id === threadId ? "aktif" : ""}`}
-                  onClick={() => oturumAc(o.id)}
-                  title={o.title || t("session.untitled")}
-                >
-                  <span className="oturum-ad">{o.title || t("session.untitled")}</span>
-                  <span className="oturum-sayi">{o.count}</span>
-                  <button
-                    type="button"
-                    className="oturum-sil"
-                    title={t("session.delete")}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      oturumSil(o.id);
-                    }}
-                  >
-                    <Trash />
-                  </button>
-                </div>
-              ))}
-            </div>
-            <div className="kenar-alt">
-              <span className="mono">{sayilar.tools ?? 0} {t("pool.tools")}</span>
-              <span className="mono">{sayilar.agents ?? 0} {t("pool.agents")}</span>
-              <span className="mono">{sayilar.workflows ?? 0} {t("pool.flows")}</span>
-              <span className="mono">{sayilar.swarms ?? 0} {t("pool.swarms")}</span>
-            </div>
-          </aside>
-        )}
+          )}
+        </aside>
 
-        <main className="sohbet">
+        <main className={`sohbet ${ev ? "ev" : ""}`}>
+          {ev && (
+            <div className="ev-bas">
+              <div className="ev-selam">{selam}</div>
+              <p className="ev-not">{t("home.hint")}</p>
+            </div>
+          )}
+
+          {!ev && (
           <div className="mesajlar" ref={sonRef}>
             {mesajlar.length === 0 ? (
               <div className="bos">
@@ -765,131 +928,19 @@ export function App() {
               })
             )}
           </div>
+          )}
 
-          <form
-            className="yaz"
-            onSubmit={(e) => {
-              e.preventDefault();
-              gonder();
-            }}
-          >
-            <div className="yaz-kutu">
-              <div className="yaz-kontrol">
-                <div className="kontrol">
-                  <span className="kontrol-ad">{t("intelligence")}</span>
-                  <Segmented
-                    size="sm"
-                    value={tier}
-                    options={( ["low", "medium", "high"] as Level[]).map((lv) => ({
-                      value: lv,
-                      label: t(`level.${lv}`),
-                    }))}
-                    onChange={(v) => secildi(v, setTier, "sakai_tier")}
-                  />
-                </div>
-                <div className="kontrol">
-                  <span className="kontrol-ad">{t("effort")}</span>
-                  <Segmented
-                    size="sm"
-                    value={effort}
-                    options={( ["low", "medium", "high"] as Level[]).map((lv) => ({
-                      value: lv,
-                      label: t(`effort.${lv}`),
-                    }))}
-                    onChange={(v) => secildi(v, setEffort, "sakai_effort")}
-                  />
-                </div>
-                <div className="kontrol">
-                  <span className="kontrol-ad">{t("turns")}</span>
-                  <Segmented
-                    size="sm"
-                    value={rounds}
-                    options={( ["low", "medium", "high"] as Level[]).map((lv) => ({
-                      value: lv,
-                      label: t(`turns.${lv}`),
-                    }))}
-                    onChange={(v) => secildi(v, setRounds, "sakai_rounds")}
-                  />
-                </div>
-                <div className="kontrol">
-                  <span className="kontrol-ad">{t("modality")}</span>
-                  <IconBtn
-                    title={t("modality")}
-                    active={medya}
-                    onClick={() => {
-                      const y = !medya;
-                      setMedya(y);
-                      yaz("sakai_medya", y);
-                    }}
-                  >
-                    <Spark />
-                  </IconBtn>
-                </div>
-              </div>
+          {composer(ev)}
 
-              {ekler.length > 0 && (
-                <div className="ekler">
-                  {ekler.map((e, i) => (
-                    <span key={`${e.type}-${i}`} className="ek">
-                      {e.type === "image" ? t("attach.image") : e.type === "video" ? t("attach.video") : t("attach.audio")}
-                      <button
-                        type="button"
-                        className="ek-sil"
-                        title={t("attach.remove")}
-                        onClick={() => ekSil(i)}
-                      >
-                        <Close size={11} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <textarea
-                className="girdi-alani"
-                rows={2}
-                value={girdi}
-                placeholder={t("composer.placeholder")}
-                onChange={(e) => setGirdi(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    gonder();
-                  }
-                }}
-              />
-
-              <div className="yaz-alt">
-                <div className="ekle">
-                  <input ref={dosyaRef} type="file" accept="image/*" hidden onChange={dosyaAl} />
-                  <IconBtn title={t("attach.image")} onClick={gorselSec}>
-                    <ImageIcon />
-                  </IconBtn>
-                  <IconBtn title={t("attach.video")} onClick={() => baglantiEkle("video")}>
-                    <VideoIcon />
-                  </IconBtn>
-                  <IconBtn title={t("attach.audio")} onClick={() => baglantiEkle("audio")}>
-                    <AudioIcon />
-                  </IconBtn>
-                </div>
-                <span className="esnek" />
-                <span className="ipucu">{t("composer.enter")}</span>
-                <button className="gonder" type="submit" disabled={mesgul}>
-                  {mesgul ? (
-                    <span className="bekle">
-                      <span className="nokta-nabiz" />
-                      {gecen}s
-                    </span>
-                  ) : (
-                    <>
-                      <Send />
-                      {t("composer.send")}
-                    </>
-                  )}
+          {ev && (
+            <div className="ev-oneriler">
+              {["home.s1", "home.s2", "home.s3"].map((k) => (
+                <button key={k} type="button" className="oneri" onClick={() => setGirdi(t(k))}>
+                  {t(k)}
                 </button>
-              </div>
+              ))}
             </div>
-          </form>
+          )}
         </main>
 
         {logAcik && (
@@ -972,6 +1023,11 @@ export function App() {
         onClose={() => setAyarAcik(false)}
         gateway={gateway}
         onGateway={kaydetAdres}
+        name={isim}
+        onName={(v) => {
+          setIsim(v);
+          localStorage.setItem("sakai_isim", v);
+        }}
         lang={dil}
         onLang={dilSec}
         modality={medya}

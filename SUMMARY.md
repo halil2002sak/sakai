@@ -231,9 +231,9 @@ Davranış:
 Tek sayfa uygulama. İngilizce varsayılan, Türkçe çeviri var (`apps/web/src/i18n.ts`, `sakai_lang`).
 
 Yerleşim:
-- Üst çubuk: ray aç/kapa, logo, `Command` (Ctrl+K), son seçilen model, ayar.
-- Sol ray: thread listesi (SQLite; ilk mesajdan ad; sil) + havuz sayıları.
-- Orta: mesajlar + yazma kutusu.
+- Üst çubuk: logo, `Command` (Ctrl+K), son seçilen model, ayar.
+- Sol ray: ince ikon şeridi (52 px). Açılınca thread listesi (SQLite; ilk mesajdan ad; sil) + havuz sayıları.
+- Orta: boş oturumda ana sayfa (saate göre selamlama, ortada büyük yazma kutusu, 3 öneri). Sohbet başlayınca mesajlar + altta yazma kutusu.
 - Sağ panel: olaylar + bilgi; durum çubuğundan açılır.
 - Alt durum çubuğu: bağlantı, seçilen model, mesaj sayısı, dil, sürüm.
 

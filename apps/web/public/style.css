@@ -1468,3 +1468,93 @@ button {
   color: var(--faint);
 }
 
+
+/* --- ana sayfa / ince ray --- */
+
+.kenar.ince {
+  flex: 0 0 52px;
+  width: 52px;
+  align-items: center;
+  padding: 6px 0;
+}
+
+.ince-ic {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.kenar-dugme {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sohbet.ev {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.ev-bas {
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.ev-selam {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+.ev-not {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.yaz.buyuk {
+  width: 100%;
+  max-width: 720px;
+  padding: 0;
+  border-top: 0;
+  background: transparent;
+}
+
+.yaz.buyuk .yaz-kutu {
+  border-radius: 16px;
+  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.25);
+}
+
+.yaz.buyuk .girdi-alani {
+  min-height: 72px;
+  font-size: 14px;
+}
+
+.ev-oneriler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.oneri {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+}
+
+.oneri:hover {
+  background: var(--panel2);
+  color: var(--text);
+  border-color: var(--line2);
+}
+

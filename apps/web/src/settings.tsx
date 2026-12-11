@@ -8,6 +8,8 @@ export function SettingsSheet(props: {
   onClose: () => void;
   gateway: string;
   onGateway: (v: string) => void;
+  name: string;
+  onName: (v: string) => void;
   lang: Dil;
   onLang: (d: Dil) => void;
   modality: boolean;
@@ -51,6 +53,16 @@ export function SettingsSheet(props: {
               {t("action.save")}
             </button>
           </div>
+        </Field>
+
+        <Field label={t("settings.name")} hint={t("settings.nameHint")}>
+          <input
+            className="girdi"
+            value={props.name}
+            spellCheck={false}
+            placeholder="Halil"
+            onChange={(e) => props.onName(e.target.value)}
+          />
         </Field>
 
         <div className="ayar-satir">
