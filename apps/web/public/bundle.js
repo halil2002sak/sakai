@@ -12735,7 +12735,7 @@ var en = {
   "connections.builtin": "built-in",
   "connections.empty": "No connections yet",
   "persona.title": "Persona profiles",
-  "persona.hint": "Each profile inherits the base instructions. Saved in this browser.",
+  "persona.hint": "Each profile inherits the base instructions. Saved on this machine.",
   "persona.list": "Profiles",
   "persona.new": "New",
   "persona.newName": "New profile",
@@ -12911,7 +12911,7 @@ var tr = {
   "connections.builtin": "yerleşik",
   "connections.empty": "Henüz bağlantı yok",
   "persona.title": "Kişilik profilleri",
-  "persona.hint": "Her profil temel talimatları miras alır. Bu tarayıcıda saklanır.",
+  "persona.hint": "Her profil temel talimatları miras alır. Bu makinede saklanır.",
   "persona.list": "Profiller",
   "persona.new": "Yeni",
   "persona.newName": "Yeni profil",
@@ -14045,7 +14045,22 @@ function SettingsView(props) {
               })
             ]
           }),
-          props.section === "models" && props.models,
+          props.section === "models" && /* @__PURE__ */ jsx_runtime5.jsxs(jsx_runtime5.Fragment, {
+            children: [
+              /* @__PURE__ */ jsx_runtime5.jsxs("header", {
+                className: "panel-bas",
+                children: [
+                  /* @__PURE__ */ jsx_runtime5.jsx("h2", {
+                    children: t("models.title")
+                  }),
+                  /* @__PURE__ */ jsx_runtime5.jsx("p", {
+                    children: t("models.hint")
+                  })
+                ]
+              }),
+              props.models
+            ]
+          }),
           props.section === "connections" && props.connections,
           props.section === "persona" && props.persona,
           props.section === "advanced" && /* @__PURE__ */ jsx_runtime5.jsxs("div", {

@@ -1901,7 +1901,7 @@ button {
 .ayar-yan button.on {
   background: var(--panel-3);
   color: var(--text);
-  box-shadow: inset 2px 0 0 var(--accent-3);
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .ayar-yan button:focus-visible {
@@ -1920,6 +1920,11 @@ button {
 
 .ayar-icerik .panel-govde {
   margin: 0;
+  max-width: 900px;
+}
+
+.ayar-icerik .panel-bas {
+  margin: 0 0 14px;
   max-width: 900px;
 }
 
@@ -2280,7 +2285,7 @@ button {
 
 .ray-kart.aktif {
   border-color: var(--line-2);
-  box-shadow: inset 2px 0 0 var(--accent-3);
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .ray-kart-ust {

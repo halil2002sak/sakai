@@ -106,7 +106,15 @@ export function SettingsView(props: {
           </div>
         )}
 
-        {props.section === "models" && props.models}
+        {props.section === "models" && (
+          <>
+            <header className="panel-bas">
+              <h2>{t("models.title")}</h2>
+              <p>{t("models.hint")}</p>
+            </header>
+            {props.models}
+          </>
+        )}
         {props.section === "connections" && props.connections}
         {props.section === "persona" && props.persona}
 
