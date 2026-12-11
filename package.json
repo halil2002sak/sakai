@@ -10,13 +10,16 @@
     "@sakai/registry": "workspace:*",
     "@sakai/sdk": "workspace:*",
     "@types/bun": "^1.4.5",
+    "electron": "^45.7.0",
     "playwright-core": "^1.66.0",
     "typescript": "^7.0.2"
   },
   "scripts": {
     "start": "bun run apps/gateway/src/index.ts",
     "web": "bun run apps/web/build.ts && bun run apps/web/server.ts",
-    "app": "bun run apps/desktop/launch.ts",
+    "app": "electron apps/desktop/electron/main.cjs --no-sandbox",
+    "app:edge": "bun run apps/desktop/launch.ts",
+    "desktop:smoke": "electron apps/desktop/electron/main.cjs --smoke --no-sandbox",
     "connect": "bun run packages/connect/src/cli.ts",
     "test": "bun test",
     "test:offline": "bun run test/offline.ts",

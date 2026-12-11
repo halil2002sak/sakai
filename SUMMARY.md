@@ -21,6 +21,7 @@ Temel fikir: **karar modeli ile cevap modeli ayrıdır.** Ucuz modeller karar ve
 ## 2. Çalıştırma
 
 - Windows, Bun 1.4+, TypeScript, React (harici UI framework yok).
+- Masaüstü penceresi için Electron 45 (devDependency).
 - Bun workspaces monorepo.
 - Gateway: `http://127.0.0.1:8520`
 - Web: `http://127.0.0.1:8522`
@@ -29,10 +30,12 @@ Temel fikir: **karar modeli ile cevap modeli ayrıdır.** Ucuz modeller karar ve
 |---|---|
 | `bun run start` | gateway (8520) |
 | `bun run web` | arayüz derle + sun (8522) |
-| `bun run app` | ikisi kapalıysa açar, sonra Edge/Chrome `--app` penceresi açar |
+| `bun run app` | Electron penceresi; servisler kapalıysa açar |
+| `bun run app:edge` | eski yol: Edge/Chrome `--app` penceresi |
+| `bun run desktop:smoke` | pencereyi açar, ekran görüntüsü alır, kapanır (test) |
 | `sakai.bat` | `bun run app` kısayolu |
 | `bun run connect` | sağlayıcılardan modelleri çeker, `pools/models.json` yazar |
-| `bun test` | 28 test |
+| `bun test` | 29 test |
 | `bun run check` | test + tip kontrolü |
 | `bun run typecheck` | yalnız `tsc --noEmit` |
 
@@ -263,7 +266,7 @@ Diğer:
 - Bekleme göstergesi: `Thinking Ns`.
 - `Ctrl+K`, `Ctrl+,` kısayolları (`Ctrl+,` ayarlar sekmesini açar).
 - PWA manifest + SVG ikon. Torii logo; sürüm etiketi üst çubukta yok.
-- Masaüstü: `apps/desktop/launch.ts` Edge/Chrome `--app` modunda pencere açar.
+- Masaüstü: `apps/desktop/electron/main.cjs` Electron kabuğu. Gateway/web kapalıysa kendisi açar, pencere kapanınca kapatır. Pencere boyutu `data/desktop/window.json` içinde. Kabuk `--no-sandbox` ile çalışır (bu Windows sürümünde sandbox çöküyor).
 
 ---
 
@@ -289,7 +292,8 @@ Ek scriptler: `test/offline.ts` (sahte fetch), `test/server-check.ts`.
 - Fork, artifact görünümü ve geçmiş arama henüz yok. Otomatik artifact sekmesi yok. “Neden?” yalnız son cevabın tarifini gösterir.
 - Persona profilleri SQLite (`profiles`) tablosunda; aktif profil kimliği tarayıcıda.
 - Tarayıcı sekmesi iframe kullanır; bazı siteler gömülmeyi engeller.
-- Masaüstü şu an Edge/Chrome `--app` penceresi; Tauri/Electron kabuğu sonraki adım.
+- Masaüstü Electron kabuğu; kurulum paketi (installer) ve uygulama ikonu henüz yok.
+- Electron `--no-sandbox` ile açılıyor. Tarayıcı sekmesi keyfi site yüklediği için bu bir güvenlik ödünü.
 - Maliyet takibi yok (token sayısı var, fiyat yok).
 - Kimlik doğrulama yok; yalnız localhost.
 - Ses, muse modellerine sağlayıcı API'si üzerinden ulaşmıyor; omni kullanılıyor.
@@ -325,7 +329,8 @@ apps/web/src/ui.tsx          seg/switch/cycle/sheet parçaları
 apps/web/src/i18n.ts         en/tr
 apps/web/public/style.css    tema değişkenleri, siyah-gri palet
 apps/web/public/kavramlar.html kavram haritası (wireframe)
-apps/desktop/launch.ts       pencere başlatıcı
+apps/desktop/electron/main.cjs  Electron kabuğu (servis + pencere)
+apps/desktop/launch.ts       eski pencere başlatıcı (Edge/Chrome --app)
 test/*.test.ts               testler
 ```
 
@@ -338,5 +343,6 @@ test/*.test.ts               testler
 - 29 test geçiyor, `tsc --noEmit` temiz.
 - Thread kaydı (SQLite), “Neden?” paneli, persona profilleri (SQLite `profiles`).
 - Ana sayfa, ince ray, sekmeler (Chat/Settings/Tarayıcı), siyah-gri palet, torii logo.
-- Son commit: `24f1849`.
+- Masaüstü Electron kabuğu; servisleri kendisi açar, pencere kapanınca kapatır.
+- Son commit: `2d1660b`.
 - Çalışma alanı temiz.

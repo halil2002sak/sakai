@@ -1,0 +1,275 @@
+// sakai desktop shell (Electron)
+// Starts the local gateway and web server if they are not running,
+// then shows the app in a native window.
+
+const { app, BrowserWindow, Menu, shell, dialog, nativeTheme } = require("electron");
+const { spawn, spawnSync } = require("node:child_process");
+const net = require("node:net");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const ROOT = path.resolve(__dirname, "..", "..", "..");
+const WEB_URL = "http://127.0.0.1:8522";
+const GATEWAY_URL = "http://127.0.0.1:8520";
+const SMOKE = process.argv.includes("--smoke");
+
+// Keep chrome storage next to the project. AppData writes are blocked here.
+const DATA = path.join(ROOT, "data", "desktop");
+fs.mkdirSync(DATA, { recursive: true });
+const LOG_FILE = path.join(DATA, "electron.log");
+const SMOKE_FILE = path.join(DATA, "smoke.txt");
+const SMOKE_PNG = path.join(DATA, "smoke.png");
+
+// The OS sandbox crashes on this Windows build. Opt back in with SAKAI_SANDBOX=1.
+if (process.env.SAKAI_SANDBOX !== "1") {
+  app.commandLine.appendSwitch("no-sandbox");
+}
+if (process.env.SAKAI_GPU === "0") {
+  app.commandLine.appendSwitch("disable-gpu");
+}
+
+app.setPath("userData", DATA);
+app.setPath("sessionData", path.join(DATA, "session"));
+app.commandLine.appendSwitch("disk-cache-dir", path.join(DATA, "cache"));
+
+const services = [];
+
+function log(line) {
+  const text = `[${new Date().toISOString()}] ${line}`;
+  if (!SMOKE) console.log(text);
+  try {
+    const st = fs.statSync(LOG_FILE, { throwIfNoEntry: false });
+    if (st && st.size > 512 * 1024) fs.writeFileSync(LOG_FILE, "");
+    fs.appendFileSync(LOG_FILE, text + "\r\n");
+  } catch {}
+}
+
+function portOpen(port, timeout = 400) {
+  return new Promise((resolve) => {
+    const socket = net.connect({ host: "127.0.0.1", port });
+    let done = false;
+    const finish = (value) => {
+      if (done) return;
+      done = true;
+      socket.destroy();
+      resolve(value);
+    };
+    socket.setTimeout(timeout);
+    socket.once("connect", () => finish(true));
+    socket.once("timeout", () => finish(false));
+    socket.once("error", () => finish(false));
+  });
+}
+
+async function waitForPort(port, timeoutMs) {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    if (await portOpen(port)) return true;
+    await new Promise((r) => setTimeout(r, 350));
+  }
+  return false;
+}
+
+function startService(name, args) {
+  log(`start ${name}: bun ${args.join(" ")}`);
+  const child = spawn("cmd.exe", ["/d", "/s", "/c", `bun ${args.join(" ")}`], {
+    cwd: ROOT,
+    windowsHide: true,
+    stdio: "ignore",
+  });
+  child.on("error", (err) => log(`${name} spawn error: ${err.message}`));
+  child.on("exit", (code) => log(`${name} exited: ${code}`));
+  services.push({ name, pid: child.pid });
+  return child;
+}
+
+function stopServices() {
+  for (const svc of services.splice(0)) {
+    if (!svc.pid) continue;
+    log(`stop ${svc.name} (pid ${svc.pid})`);
+    spawnSync("taskkill", ["/PID", String(svc.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
+  }
+}
+
+function readBounds() {
+  try {
+    const file = path.join(app.getPath("userData"), "window.json");
+    const data = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (Number.isFinite(data.width) && Number.isFinite(data.height)) return data;
+  } catch {}
+  return { width: 1280, height: 860 };
+}
+
+function saveBounds(win) {
+  try {
+    const bounds = win.getNormalBounds();
+    fs.mkdirSync(app.getPath("userData"), { recursive: true });
+    fs.writeFileSync(path.join(app.getPath("userData"), "window.json"), JSON.stringify(bounds));
+  } catch {}
+}
+
+function isLocal(url) {
+  try {
+    const u = new URL(url);
+    return (u.hostname === "127.0.0.1" || u.hostname === "localhost") && (u.port === "8522" || u.port === "8520");
+  } catch {
+    return false;
+  }
+}
+
+function smokeDone(code, text) {
+  try {
+    fs.writeFileSync(SMOKE_FILE, text + "\r\n");
+  } catch {}
+  log(`smoke: ${text}`);
+  app.exit(code);
+}
+
+async function boot() {
+  const gatewayReady = await portOpen(8520);
+  const webReady = await portOpen(8522);
+
+  if (!gatewayReady) startService("gateway", ["run", "start"]);
+  if (!webReady) startService("web", ["run", "web"]);
+
+  if (!gatewayReady) log("waiting for gateway 8520");
+  if (!webReady) log("waiting for web 8522");
+
+  const [gw, web] = await Promise.all([
+    gatewayReady ? true : waitForPort(8520, 90000),
+    webReady ? true : waitForPort(8522, 120000),
+  ]);
+
+  if (!gw || !web) {
+    const missing = [!gw && "gateway (8520)", !web && "web (8522)"].filter(Boolean).join(", ");
+    log(`services not ready: ${missing}`);
+    if (SMOKE) return smokeDone(1, `FAIL services not ready: ${missing}`);
+    dialog.showErrorBox("sakai", `Yerel servis açılmadı: ${missing}`);
+    return;
+  }
+
+  log("services ready, opening window");
+  createWindow();
+}
+
+function createWindow() {
+  const bounds = readBounds();
+  nativeTheme.themeSource = "dark";
+
+  const win = new BrowserWindow({
+    width: bounds.width,
+    height: bounds.height,
+    x: bounds.x,
+    y: bounds.y,
+    minWidth: 900,
+    minHeight: 600,
+    backgroundColor: "#0a0a0a",
+    title: "sakai",
+    autoHideMenuBar: true,
+    show: false,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: true,
+    },
+  });
+
+  if (bounds.maximized) win.maximize();
+
+  win.once("ready-to-show", () => win.show());
+
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith("http")) shell.openExternal(url);
+    return { action: "deny" };
+  });
+
+  win.webContents.on("will-navigate", (event, url) => {
+    if (isLocal(url)) return;
+    event.preventDefault();
+    if (url.startsWith("http")) shell.openExternal(url);
+  });
+
+  win.webContents.on("did-finish-load", () => {
+    const url = win.webContents.getURL();
+    log(`page loaded ${url}`);
+    if (SMOKE) {
+      setTimeout(async () => {
+        try {
+          const image = await win.webContents.capturePage();
+          fs.writeFileSync(SMOKE_PNG, image.toPNG());
+          const title = win.webContents.getTitle();
+          smokeDone(0, `OK title="${title}" url=${url} png=${SMOKE_PNG}`);
+        } catch (err) {
+          smokeDone(1, `FAIL capture ${err && err.message}`);
+        }
+      }, 2500);
+    }
+  });
+
+  win.webContents.on("did-fail-load", (_e, code, desc, url) => {
+    log(`load failed ${code} ${desc} ${url}`);
+  });
+
+  win.on("close", () => saveBounds(win));
+  win.on("closed", () => {
+    log("window closed");
+    app.quit();
+  });
+
+  win.loadURL(WEB_URL);
+  return win;
+}
+
+function buildMenu() {
+  const template = [
+    {
+      label: "View",
+      submenu: [
+        { role: "reload" },
+        { role: "forceReload" },
+        { role: "toggleDevTools" },
+        { type: "separator" },
+        { role: "resetZoom" },
+        { role: "zoomIn" },
+        { role: "zoomOut" },
+        { type: "separator" },
+        { role: "togglefullscreen" },
+      ],
+    },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  log("another instance is running, quitting");
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    const win = BrowserWindow.getAllWindows()[0];
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.focus();
+    }
+  });
+
+  app.setAppUserModelId("com.halilsak.sakai");
+
+  if (SMOKE) {
+    setTimeout(() => smokeDone(1, "FAIL timeout"), 120000);
+  }
+
+  app.whenReady().then(() => {
+    buildMenu();
+    boot().catch((err) => {
+      log(`boot error: ${err && err.stack ? err.stack : err}`);
+      if (SMOKE) smokeDone(1, `FAIL ${err && err.message}`);
+      else dialog.showErrorBox("sakai", String(err && err.message));
+    });
+  });
+
+  app.on("window-all-closed", () => app.quit());
+  app.on("before-quit", stopServices);
+  process.on("exit", stopServices);
+}
