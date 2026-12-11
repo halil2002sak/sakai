@@ -723,10 +723,7 @@ export function App() {
             title={ray ? t("nav.collapse") : t("nav.expand")}
             onClick={rayDegistir}
           >
-            <span className="ray-logo">
-              <Logo size={19} />
-            </span>
-            {ray && <Wordmark width={64} />}
+            {ray && <Wordmark width={72} />}
             <span className="ray-katla">
               {ray ? <PanelClose size={15} /> : <PanelOpen size={15} />}
             </span>

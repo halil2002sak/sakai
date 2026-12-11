@@ -231,7 +231,7 @@ export class Store {
   temizle(gun = 30): number {
     const sinir = Date.now() - gun * 24 * 60 * 60 * 1000;
     const eskiler = this.db
-      .query("SELECT id FROM threads WHERE archived_at IS NOT NULL AND archived_at < ?")
+      .query("SELECT id FROM threads WHERE archived_at IS NOT NULL AND archived_at <= ?")
       .all(sinir) as { id: string }[];
     for (const t of eskiler) {
       this.db.query("DELETE FROM events WHERE thread_id = ?").run(t.id);

@@ -17,8 +17,8 @@
 ## Kullanım
 
 - Arayüzde `Wordmark` bileşeniyle gömülür; rengi `color` ile verilir.
-- Rayda 64 px'te okunur; daha küçük kullanmayın. İnce çizgiler 40 px altında kaybolur.
-- Küçük yerlerde (sekme, durum çubuğu) torii işareti kalır.
+- 72 px'te okunur; 40 px altında ince çizgiler kaybolur.
+- Logo yalnızca sol ray başlığında. Simge (torii) yalnızca profil avatarında kalır.
 
 ## Arayüzde
 
@@ -38,9 +38,8 @@
 
 | Yer | Genişlik | Not |
 |---|---|---|
-| Sol ray (açık) | 64 px | Torii işaretinin yanında; ray daralınca gizlenir. |
-| Boş sohbet üstü | 84 px | Selamlamanın üstünde. |
-| Boş durum | 104 px | `ChatEmpty`, şimdilik kullanılmıyor. |
+| Sol ray (açık) | 72 px | Tek logo; yanında simge yok. |
+| Sol ray (dar) | — | Yalnızca panel açma düğmesi. |
 
 
 ## Lisans

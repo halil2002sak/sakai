@@ -15655,10 +15655,6 @@ function ChatPane(props) {
       ev && /* @__PURE__ */ jsx_runtime10.jsxs("div", {
         className: "ev-bas",
         children: [
-          /* @__PURE__ */ jsx_runtime10.jsx(Wordmark, {
-            width: 84,
-            className: "ev-logo"
-          }),
           /* @__PURE__ */ jsx_runtime10.jsx("div", {
             className: "ev-selam",
             children: selam
@@ -16526,14 +16522,8 @@ function App() {
               title: ray ? t("nav.collapse") : t("nav.expand"),
               onClick: rayDegistir,
               children: [
-                /* @__PURE__ */ jsx_runtime11.jsx("span", {
-                  className: "ray-logo",
-                  children: /* @__PURE__ */ jsx_runtime11.jsx(Logo, {
-                    size: 19
-                  })
-                }),
                 ray && /* @__PURE__ */ jsx_runtime11.jsx(Wordmark, {
-                  width: 64
+                  width: 72
                 }),
                 /* @__PURE__ */ jsx_runtime11.jsx("span", {
                   className: "ray-katla",

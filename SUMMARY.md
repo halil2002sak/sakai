@@ -237,8 +237,8 @@ Tek pencere uygulama, sekmeli. İngilizce varsayılan, Türkçe çeviri var (`ap
 Yerleşim:
 - Pencere: çerçevesiz. Kendi başlık çubuğu. Sağ üstte tek düğme; tıklayınca küçült / büyüt / kapat çıkar.
 - Sekmeler: başlık çubuğunda. Her sohbet kendi sekmesinde; aynı anda birden fazla sohbet açılabilir. `+` menüsü: yeni sohbet, ayarlar, tarayıcı. Aktif sekme içerikle birleşir.
-- Sol ray: tam boy, varsayılan dar (48 px). Logo üstüne gelince daralt/genişlet düğmesine döner. Geniş (248 px) halde torii işareti + kelime logu (`SAKAI`, 64 px) ve oturum kartları 3:2: başlık, kısa açıklama, tarih ve kısa kimlik. Silinen oturum arşive gider (30 gün). Altta havuz sayıları, solda profil düğmesi, sağda dil düğmesi, ayarlar ve kayıt.
-- Orta: boş oturumda ana sayfa (selamlamanın üstünde kelime logu, ortada büyük yazma kutusu, 3 öneri). Sohbet başlayınca mesajlar + altta yazma kutusu.
+- Sol ray: tam boy, varsayılan dar (48 px). Üstte kelime logu (`SAKAI`, 72 px); daralınca yalnızca panel açma düğmesi kalır. Geniş (248 px) halde oturum kartları 3:2: başlık, kısa açıklama, tarih ve kısa kimlik. Silinen oturum arşive gider (30 gün). Altta havuz sayıları, solda profil düğmesi, sağda dil düğmesi, ayarlar ve kayıt.
+- Orta: boş oturumda ana sayfa (saate göre selamlama, ortada büyük yazma kutusu, 3 öneri). Sohbet başlayınca mesajlar + altta yazma kutusu.
 - Sağ panel: olaylar + bilgi; durum çubuğundan açılır.
 - Alt durum çubuğu: bağlantı, zeka/muhakeme/tur dönen düğmeleri + modalite switch, seçilen model, sürüm.
 - Tarayıcı sekmesi: masaüstünde gerçek Chromium görünümü (`<webview>`); tarayıcıda açılınca iframe yedeği. Geri / ileri / yenile, adres çubuğu (kilit simgesi), dışta aç. Her sekme kendi geçmişini tutar; sekme değişince sayfa korunur. `Ctrl+L` adres çubuğuna odaklanır. Google gibi gömülmeyi engelleyen siteler masaüstünde açılır.
@@ -364,7 +364,7 @@ test/*.test.ts               testler
 - Ana sayfa, ince ray, sekmeler (Chat/Settings/Tarayıcı), siyah-gri palet, torii logo.
 - Masaüstü Electron kabuğu; servisleri kendisi açar, pencere kapanınca kapatır.
 - Paylaşım ekran görüntüleri: `docs/screenshots/` (7 PNG, 1600×900).
-- Kelime logu `SAKAI`: `apps/web/public/logo.svg`, maskeyle çizilir; rayda ve boş sohbet üstünde.
+- Kelime logu `SAKAI`: `apps/web/public/logo.svg`, maskeyle çizilir; yalnızca sol ray başlığında (72 px).
 - Pencere çerçevesiz; pencere düğmeleri tek düğmede. Sekmeler çoklu sohbet destekler.
 - Ayarlar tek sekmede; modeller, bağlantılar, kişilik aynı yerin bölümleri.
 - Ayarlarda View/Edit modu: formlar ve model seçimi yalnız düzenlemede; modellerde toplu aç/kapat ve bütçe.
