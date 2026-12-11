@@ -886,13 +886,52 @@ button {
 
 .mizgara {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
   gap: 8px;
   margin-top: 8px;
 }
 
-.mizgara-mod {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.mod-izgara {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+  margin-top: 8px;
+}
+
+.mod-satir {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg-2);
+  min-width: 0;
+}
+
+.mod-satir.yok {
+  opacity: 0.4;
+}
+
+.mod-izgara > :last-child:nth-child(odd) {
+  grid-column: span 2;
+}
+
+.mod-ad {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.mod-ref {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--faint);
 }
 
 .mcard {
@@ -1235,16 +1274,23 @@ button {
 /* --- baglantilar --- */
 
 .baglantilar {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
 .baglanti {
+  min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--panel-2);
   padding: 10px 12px;
+}
+
+@media (max-width: 1100px) {
+  .baglantilar {
+    grid-template-columns: 1fr;
+  }
 }
 
 .baglanti-ust {
@@ -1893,9 +1939,41 @@ button {
 }
 
 .ayar-blok + .ayar-blok {
-  margin-top: 30px;
-  padding-top: 26px;
+  margin-top: 24px;
+  padding-top: 22px;
   border-top: 1px solid var(--line);
+}
+
+.ayar-istat {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ayar-istat > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+  min-width: 0;
+}
+
+.ayar-istat span {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.ayar-istat b {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 .ayar-nokta {
@@ -1965,6 +2043,7 @@ button {
 
 .ayar-icerik .panel-govde {
   margin: 0;
+  max-width: none;
 }
 
 .ayar-icerik .panel-bas {
@@ -1976,7 +2055,7 @@ button {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .ayar-not {

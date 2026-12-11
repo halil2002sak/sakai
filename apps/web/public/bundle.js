@@ -13805,29 +13805,21 @@ function ModelsPanel(props) {
             children: t("models.modalityHint")
           }),
           /* @__PURE__ */ jsx_runtime3.jsx("div", {
-            className: "mizgara mizgara-mod",
+            className: "mod-izgara",
             children: modKartlar.map((k) => /* @__PURE__ */ jsx_runtime3.jsxs("div", {
-              className: `mcard mod ${k.ref ? "" : "yok"}`,
+              className: `mod-satir ${k.ref ? "" : "yok"}`,
               children: [
-                /* @__PURE__ */ jsx_runtime3.jsx("div", {
-                  className: "mcard-ust",
-                  children: /* @__PURE__ */ jsx_runtime3.jsx("span", {
-                    className: "mcard-ad",
-                    children: k.ad
-                  })
+                /* @__PURE__ */ jsx_runtime3.jsx("span", {
+                  className: "mod-ad",
+                  children: k.ad
                 }),
-                /* @__PURE__ */ jsx_runtime3.jsxs("div", {
-                  className: "mcard-alt",
-                  children: [
-                    /* @__PURE__ */ jsx_runtime3.jsx("span", {
-                      className: "mono kucuk",
-                      children: k.ref ? kisa(k.ref) : "—"
-                    }),
-                    /* @__PURE__ */ jsx_runtime3.jsx("span", {
-                      className: "chip",
-                      children: k.ref ? providerOf(k.ref) : "none"
-                    })
-                  ]
+                /* @__PURE__ */ jsx_runtime3.jsx("span", {
+                  className: "mono mod-ref",
+                  children: k.ref ? kisa(k.ref) : "—"
+                }),
+                /* @__PURE__ */ jsx_runtime3.jsx("span", {
+                  className: "chip",
+                  children: k.ref ? providerOf(k.ref) : "none"
                 })
               ]
             }, k.ad))
@@ -14305,40 +14297,34 @@ function SettingsView(props) {
                 ]
               }),
               /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-                className: "ayar-bolum",
+                className: "ayar-istat",
                 children: [
                   /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-                    className: "ayar-satir",
                     children: [
                       /* @__PURE__ */ jsx_runtime5.jsx("span", {
                         children: t("settings.version")
                       }),
-                      /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                        className: "mono kucuk",
+                      /* @__PURE__ */ jsx_runtime5.jsx("b", {
                         children: props.version
                       })
                     ]
                   }),
                   /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-                    className: "ayar-satir",
                     children: [
                       /* @__PURE__ */ jsx_runtime5.jsx("span", {
                         children: "API"
                       }),
-                      /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                        className: "mono kucuk",
+                      /* @__PURE__ */ jsx_runtime5.jsx("b", {
                         children: "/sakai/v1"
                       })
                     ]
                   }),
                   /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-                    className: "ayar-satir",
                     children: [
                       /* @__PURE__ */ jsx_runtime5.jsx("span", {
                         children: "DB"
                       }),
-                      /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                        className: "mono kucuk",
+                      /* @__PURE__ */ jsx_runtime5.jsx("b", {
                         children: "data/sakai.db"
                       })
                     ]
@@ -14821,7 +14807,7 @@ ${p.id}`))
                 ]
               }),
               /* @__PURE__ */ jsx_runtime7.jsxs("label", {
-                className: "alan genis-alan",
+                className: "alan",
                 children: [
                   /* @__PURE__ */ jsx_runtime7.jsx("span", {
                     children: t("connections.baseUrl")
@@ -14836,7 +14822,7 @@ ${p.id}`))
                 ]
               }),
               /* @__PURE__ */ jsx_runtime7.jsxs("label", {
-                className: "alan genis-alan",
+                className: "alan",
                 children: [
                   /* @__PURE__ */ jsx_runtime7.jsx("span", {
                     children: t("connections.key")

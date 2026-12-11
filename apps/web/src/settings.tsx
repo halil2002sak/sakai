@@ -194,18 +194,18 @@ export function SettingsView(props: {
             <h2>{t("settings.advanced")}</h2>
             <p>{t("settings.advancedHint")}</p>
           </header>
-          <div className="ayar-bolum">
-            <div className="ayar-satir">
+          <div className="ayar-istat">
+            <div>
               <span>{t("settings.version")}</span>
-              <span className="mono kucuk">{props.version}</span>
+              <b>{props.version}</b>
             </div>
-            <div className="ayar-satir">
+            <div>
               <span>API</span>
-              <span className="mono kucuk">/sakai/v1</span>
+              <b>/sakai/v1</b>
             </div>
-            <div className="ayar-satir">
+            <div>
               <span>DB</span>
-              <span className="mono kucuk">data/sakai.db</span>
+              <b>data/sakai.db</b>
             </div>
           </div>
         </section>

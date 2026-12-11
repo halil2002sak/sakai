@@ -74,16 +74,12 @@ export function ModelsPanel(props: {
             <span className="chip">auto</span>
           </div>
           <p className="grup-not">{t("models.modalityHint")}</p>
-          <div className="mizgara mizgara-mod">
+          <div className="mod-izgara">
             {modKartlar.map((k) => (
-              <div key={k.ad} className={`mcard mod ${k.ref ? "" : "yok"}`}>
-                <div className="mcard-ust">
-                  <span className="mcard-ad">{k.ad}</span>
-                </div>
-                <div className="mcard-alt">
-                  <span className="mono kucuk">{k.ref ? kisa(k.ref) : "—"}</span>
-                  <span className="chip">{k.ref ? providerOf(k.ref) : "none"}</span>
-                </div>
+              <div key={k.ad} className={`mod-satir ${k.ref ? "" : "yok"}`}>
+                <span className="mod-ad">{k.ad}</span>
+                <span className="mono mod-ref">{k.ref ? kisa(k.ref) : "—"}</span>
+                <span className="chip">{k.ref ? providerOf(k.ref) : "none"}</span>
               </div>
             ))}
           </div>

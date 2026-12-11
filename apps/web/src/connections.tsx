@@ -189,7 +189,7 @@ export function ConnectionsView(props: {
             </select>
           </label>
 
-          <label className="alan genis-alan">
+          <label className="alan">
             <span>{t("connections.baseUrl")}</span>
             <input
               className="girdi"
@@ -200,7 +200,7 @@ export function ConnectionsView(props: {
             />
           </label>
 
-          <label className="alan genis-alan">
+          <label className="alan">
             <span>{t("connections.key")}</span>
             <input
               className="girdi"
