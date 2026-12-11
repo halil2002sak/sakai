@@ -30,6 +30,8 @@ import {
   Globe as LGlobe,
   Lock as LLock,
   RotateCw as LRotate,
+  Archive as LArchive,
+  ArchiveRestore as LArchiveRestore,
 } from "lucide-react";
 
 type P = { size?: number; className?: string };
@@ -175,4 +177,12 @@ export function Lock({ size = 15 }: P) {
 
 export function RotateCw({ size = 15 }: P) {
   return <LRotate size={size} strokeWidth={s} />;
+}
+
+export function Archive({ size = 15 }: P) {
+  return <LArchive size={size} strokeWidth={s} />;
+}
+
+export function ArchiveRestore({ size = 15 }: P) {
+  return <LArchiveRestore size={size} strokeWidth={s} />;
 }

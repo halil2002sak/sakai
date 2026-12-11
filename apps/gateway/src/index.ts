@@ -921,19 +921,26 @@ const sunucu = Bun.serve({
     if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "threads") {
       const id = parca[3];
       if (!id && req.method === "GET") {
-        const liste = store.threads();
+        const arsiv = url.searchParams.get("archived") === "1";
+        const liste = store.threads(arsiv);
         return json({ count: liste.length, items: liste });
       }
       if (!id && req.method === "POST") return threadOlustur(req);
       if (id === "import" && req.method === "POST") return threadIceAktar(req);
       if (id) {
         const tid = decodeURIComponent(id);
+        if (parca[4] === "restore" && req.method === "POST") {
+          return json({ ok: store.geriAl(tid) });
+        }
         if (req.method === "GET") {
           const detay = store.ac(tid);
           return detay ? json(detay) : json({ code: "not_found", message: "thread yok" }, 404);
         }
         if (req.method === "PATCH") return threadAdlandir(req, tid);
-        if (req.method === "DELETE") return json({ ok: store.sil(tid) });
+        if (req.method === "DELETE") {
+          const kalici = url.searchParams.get("kalici") === "1";
+          return json({ ok: store.sil(tid, kalici) });
+        }
       }
     }
 

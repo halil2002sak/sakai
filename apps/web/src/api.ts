@@ -55,9 +55,11 @@ export type ThreadSatir = {
   id: string;
   title: string;
   project: string;
+  summary: string;
   createdAt: number;
   updatedAt: number;
   count: number;
+  archivedAt: number | null;
 };
 
 export type OlaySatir = {
@@ -178,14 +180,24 @@ export const profilApi = {
 // --- thread kaydi ---
 
 export const threadApi = {
-  liste: (g: string) =>
-    al<{ count: number; items: ThreadSatir[] }>(g, "/sakai/v1/threads"),
+  liste: (g: string, arsiv = false) =>
+    al<{ count: number; items: ThreadSatir[] }>(
+      g,
+      `/sakai/v1/threads${arsiv ? "?archived=1" : ""}`,
+    ),
   get: (g: string, id: string) =>
     al<ThreadDetay>(g, `/sakai/v1/threads/${encodeURIComponent(id)}`),
   olustur: (g: string, body: { title?: string; project?: string } = {}) =>
     yaz<ThreadSatir>(g, "/sakai/v1/threads", body),
-  sil: (g: string, id: string) =>
-    yaz<{ ok: boolean }>(g, `/sakai/v1/threads/${encodeURIComponent(id)}`, undefined, "DELETE"),
+  sil: (g: string, id: string, kalici = false) =>
+    yaz<{ ok: boolean }>(
+      g,
+      `/sakai/v1/threads/${encodeURIComponent(id)}${kalici ? "?kalici=1" : ""}`,
+      undefined,
+      "DELETE",
+    ),
+  geriAl: (g: string, id: string) =>
+    yaz<{ ok: boolean }>(g, `/sakai/v1/threads/${encodeURIComponent(id)}/restore`, {}),
   iceAktar: (
     g: string,
     items: { title?: string; messages: { role: string; content: Blok[] }[] }[],

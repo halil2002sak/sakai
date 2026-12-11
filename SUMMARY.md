@@ -36,7 +36,7 @@ Temel fikir: **karar modeli ile cevap modeli ayrıdır.** Ucuz modeller karar ve
 | `bun run desktop:smoke` | pencereyi açar, ekran görüntüsü alır, kapanır (test) |
 | `sakai.bat` | `bun run app` kısayolu |
 | `bun run connect` | sağlayıcılardan modelleri çeker, `pools/models.json` yazar |
-| `bun test` | 29 test |
+| `bun test` | 33 test |
 | `bun run check` | test + tip kontrolü |
 | `bun run typecheck` | yalnız `tsc --noEmit` |
 
@@ -237,7 +237,7 @@ Tek pencere uygulama, sekmeli. İngilizce varsayılan, Türkçe çeviri var (`ap
 Yerleşim:
 - Pencere: çerçevesiz. Kendi başlık çubuğu. Sağ üstte tek düğme; tıklayınca küçült / büyüt / kapat çıkar.
 - Sekmeler: başlık çubuğunda. Her sohbet kendi sekmesinde; aynı anda birden fazla sohbet açılabilir. `+` menüsü: yeni sohbet, ayarlar, tarayıcı. Aktif sekme içerikle birleşir.
-- Sol ray: tam boy, varsayılan dar (48 px). Logo üstüne gelince daralt/genişlet düğmesine döner. Geniş (248 px) halde oturum kartları 3:2; altta havuz sayıları, solda profil düğmesi, sağda dil düğmesi, ayarlar ve kayıt.
+- Sol ray: tam boy, varsayılan dar (48 px). Logo üstüne gelince daralt/genişlet düğmesine döner. Geniş (248 px) halde oturum kartları 3:2: başlık, kısa açıklama, tarih ve kısa kimlik. Silinen oturum arşive gider (30 gün). Altta havuz sayıları, solda profil düğmesi, sağda dil düğmesi, ayarlar ve kayıt.
 - Orta: boş oturumda ana sayfa (saate göre selamlama, ortada büyük yazma kutusu, 3 öneri). Sohbet başlayınca mesajlar + altta yazma kutusu.
 - Sağ panel: olaylar + bilgi; durum çubuğundan açılır.
 - Alt durum çubuğu: bağlantı, zeka/muhakeme/tur dönen düğmeleri + modalite switch, seçilen model, sürüm.
@@ -279,11 +279,12 @@ Diğer:
 
 ## 12. Test ve kalite
 
-`bun test` → 4 dosya, 29 test:
+`bun test` → 5 dosya, 33 test:
 - `test/protocol.test.ts` — sözleşme doğrulama.
 - `test/registry.test.ts` — siklet (auto dahil), yetenek, açık/kapalı seçim.
 - `test/pipeline.test.ts` — turlar, bütçe, modele özel bütçe, düşünce etiketi temizliği, durdurucu araç, akış.
 - `test/pools.test.ts` — havuz bağlantıları: siklet ref, ajan araç/model, akış adımı, sürü üyesi, görev bağlantısı.
+- `test/store.test.ts` — arşiv, geri alma, 30 gün temizleme, otomatik başlık/özet.
 
 `bun run check` = test + `tsc --noEmit`.
 
@@ -294,7 +295,8 @@ Ek scriptler: `test/offline.ts` (sahte fetch), `test/server-check.ts`.
 ## 13. Bilinen sınırlar
 
 - `agents`, `workflows`, `swarms` şimdilik yalnız tanım; çalıştırıcı yok.
-- Thread'ler ve olaylar sunucuda, `data/sakai.db` (SQLite). Eski tarayıcı oturumları ilk açılışta bir kez içe aktarılır.
+- Thread'ler ve olaylar sunucuda, `data/sakai.db` (SQLite). Eski tarayıcı oturumları ilk açılışta bir kez içe aktarılır. Silinen oturum arşive gider; 30 gün sonra temizlenir.
+- Oturum başlığı ve kısa açıklaması otomatik üretilir; kullanıcı yeniden adlandırmaz. Başlık ilk 3 mesajda konuya göre güncellenebilir, sonra sabitlenir. Açıklama ilk cevaptan alınır.
 - Bağlam kurma, özetleme ve retrieval henüz yok; istek mesaj listesini olduğu gibi gönderir.
 - Fork, artifact görünümü ve geçmiş arama henüz yok. Otomatik artifact sekmesi yok. “Neden?” yalnız son cevabın tarifini gösterir.
 - Persona profilleri SQLite (`profiles`) tablosunda; aktif profil kimliği tarayıcıda.
@@ -354,8 +356,9 @@ test/*.test.ts               testler
 
 - Gateway ve web çalışır durumda (8520 / 8522).
 - 46 sohbet modeli, 6 görev modeli.
-- 29 test geçiyor, `tsc --noEmit` temiz.
+- 33 test geçiyor, `tsc --noEmit` temiz.
 - Thread kaydı (SQLite), “Neden?” paneli, persona profilleri (SQLite `profiles`).
+- Oturum arşivi (30 gün) ve otomatik başlık/açıklama.
 - Ana sayfa, ince ray, sekmeler (Chat/Settings/Tarayıcı), siyah-gri palet, torii logo.
 - Masaüstü Electron kabuğu; servisleri kendisi açar, pencere kapanınca kapatır.
 - Pencere çerçevesiz; pencere düğmeleri tek düğmede. Sekmeler çoklu sohbet destekler.

@@ -19,6 +19,8 @@ import {
 } from "./api";
 import { ceviri, type Dil } from "./i18n";
 import {
+  Archive,
+  ArchiveRestore,
   ChatIcon,
   Close,
   Logo,
@@ -275,6 +277,7 @@ export function App() {
   );
 
   const [ray, setRay] = useState(() => oku<boolean>("sakai_ray", false));
+  const [arsiv, setArsiv] = useState(false);
   const [logAcik, setLogAcik] = useState(false);
   const [paletAcik, setPaletAcik] = useState(false);
   const [menuAcik, setMenuAcik] = useState(false);
@@ -313,12 +316,16 @@ export function App() {
 
   async function threadlerYukle() {
     try {
-      const r = await threadApi.liste(gateway);
+      const r = await threadApi.liste(gateway, arsiv);
       setThreads(r.items ?? []);
     } catch (e) {
       olay(`thread list: ${(e as Error).message}`);
     }
   }
+
+  useEffect(() => {
+    threadlerYukle();
+  }, [arsiv, gateway]);
 
   useEffect(() => {
     let iptal = false;
@@ -547,24 +554,36 @@ export function App() {
   }
 
   async function oturumSil(id: string) {
-    if (!window.confirm(t("session.delete"))) return;
+    if (!window.confirm(t(arsiv ? "session.deleteForever" : "session.archiveConfirm"))) return;
     try {
-      await threadApi.sil(gateway, id);
+      await threadApi.sil(gateway, id, arsiv);
       setThreads((l) => l.filter((x) => x.id !== id));
-      const kalan = sekmeler.filter((s) => !(s.kind === "chat" && s.threadId === id));
-      if (!kalan.length) {
-        const yeni: Sekme = { id: `chat-${kimlik()}`, kind: "chat", threadId: "" };
-        setSekmeler([yeni]);
-        setAktifSekme(yeni.id);
-      } else {
-        setSekmeler(kalan);
-        if (!kalan.some((s) => s.id === aktifSekme)) {
-          setAktifSekme(kalan[kalan.length - 1]!.id);
+      if (!arsiv) {
+        const kalan = sekmeler.filter((s) => !(s.kind === "chat" && s.threadId === id));
+        if (!kalan.length) {
+          const yeni: Sekme = { id: `chat-${kimlik()}`, kind: "chat", threadId: "" };
+          setSekmeler([yeni]);
+          setAktifSekme(yeni.id);
+        } else {
+          setSekmeler(kalan);
+          if (!kalan.some((s) => s.id === aktifSekme)) {
+            setAktifSekme(kalan[kalan.length - 1]!.id);
+          }
         }
       }
-      olay("thread deleted");
+      olay(arsiv ? "thread deleted" : "thread archived");
     } catch (e) {
       olay(`delete error: ${(e as Error).message}`);
+    }
+  }
+
+  async function oturumGeriAl(id: string) {
+    try {
+      await threadApi.geriAl(gateway, id);
+      setThreads((l) => l.filter((x) => x.id !== id));
+      olay("thread restored");
+    } catch (e) {
+      olay(`restore error: ${(e as Error).message}`);
     }
   }
 
@@ -731,18 +750,32 @@ export function App() {
                 <Plus size={14} />
                 <span>{t("session.new")}</span>
               </button>
+              <IconBtn
+                title={t("session.archive")}
+                active={arsiv}
+                onClick={() => setArsiv((v) => !v)}
+              >
+                <Archive />
+              </IconBtn>
               <IconBtn title={t("nav.command")} onClick={() => setPaletAcik(true)}>
                 <Search />
               </IconBtn>
             </div>
 
             <div className="ray-liste">
-              {threads.length === 0 && <div className="ray-bos">{t("session.empty")}</div>}
+              {arsiv && <div className="ray-liste-bas">{t("session.archive")}</div>}
+              {threads.length === 0 && (
+                <div className="ray-bos">
+                  {arsiv ? t("session.archiveEmpty") : t("session.empty")}
+                </div>
+              )}
               {threads.map((o) => (
                 <div
                   key={o.id}
-                  className={`ray-kart ${o.id === aktifThreadId ? "aktif" : ""}`}
-                  onClick={() => sohbetAc(o.id)}
+                  className={`ray-kart ${o.id === aktifThreadId ? "aktif" : ""} ${
+                    arsiv ? "arsivde" : ""
+                  }`}
+                  onClick={() => (arsiv ? undefined : sohbetAc(o.id))}
                   title={o.title || t("session.untitled")}
                 >
                   <div className="ray-kart-ust">
@@ -754,19 +787,22 @@ export function App() {
                     </span>
                     <button
                       type="button"
-                      className="ray-kart-sil"
-                      title={t("session.delete")}
+                      className={`ray-kart-sil ${arsiv ? "geri" : ""}`}
+                      title={arsiv ? t("session.restore") : t("session.delete")}
                       onClick={(e) => {
                         e.stopPropagation();
-                        oturumSil(o.id);
+                        if (arsiv) oturumGeriAl(o.id);
+                        else oturumSil(o.id);
                       }}
                     >
-                      <Trash size={12} />
+                      {arsiv ? <ArchiveRestore size={12} /> : <Trash size={12} />}
                     </button>
                   </div>
                   <div className="ray-kart-ad">{o.title || t("session.untitled")}</div>
+                  {o.summary && <div className="ray-kart-not">{o.summary}</div>}
                   <div className="ray-kart-alt">
                     <span className="chip">{new Date(o.updatedAt).toLocaleDateString()}</span>
+                    <span className="mono ray-kart-id">#{o.id.slice(0, 6)}</span>
                   </div>
                 </div>
               ))}

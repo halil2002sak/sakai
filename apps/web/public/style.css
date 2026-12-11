@@ -2517,6 +2517,10 @@ button {
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
+.ray-kart.arsivde {
+  cursor: default;
+}
+
 .ray-kart-ust {
   display: flex;
   align-items: center;
@@ -2560,15 +2564,44 @@ button {
 }
 
 .ray-kart-ad {
-  flex: 1;
+  flex: 0 0 auto;
   min-height: 0;
   font-size: 12px;
   line-height: 1.35;
   color: var(--text);
   overflow: hidden;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+}
+
+.ray-kart-not {
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--faint);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.ray-liste-bas {
+  padding: 2px 4px 2px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.ray-kart-id {
+  margin-left: auto;
+  font-size: 9px;
+  color: var(--faint);
+}
+
+.ray-kart-sil.geri:hover {
+  background: var(--panel-3);
+  color: var(--text);
 }
 
 .ray-kart-alt {
@@ -2576,6 +2609,7 @@ button {
   align-items: center;
   gap: 4px;
   min-height: 16px;
+  margin-top: auto;
 }
 
 .ray-kart-alt .chip {

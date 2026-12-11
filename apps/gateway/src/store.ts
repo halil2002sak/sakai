@@ -12,6 +12,7 @@ export type ThreadSatir = {
   createdAt: number;
   updatedAt: number;
   count: number;
+  archivedAt: number | null;
 };
 
 export type OlaySatir = {
@@ -47,7 +48,8 @@ CREATE TABLE IF NOT EXISTS threads (
   project TEXT NOT NULL DEFAULT 'default',
   summary TEXT NOT NULL DEFAULT '',
   created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
+  updated_at INTEGER NOT NULL,
+  archived_at INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS events (
@@ -75,8 +77,56 @@ CREATE INDEX IF NOT EXISTS ix_events_thread ON events (thread_id, seq);
 const THREAD_KOLON = `
   t.id, t.title, t.project, t.summary,
   t.created_at AS createdAt, t.updated_at AS updatedAt,
+  t.archived_at AS archivedAt,
   (SELECT COUNT(*) FROM events e WHERE e.thread_id = t.id) AS count
 `;
+
+function metinOf(content: Block[]): string {
+  return content
+    .filter((b) => b.type === "text")
+    .map((b) => (b.type === "text" ? b.text : ""))
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function baslikYap(ham: string): string {
+  let metin = ham
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/^[-*•>\d.\s]+/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  metin = metin.replace(/^(merhaba|selam|hey|hi|hello|gunaydin|günaydın|iyi aksamlar|iyi akşamlar)[,!.\s]*/i, "");
+  if (!metin) metin = ham.replace(/\s+/g, " ").trim();
+  if (!metin) return "";
+
+  if (metin.length > 48) {
+    const kes = metin.slice(0, 48);
+    const bosluk = kes.lastIndexOf(" ");
+    metin = `${(bosluk > 24 ? kes.slice(0, bosluk) : kes).trim()}…`;
+  }
+
+  return metin.charAt(0).toUpperCase() + metin.slice(1);
+}
+
+function ozetYap(ham: string): string {
+  let metin = ham
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/[#*_>~-]+/g, " ")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (metin.length > 150) {
+    const kes = metin.slice(0, 150);
+    const nokta = Math.max(kes.lastIndexOf(". "), kes.lastIndexOf("! "), kes.lastIndexOf("? "));
+    metin = nokta > 80 ? kes.slice(0, nokta + 1) : `${kes.slice(0, kes.lastIndexOf(" ")).trim()}…`;
+  }
+
+  return metin;
+}
 
 export class Store {
   private db: Database;
@@ -85,11 +135,24 @@ export class Store {
     mkdirSync(dirname(path), { recursive: true });
     this.db = new Database(path, { create: true });
     this.db.exec(SEMA);
+
+    const kolonlar = this.db.query("PRAGMA table_info(threads)").all() as { name: string }[];
+    if (!kolonlar.some((k) => k.name === "archived_at")) {
+      this.db.exec("ALTER TABLE threads ADD COLUMN archived_at INTEGER");
+    }
+    this.db.exec("CREATE INDEX IF NOT EXISTS ix_threads_archived ON threads (archived_at)");
+
+    this.temizle();
   }
 
-  threads(): ThreadSatir[] {
+  kapat(): void {
+    this.db.close();
+  }
+
+  threads(arsiv = false): ThreadSatir[] {
+    const kosul = arsiv ? "t.archived_at IS NOT NULL" : "t.archived_at IS NULL";
     return this.db
-      .query(`SELECT ${THREAD_KOLON} FROM threads t ORDER BY t.updated_at DESC`)
+      .query(`SELECT ${THREAD_KOLON} FROM threads t WHERE ${kosul} ORDER BY t.updated_at DESC`)
       .all() as ThreadSatir[];
   }
 
@@ -144,10 +207,37 @@ export class Store {
     return sonuc.changes > 0;
   }
 
-  sil(id: string): boolean {
+  sil(id: string, kalici = false): boolean {
+    if (!kalici) {
+      const simdi = Date.now();
+      const sonuc = this.db
+        .query("UPDATE threads SET archived_at = ? WHERE id = ? AND archived_at IS NULL")
+        .run(simdi, id);
+      return sonuc.changes > 0;
+    }
+
     this.db.query("DELETE FROM events WHERE thread_id = ?").run(id);
     const sonuc = this.db.query("DELETE FROM threads WHERE id = ?").run(id);
     return sonuc.changes > 0;
+  }
+
+  geriAl(id: string): boolean {
+    const sonuc = this.db
+      .query("UPDATE threads SET archived_at = NULL WHERE id = ? AND archived_at IS NOT NULL")
+      .run(id);
+    return sonuc.changes > 0;
+  }
+
+  temizle(gun = 30): number {
+    const sinir = Date.now() - gun * 24 * 60 * 60 * 1000;
+    const eskiler = this.db
+      .query("SELECT id FROM threads WHERE archived_at IS NOT NULL AND archived_at < ?")
+      .all(sinir) as { id: string }[];
+    for (const t of eskiler) {
+      this.db.query("DELETE FROM events WHERE thread_id = ?").run(t.id);
+      this.db.query("DELETE FROM threads WHERE id = ?").run(t.id);
+    }
+    return eskiler.length;
   }
 
   olayEkle(
@@ -181,15 +271,31 @@ export class Store {
     this.db.query("UPDATE threads SET updated_at = ? WHERE id = ?").run(now, threadId);
 
     if (role === "user") {
-      const metin = content
-        .map((b) => (b.type === "text" ? b.text : ""))
-        .join(" ")
-        .trim()
-        .slice(0, 40);
-      if (metin) {
-        this.db
-          .query("UPDATE threads SET title = ? WHERE id = ? AND (title = '' OR title IS NULL)")
-          .run(metin, threadId);
+      const metin = metinOf(content);
+      const aday = baslikYap(metin);
+      if (aday) {
+        const durum = this.db
+          .query(
+            `SELECT title,
+               (SELECT COUNT(*) FROM events WHERE thread_id = ? AND role = 'user') AS n
+             FROM threads WHERE id = ?`,
+          )
+          .get(threadId, threadId) as { title: string; n: number } | null;
+        if (durum && (!durum.title || (durum.n <= 3 && aday.length > durum.title.length + 4))) {
+          this.db.query("UPDATE threads SET title = ? WHERE id = ?").run(aday, threadId);
+        }
+      }
+    }
+
+    if (role === "assistant") {
+      const durum = this.db
+        .query("SELECT summary FROM threads WHERE id = ?")
+        .get(threadId) as { summary: string } | null;
+      if (durum && !durum.summary) {
+        const ozet = ozetYap(metinOf(content));
+        if (ozet) {
+          this.db.query("UPDATE threads SET summary = ? WHERE id = ?").run(ozet, threadId);
+        }
       }
     }
 
