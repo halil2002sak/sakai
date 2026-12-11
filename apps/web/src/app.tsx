@@ -32,6 +32,7 @@ import {
   Settings as SettingsIcon,
   Square,
   Trash,
+  UserIcon,
 } from "./icons";
 import { ModelsPanel } from "./models";
 import { Palette, type Komut } from "./palette";
@@ -39,6 +40,7 @@ import { SettingsView, type AyarBolum } from "./settings";
 import { BrowserView } from "./browser";
 import { ConnectionsView } from "./connections";
 import { PersonaView } from "./persona";
+import { ProfileView } from "./profile";
 import { ilkProfiller, profilTalimat, type Profil } from "./persona";
 import { ChatPane } from "./chat";
 import { Cycle, IconBtn, Switch } from "./ui";
@@ -89,6 +91,7 @@ type Oturum = { id: string; ad: string; mesajlar: Mesaj[]; guncelleme: number };
 type Sekme =
   | { id: string; kind: "chat"; threadId: string }
   | { id: string; kind: "settings" }
+  | { id: string; kind: "profile" }
   | { id: string; kind: "browser"; url: string };
 
 function kimlik(): string {
@@ -465,7 +468,7 @@ export function App() {
     });
   }
 
-  function sekmeAc(kind: "chat" | "settings" | "browser") {
+  function sekmeAc(kind: "chat" | "settings" | "profile" | "browser") {
     setMenuAcik(false);
     if (kind === "chat") {
       const id = `chat-${kimlik()}`;
@@ -479,8 +482,8 @@ export function App() {
       setAktifSekme(id);
       return;
     }
-    setSekmeler((l) => (l.some((s) => s.kind === "settings") ? l : [...l, { id: "settings", kind: "settings" }]));
-    setAktifSekme("settings");
+    setSekmeler((l) => (l.some((s) => s.kind === kind) ? l : [...l, { id: kind, kind } as Sekme]));
+    setAktifSekme(kind);
   }
 
   function ayarAc(b: AyarBolum) {
@@ -590,6 +593,7 @@ export function App() {
       { id: "connections", label: t("cmd.connections"), run: () => ayarAc("connections") },
       { id: "settings", label: t("cmd.settings"), run: () => ayarAc("general") },
       { id: "persona", label: t("persona.title"), run: () => ayarAc("persona") },
+      { id: "profile", label: t("profile.title"), run: () => sekmeAc("profile") },
       { id: "browser", label: t("tab.browser"), run: () => sekmeAc("browser") },
       { id: "log", label: t("cmd.log"), run: () => setLogAcik((v) => !v) },
       { id: "clear", label: t("cmd.clearLog"), run: () => setOlaylar([]) },
@@ -647,12 +651,14 @@ export function App() {
       return th?.title || t("tab.newChat");
     }
     if (s.kind === "settings") return t("tab.settings");
+    if (s.kind === "profile") return t("profile.title");
     return s.url ? s.url.replace(/^https?:\/\//, "").slice(0, 30) : t("tab.browser");
   }
 
   function sekmeIkon(s: Sekme) {
     if (s.kind === "chat") return <ChatIcon size={12} />;
     if (s.kind === "browser") return <Search size={12} />;
+    if (s.kind === "profile") return <UserIcon size={12} />;
     return <SettingsIcon size={12} />;
   }
 
@@ -776,6 +782,16 @@ export function App() {
           <div className="ray-eylemler">
             <button
               type="button"
+              className="ray-profil"
+              title={t("profile.title")}
+              onClick={() => sekmeAc("profile")}
+            >
+              <span className="avatar">
+                {isim.trim() ? isim.trim()[0]!.toUpperCase() : <Logo size={13} />}
+              </span>
+            </button>
+            <button
+              type="button"
               className="ray-dil"
               title={t("language")}
               onClick={() => dilSec(dil === "en" ? "tr" : "en")}
@@ -841,6 +857,7 @@ export function App() {
                 [
                   ["chat", t("tab.newChat")],
                   ["settings", t("tab.settings")],
+                  ["profile", t("profile.title")],
                   ["browser", t("tab.browser")],
                 ] as const
               ).map(([kind, label]) => (
@@ -939,6 +956,24 @@ export function App() {
                   t={t}
                 />
               }
+              t={t}
+            />
+          </div>
+        )}
+
+        {aktif.kind === "profile" && (
+          <div className="panel panel-kaydir">
+            <ProfileView
+              name={isim}
+              persona={aktifProfil?.ad ?? "Default"}
+              lang={dil}
+              gateway={gateway}
+              version={SURUM}
+              sessions={threads.length}
+              messages={threads.reduce((a, x) => a + x.count, 0)}
+              models={modeller.length}
+              tools={sayilar.tools ?? 0}
+              onSettings={() => ayarAc("general")}
               t={t}
             />
           </div>

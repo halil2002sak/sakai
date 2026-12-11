@@ -174,6 +174,14 @@ const en: Record<string, string> = {
   "persona.delete": "Delete this profile?",
   "persona.unnamed": "Untitled",
   "persona.base": "base",
+  "profile.title": "Profile",
+  "profile.local": "local account",
+  "profile.unknown": "No name",
+  "profile.sessions": "Sessions",
+  "profile.messages": "Messages",
+  "profile.models": "Models",
+  "profile.tools": "Tools",
+  "profile.settings": "Open settings",
 };
 
 const tr: Record<string, string> = {
@@ -344,6 +352,14 @@ const tr: Record<string, string> = {
   "persona.delete": "Bu profil silinsin mi?",
   "persona.unnamed": "Adsız",
   "persona.base": "temel",
+  "profile.title": "Profil",
+  "profile.local": "yerel hesap",
+  "profile.unknown": "İsim yok",
+  "profile.sessions": "Oturum",
+  "profile.messages": "Mesaj",
+  "profile.models": "Model",
+  "profile.tools": "Araç",
+  "profile.settings": "Ayarları aç",
 };
 
 export function ceviri(dil: Dil): (k: string) => string {
