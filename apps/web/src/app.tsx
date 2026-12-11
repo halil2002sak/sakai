@@ -32,6 +32,7 @@ import {
 import { ModelsPanel } from "./models";
 import { Palette, type Komut } from "./palette";
 import { SettingsSheet } from "./settings";
+import { ConnectionsSheet } from "./connections";
 import { IconBtn, Segmented, Sheet } from "./ui";
 
 const SURUM = "v1";
@@ -125,6 +126,8 @@ export function App() {
   const [paletAcik, setPaletAcik] = useState(false);
   const [ayarAcik, setAyarAcik] = useState(false);
   const [modellerAcik, setModellerAcik] = useState(false);
+  const [baglantiAcik, setBaglantiAcik] = useState(false);
+  const [yenile, setYenile] = useState(0);
 
   const sonRef = useRef<HTMLDivElement | null>(null);
   const dosyaRef = useRef<HTMLInputElement | null>(null);
@@ -172,7 +175,7 @@ export function App() {
     return () => {
       iptal = true;
     };
-  }, [gateway]);
+  }, [gateway, yenile]);
 
   useEffect(() => {
     yaz("sakai_history", mesajlar.slice(-60));
@@ -445,6 +448,7 @@ export function App() {
     const liste: Komut[] = [
       { id: "chat", label: t("cmd.newChat"), run: yeniSohbet },
       { id: "models", label: t("cmd.models"), hint: `${modeller.length}`, run: () => setModellerAcik(true) },
+      { id: "connections", label: t("cmd.connections"), run: () => setBaglantiAcik(true) },
       { id: "settings", label: t("cmd.settings"), run: () => setAyarAcik(true) },
       { id: "log", label: t("cmd.log"), run: () => setLogAcik((v) => !v) },
       { id: "clear", label: t("cmd.clearLog"), run: () => setOlaylar([]) },
@@ -814,7 +818,19 @@ export function App() {
           setAyarAcik(false);
           setModellerAcik(true);
         }}
+        onConnections={() => {
+          setAyarAcik(false);
+          setBaglantiAcik(true);
+        }}
         version={SURUM}
+        t={t}
+      />
+
+      <ConnectionsSheet
+        open={baglantiAcik}
+        onClose={() => setBaglantiAcik(false)}
+        gateway={gateway}
+        onChanged={() => setYenile((n) => n + 1)}
         t={t}
       />
 

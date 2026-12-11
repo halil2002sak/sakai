@@ -2,9 +2,10 @@
 // Port 8520, yalniz 127.0.0.1.
 
 import { Sakai } from "@sakai/sdk";
-import type { Block, Level, Message, SakaiRequest } from "@sakai/protocol";
+import type { Block, Level, Message, ModelDef, ProviderDef, SakaiRequest, TierConfig } from "@sakai/protocol";
 import { POOLS_DIR, loadPools, loadTiers } from "@sakai/pools";
 import { runTask } from "@sakai/tasks";
+import { tara, type ModelTarama } from "@sakai/connect";
 import { rec, arr, toolCallsOf } from "@sakai/util";
 
 const PORT = Number(process.env.PORT ?? 8520);
@@ -12,18 +13,45 @@ const HOST = "127.0.0.1";
 const IDLE = 255;
 
 const pools = await loadPools();
-const tiers = await loadTiers();
+let tiers: TierConfig = (await loadTiers()) ?? {
+  format: "sakai/pools/tiers/1",
+  tiers: { low: { models: [] }, medium: { models: [] }, high: { models: [] } },
+};
+
+// kullanici anahtarlari: .env disinda, git'e girmez
+const KANCA = `${POOLS_DIR}/keys.json`;
+const kanca = (await Bun.file(KANCA)
+  .json()
+  .catch(() => null)) as { keys?: Record<string, string> } | null;
+for (const [ad, deger] of Object.entries(kanca?.keys ?? {})) {
+  if (!process.env[ad]) process.env[ad] = deger;
+}
 
 if (!pools.models.length) {
   console.error("model havuzu bos. once: bun run connect");
 }
 
-// siklet dosyasini modele isle
-const tierOf = new Map<string, Level>();
-for (const [lv, grup] of Object.entries(tiers?.tiers ?? {})) {
-  for (const ref of grup.models) tierOf.set(ref, lv as Level);
+const models: ModelDef[] = [];
+let sakai: Sakai;
+
+function modelleriKur() {
+  const tierOf = new Map<string, Level>();
+  for (const [lv, grup] of Object.entries(tiers.tiers)) {
+    for (const ref of grup.models) tierOf.set(ref, lv as Level);
+  }
+
+  models.length = 0;
+  for (const m of pools.models) models.push({ ...m, tier: m.tier ?? tierOf.get(m.ref) });
+
+  sakai = new Sakai({
+    providers: pools.providers,
+    models,
+    tools: pools.tools,
+    runTask: (ad, args) => calistirGorev(ad, args),
+    keys: process.env as Record<string, string>,
+    timeoutMs: 300_000,
+  });
 }
-const models = pools.models.map((m) => ({ ...m, tier: m.tier ?? tierOf.get(m.ref) }));
 
 // gorev calistirici (harici + arac) — karar akisinda state enjekte edilir
 async function calistirGorev(ad: string, args: unknown, state?: string): Promise<unknown> {
@@ -49,18 +77,11 @@ async function calistirGorev(ad: string, args: unknown, state?: string): Promise
   );
 }
 
-const sakai = new Sakai({
-  providers: pools.providers,
-  models,
-  tools: pools.tools,
-  runTask: (ad, args) => calistirGorev(ad, args),
-  keys: process.env as Record<string, string>,
-  timeoutMs: 300_000,
-});
+modelleriKur();
 
 const CORS: Record<string, string> = {
   "access-control-allow-origin": "*",
-  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
   "access-control-allow-headers": "*",
 };
 
@@ -238,6 +259,186 @@ async function karar(req: Request): Promise<Response> {
   } catch (e) {
     const err = e as { code?: string; message?: string };
     return json({ code: err.code ?? "internal", message: err.message ?? "karar hatasi" }, 400);
+  }
+}
+
+// --- saglayicilar: ekle / sil / test ---
+
+function guvenliSaglayici(p: ProviderDef) {
+  return {
+    id: p.id,
+    adapter: p.adapter,
+    baseUrl: p.baseUrl,
+    keyEnv: p.keyEnv,
+    builtin: p.id === "nvidia" || p.id === "go",
+    hasKey: !!process.env[p.keyEnv],
+    models: pools.models.filter((m) => m.provider === p.id).length,
+  };
+}
+
+async function dosyaYaz(yol: string, veri: unknown) {
+  await Bun.write(yol, JSON.stringify(veri, null, 2) + "\n");
+}
+
+async function anahtarYaz(env: string, deger: string) {
+  const dosya = Bun.file(KANCA);
+  const mevcut = ((await dosya.exists()) ? await dosya.json() : { keys: {} }) as {
+    keys?: Record<string, string>;
+  };
+  const keys = { ...(mevcut.keys ?? {}), [env]: deger };
+  await dosyaYaz(KANCA, { format: "sakai/pools/keys/1", keys });
+}
+
+async function havuzYaz() {
+  await dosyaYaz(`${POOLS_DIR}/providers.json`, {
+    format: "sakai/pools/providers/1",
+    providers: pools.providers,
+  });
+  await dosyaYaz(`${POOLS_DIR}/models.json`, {
+    format: "sakai/pools/models/1",
+    models: pools.models,
+  });
+  await dosyaYaz(`${POOLS_DIR}/tiers.json`, tiers);
+}
+
+function tierTemizle(id: string) {
+  for (const grup of Object.values(tiers.tiers)) {
+    grup.models = grup.models.filter((r) => !r.startsWith(`${id}/`));
+  }
+}
+
+function tierAta(m: ModelTarama) {
+  const lv: Level = m.tags?.includes("strong") ? "high" : m.tags?.includes("fast") ? "low" : "medium";
+  const grup = tiers.tiers[lv] ?? (tiers.tiers[lv] = { models: [] });
+  if (!grup.models.includes(m.ref)) grup.models.push(m.ref);
+}
+
+async function saglayiciKaydet(req: Request): Promise<Response> {
+  const b = (await govde(req)) ?? {};
+  const id = String(b.id ?? "").trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9_-]{1,23}$/.test(id)) {
+    return json({ code: "bad_request", message: "id 2-24 karakter: a-z 0-9 _ -" }, 400);
+  }
+
+  const adapter = String(b.adapter ?? "openai").trim();
+  if (!["openai", "anthropic", "google"].includes(adapter)) {
+    return json({ code: "bad_request", message: "adapter: openai | anthropic | google" }, 400);
+  }
+
+  const baseUrl = String(b.baseUrl ?? "").trim().replace(/\/+$/, "");
+  if (!/^https?:\/\/[^\s]+$/.test(baseUrl)) {
+    return json({ code: "bad_request", message: "baseUrl http(s) olmali" }, 400);
+  }
+
+  const mevcut = pools.providers.find((p) => p.id === id);
+  const keyEnv = mevcut?.keyEnv ?? `SAKAI_KEY_${id.toUpperCase().replace(/[^A-Z0-9]/g, "_")}`;
+
+  const anahtar = typeof b.key === "string" ? b.key.trim() : "";
+  if (anahtar) {
+    process.env[keyEnv] = anahtar;
+    await anahtarYaz(keyEnv, anahtar);
+  }
+  if (!process.env[keyEnv]) {
+    return json({ code: "bad_request", message: "anahtar gerekli" }, 400);
+  }
+
+  const yeni: ProviderDef = {
+    id,
+    adapter,
+    baseUrl,
+    keyEnv,
+    ...(mevcut?.headers ? { headers: mevcut.headers } : {}),
+    ...(mevcut?.options ? { options: mevcut.options } : {}),
+  };
+
+  const i = pools.providers.findIndex((p) => p.id === id);
+  if (i >= 0) pools.providers[i] = yeni;
+  else pools.providers.push(yeni);
+
+  let sayi = 0;
+  let taramaHatasi: string | null = null;
+
+  try {
+    const liste = await tara(yeni, process.env[keyEnv]!);
+    tierTemizle(id);
+    const kalan = pools.models.filter((m) => m.provider !== id);
+    pools.models.length = 0;
+    pools.models.push(...kalan, ...liste);
+    for (const m of liste) tierAta(m);
+    sayi = liste.length;
+  } catch (e) {
+    taramaHatasi = (e as Error).message;
+  }
+
+  await havuzYaz();
+  modelleriKur();
+
+  return json({
+    provider: guvenliSaglayici(yeni),
+    models: sayi,
+    ...(taramaHatasi ? { scanError: taramaHatasi } : {}),
+  });
+}
+
+async function saglayiciSil(id: string): Promise<Response> {
+  const i = pools.providers.findIndex((p) => p.id === id);
+  if (i < 0) return json({ code: "not_found", message: `saglayici yok: ${id}` }, 404);
+  if (id === "nvidia" || id === "go") {
+    return json({ code: "bad_request", message: "yerlesik saglayici silinemez" }, 400);
+  }
+
+  const env = pools.providers[i]!.keyEnv;
+
+  // yalniz kullanici anahtari dosyasindaysa sil (.env'e dokunma)
+  const dosya = Bun.file(KANCA);
+  if (await dosya.exists()) {
+    const j = (await dosya.json()) as { keys?: Record<string, string> };
+    if (j.keys && env in j.keys) {
+      delete j.keys[env];
+      await dosyaYaz(KANCA, { format: "sakai/pools/keys/1", keys: j.keys });
+      delete process.env[env];
+    }
+  }
+
+  pools.providers.splice(i, 1);
+  const kalan = pools.models.filter((m) => m.provider !== id);
+  pools.models.length = 0;
+  pools.models.push(...kalan);
+  tierTemizle(id);
+
+  await havuzYaz();
+  modelleriKur();
+  return json({ ok: true, id });
+}
+
+async function saglayiciTest(req: Request, id?: string): Promise<Response> {
+  const b = (await govde(req)) ?? {};
+  const mevcut = id ? pools.providers.find((p) => p.id === id) : undefined;
+
+  const baseUrl = String(b.baseUrl ?? mevcut?.baseUrl ?? "").trim().replace(/\/+$/, "");
+  if (!/^https?:\/\/[^\s]+$/.test(baseUrl)) {
+    return json({ ok: false, message: "baseUrl http(s) olmali" }, 400);
+  }
+
+  const keyEnv = mevcut?.keyEnv;
+  const anahtar =
+    (typeof b.key === "string" && b.key.trim()) || (keyEnv ? process.env[keyEnv] : "") || "";
+  if (!anahtar) return json({ ok: false, message: "anahtar gerekli" }, 400);
+
+  const hedef: ProviderDef = {
+    id: mevcut?.id ?? String(b.id ?? "test").toLowerCase(),
+    adapter: mevcut?.adapter ?? String(b.adapter ?? "openai"),
+    baseUrl,
+    keyEnv: keyEnv ?? "TEST",
+    ...(mevcut?.headers ? { headers: mevcut.headers } : {}),
+    ...(mevcut?.options ? { options: mevcut.options } : {}),
+  };
+
+  try {
+    const liste = await tara(hedef, anahtar);
+    return json({ ok: true, count: liste.length, refs: liste.slice(0, 8).map((m) => m.ref) });
+  } catch (e) {
+    return json({ ok: false, message: (e as Error).message });
   }
 }
 
@@ -554,6 +755,24 @@ const sunucu = Bun.serve({
 
     // havuzlar
     const parca = yol.split("/").filter(Boolean);
+
+    // saglayicilar: ekle / sil / test
+    if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "providers") {
+      const id = parca[3];
+      if (id && parca[4] === "test" && req.method === "POST") {
+        return saglayiciTest(req, decodeURIComponent(id));
+      }
+      if (id === "test" && req.method === "POST") return saglayiciTest(req);
+      if (!id && req.method === "GET") {
+        return json({
+          count: pools.providers.length,
+          items: pools.providers.map(guvenliSaglayici),
+        });
+      }
+      if (!id && req.method === "POST") return saglayiciKaydet(req);
+      if (id && req.method === "DELETE") return saglayiciSil(decodeURIComponent(id));
+    }
+
     if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "pools") {
       const tur = parca[3] ?? "";
       const id = parca[4];

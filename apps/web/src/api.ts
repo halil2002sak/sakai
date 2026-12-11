@@ -69,6 +69,65 @@ export function tiers(g: string) {
   return al<TiersInfo>(g, "/sakai/v1/tiers");
 }
 
+// --- saglayicilar ---
+
+export type SaglayiciDetay = {
+  id: string;
+  adapter: string;
+  baseUrl: string;
+  keyEnv: string;
+  builtin?: boolean;
+  hasKey: boolean;
+  models: number;
+};
+
+export type TestSonuc = {
+  ok: boolean;
+  count?: number;
+  refs?: string[];
+  message?: string;
+};
+
+export type SaglayiciGirdi = {
+  id: string;
+  adapter: string;
+  baseUrl: string;
+  key?: string;
+};
+
+async function yaz<T>(
+  gateway: string,
+  yol: string,
+  govde?: unknown,
+  method: "POST" | "DELETE" = "POST",
+): Promise<T> {
+  const r = await fetch(`${gateway}${yol}`, {
+    method,
+    headers: { "content-type": "application/json" },
+    ...(govde === undefined ? {} : { body: JSON.stringify(govde) }),
+  });
+  const j = (await r.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!r.ok) throw new Error(String(j.message ?? `HTTP ${r.status}`));
+  return j as T;
+}
+
+export const saglayiciApi = {
+  liste: (g: string) =>
+    al<{ count: number; items: SaglayiciDetay[] }>(g, "/sakai/v1/providers"),
+  kaydet: (g: string, body: SaglayiciGirdi) =>
+    yaz<{ provider: SaglayiciDetay; models: number; scanError?: string }>(
+      g,
+      "/sakai/v1/providers",
+      body,
+    ),
+  sil: (g: string, id: string) =>
+    yaz<{ ok: boolean }>(g, `/sakai/v1/providers/${encodeURIComponent(id)}`, undefined, "DELETE"),
+  test: (g: string, body: Partial<SaglayiciGirdi>) =>
+    yaz<TestSonuc>(g, "/sakai/v1/providers/test", body),
+  testId: (g: string, id: string) =>
+    yaz<TestSonuc>(g, `/sakai/v1/providers/${encodeURIComponent(id)}/test`, {}),
+};
+
 export async function* akis(
   gateway: string,
   govde: unknown,

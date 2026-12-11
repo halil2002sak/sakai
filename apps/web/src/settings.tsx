@@ -15,6 +15,7 @@ export function SettingsSheet(props: {
   judge: boolean;
   onJudge: (v: boolean) => void;
   onModels: () => void;
+  onConnections: () => void;
   version: string;
   t: (k: string) => string;
 }) {
@@ -74,6 +75,10 @@ export function SettingsSheet(props: {
 
         <button type="button" className="genis-btn" onClick={props.onModels}>
           {t("settings.modelsLink")}
+        </button>
+
+        <button type="button" className="genis-btn" onClick={props.onConnections}>
+          {t("settings.connectionsLink")}
         </button>
       </div>
 

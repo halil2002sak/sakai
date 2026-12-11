@@ -19,6 +19,7 @@
       "name": "@sakai/gateway",
       "version": "0.0.0",
       "dependencies": {
+        "@sakai/connect": "workspace:*",
         "@sakai/pools": "workspace:*",
         "@sakai/protocol": "workspace:*",
         "@sakai/sdk": "workspace:*",

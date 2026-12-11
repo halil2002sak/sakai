@@ -12479,7 +12479,7 @@ var require_jsx_runtime = __commonJS(function(exports, module) {
 });
 
 // apps/web/src/app.tsx
-var import_react5 = __toESM(require_react(), 1);
+var import_react6 = __toESM(require_react(), 1);
 var import_client = __toESM(require_client(), 1);
 
 // apps/web/src/api.ts
@@ -12510,6 +12510,24 @@ var havuz = {
 function tiers(g) {
   return al(g, "/sakai/v1/tiers");
 }
+async function yaz(gateway, yol, govde, method = "POST") {
+  const r = await fetch(`${gateway}${yol}`, {
+    method,
+    headers: { "content-type": "application/json" },
+    ...govde === undefined ? {} : { body: JSON.stringify(govde) }
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok)
+    throw new Error(String(j.message ?? `HTTP ${r.status}`));
+  return j;
+}
+var saglayiciApi = {
+  liste: (g) => al(g, "/sakai/v1/providers"),
+  kaydet: (g, body) => yaz(g, "/sakai/v1/providers", body),
+  sil: (g, id) => yaz(g, `/sakai/v1/providers/${encodeURIComponent(id)}`, undefined, "DELETE"),
+  test: (g, body) => yaz(g, "/sakai/v1/providers/test", body),
+  testId: (g, id) => yaz(g, `/sakai/v1/providers/${encodeURIComponent(id)}/test`, {})
+};
 async function* akis(gateway, govde) {
   const r = await fetch(`${gateway}/sakai/v1/calls`, {
     method: "POST",
@@ -12595,6 +12613,7 @@ var en = {
   "settings.gatewayHint": "Local API address. Default 127.0.0.1:8520.",
   "settings.appearance": "Appearance",
   "settings.modelsLink": "Open the model panel",
+  "settings.connectionsLink": "Manage connections",
   "settings.advanced": "Advanced",
   "settings.version": "Version",
   "settings.saved": "Saved",
@@ -12620,6 +12639,7 @@ var en = {
   "cmd.newChat": "New chat",
   "cmd.models": "Open models",
   "cmd.settings": "Open settings",
+  "cmd.connections": "Connections",
   "cmd.log": "Toggle log",
   "cmd.clearLog": "Clear events",
   "cmd.intel": "Intelligence:",
@@ -12640,7 +12660,25 @@ var en = {
   "pool.tools": "tools",
   "pool.agents": "agents",
   "pool.flows": "flows",
-  "pool.swarms": "swarms"
+  "pool.swarms": "swarms",
+  "connections.title": "Connections",
+  "connections.hint": "Add your own provider. Keys stay on the server.",
+  "connections.add": "Add connection",
+  "connections.id": "ID",
+  "connections.adapter": "Type",
+  "connections.baseUrl": "Base URL",
+  "connections.key": "API key",
+  "connections.keyHint": "Leave blank to keep the saved key.",
+  "connections.test": "Test",
+  "connections.save": "Save",
+  "connections.delete": "Delete this connection?",
+  "connections.testing": "Testing…",
+  "connections.found": "models found",
+  "connections.failed": "failed",
+  "connections.noKey": "no key",
+  "connections.keyOk": "key saved",
+  "connections.builtin": "built-in",
+  "connections.empty": "No connections yet"
 };
 var tr = {
   "app.tagline": "yerel model geçidi",
@@ -12688,6 +12726,7 @@ var tr = {
   "settings.gatewayHint": "Yerel API adresi. Varsayılan 127.0.0.1:8520.",
   "settings.appearance": "Görünüm",
   "settings.modelsLink": "Model panelini aç",
+  "settings.connectionsLink": "Bağlantıları yönet",
   "settings.advanced": "Gelişmiş",
   "settings.version": "Sürüm",
   "settings.saved": "Kaydedildi",
@@ -12713,6 +12752,7 @@ var tr = {
   "cmd.newChat": "Yeni sohbet",
   "cmd.models": "Modelleri aç",
   "cmd.settings": "Ayarları aç",
+  "cmd.connections": "Bağlantılar",
   "cmd.log": "Kaydı aç/kapat",
   "cmd.clearLog": "Olayları temizle",
   "cmd.intel": "Zeka:",
@@ -12733,7 +12773,25 @@ var tr = {
   "pool.tools": "araç",
   "pool.agents": "ajan",
   "pool.flows": "akış",
-  "pool.swarms": "sürü"
+  "pool.swarms": "sürü",
+  "connections.title": "Bağlantılar",
+  "connections.hint": "Kendi sağlayıcını ekle. Anahtarlar sunucuda kalır.",
+  "connections.add": "Bağlantı ekle",
+  "connections.id": "Kimlik",
+  "connections.adapter": "Tür",
+  "connections.baseUrl": "Adres",
+  "connections.key": "API anahtarı",
+  "connections.keyHint": "Kayıtlı anahtarı korumak için boş bırak.",
+  "connections.test": "Dene",
+  "connections.save": "Kaydet",
+  "connections.delete": "Bağlantı silinsin mi?",
+  "connections.testing": "Deneniyor…",
+  "connections.found": "model bulundu",
+  "connections.failed": "başarısız",
+  "connections.noKey": "anahtar yok",
+  "connections.keyOk": "anahtar kayıtlı",
+  "connections.builtin": "yerleşik",
+  "connections.empty": "Henüz bağlantı yok"
 };
 function ceviri(dil) {
   const sozluk = dil === "tr" ? tr : en;
@@ -13472,6 +13530,12 @@ function SettingsSheet(props) {
             className: "genis-btn",
             onClick: props.onModels,
             children: t("settings.modelsLink")
+          }),
+          /* @__PURE__ */ jsx_runtime5.jsx("button", {
+            type: "button",
+            className: "genis-btn",
+            onClick: props.onConnections,
+            children: t("settings.connectionsLink")
           })
         ]
       }),
@@ -13511,8 +13575,306 @@ function SettingsSheet(props) {
   });
 }
 
-// apps/web/src/app.tsx
+// apps/web/src/connections.tsx
+var import_react5 = __toESM(require_react(), 1);
 var jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
+var ADAPTORLER = ["openai", "anthropic", "google"];
+function ConnectionsSheet(props) {
+  const { t } = props;
+  const [liste, setListe] = import_react5.useState([]);
+  const [hata, setHata] = import_react5.useState("");
+  const [mesgul, setMesgul] = import_react5.useState(false);
+  const [testler, setTestler] = import_react5.useState({});
+  const [form, setForm] = import_react5.useState({ id: "", adapter: "openai", baseUrl: "", key: "" });
+  const [formTest, setFormTest] = import_react5.useState(null);
+  const [bilgi, setBilgi] = import_react5.useState("");
+  async function yukle() {
+    try {
+      const r = await saglayiciApi.liste(props.gateway);
+      setListe(r.items ?? []);
+      setHata("");
+    } catch (e) {
+      setHata(e.message);
+    }
+  }
+  import_react5.useEffect(() => {
+    if (props.open) {
+      yukle();
+      setForm({ id: "", adapter: "openai", baseUrl: "", key: "" });
+      setFormTest(null);
+      setBilgi("");
+      setTestler({});
+    }
+  }, [props.open, props.gateway]);
+  async function testEt(p) {
+    setMesgul(true);
+    const sonuc = await saglayiciApi.testId(props.gateway, p.id).catch((e) => ({
+      ok: false,
+      message: e.message
+    }));
+    setTestler((x) => ({ ...x, [p.id]: sonuc }));
+    setMesgul(false);
+  }
+  async function formTestEt() {
+    setMesgul(true);
+    setFormTest(null);
+    const sonuc = await saglayiciApi.test(props.gateway, { id: form.id, adapter: form.adapter, baseUrl: form.baseUrl, key: form.key }).catch((e) => ({ ok: false, message: e.message }));
+    setFormTest(sonuc);
+    setMesgul(false);
+  }
+  async function kaydet() {
+    if (!form.id.trim() || !form.baseUrl.trim())
+      return;
+    setMesgul(true);
+    setHata("");
+    setBilgi("");
+    try {
+      const r = await saglayiciApi.kaydet(props.gateway, {
+        id: form.id.trim().toLowerCase(),
+        adapter: form.adapter,
+        baseUrl: form.baseUrl.trim(),
+        ...form.key.trim() ? { key: form.key.trim() } : {}
+      });
+      if (r.scanError)
+        setHata(`${t("connections.failed")}: ${r.scanError}`);
+      else
+        setBilgi(`${r.models} ${t("connections.found")}`);
+      setForm({ id: "", adapter: "openai", baseUrl: "", key: "" });
+      setFormTest(null);
+      await yukle();
+      props.onChanged();
+    } catch (e) {
+      setHata(e.message);
+    } finally {
+      setMesgul(false);
+    }
+  }
+  async function sil(p) {
+    if (!window.confirm(`${t("connections.delete")}
+${p.id}`))
+      return;
+    setMesgul(true);
+    try {
+      await saglayiciApi.sil(props.gateway, p.id);
+      await yukle();
+      props.onChanged();
+    } catch (e) {
+      setHata(e.message);
+    } finally {
+      setMesgul(false);
+    }
+  }
+  function testYaz(s) {
+    if (!s)
+      return "";
+    if (s.ok)
+      return `${s.count ?? 0} ${t("connections.found")}`;
+    return `${t("connections.failed")}: ${s.message ?? ""}`.slice(0, 70);
+  }
+  return /* @__PURE__ */ jsx_runtime6.jsxs(Sheet, {
+    open: props.open,
+    onClose: props.onClose,
+    title: t("connections.title"),
+    subtitle: t("connections.hint"),
+    closeLabel: t("action.close"),
+    children: [
+      /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+        className: "baglantilar",
+        children: [
+          liste.length === 0 && /* @__PURE__ */ jsx_runtime6.jsx("div", {
+            className: "baglanti-bos",
+            children: t("connections.empty")
+          }),
+          liste.map((p) => /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+            className: "baglanti",
+            children: [
+              /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+                className: "baglanti-ust",
+                children: [
+                  /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                    className: "mono",
+                    children: p.id
+                  }),
+                  /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                    className: "chip",
+                    children: p.adapter
+                  }),
+                  p.builtin && /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                    className: "chip soluk",
+                    children: t("connections.builtin")
+                  }),
+                  /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                    className: `chip ${p.hasKey ? "soluk" : "tehlike"}`,
+                    children: p.hasKey ? t("connections.keyOk") : t("connections.noKey")
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime6.jsx("div", {
+                className: "baglanti-adres mono",
+                children: p.baseUrl
+              }),
+              /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+                className: "baglanti-alt",
+                children: [
+                  /* @__PURE__ */ jsx_runtime6.jsxs("span", {
+                    className: "chip",
+                    children: [
+                      p.models,
+                      " ",
+                      t("models.title").toLowerCase()
+                    ]
+                  }),
+                  testYaz(testler[p.id]) && /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                    className: `test-not ${testler[p.id]?.ok ? "iyi" : "kotu"}`,
+                    children: testYaz(testler[p.id])
+                  }),
+                  /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                    className: "esnek"
+                  }),
+                  /* @__PURE__ */ jsx_runtime6.jsx("button", {
+                    type: "button",
+                    className: "mini-btn",
+                    disabled: mesgul,
+                    onClick: () => testEt(p),
+                    children: t("connections.test")
+                  }),
+                  !p.builtin && /* @__PURE__ */ jsx_runtime6.jsx("button", {
+                    type: "button",
+                    className: "mini-btn tehlike",
+                    title: t("connections.delete"),
+                    disabled: mesgul,
+                    onClick: () => sil(p),
+                    children: /* @__PURE__ */ jsx_runtime6.jsx(Trash, {})
+                  })
+                ]
+              })
+            ]
+          }, p.id))
+        ]
+      }),
+      /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+        className: "baglanti-ekle",
+        children: [
+          /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+            className: "baglanti-ekle-ust",
+            children: [
+              /* @__PURE__ */ jsx_runtime6.jsx(Plus, {}),
+              /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                children: t("connections.add")
+              })
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+            className: "form-izgara",
+            children: [
+              /* @__PURE__ */ jsx_runtime6.jsxs("label", {
+                className: "alan",
+                children: [
+                  /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                    children: t("connections.id")
+                  }),
+                  /* @__PURE__ */ jsx_runtime6.jsx("input", {
+                    className: "girdi",
+                    value: form.id,
+                    spellCheck: false,
+                    placeholder: "my-provider",
+                    onChange: (e) => setForm({ ...form, id: e.target.value })
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime6.jsxs("label", {
+                className: "alan",
+                children: [
+                  /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                    children: t("connections.adapter")
+                  }),
+                  /* @__PURE__ */ jsx_runtime6.jsx("select", {
+                    className: "girdi",
+                    value: form.adapter,
+                    onChange: (e) => setForm({ ...form, adapter: e.target.value }),
+                    children: ADAPTORLER.map((a) => /* @__PURE__ */ jsx_runtime6.jsx("option", {
+                      value: a,
+                      children: a
+                    }, a))
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime6.jsxs("label", {
+                className: "alan genis-alan",
+                children: [
+                  /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                    children: t("connections.baseUrl")
+                  }),
+                  /* @__PURE__ */ jsx_runtime6.jsx("input", {
+                    className: "girdi",
+                    value: form.baseUrl,
+                    spellCheck: false,
+                    placeholder: "https://api.example.com/v1",
+                    onChange: (e) => setForm({ ...form, baseUrl: e.target.value })
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime6.jsxs("label", {
+                className: "alan genis-alan",
+                children: [
+                  /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                    children: t("connections.key")
+                  }),
+                  /* @__PURE__ */ jsx_runtime6.jsx("input", {
+                    className: "girdi",
+                    type: "password",
+                    value: form.key,
+                    spellCheck: false,
+                    placeholder: "sk-...",
+                    onChange: (e) => setForm({ ...form, key: e.target.value })
+                  }),
+                  /* @__PURE__ */ jsx_runtime6.jsx("em", {
+                    className: "alan-not",
+                    children: t("connections.keyHint")
+                  })
+                ]
+              })
+            ]
+          }),
+          formTest && /* @__PURE__ */ jsx_runtime6.jsx("div", {
+            className: `test-not ${formTest.ok ? "iyi" : "kotu"}`,
+            children: testYaz(formTest)
+          }),
+          hata && /* @__PURE__ */ jsx_runtime6.jsx("div", {
+            className: "test-not kotu",
+            children: hata
+          }),
+          bilgi && /* @__PURE__ */ jsx_runtime6.jsx("div", {
+            className: "test-not iyi",
+            children: bilgi
+          }),
+          /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+            className: "form-alt",
+            children: [
+              /* @__PURE__ */ jsx_runtime6.jsx("button", {
+                type: "button",
+                className: "mini-btn",
+                disabled: mesgul,
+                onClick: formTestEt,
+                children: mesgul ? t("connections.testing") : t("connections.test")
+              }),
+              /* @__PURE__ */ jsx_runtime6.jsx("button", {
+                type: "button",
+                className: "kaydet-btn",
+                disabled: mesgul || !form.id.trim() || !form.baseUrl.trim(),
+                onClick: kaydet,
+                children: t("connections.save")
+              })
+            ]
+          })
+        ]
+      })
+    ]
+  });
+}
+
+// apps/web/src/app.tsx
+var jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
 var SURUM = "v1";
 function oku(anahtar, ilk) {
   try {
@@ -13522,7 +13884,7 @@ function oku(anahtar, ilk) {
     return ilk;
   }
 }
-function yaz(anahtar, v) {
+function yaz2(anahtar, v) {
   try {
     localStorage.setItem(anahtar, JSON.stringify(v));
   } catch {}
@@ -13547,14 +13909,14 @@ function adOf(mesajlar) {
   return "";
 }
 function App() {
-  const [gateway, setGateway] = import_react5.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
-  const [acik, setAcik] = import_react5.useState(false);
-  const [modeller, setModeller] = import_react5.useState([]);
-  const [tipler, setTipler] = import_react5.useState(null);
-  const [sayilar, setSayilar] = import_react5.useState({});
-  const [mesajlar, setMesajlar] = import_react5.useState(() => oku("sakai_history", []));
-  const [oturumlar, setOturumlar] = import_react5.useState(() => oku("sakai_oturumlar", []));
-  const [oturum, setOturum] = import_react5.useState(() => {
+  const [gateway, setGateway] = import_react6.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
+  const [acik, setAcik] = import_react6.useState(false);
+  const [modeller, setModeller] = import_react6.useState([]);
+  const [tipler, setTipler] = import_react6.useState(null);
+  const [sayilar, setSayilar] = import_react6.useState({});
+  const [mesajlar, setMesajlar] = import_react6.useState(() => oku("sakai_history", []));
+  const [oturumlar, setOturumlar] = import_react6.useState(() => oku("sakai_oturumlar", []));
+  const [oturum, setOturum] = import_react6.useState(() => {
     const v = localStorage.getItem("sakai_session");
     if (v)
       return v;
@@ -13562,33 +13924,35 @@ function App() {
     localStorage.setItem("sakai_session", y);
     return y;
   });
-  const [girdi, setGirdi] = import_react5.useState("");
-  const [ekler, setEkler] = import_react5.useState([]);
-  const [gecen, setGecen] = import_react5.useState(0);
-  const [mesgul, setMesgul] = import_react5.useState(false);
-  const [olaylar, setOlaylar] = import_react5.useState([]);
-  const [bilgi, setBilgi] = import_react5.useState("");
-  const [secilenModel, setSecilenModel] = import_react5.useState("");
-  const [dil, setDil] = import_react5.useState(() => oku("sakai_lang", "en"));
-  const [tier, setTier] = import_react5.useState(() => oku("sakai_tier", "medium"));
-  const [effort, setEffort] = import_react5.useState(() => oku("sakai_effort", "low"));
-  const [rounds, setRounds] = import_react5.useState(() => oku("sakai_rounds", "low"));
-  const [medya, setMedya] = import_react5.useState(() => oku("sakai_medya", true));
-  const [boltSec, setBoltSec] = import_react5.useState(() => oku("sakai_bolts", true));
-  const [kapali, setKapali] = import_react5.useState(() => oku("sakai_kapali", {}));
-  const [perModel, setPerModel] = import_react5.useState(() => oku("sakai_perModel", {}));
-  const [ray, setRay] = import_react5.useState(() => oku("sakai_ray", true));
-  const [logAcik, setLogAcik] = import_react5.useState(false);
-  const [paletAcik, setPaletAcik] = import_react5.useState(false);
-  const [ayarAcik, setAyarAcik] = import_react5.useState(false);
-  const [modellerAcik, setModellerAcik] = import_react5.useState(false);
-  const sonRef = import_react5.useRef(null);
-  const dosyaRef = import_react5.useRef(null);
-  const t = import_react5.useMemo(() => ceviri(dil), [dil]);
+  const [girdi, setGirdi] = import_react6.useState("");
+  const [ekler, setEkler] = import_react6.useState([]);
+  const [gecen, setGecen] = import_react6.useState(0);
+  const [mesgul, setMesgul] = import_react6.useState(false);
+  const [olaylar, setOlaylar] = import_react6.useState([]);
+  const [bilgi, setBilgi] = import_react6.useState("");
+  const [secilenModel, setSecilenModel] = import_react6.useState("");
+  const [dil, setDil] = import_react6.useState(() => oku("sakai_lang", "en"));
+  const [tier, setTier] = import_react6.useState(() => oku("sakai_tier", "medium"));
+  const [effort, setEffort] = import_react6.useState(() => oku("sakai_effort", "low"));
+  const [rounds, setRounds] = import_react6.useState(() => oku("sakai_rounds", "low"));
+  const [medya, setMedya] = import_react6.useState(() => oku("sakai_medya", true));
+  const [boltSec, setBoltSec] = import_react6.useState(() => oku("sakai_bolts", true));
+  const [kapali, setKapali] = import_react6.useState(() => oku("sakai_kapali", {}));
+  const [perModel, setPerModel] = import_react6.useState(() => oku("sakai_perModel", {}));
+  const [ray, setRay] = import_react6.useState(() => oku("sakai_ray", true));
+  const [logAcik, setLogAcik] = import_react6.useState(false);
+  const [paletAcik, setPaletAcik] = import_react6.useState(false);
+  const [ayarAcik, setAyarAcik] = import_react6.useState(false);
+  const [modellerAcik, setModellerAcik] = import_react6.useState(false);
+  const [baglantiAcik, setBaglantiAcik] = import_react6.useState(false);
+  const [yenile, setYenile] = import_react6.useState(0);
+  const sonRef = import_react6.useRef(null);
+  const dosyaRef = import_react6.useRef(null);
+  const t = import_react6.useMemo(() => ceviri(dil), [dil]);
   function olay(yazi) {
     setOlaylar((o) => [`${saat()} ${yazi}`, ...o].slice(0, 200));
   }
-  import_react5.useEffect(() => {
+  import_react6.useEffect(() => {
     let iptal = false;
     async function dene() {
       const ok = await saglik(gateway);
@@ -13602,7 +13966,7 @@ function App() {
       clearInterval(z);
     };
   }, [gateway]);
-  import_react5.useEffect(() => {
+  import_react6.useEffect(() => {
     let iptal = false;
     async function yukle() {
       try {
@@ -13627,14 +13991,14 @@ function App() {
     return () => {
       iptal = true;
     };
-  }, [gateway]);
-  import_react5.useEffect(() => {
-    yaz("sakai_history", mesajlar.slice(-60));
+  }, [gateway, yenile]);
+  import_react6.useEffect(() => {
+    yaz2("sakai_history", mesajlar.slice(-60));
     const d = sonRef.current;
     if (d)
       d.scrollTop = d.scrollHeight;
   }, [mesajlar]);
-  import_react5.useEffect(() => {
+  import_react6.useEffect(() => {
     if (!mesajlar.length)
       return;
     const ad = adOf(mesajlar) || t("session.untitled");
@@ -13643,11 +14007,11 @@ function App() {
         { id: oturum, ad, mesajlar: mesajlar.slice(-60), guncelleme: Date.now() },
         ...liste.filter((o) => o.id !== oturum)
       ].slice(0, 30);
-      yaz("sakai_oturumlar", yeni);
+      yaz2("sakai_oturumlar", yeni);
       return yeni;
     });
   }, [mesajlar, oturum, t]);
-  import_react5.useEffect(() => {
+  import_react6.useEffect(() => {
     if (!mesgul) {
       setGecen(0);
       return;
@@ -13655,7 +14019,7 @@ function App() {
     const z = setInterval(() => setGecen((g) => g + 1), 1000);
     return () => clearInterval(z);
   }, [mesgul]);
-  import_react5.useEffect(() => {
+  import_react6.useEffect(() => {
     const dinle = (e) => {
       const k = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && k === "k") {
@@ -13670,9 +14034,9 @@ function App() {
     window.addEventListener("keydown", dinle);
     return () => window.removeEventListener("keydown", dinle);
   }, []);
-  const acikModeller = import_react5.useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
+  const acikModeller = import_react6.useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
   function ayarYaz(anahtar, deger) {
-    yaz(anahtar, deger);
+    yaz2(anahtar, deger);
   }
   function secildi(v, set, anahtar) {
     set(v);
@@ -13680,12 +14044,12 @@ function App() {
   }
   function dilSec(d) {
     setDil(d);
-    yaz("sakai_lang", d);
+    yaz2("sakai_lang", d);
   }
   function kapat(ref, kapansin) {
     setKapali((k) => {
       const y = { ...k, [ref]: kapansin };
-      yaz("sakai_kapali", y);
+      yaz2("sakai_kapali", y);
       return y;
     });
   }
@@ -13696,7 +14060,7 @@ function App() {
         delete y[ref];
       else
         y[ref] = v;
-      yaz("sakai_perModel", y);
+      yaz2("sakai_perModel", y);
       return y;
     });
   }
@@ -13841,7 +14205,7 @@ function App() {
   }
   function oturumSil(id) {
     const kalan = oturumlar.filter((o) => o.id !== id);
-    yaz("sakai_oturumlar", kalan);
+    yaz2("sakai_oturumlar", kalan);
     setOturumlar(kalan);
     if (id === oturum) {
       if (kalan.length) {
@@ -13859,7 +14223,7 @@ function App() {
   }
   function rayDegistir() {
     setRay((v) => {
-      yaz("sakai_ray", !v);
+      yaz2("sakai_ray", !v);
       return !v;
     });
   }
@@ -13869,10 +14233,11 @@ function App() {
     setGateway(temiz);
     olay(`gateway: ${temiz}`);
   }
-  const komutlar = import_react5.useMemo(() => {
+  const komutlar = import_react6.useMemo(() => {
     const liste = [
       { id: "chat", label: t("cmd.newChat"), run: yeniSohbet },
       { id: "models", label: t("cmd.models"), hint: `${modeller.length}`, run: () => setModellerAcik(true) },
+      { id: "connections", label: t("cmd.connections"), run: () => setBaglantiAcik(true) },
       { id: "settings", label: t("cmd.settings"), run: () => setAyarAcik(true) },
       { id: "log", label: t("cmd.log"), run: () => setLogAcik((v) => !v) },
       { id: "clear", label: t("cmd.clearLog"), run: () => setOlaylar([]) }
@@ -13915,114 +14280,114 @@ function App() {
       run: () => {
         const y = !medya;
         setMedya(y);
-        yaz("sakai_medya", y);
+        yaz2("sakai_medya", y);
       }
     });
     return liste;
   }, [t, tier, effort, rounds, dil, medya, modeller.length]);
   const durum = acik ? t("status.connected") : t("status.offline");
-  return /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+  return /* @__PURE__ */ jsx_runtime7.jsxs("div", {
     className: `uygulama ${ray ? "" : "raysiz"} ${logAcik ? "loglu" : ""}`,
     children: [
-      /* @__PURE__ */ jsx_runtime6.jsxs("header", {
+      /* @__PURE__ */ jsx_runtime7.jsxs("header", {
         className: "ust",
         children: [
-          /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime7.jsxs("div", {
             className: "marka",
             children: [
-              /* @__PURE__ */ jsx_runtime6.jsx(IconBtn, {
+              /* @__PURE__ */ jsx_runtime7.jsx(IconBtn, {
                 title: t("session.list"),
                 onClick: rayDegistir,
                 active: ray,
-                children: /* @__PURE__ */ jsx_runtime6.jsx(PanelIcon, {})
+                children: /* @__PURE__ */ jsx_runtime7.jsx(PanelIcon, {})
               }),
-              /* @__PURE__ */ jsx_runtime6.jsx("span", {
+              /* @__PURE__ */ jsx_runtime7.jsx("span", {
                 className: "marka-ikon",
-                children: /* @__PURE__ */ jsx_runtime6.jsx(Logo, {
+                children: /* @__PURE__ */ jsx_runtime7.jsx(Logo, {
                   size: 20
                 })
               }),
-              /* @__PURE__ */ jsx_runtime6.jsx("span", {
+              /* @__PURE__ */ jsx_runtime7.jsx("span", {
                 className: "marka-ad",
                 children: "sakai"
               }),
-              /* @__PURE__ */ jsx_runtime6.jsx("span", {
+              /* @__PURE__ */ jsx_runtime7.jsx("span", {
                 className: "marka-surum",
                 children: SURUM
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime6.jsxs("button", {
+          /* @__PURE__ */ jsx_runtime7.jsxs("button", {
             type: "button",
             className: "komut",
             onClick: () => setPaletAcik(true),
             children: [
-              /* @__PURE__ */ jsx_runtime6.jsx("span", {
+              /* @__PURE__ */ jsx_runtime7.jsx("span", {
                 children: t("nav.command")
               }),
-              /* @__PURE__ */ jsx_runtime6.jsx("kbd", {
+              /* @__PURE__ */ jsx_runtime7.jsx("kbd", {
                 className: "kbd",
                 children: "Ctrl K"
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime7.jsxs("div", {
             className: "ust-sag",
             children: [
-              secilenModel && /* @__PURE__ */ jsx_runtime6.jsx("span", {
+              secilenModel && /* @__PURE__ */ jsx_runtime7.jsx("span", {
                 className: "secik mono",
                 title: t("status.model"),
                 children: kisa2(secilenModel)
               }),
-              /* @__PURE__ */ jsx_runtime6.jsx(IconBtn, {
+              /* @__PURE__ */ jsx_runtime7.jsx(IconBtn, {
                 title: t("nav.settings"),
                 onClick: () => setAyarAcik(true),
-                children: /* @__PURE__ */ jsx_runtime6.jsx(Settings, {})
+                children: /* @__PURE__ */ jsx_runtime7.jsx(Settings, {})
               })
             ]
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime7.jsxs("div", {
         className: "govde",
         children: [
-          ray && /* @__PURE__ */ jsx_runtime6.jsxs("aside", {
+          ray && /* @__PURE__ */ jsx_runtime7.jsxs("aside", {
             className: "kenar",
             children: [
-              /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+              /* @__PURE__ */ jsx_runtime7.jsxs("div", {
                 className: "kenar-ust",
                 children: [
-                  /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                  /* @__PURE__ */ jsx_runtime7.jsx("span", {
                     children: t("session.list")
                   }),
-                  /* @__PURE__ */ jsx_runtime6.jsx(IconBtn, {
+                  /* @__PURE__ */ jsx_runtime7.jsx(IconBtn, {
                     title: t("session.new"),
                     onClick: yeniSohbet,
-                    children: /* @__PURE__ */ jsx_runtime6.jsx(Plus, {})
+                    children: /* @__PURE__ */ jsx_runtime7.jsx(Plus, {})
                   })
                 ]
               }),
-              /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+              /* @__PURE__ */ jsx_runtime7.jsxs("div", {
                 className: "kenar-liste",
                 children: [
-                  oturumlar.length === 0 && /* @__PURE__ */ jsx_runtime6.jsx("div", {
+                  oturumlar.length === 0 && /* @__PURE__ */ jsx_runtime7.jsx("div", {
                     className: "kenar-bos",
                     children: t("session.empty")
                   }),
-                  oturumlar.map((o) => /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+                  oturumlar.map((o) => /* @__PURE__ */ jsx_runtime7.jsxs("div", {
                     className: `oturum ${o.id === oturum ? "aktif" : ""}`,
                     onClick: () => oturumAc(o.id),
                     title: o.ad,
                     children: [
-                      /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                      /* @__PURE__ */ jsx_runtime7.jsx("span", {
                         className: "oturum-ad",
                         children: o.ad
                       }),
-                      /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                      /* @__PURE__ */ jsx_runtime7.jsx("span", {
                         className: "oturum-sayi",
                         children: o.mesajlar.length
                       }),
-                      /* @__PURE__ */ jsx_runtime6.jsx("button", {
+                      /* @__PURE__ */ jsx_runtime7.jsx("button", {
                         type: "button",
                         className: "oturum-sil",
                         title: t("session.delete"),
@@ -14031,16 +14396,16 @@ function App() {
                           if (window.confirm(t("session.delete")))
                             oturumSil(o.id);
                         },
-                        children: /* @__PURE__ */ jsx_runtime6.jsx(Trash, {})
+                        children: /* @__PURE__ */ jsx_runtime7.jsx(Trash, {})
                       })
                     ]
                   }, o.id))
                 ]
               }),
-              /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+              /* @__PURE__ */ jsx_runtime7.jsxs("div", {
                 className: "kenar-alt",
                 children: [
-                  /* @__PURE__ */ jsx_runtime6.jsxs("span", {
+                  /* @__PURE__ */ jsx_runtime7.jsxs("span", {
                     className: "mono",
                     children: [
                       sayilar.tools ?? 0,
@@ -14048,7 +14413,7 @@ function App() {
                       t("pool.tools")
                     ]
                   }),
-                  /* @__PURE__ */ jsx_runtime6.jsxs("span", {
+                  /* @__PURE__ */ jsx_runtime7.jsxs("span", {
                     className: "mono",
                     children: [
                       sayilar.agents ?? 0,
@@ -14056,7 +14421,7 @@ function App() {
                       t("pool.agents")
                     ]
                   }),
-                  /* @__PURE__ */ jsx_runtime6.jsxs("span", {
+                  /* @__PURE__ */ jsx_runtime7.jsxs("span", {
                     className: "mono",
                     children: [
                       sayilar.workflows ?? 0,
@@ -14064,7 +14429,7 @@ function App() {
                       t("pool.flows")
                     ]
                   }),
-                  /* @__PURE__ */ jsx_runtime6.jsxs("span", {
+                  /* @__PURE__ */ jsx_runtime7.jsxs("span", {
                     className: "mono",
                     children: [
                       sayilar.swarms ?? 0,
@@ -14076,30 +14441,30 @@ function App() {
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime6.jsxs("main", {
+          /* @__PURE__ */ jsx_runtime7.jsxs("main", {
             className: "sohbet",
             children: [
-              /* @__PURE__ */ jsx_runtime6.jsx("div", {
+              /* @__PURE__ */ jsx_runtime7.jsx("div", {
                 className: "mesajlar",
                 ref: sonRef,
-                children: mesajlar.length === 0 ? /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+                children: mesajlar.length === 0 ? /* @__PURE__ */ jsx_runtime7.jsxs("div", {
                   className: "bos",
                   children: [
-                    /* @__PURE__ */ jsx_runtime6.jsx("div", {
+                    /* @__PURE__ */ jsx_runtime7.jsx("div", {
                       className: "bos-ikon",
-                      children: /* @__PURE__ */ jsx_runtime6.jsx(Logo, {
+                      children: /* @__PURE__ */ jsx_runtime7.jsx(Logo, {
                         size: 34
                       })
                     }),
-                    /* @__PURE__ */ jsx_runtime6.jsx("div", {
+                    /* @__PURE__ */ jsx_runtime7.jsx("div", {
                       className: "bos-ad",
                       children: "sakai"
                     }),
-                    /* @__PURE__ */ jsx_runtime6.jsx("div", {
+                    /* @__PURE__ */ jsx_runtime7.jsx("div", {
                       className: "bos-yazi",
                       children: t("empty.hint")
                     }),
-                    /* @__PURE__ */ jsx_runtime6.jsx("div", {
+                    /* @__PURE__ */ jsx_runtime7.jsx("div", {
                       className: "bos-kisa",
                       children: t("empty.shortcut")
                     })
@@ -14107,19 +14472,19 @@ function App() {
                 }) : mesajlar.map((m, i) => {
                   const yazi = goster(m);
                   const bekliyor = !yazi && mesgul && i === mesajlar.length - 1;
-                  return /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+                  return /* @__PURE__ */ jsx_runtime7.jsxs("div", {
                     className: `mesaj ${m.role === "user" ? "ben" : "model"}`,
                     children: [
-                      /* @__PURE__ */ jsx_runtime6.jsx("div", {
+                      /* @__PURE__ */ jsx_runtime7.jsx("div", {
                         className: "mesaj-kim",
                         children: m.role === "user" ? t("msg.you") : t("msg.model")
                       }),
-                      /* @__PURE__ */ jsx_runtime6.jsx("div", {
+                      /* @__PURE__ */ jsx_runtime7.jsx("div", {
                         className: "mesaj-govde",
-                        children: bekliyor ? /* @__PURE__ */ jsx_runtime6.jsxs("span", {
+                        children: bekliyor ? /* @__PURE__ */ jsx_runtime7.jsxs("span", {
                           className: "bekle",
                           children: [
-                            /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                            /* @__PURE__ */ jsx_runtime7.jsx("span", {
                               className: "nokta-nabiz"
                             }),
                             t("status.thinking"),
@@ -14133,26 +14498,26 @@ function App() {
                   }, i);
                 })
               }),
-              /* @__PURE__ */ jsx_runtime6.jsx("form", {
+              /* @__PURE__ */ jsx_runtime7.jsx("form", {
                 className: "yaz",
                 onSubmit: (e) => {
                   e.preventDefault();
                   gonder();
                 },
-                children: /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+                children: /* @__PURE__ */ jsx_runtime7.jsxs("div", {
                   className: "yaz-kutu",
                   children: [
-                    /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+                    /* @__PURE__ */ jsx_runtime7.jsxs("div", {
                       className: "yaz-kontrol",
                       children: [
-                        /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+                        /* @__PURE__ */ jsx_runtime7.jsxs("div", {
                           className: "kontrol",
                           children: [
-                            /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                            /* @__PURE__ */ jsx_runtime7.jsx("span", {
                               className: "kontrol-ad",
                               children: t("intelligence")
                             }),
-                            /* @__PURE__ */ jsx_runtime6.jsx(Segmented, {
+                            /* @__PURE__ */ jsx_runtime7.jsx(Segmented, {
                               size: "sm",
                               value: tier,
                               options: ["low", "medium", "high"].map((lv) => ({
@@ -14163,14 +14528,14 @@ function App() {
                             })
                           ]
                         }),
-                        /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+                        /* @__PURE__ */ jsx_runtime7.jsxs("div", {
                           className: "kontrol",
                           children: [
-                            /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                            /* @__PURE__ */ jsx_runtime7.jsx("span", {
                               className: "kontrol-ad",
                               children: t("effort")
                             }),
-                            /* @__PURE__ */ jsx_runtime6.jsx(Segmented, {
+                            /* @__PURE__ */ jsx_runtime7.jsx(Segmented, {
                               size: "sm",
                               value: effort,
                               options: ["low", "medium", "high"].map((lv) => ({
@@ -14181,14 +14546,14 @@ function App() {
                             })
                           ]
                         }),
-                        /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+                        /* @__PURE__ */ jsx_runtime7.jsxs("div", {
                           className: "kontrol",
                           children: [
-                            /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                            /* @__PURE__ */ jsx_runtime7.jsx("span", {
                               className: "kontrol-ad",
                               children: t("turns")
                             }),
-                            /* @__PURE__ */ jsx_runtime6.jsx(Segmented, {
+                            /* @__PURE__ */ jsx_runtime7.jsx(Segmented, {
                               size: "sm",
                               value: rounds,
                               options: ["low", "medium", "high"].map((lv) => ({
@@ -14199,46 +14564,46 @@ function App() {
                             })
                           ]
                         }),
-                        /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+                        /* @__PURE__ */ jsx_runtime7.jsxs("div", {
                           className: "kontrol",
                           children: [
-                            /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                            /* @__PURE__ */ jsx_runtime7.jsx("span", {
                               className: "kontrol-ad",
                               children: t("modality")
                             }),
-                            /* @__PURE__ */ jsx_runtime6.jsx(IconBtn, {
+                            /* @__PURE__ */ jsx_runtime7.jsx(IconBtn, {
                               title: t("modality"),
                               active: medya,
                               onClick: () => {
                                 const y = !medya;
                                 setMedya(y);
-                                yaz("sakai_medya", y);
+                                yaz2("sakai_medya", y);
                               },
-                              children: /* @__PURE__ */ jsx_runtime6.jsx(Spark, {})
+                              children: /* @__PURE__ */ jsx_runtime7.jsx(Spark, {})
                             })
                           ]
                         })
                       ]
                     }),
-                    ekler.length > 0 && /* @__PURE__ */ jsx_runtime6.jsx("div", {
+                    ekler.length > 0 && /* @__PURE__ */ jsx_runtime7.jsx("div", {
                       className: "ekler",
-                      children: ekler.map((e, i) => /* @__PURE__ */ jsx_runtime6.jsxs("span", {
+                      children: ekler.map((e, i) => /* @__PURE__ */ jsx_runtime7.jsxs("span", {
                         className: "ek",
                         children: [
                           e.type === "image" ? t("attach.image") : e.type === "video" ? t("attach.video") : t("attach.audio"),
-                          /* @__PURE__ */ jsx_runtime6.jsx("button", {
+                          /* @__PURE__ */ jsx_runtime7.jsx("button", {
                             type: "button",
                             className: "ek-sil",
                             title: t("attach.remove"),
                             onClick: () => ekSil(i),
-                            children: /* @__PURE__ */ jsx_runtime6.jsx(Close, {
+                            children: /* @__PURE__ */ jsx_runtime7.jsx(Close, {
                               size: 11
                             })
                           })
                         ]
                       }, `${e.type}-${i}`))
                     }),
-                    /* @__PURE__ */ jsx_runtime6.jsx("textarea", {
+                    /* @__PURE__ */ jsx_runtime7.jsx("textarea", {
                       className: "girdi-alani",
                       rows: 2,
                       value: girdi,
@@ -14251,59 +14616,59 @@ function App() {
                         }
                       }
                     }),
-                    /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+                    /* @__PURE__ */ jsx_runtime7.jsxs("div", {
                       className: "yaz-alt",
                       children: [
-                        /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+                        /* @__PURE__ */ jsx_runtime7.jsxs("div", {
                           className: "ekle",
                           children: [
-                            /* @__PURE__ */ jsx_runtime6.jsx("input", {
+                            /* @__PURE__ */ jsx_runtime7.jsx("input", {
                               ref: dosyaRef,
                               type: "file",
                               accept: "image/*",
                               hidden: true,
                               onChange: dosyaAl
                             }),
-                            /* @__PURE__ */ jsx_runtime6.jsx(IconBtn, {
+                            /* @__PURE__ */ jsx_runtime7.jsx(IconBtn, {
                               title: t("attach.image"),
                               onClick: gorselSec,
-                              children: /* @__PURE__ */ jsx_runtime6.jsx(ImageIcon, {})
+                              children: /* @__PURE__ */ jsx_runtime7.jsx(ImageIcon, {})
                             }),
-                            /* @__PURE__ */ jsx_runtime6.jsx(IconBtn, {
+                            /* @__PURE__ */ jsx_runtime7.jsx(IconBtn, {
                               title: t("attach.video"),
                               onClick: () => baglantiEkle("video"),
-                              children: /* @__PURE__ */ jsx_runtime6.jsx(VideoIcon, {})
+                              children: /* @__PURE__ */ jsx_runtime7.jsx(VideoIcon, {})
                             }),
-                            /* @__PURE__ */ jsx_runtime6.jsx(IconBtn, {
+                            /* @__PURE__ */ jsx_runtime7.jsx(IconBtn, {
                               title: t("attach.audio"),
                               onClick: () => baglantiEkle("audio"),
-                              children: /* @__PURE__ */ jsx_runtime6.jsx(AudioIcon, {})
+                              children: /* @__PURE__ */ jsx_runtime7.jsx(AudioIcon, {})
                             })
                           ]
                         }),
-                        /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                        /* @__PURE__ */ jsx_runtime7.jsx("span", {
                           className: "esnek"
                         }),
-                        /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                        /* @__PURE__ */ jsx_runtime7.jsx("span", {
                           className: "ipucu",
                           children: t("composer.enter")
                         }),
-                        /* @__PURE__ */ jsx_runtime6.jsx("button", {
+                        /* @__PURE__ */ jsx_runtime7.jsx("button", {
                           className: "gonder",
                           type: "submit",
                           disabled: mesgul,
-                          children: mesgul ? /* @__PURE__ */ jsx_runtime6.jsxs("span", {
+                          children: mesgul ? /* @__PURE__ */ jsx_runtime7.jsxs("span", {
                             className: "bekle",
                             children: [
-                              /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                              /* @__PURE__ */ jsx_runtime7.jsx("span", {
                                 className: "nokta-nabiz"
                               }),
                               gecen,
                               "s"
                             ]
-                          }) : /* @__PURE__ */ jsx_runtime6.jsxs(jsx_runtime6.Fragment, {
+                          }) : /* @__PURE__ */ jsx_runtime7.jsxs(jsx_runtime7.Fragment, {
                             children: [
-                              /* @__PURE__ */ jsx_runtime6.jsx(Send, {}),
+                              /* @__PURE__ */ jsx_runtime7.jsx(Send, {}),
                               t("composer.send")
                             ]
                           })
@@ -14315,34 +14680,34 @@ function App() {
               })
             ]
           }),
-          logAcik && /* @__PURE__ */ jsx_runtime6.jsxs("aside", {
+          logAcik && /* @__PURE__ */ jsx_runtime7.jsxs("aside", {
             className: "gunluk",
             children: [
-              /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+              /* @__PURE__ */ jsx_runtime7.jsxs("div", {
                 className: "gunluk-ust",
                 children: [
-                  /* @__PURE__ */ jsx_runtime6.jsx("span", {
+                  /* @__PURE__ */ jsx_runtime7.jsx("span", {
                     children: t("events.title")
                   }),
-                  /* @__PURE__ */ jsx_runtime6.jsx(IconBtn, {
+                  /* @__PURE__ */ jsx_runtime7.jsx(IconBtn, {
                     title: t("action.clear"),
                     onClick: () => setOlaylar([]),
-                    children: /* @__PURE__ */ jsx_runtime6.jsx(Trash, {})
+                    children: /* @__PURE__ */ jsx_runtime7.jsx(Trash, {})
                   })
                 ]
               }),
-              /* @__PURE__ */ jsx_runtime6.jsx("div", {
+              /* @__PURE__ */ jsx_runtime7.jsx("div", {
                 className: "gunluk-liste",
-                children: olaylar.map((o, i) => /* @__PURE__ */ jsx_runtime6.jsx("div", {
+                children: olaylar.map((o, i) => /* @__PURE__ */ jsx_runtime7.jsx("div", {
                   className: "gunluk-satir",
                   children: o
                 }, i))
               }),
-              /* @__PURE__ */ jsx_runtime6.jsx("div", {
+              /* @__PURE__ */ jsx_runtime7.jsx("div", {
                 className: "gunluk-ust",
                 children: t("info.title")
               }),
-              /* @__PURE__ */ jsx_runtime6.jsx("div", {
+              /* @__PURE__ */ jsx_runtime7.jsx("div", {
                 className: "gunluk-bilgi",
                 children: bilgi
               })
@@ -14350,29 +14715,29 @@ function App() {
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime6.jsxs("footer", {
+      /* @__PURE__ */ jsx_runtime7.jsxs("footer", {
         className: "durum",
         children: [
-          /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime7.jsxs("div", {
             className: "durum-sol",
             children: [
-              /* @__PURE__ */ jsx_runtime6.jsx("span", {
+              /* @__PURE__ */ jsx_runtime7.jsx("span", {
                 className: `nokta ${acik ? "iyi" : "kotu"}`
               }),
-              /* @__PURE__ */ jsx_runtime6.jsx("span", {
+              /* @__PURE__ */ jsx_runtime7.jsx("span", {
                 children: durum
               }),
-              /* @__PURE__ */ jsx_runtime6.jsx("span", {
+              /* @__PURE__ */ jsx_runtime7.jsx("span", {
                 className: "ayrac",
                 children: "·"
               }),
-              /* @__PURE__ */ jsx_runtime6.jsx("span", {
+              /* @__PURE__ */ jsx_runtime7.jsx("span", {
                 className: "mono",
                 children: gateway.replace(/^https?:\/\//, "")
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime7.jsxs("div", {
             className: "durum-orta mono",
             children: [
               secilenModel || "auto",
@@ -14384,49 +14749,49 @@ function App() {
               t(`turns.${rounds}`)
             ]
           }),
-          /* @__PURE__ */ jsx_runtime6.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime7.jsxs("div", {
             className: "durum-sag",
             children: [
-              /* @__PURE__ */ jsx_runtime6.jsxs("span", {
+              /* @__PURE__ */ jsx_runtime7.jsxs("span", {
                 children: [
                   mesajlar.length,
                   " ",
                   t("status.messages")
                 ]
               }),
-              /* @__PURE__ */ jsx_runtime6.jsx("span", {
+              /* @__PURE__ */ jsx_runtime7.jsx("span", {
                 className: "ayrac",
                 children: "·"
               }),
-              /* @__PURE__ */ jsx_runtime6.jsx("span", {
+              /* @__PURE__ */ jsx_runtime7.jsx("span", {
                 children: dil.toUpperCase()
               }),
-              /* @__PURE__ */ jsx_runtime6.jsx("span", {
+              /* @__PURE__ */ jsx_runtime7.jsx("span", {
                 className: "ayrac",
                 children: "·"
               }),
-              /* @__PURE__ */ jsx_runtime6.jsx("span", {
+              /* @__PURE__ */ jsx_runtime7.jsx("span", {
                 className: "mono",
                 children: SURUM
               }),
-              /* @__PURE__ */ jsx_runtime6.jsx(IconBtn, {
+              /* @__PURE__ */ jsx_runtime7.jsx(IconBtn, {
                 title: t("nav.log"),
                 onClick: () => setLogAcik((v) => !v),
                 active: logAcik,
-                children: /* @__PURE__ */ jsx_runtime6.jsx(LogIcon, {})
+                children: /* @__PURE__ */ jsx_runtime7.jsx(LogIcon, {})
               })
             ]
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime6.jsx(Sheet, {
+      /* @__PURE__ */ jsx_runtime7.jsx(Sheet, {
         open: modellerAcik,
         onClose: () => setModellerAcik(false),
         title: t("models.title"),
         subtitle: t("models.hint"),
         wide: true,
         closeLabel: t("action.close"),
-        children: /* @__PURE__ */ jsx_runtime6.jsx(ModelsPanel, {
+        children: /* @__PURE__ */ jsx_runtime7.jsx(ModelsPanel, {
           models: modeller,
           off: kapali,
           onOff: kapat,
@@ -14436,7 +14801,7 @@ function App() {
           t
         })
       }),
-      /* @__PURE__ */ jsx_runtime6.jsx(SettingsSheet, {
+      /* @__PURE__ */ jsx_runtime7.jsx(SettingsSheet, {
         open: ayarAcik,
         onClose: () => setAyarAcik(false),
         gateway,
@@ -14446,21 +14811,32 @@ function App() {
         modality: medya,
         onModality: (v) => {
           setMedya(v);
-          yaz("sakai_medya", v);
+          yaz2("sakai_medya", v);
         },
         judge: boltSec,
         onJudge: (v) => {
           setBoltSec(v);
-          yaz("sakai_bolts", v);
+          yaz2("sakai_bolts", v);
         },
         onModels: () => {
           setAyarAcik(false);
           setModellerAcik(true);
         },
+        onConnections: () => {
+          setAyarAcik(false);
+          setBaglantiAcik(true);
+        },
         version: SURUM,
         t
       }),
-      /* @__PURE__ */ jsx_runtime6.jsx(Palette, {
+      /* @__PURE__ */ jsx_runtime7.jsx(ConnectionsSheet, {
+        open: baglantiAcik,
+        onClose: () => setBaglantiAcik(false),
+        gateway,
+        onChanged: () => setYenile((n) => n + 1),
+        t
+      }),
+      /* @__PURE__ */ jsx_runtime7.jsx(Palette, {
         open: paletAcik,
         onClose: () => setPaletAcik(false),
         commands: komutlar,
@@ -14471,7 +14847,7 @@ function App() {
 }
 var kok = document.getElementById("kok");
 if (kok)
-  import_client.createRoot(kok).render(/* @__PURE__ */ jsx_runtime6.jsx(App, {}));
+  import_client.createRoot(kok).render(/* @__PURE__ */ jsx_runtime7.jsx(App, {}));
 export {
   App
 };

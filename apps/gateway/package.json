@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "type": "module",
   "dependencies": {
+    "@sakai/connect": "workspace:*",
     "@sakai/sdk": "workspace:*",
     "@sakai/pools": "workspace:*",
     "@sakai/protocol": "workspace:*",
