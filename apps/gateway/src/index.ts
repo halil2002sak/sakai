@@ -7,6 +7,7 @@ import { POOLS_DIR, loadPools, loadTiers } from "@sakai/pools";
 import { runTask } from "@sakai/tasks";
 import { tara, type ModelTarama } from "@sakai/connect";
 import { rec, arr, toolCallsOf } from "@sakai/util";
+import { Store } from "./store";
 
 const PORT = Number(process.env.PORT ?? 8520);
 const HOST = "127.0.0.1";
@@ -17,6 +18,8 @@ let tiers: TierConfig = (await loadTiers()) ?? {
   format: "sakai/pools/tiers/1",
   tiers: { low: { models: [] }, medium: { models: [] }, high: { models: [] } },
 };
+
+const store = new Store(process.env.SAKAI_DATA ?? "data/sakai.db");
 
 // kullanici anahtarlari: .env disinda, git'e girmez
 const KANCA = `${POOLS_DIR}/keys.json`;
@@ -81,7 +84,7 @@ modelleriKur();
 
 const CORS: Record<string, string> = {
   "access-control-allow-origin": "*",
-  "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+  "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
   "access-control-allow-headers": "*",
 };
 
@@ -442,6 +445,31 @@ async function saglayiciTest(req: Request, id?: string): Promise<Response> {
   }
 }
 
+// --- thread kaydi ---
+
+async function threadOlustur(req: Request): Promise<Response> {
+  const b = (await govde(req)) ?? {};
+  const t = store.olustur(String(b.title ?? "").slice(0, 80), String(b.project ?? "default"));
+  return json(t);
+}
+
+async function threadAdlandir(req: Request, id: string): Promise<Response> {
+  const b = (await govde(req)) ?? {};
+  const ok = store.adlandir(id, String(b.title ?? "").slice(0, 80));
+  return ok ? json({ ok: true }) : json({ code: "not_found", message: "thread yok" }, 404);
+}
+
+type IceAktarOgesi = { title?: string; messages?: { role: string; content: Block[] }[] };
+
+async function threadIceAktar(req: Request): Promise<Response> {
+  const b = (await govde(req)) ?? {};
+  const items = Array.isArray(b.items) ? (b.items as IceAktarOgesi[]) : [];
+  if (!items.length) return json({ code: "bad_request", message: "items gerekli" }, 400);
+
+  const sayi = store.iceAktar(items);
+  return json({ ok: true, threads: items.length, events: sayi });
+}
+
 // --- guvenlik kapisi (istege bagli) ---
 
 function sonKullaniciMetni(istek: SakaiRequest): string {
@@ -648,6 +676,48 @@ async function modalite(istek: SakaiRequest): Promise<SakaiRequest> {
 
 // --- cagri ---
 
+function tarifOf(
+  model: string,
+  istek: SakaiRequest,
+  t0: number,
+  tools: string[],
+  usage: { input: number; output: number },
+  finish: string,
+) {
+  return {
+    model,
+    tier: istek.reasoning?.tier ?? null,
+    effort: istek.reasoning?.effort ?? null,
+    passes: istek.reasoning?.rounds ?? null,
+    judge: !!istek.reasoning?.judge,
+    tools,
+    usage,
+    finish,
+    ms: Date.now() - t0,
+  };
+}
+
+function cevapKaydet(
+  threadId: string,
+  model: string,
+  content: Block[],
+  istek: SakaiRequest,
+  t0: number,
+  tools: string[],
+  usage: { input: number; output: number },
+  finish: string,
+): string | null {
+  const metin = content.filter((b) => b.type === "text");
+  if (!metin.length) return null;
+  return store.olayEkle(
+    threadId,
+    "assistant",
+    "answer",
+    metin,
+    tarifOf(model, istek, t0, tools, usage, finish),
+  );
+}
+
 async function cagri(req: Request): Promise<Response> {
   const body = await govde(req);
   if (!body) return json({ code: "bad_request", message: "govde json degil" }, 400);
@@ -687,10 +757,32 @@ async function cagri(req: Request): Promise<Response> {
     }
   }
 
+  // thread kaydi
+  const threadId =
+    typeof body.threadId === "string" && store.var(body.threadId) ? body.threadId : null;
+
+  const kullaniciMetni = sonKullaniciMetni(istek);
+  if (threadId && kullaniciMetni.trim()) {
+    store.olayEkle(threadId, "user", "message", [{ type: "text", text: kullaniciMetni }]);
+  }
+  const t0 = Date.now();
 
   if (!istek.stream) {
     try {
-      return json(await sakai.run(istek));
+      const cevap = await sakai.run(istek);
+      if (threadId) {
+        cevapKaydet(
+          threadId,
+          `${cevap.provider}/${cevap.native}`,
+          cevap.content,
+          istek,
+          t0,
+          [],
+          cevap.usage,
+          cevap.finish,
+        );
+      }
+      return json(cevap);
     } catch (e) {
       const err = e as { code?: string; message?: string; provider?: string };
       return json(
@@ -703,8 +795,38 @@ async function cagri(req: Request): Promise<Response> {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
+      let metin = "";
+      let provider = "";
+      let native = "";
+      const tools = new Set<string>();
+
       try {
         for await (const ev of sakai.stream(istek)) {
+          if (ev.type === "start") {
+            provider = ev.provider;
+            native = ev.native;
+          } else if (ev.type === "text") {
+            metin += ev.text;
+          } else if (ev.type === "tool" && ev.phase === "start" && ev.name) {
+            tools.add(ev.name);
+          }
+
+          if (ev.type === "done") {
+            const model = provider && native ? `${provider}/${native}` : "auto";
+            const meta = tarifOf(model, istek, t0, [...tools], ev.usage, ev.finish);
+            if (threadId) {
+              store.olayEkle(
+                threadId,
+                "assistant",
+                "answer",
+                metin ? [{ type: "text", text: metin }] : [],
+                meta,
+              );
+            }
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ ...ev, meta })}\n\n`));
+            continue;
+          }
+
           controller.enqueue(encoder.encode(`data: ${JSON.stringify(ev)}\n\n`));
         }
       } catch (e) {
@@ -755,6 +877,26 @@ const sunucu = Bun.serve({
 
     // havuzlar
     const parca = yol.split("/").filter(Boolean);
+
+    // thread kaydi
+    if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "threads") {
+      const id = parca[3];
+      if (!id && req.method === "GET") {
+        const liste = store.threads();
+        return json({ count: liste.length, items: liste });
+      }
+      if (!id && req.method === "POST") return threadOlustur(req);
+      if (id === "import" && req.method === "POST") return threadIceAktar(req);
+      if (id) {
+        const tid = decodeURIComponent(id);
+        if (req.method === "GET") {
+          const detay = store.ac(tid);
+          return detay ? json(detay) : json({ code: "not_found", message: "thread yok" }, 404);
+        }
+        if (req.method === "PATCH") return threadAdlandir(req, tid);
+        if (req.method === "DELETE") return json({ ok: store.sil(tid) });
+      }
+    }
 
     // saglayicilar: ekle / sil / test
     if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "providers") {

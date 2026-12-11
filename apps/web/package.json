@@ -2,8 +2,11 @@
   "name": "@sakai/web",
   "version": "0.0.0",
   "type": "module",
-  "scripts": { "build": "bun run build.ts" },
+  "scripts": {
+    "build": "bun run build.ts"
+  },
   "dependencies": {
+    "lucide-react": "^1.90.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

@@ -39,6 +39,7 @@ Temel fikir: **karar modeli ile cevap modeli ayrıdır.** Ucuz modeller karar ve
 Sırlar:
 - `.env`: `NVIDIA_API_KEY`, `OPENCODE_API_KEY`.
 - `pools/keys.json`: arayüzden eklenen sağlayıcı anahtarları. Git dışı. `.env` değiştirilmez.
+- `data/sakai.db`: thread ve olay kaydı (SQLite). Git dışı.
 
 ---
 
@@ -231,7 +232,7 @@ Tek sayfa uygulama. İngilizce varsayılan, Türkçe çeviri var (`apps/web/src/
 
 Yerleşim:
 - Üst çubuk: ray aç/kapa, logo, `Command` (Ctrl+K), son seçilen model, ayar.
-- Sol ray: oturumlar (son 30, ilk mesajdan otomatik ad, sil) + havuz sayıları.
+- Sol ray: thread listesi (SQLite; ilk mesajdan ad; sil) + havuz sayıları.
 - Orta: mesajlar + yazma kutusu.
 - Sağ panel: olaylar + bilgi; durum çubuğundan açılır.
 - Alt durum çubuğu: bağlantı, seçilen model, mesaj sayısı, dil, sürüm.
@@ -241,6 +242,7 @@ Yazma kutusu:
 - modalite aç/kapa
 - görsel dosya, video/ses bağlantısı
 - gönder
+- her cevabın altında **Neden?** (model, ayarlar, araçlar, süre)
 
 Ctrl+K komut paleti (18 komut): yeni sohbet, modeller, bağlantılar, ayarlar, kayıt, zeka/muhakeme/tur seviyeleri, dil, modalite, olay temizleme.
 
@@ -273,7 +275,9 @@ Ek scriptler: `test/offline.ts` (sahte fetch), `test/server-check.ts`.
 ## 13. Bilinen sınırlar
 
 - `agents`, `workflows`, `swarms` şimdilik yalnız tanım; çalıştırıcı yok.
-- Sunucuda oturum hafızası yok; geçmiş tarayıcıda (`localStorage`). Başka tarayıcıda görünmez.
+- Thread'ler ve olaylar sunucuda, `data/sakai.db` (SQLite). Eski tarayıcı oturumları ilk açılışta bir kez içe aktarılır.
+- Bağlam kurma, özetleme ve retrieval henüz yok; istek mesaj listesini olduğu gibi gönderir.
+- Fork, artifact görünümü ve geçmiş arama henüz yok. “Neden?” yalnız son cevabın tarifini gösterir.
 - Maliyet takibi yok (token sayısı var, fiyat yok).
 - Kimlik doğrulama yok; yalnız localhost.
 - Ses, muse modellerine sağlayıcı API'si üzerinden ulaşmıyor; omni kullanılıyor.
@@ -314,5 +318,5 @@ test/*.test.ts               testler
 
 - Gateway ve web çalışır durumda (8520 / 8522).
 - 46 sohbet modeli, 6 görev modeli.
-- Son commit: `ae4ddd3` (bağlantı yönetimi).
+- Thread kaydı (SQLite) + “Neden?” paneli + hazır ikon paketi eklendi.
 - Çalışma alanı temiz.

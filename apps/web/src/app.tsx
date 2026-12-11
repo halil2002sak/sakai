@@ -6,12 +6,15 @@ import {
   akis,
   havuz,
   saglik,
+  threadApi,
   tiers,
   urlAyarla,
   type Blok,
+  type CevapMeta,
   type Level,
   type Mesaj,
   type ModelSatir,
+  type ThreadSatir,
   type TiersInfo,
 } from "./api";
 import { ceviri, type Dil } from "./i18n";
@@ -80,6 +83,81 @@ function adOf(mesajlar: Mesaj[]): string {
   return "";
 }
 
+function WhyPanel(props: {
+  mesajlar: Mesaj[];
+  index: number;
+  onClose: () => void;
+  t: (k: string) => string;
+}) {
+  const { t, index } = props;
+  const m = props.mesajlar[index];
+  if (!m) return null;
+
+  const meta = m.meta;
+  let soru = "";
+  for (let i = index - 1; i >= 0; i--) {
+    const x = props.mesajlar[i];
+    if (x?.role === "user") {
+      soru = metinOf(x);
+      break;
+    }
+  }
+
+  return (
+    <>
+      <div className="gunluk-ust">
+        <span>{t("why.title")}</span>
+        <button type="button" className="mini-btn" onClick={props.onClose}>
+          {t("why.close")}
+        </button>
+      </div>
+
+      <div className="why">
+        <div className="why-satir">
+          <b>{t("why.message")}</b>
+          <span>{soru || "—"}</span>
+        </div>
+
+        {meta ? (
+          <>
+            <div className="why-satir">
+              <b>{t("why.choice")}</b>
+              <span className="mono">{meta.model ?? "—"}</span>
+            </div>
+            <div className="why-satir">
+              <b>{t("why.settings")}</b>
+              <span className="mono">
+                {[meta.tier, meta.effort, meta.passes].filter(Boolean).join(" · ") || "—"}
+              </span>
+            </div>
+            <div className="why-satir">
+              <b>{t("why.pick")}</b>
+              <span>{meta.judge ? t("why.judge") : t("why.auto")}</span>
+            </div>
+            <div className="why-satir">
+              <b>{t("why.tools")}</b>
+              <span>{meta.tools?.length ? meta.tools.join(", ") : "—"}</span>
+            </div>
+            <div className="why-satir">
+              <b>{t("why.usage")}</b>
+              <span className="mono">
+                {meta.usage?.input ?? 0} → {meta.usage?.output ?? 0} · {meta.ms ?? 0} ms
+              </span>
+            </div>
+          </>
+        ) : (
+          <div className="why-satir soluk">{t("why.none")}</div>
+        )}
+
+        <div className="why-satir">
+          <b>{t("why.answer")}</b>
+          <span>{metinOf(m)}</span>
+        </div>
+      </div>
+    </>
+  );
+}
+
 export function App() {
   const [gateway, setGateway] = useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
   const [acik, setAcik] = useState(false);
@@ -88,16 +166,9 @@ export function App() {
   const [sayilar, setSayilar] = useState<Record<string, number>>({});
 
   const [mesajlar, setMesajlar] = useState<Mesaj[]>(() => oku<Mesaj[]>("sakai_history", []));
-  const [oturumlar, setOturumlar] = useState<Oturum[]>(() =>
-    oku<Oturum[]>("sakai_oturumlar", []),
-  );
-  const [oturum, setOturum] = useState(() => {
-    const v = localStorage.getItem("sakai_session");
-    if (v) return v;
-    const y = crypto.randomUUID();
-    localStorage.setItem("sakai_session", y);
-    return y;
-  });
+  const [threads, setThreads] = useState<ThreadSatir[]>([]);
+  const [threadId, setThreadId] = useState("");
+  const [why, setWhy] = useState<number | null>(null);
 
   const [girdi, setGirdi] = useState("");
   const [ekler, setEkler] = useState<Blok[]>([]);
@@ -156,17 +227,48 @@ export function App() {
     let iptal = false;
     async function yukle() {
       try {
-        const [m, ti] = await Promise.all([havuz.modeller(gateway), tiers(gateway)]);
+        const [m, ti, tl] = await Promise.all([
+          havuz.modeller(gateway),
+          tiers(gateway),
+          threadApi.liste(gateway),
+        ]);
         if (iptal) return;
+
         setModeller(m.items ?? []);
         setTipler(ti);
+
+        let liste = tl.items ?? [];
+
+        // eski tarayici oturumlarini bir kez ice aktar
+        if (!liste.length) {
+          const eski = oku<Oturum[]>("sakai_oturumlar", []);
+          const eskiMesaj = oku<Mesaj[]>("sakai_history", []);
+          const items: { title: string; messages: { role: string; content: Blok[] }[] }[] = [];
+
+          for (const o of eski) {
+            if (o.mesajlar?.length) items.push({ title: o.ad, messages: o.mesajlar });
+          }
+          if (!items.length && eskiMesaj.length) {
+            items.push({ title: adOf(eskiMesaj) || "Eski sohbet", messages: eskiMesaj });
+          }
+
+          if (items.length) {
+            await threadApi.iceAktar(gateway, items);
+            localStorage.removeItem("sakai_oturumlar");
+            localStorage.removeItem("sakai_history");
+            liste = (await threadApi.liste(gateway)).items ?? [];
+            olay(`imported ${items.length} threads`);
+          }
+        }
+
+        if (!iptal) setThreads(liste);
 
         const s: Record<string, number> = {};
         for (const tur of ["tools", "tasks", "workflows", "agents", "swarms"]) {
           s[tur] = (await havuz.sayi(gateway, tur)).count ?? 0;
         }
         if (!iptal) setSayilar(s);
-        olay(`pools: ${m.count ?? 0} models`);
+        olay(`pools: ${m.count ?? 0} models, ${liste.length} threads`);
       } catch (e) {
         if (!iptal) olay(`pool error: ${(e as Error).message}`);
       }
@@ -178,23 +280,39 @@ export function App() {
   }, [gateway, yenile]);
 
   useEffect(() => {
-    yaz("sakai_history", mesajlar.slice(-60));
+    if (!threadId && threads.length) setThreadId(threads[0]!.id);
+  }, [threads, threadId]);
+
+  useEffect(() => {
+    if (!threadId) {
+      setMesajlar([]);
+      return;
+    }
+    let iptal = false;
+    threadApi
+      .get(gateway, threadId)
+      .then((d) => {
+        if (iptal) return;
+        setMesajlar(
+          d.events.map((e) => ({
+            role: e.role === "user" ? "user" : "assistant",
+            content: e.content,
+            ...(e.meta ? { meta: e.meta } : {}),
+          })),
+        );
+      })
+      .catch((e) => {
+        if (!iptal) olay(`thread load: ${(e as Error).message}`);
+      });
+    return () => {
+      iptal = true;
+    };
+  }, [threadId, gateway]);
+
+  useEffect(() => {
     const d = sonRef.current;
     if (d) d.scrollTop = d.scrollHeight;
   }, [mesajlar]);
-
-  useEffect(() => {
-    if (!mesajlar.length) return;
-    const ad = adOf(mesajlar) || t("session.untitled");
-    setOturumlar((liste) => {
-      const yeni: Oturum[] = [
-        { id: oturum, ad, mesajlar: mesajlar.slice(-60), guncelleme: Date.now() },
-        ...liste.filter((o) => o.id !== oturum),
-      ].slice(0, 30);
-      yaz("sakai_oturumlar", yeni);
-      return yeni;
-    });
-  }, [mesajlar, oturum, t]);
 
   useEffect(() => {
     if (!mesgul) {
@@ -305,7 +423,20 @@ export function App() {
       return;
     }
 
+    let tid = threadId;
+    if (!tid) {
+      const t = await threadApi.olustur(gateway).catch((e: Error) => {
+        olay(`thread error: ${e.message}`);
+        return null;
+      });
+      if (!t) return;
+      tid = t.id;
+      setThreads((l) => [t, ...l]);
+      setThreadId(t.id);
+    }
+
     setMesgul(true);
+    setWhy(null);
     setGirdi("");
 
     const onceki = mesajlar;
@@ -323,7 +454,8 @@ export function App() {
       for await (const ev of akis(gateway, {
         version: "v1",
         target: "auto",
-        session: oturum,
+        session: tid,
+        threadId: tid,
         stream: true,
         reasoning: {
           tier,
@@ -347,7 +479,7 @@ export function App() {
               `model: ${ad}`,
               `intelligence: ${tier} | reasoning: ${effort} | passes: ${rounds}`,
               `modality: ${medya ? "on" : "off"} | pick: ${boltSec ? "judge" : "auto"}`,
-              `session: ${oturum.slice(0, 8)}`,
+              `session: ${tid.slice(0, 8)}`,
             ].join("\n"),
           );
           olay(`started: ${ad}`);
@@ -361,7 +493,19 @@ export function App() {
         } else if (ev.type === "tool") {
           olay(`tool ${ev.phase}: ${ev.name ?? ev.index}`);
         } else if (ev.type === "done") {
+          if (ev.meta) {
+            setMesajlar((g) => {
+              const k = [...g];
+              const son = k[k.length - 1];
+              if (son && son.role === "assistant") k[k.length - 1] = { ...son, meta: ev.meta };
+              return k;
+            });
+          }
           olay(`done: ${ev.finish} | ${ev.usage.input}->${ev.usage.output}`);
+          threadApi
+            .liste(gateway)
+            .then((r) => setThreads(r.items ?? []))
+            .catch(() => {});
         } else if (ev.type === "error") {
           throw new Error(ev.error.message);
         }
@@ -390,44 +534,47 @@ export function App() {
     }
   }
 
-  function yeniSohbet() {
-    const y = crypto.randomUUID();
-    localStorage.setItem("sakai_session", y);
-    setOturum(y);
-    setMesajlar([]);
-    setGirdi("");
-    setEkler([]);
-    olay("new chat");
+  async function yeniSohbet() {
+    try {
+      const t = await threadApi.olustur(gateway);
+      setThreads((l) => [t, ...l.filter((x) => x.id !== t.id)]);
+      setThreadId(t.id);
+      setMesajlar([]);
+      setGirdi("");
+      setEkler([]);
+      setWhy(null);
+      olay("new thread");
+    } catch (e) {
+      olay(`thread error: ${(e as Error).message}`);
+    }
   }
 
   function oturumAc(id: string) {
-    const o = oturumlar.find((x) => x.id === id);
-    if (!o) return;
-    localStorage.setItem("sakai_session", id);
-    setOturum(id);
-    setMesajlar(o.mesajlar);
+    if (id === threadId) return;
+    setThreadId(id);
     setGirdi("");
     setEkler([]);
-    olay(`session loaded: ${o.ad}`);
+    setWhy(null);
+    olay(`thread: ${id.slice(0, 8)}`);
   }
 
-  function oturumSil(id: string) {
-    const kalan = oturumlar.filter((o) => o.id !== id);
-    yaz("sakai_oturumlar", kalan);
-    setOturumlar(kalan);
-    if (id === oturum) {
-      if (kalan.length) {
-        const y = kalan[0]!;
-        localStorage.setItem("sakai_session", y.id);
-        setOturum(y.id);
-        setMesajlar(y.mesajlar);
-        setGirdi("");
-        setEkler([]);
-      } else {
-        yeniSohbet();
+  async function oturumSil(id: string) {
+    if (!window.confirm(t("session.delete"))) return;
+    try {
+      await threadApi.sil(gateway, id);
+      const kalan = threads.filter((x) => x.id !== id);
+      setThreads(kalan);
+      if (id === threadId) {
+        if (kalan.length) setThreadId(kalan[0]!.id);
+        else {
+          setThreadId("");
+          setMesajlar([]);
+        }
       }
+      olay("thread deleted");
+    } catch (e) {
+      olay(`delete error: ${(e as Error).message}`);
     }
-    olay("session deleted");
   }
 
   function rayDegistir() {
@@ -540,23 +687,23 @@ export function App() {
               </IconBtn>
             </div>
             <div className="kenar-liste">
-              {oturumlar.length === 0 && <div className="kenar-bos">{t("session.empty")}</div>}
-              {oturumlar.map((o) => (
+              {threads.length === 0 && <div className="kenar-bos">{t("session.empty")}</div>}
+              {threads.map((o) => (
                 <div
                   key={o.id}
-                  className={`oturum ${o.id === oturum ? "aktif" : ""}`}
+                  className={`oturum ${o.id === threadId ? "aktif" : ""}`}
                   onClick={() => oturumAc(o.id)}
-                  title={o.ad}
+                  title={o.title || t("session.untitled")}
                 >
-                  <span className="oturum-ad">{o.ad}</span>
-                  <span className="oturum-sayi">{o.mesajlar.length}</span>
+                  <span className="oturum-ad">{o.title || t("session.untitled")}</span>
+                  <span className="oturum-sayi">{o.count}</span>
                   <button
                     type="button"
                     className="oturum-sil"
                     title={t("session.delete")}
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (window.confirm(t("session.delete"))) oturumSil(o.id);
+                      oturumSil(o.id);
                     }}
                   >
                     <Trash />
@@ -601,6 +748,18 @@ export function App() {
                         yazi
                       )}
                     </div>
+                    {m.role === "assistant" && m.meta && !bekliyor && (
+                      <button
+                        type="button"
+                        className="why-btn"
+                        onClick={() => {
+                          setWhy(i);
+                          setLogAcik(true);
+                        }}
+                      >
+                        {t("why.button")}
+                      </button>
+                    )}
                   </div>
                 );
               })
@@ -735,21 +894,32 @@ export function App() {
 
         {logAcik && (
           <aside className="gunluk">
-            <div className="gunluk-ust">
-              <span>{t("events.title")}</span>
-              <IconBtn title={t("action.clear")} onClick={() => setOlaylar([])}>
-                <Trash />
-              </IconBtn>
-            </div>
-            <div className="gunluk-liste">
-              {olaylar.map((o, i) => (
-                <div key={i} className="gunluk-satir">
-                  {o}
+            {why !== null && mesajlar[why] ? (
+              <WhyPanel
+                mesajlar={mesajlar}
+                index={why}
+                onClose={() => setWhy(null)}
+                t={t}
+              />
+            ) : (
+              <>
+                <div className="gunluk-ust">
+                  <span>{t("events.title")}</span>
+                  <IconBtn title={t("action.clear")} onClick={() => setOlaylar([])}>
+                    <Trash />
+                  </IconBtn>
                 </div>
-              ))}
-            </div>
-            <div className="gunluk-ust">{t("info.title")}</div>
-            <div className="gunluk-bilgi">{bilgi}</div>
+                <div className="gunluk-liste">
+                  {olaylar.map((o, i) => (
+                    <div key={i} className="gunluk-satir">
+                      {o}
+                    </div>
+                  ))}
+                </div>
+                <div className="gunluk-ust">{t("info.title")}</div>
+                <div className="gunluk-bilgi">{bilgi}</div>
+              </>
+            )}
           </aside>
         )}
       </div>

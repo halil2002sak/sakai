@@ -12479,7 +12479,7 @@ var require_jsx_runtime = __commonJS(function(exports, module) {
 });
 
 // apps/web/src/app.tsx
-var import_react6 = __toESM(require_react(), 1);
+var import_react9 = __toESM(require_react(), 1);
 var import_client = __toESM(require_client(), 1);
 
 // apps/web/src/api.ts
@@ -12527,6 +12527,13 @@ var saglayiciApi = {
   sil: (g, id) => yaz(g, `/sakai/v1/providers/${encodeURIComponent(id)}`, undefined, "DELETE"),
   test: (g, body) => yaz(g, "/sakai/v1/providers/test", body),
   testId: (g, id) => yaz(g, `/sakai/v1/providers/${encodeURIComponent(id)}/test`, {})
+};
+var threadApi = {
+  liste: (g) => al(g, "/sakai/v1/threads"),
+  get: (g, id) => al(g, `/sakai/v1/threads/${encodeURIComponent(id)}`),
+  olustur: (g, body = {}) => yaz(g, "/sakai/v1/threads", body),
+  sil: (g, id) => yaz(g, `/sakai/v1/threads/${encodeURIComponent(id)}`, undefined, "DELETE"),
+  iceAktar: (g, items) => yaz(g, "/sakai/v1/threads/import", { items })
 };
 async function* akis(gateway, govde) {
   const r = await fetch(`${gateway}/sakai/v1/calls`, {
@@ -12654,6 +12661,19 @@ var en = {
   "msg.error": "error",
   "events.title": "Events",
   "info.title": "Info",
+  "why.button": "Why?",
+  "why.title": "Why this answer",
+  "why.close": "Back",
+  "why.message": "Message",
+  "why.choice": "Model",
+  "why.settings": "Settings",
+  "why.pick": "Pick",
+  "why.judge": "judge",
+  "why.auto": "automatic",
+  "why.tools": "Tools",
+  "why.usage": "Usage",
+  "why.none": "No recipe. This message was imported.",
+  "why.answer": "Answer",
   "tier.low": "low",
   "tier.medium": "medium",
   "tier.high": "high",
@@ -12767,6 +12787,19 @@ var tr = {
   "msg.error": "hata",
   "events.title": "Olaylar",
   "info.title": "Bilgi",
+  "why.button": "Neden?",
+  "why.title": "Bu cevap neden",
+  "why.close": "Geri",
+  "why.message": "Mesaj",
+  "why.choice": "Model",
+  "why.settings": "Ayarlar",
+  "why.pick": "Seçim",
+  "why.judge": "hakem",
+  "why.auto": "otomatik",
+  "why.tools": "Araçlar",
+  "why.usage": "Kullanım",
+  "why.none": "Tarif yok. Bu mesaj içe aktarılmış.",
+  "why.answer": "Cevap",
   "tier.low": "düşük",
   "tier.medium": "orta",
   "tier.high": "yüksek",
@@ -12797,11 +12830,408 @@ function ceviri(dil) {
   const sozluk = dil === "tr" ? tr : en;
   return (k) => sozluk[k] ?? en[k] ?? k;
 }
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/createLucideIcon.mjs
+var import_react3 = __toESM(require_react(), 1);
 
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
+var toKebabCase = (value) => (value.match(/\d+[xX]\d+|[A-Z]?[a-z]+|[A-Z]|\d+/g) ?? []).join("-").toLowerCase();
+
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/shared/src/utils/toLucideIconData.mjs
+function toLucideIconData(iconName, iconNode, aliases = []) {
+  if (iconNode == null) {
+    throw new Error("[lucide]: iconNode is required when icon name is used");
+  }
+  return {
+    name: toKebabCase(iconName),
+    size: 24,
+    node: iconNode,
+    ...aliases.length > 0 ? { aliases } : {}
+  };
+}
+
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.mjs
+var toCamelCase = (string) => {
+  let out = "";
+  let upperNext = false;
+  for (const ch of string) {
+    if (ch === "-" || ch === "_" || ch <= " ") {
+      upperNext = out.length > 0;
+      continue;
+    }
+    if (out.length === 0) {
+      out += ch.toLowerCase();
+    } else {
+      out += upperNext ? ch.toUpperCase() : ch;
+    }
+    upperNext = false;
+  }
+  return out;
+};
+
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.mjs
+var toPascalCase = (string) => {
+  const camelCase = toCamelCase(string);
+  return camelCase.charAt(0).toUpperCase() + camelCase.slice(1);
+};
+
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/Icon.mjs
+var import_react2 = __toESM(require_react(), 1);
+
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.mjs
+var mergeClasses = (...classes) => {
+  const tokens = /* @__PURE__ */ new Set;
+  for (const cls of classes) {
+    if (typeof cls !== "string")
+      continue;
+    for (const token of cls.split(/\s+/)) {
+      if (token)
+        tokens.add(token);
+    }
+  }
+  return [...tokens].join(" ");
+};
+
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/shared/src/build/defaultAttributes.mjs
+var defaultAttributes = {
+  xmlns: "http://www.w3.org/2000/svg",
+  width: 24,
+  height: 24,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  "stroke-width": 2,
+  "stroke-linecap": "round",
+  "stroke-linejoin": "round"
+};
+
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconNode.mjs
+function isDefined(value) {
+  return value !== null && value !== undefined;
+}
+function buildLucideIconNode(icon, params = {}) {
+  const attributeNames = params.attributeNames ?? {};
+  const getAttributeName = (attributeName) => attributeNames[attributeName] ?? attributeName;
+  const viewBoxWidth = icon.size ?? icon.width ?? defaultAttributes["width"];
+  const viewBoxHeight = icon.size ?? icon.height ?? defaultAttributes["height"];
+  const aliasClassNames = icon.aliases?.filter((alias) => typeof alias === "string" && alias.trim() !== "").map((alias) => `lucide-${alias}`) ?? [];
+  const iconClassNames = [...icon.name ? [`lucide-${icon.name}`] : [], ...aliasClassNames];
+  const classNamesFromClassName = params.className?.split(" ").filter(Boolean) ?? [];
+  const className = params.includeDefaultClasses === false ? mergeClasses(...classNamesFromClassName) : mergeClasses("lucide", ...iconClassNames, ...classNamesFromClassName);
+  let calculatedStrokeWidth = params.strokeWidth ?? defaultAttributes["stroke-width"];
+  if (params.absoluteStrokeWidth) {
+    const scaled = Number(calculatedStrokeWidth) * Number(icon.size ?? icon.width ?? defaultAttributes["width"]) / Number(params.size ?? params.width ?? defaultAttributes["width"]);
+    if (Number.isFinite(scaled))
+      calculatedStrokeWidth = scaled;
+  }
+  const attributes = {
+    ...Object.entries(defaultAttributes).reduce((attrs, [attrName, value]) => {
+      attrs[getAttributeName(attrName)] = value;
+      return attrs;
+    }, {}),
+    ..."color" in params && params.color && {
+      [getAttributeName("stroke")]: params.color
+    },
+    ..."size" in params && isDefined(params.size) && {
+      [getAttributeName("width")]: params.size,
+      [getAttributeName("height")]: params.size
+    },
+    ..."width" in params && isDefined(params.width) && {
+      [getAttributeName("width")]: params.width
+    },
+    ..."height" in params && isDefined(params.height) && {
+      [getAttributeName("height")]: params.height
+    },
+    [getAttributeName("stroke-width")]: calculatedStrokeWidth,
+    ...className && {
+      [getAttributeName("class")]: className
+    },
+    [getAttributeName("viewBox")]: `0 0 ${viewBoxWidth} ${viewBoxHeight}`,
+    ...params.hasA11yProp === false ? {
+      [getAttributeName("aria-hidden")]: "true"
+    } : {},
+    ..."attributes" in params && params.attributes
+  };
+  return [
+    "svg",
+    attributes,
+    icon.node.map((child) => {
+      const [name, attrs, children] = child;
+      const nextAttrs = params.nonScalingStroke ? { [getAttributeName("vector-effect")]: "non-scaling-stroke", ...attrs } : attrs;
+      return children ? [name, nextAttrs, children] : [name, nextAttrs];
+    })
+  ];
+}
+
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconForReact.mjs
+function buildLucideIconForReact(icon, params = {}) {
+  return buildLucideIconNode(icon, {
+    ...params,
+    attributeNames: {
+      ...params.attributeNames,
+      class: "className",
+      "stroke-width": "strokeWidth",
+      "stroke-linecap": "strokeLinecap",
+      "stroke-linejoin": "strokeLinejoin",
+      "vector-effect": "vectorEffect"
+    }
+  });
+}
+
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.mjs
+var hasA11yProp = (props) => {
+  if (props == null || typeof props !== "object") {
+    return false;
+  }
+  for (const prop in props) {
+    if (Object.prototype.hasOwnProperty.call(props, prop) && (prop.startsWith("aria-") || prop === "role" || prop === "title") && props[prop] != null) {
+      return true;
+    }
+  }
+  return false;
+};
+
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/context.mjs
+var import_react = __toESM(require_react(), 1);
+"use client";
+var LucideContext = import_react.createContext({});
+var useLucideContext = () => import_react.useContext(LucideContext);
+
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/Icon.mjs
+"use client";
+var Icon = import_react2.forwardRef(({
+  color,
+  size,
+  width,
+  height,
+  strokeWidth,
+  absoluteStrokeWidth,
+  nonScalingStroke,
+  className = "",
+  children,
+  iconNode = [],
+  icon = {
+    node: iconNode,
+    aliases: [],
+    size: 24
+  },
+  ...rest
+}, ref) => {
+  const {
+    size: contextSize = 24,
+    strokeWidth: contextStrokeWidth = 2,
+    absoluteStrokeWidth: contextAbsoluteStrokeWidth = false,
+    nonScalingStroke: contextNonScalingStroke = false,
+    color: contextColor = "currentColor",
+    className: contextClass = ""
+  } = useLucideContext() ?? {};
+  const hasAccessibleProp = hasA11yProp(rest);
+  const [name, svgAttributes, builtIconNode = []] = buildLucideIconForReact(icon, {
+    color: color ?? contextColor,
+    width: width ?? size ?? contextSize,
+    height: height ?? size ?? contextSize,
+    strokeWidth: strokeWidth ?? contextStrokeWidth,
+    absoluteStrokeWidth: absoluteStrokeWidth ?? contextAbsoluteStrokeWidth,
+    nonScalingStroke: nonScalingStroke ?? contextNonScalingStroke,
+    className: mergeClasses(contextClass, className),
+    hasA11yProp: hasAccessibleProp,
+    attributes: rest
+  });
+  return import_react2.createElement(name, {
+    ref,
+    ...svgAttributes
+  }, [
+    ...builtIconNode.map(([tag, attrs]) => import_react2.createElement(tag, attrs)),
+    ...Array.isArray(children) ? children : [children]
+  ]);
+});
+
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/createLucideIcon.mjs
+function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
+  const iconData = typeof iconDataOrName === "string" ? toLucideIconData(iconDataOrName, iconNode, aliases) : iconDataOrName;
+  const Component = import_react3.forwardRef(({ className, ...props }, ref) => import_react3.createElement(Icon, {
+    ref,
+    icon: iconData,
+    className,
+    ...props
+  }));
+  if (iconData.name) {
+    Component.displayName = toPascalCase(iconData.name);
+  }
+  return Component;
+}
+
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/panel-left.mjs
+var __iconData = {
+  name: "panel-left",
+  size: 24,
+  node: [
+    ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
+    ["path", { d: "M9 3v18", key: "fh3hqa" }]
+  ],
+  aliases: ["sidebar"]
+};
+__iconData.node;
+var PanelLeft = createLucideIcon(__iconData);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/sparkles.mjs
+var __iconData2 = {
+  name: "sparkles",
+  size: 24,
+  node: [
+    [
+      "path",
+      {
+        d: "M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z",
+        key: "1s2grr"
+      }
+    ],
+    ["path", { d: "M20 2v4", key: "1rf3ol" }],
+    ["path", { d: "M22 4h-4", key: "gwowj6" }],
+    ["circle", { cx: "4", cy: "20", r: "2", key: "6kqj1y" }]
+  ],
+  aliases: ["stars"]
+};
+__iconData2.node;
+var Sparkles = createLucideIcon(__iconData2);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/trash.mjs
+var __iconData3 = {
+  name: "trash",
+  size: 24,
+  node: [
+    ["path", { d: "M10 11v6", key: "nco0om" }],
+    ["path", { d: "M14 11v6", key: "outv1u" }],
+    ["path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6", key: "miytrc" }],
+    ["path", { d: "M3 6h18", key: "d0wm0j" }],
+    ["path", { d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2", key: "e791ji" }]
+  ],
+  aliases: ["trash-2"]
+};
+__iconData3.node;
+var Trash = createLucideIcon(__iconData3);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
+var __iconData4 = {
+  name: "arrow-up",
+  size: 24,
+  node: [
+    ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }],
+    ["path", { d: "M12 19V5", key: "x0mq9r" }]
+  ]
+};
+__iconData4.node;
+var ArrowUp = createLucideIcon(__iconData4);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/audio-lines.mjs
+var __iconData5 = {
+  name: "audio-lines",
+  size: 24,
+  node: [
+    ["path", { d: "M2 10v3", key: "1fnikh" }],
+    ["path", { d: "M6 6v11", key: "11sgs0" }],
+    ["path", { d: "M10 3v18", key: "yhl04a" }],
+    ["path", { d: "M14 8v7", key: "3a1oy3" }],
+    ["path", { d: "M18 5v13", key: "123xd1" }],
+    ["path", { d: "M22 10v3", key: "154ddg" }]
+  ]
+};
+__iconData5.node;
+var AudioLines = createLucideIcon(__iconData5);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/image.mjs
+var __iconData6 = {
+  name: "image",
+  size: 24,
+  node: [
+    ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", ry: "2", key: "1m3agn" }],
+    ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }],
+    ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
+  ]
+};
+__iconData6.node;
+var Image = createLucideIcon(__iconData6);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/plus.mjs
+var __iconData7 = {
+  name: "plus",
+  size: 24,
+  node: [
+    ["path", { d: "M5 12h14", key: "1ays0h" }],
+    ["path", { d: "M12 5v14", key: "s699le" }]
+  ]
+};
+__iconData7.node;
+var Plus = createLucideIcon(__iconData7);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/scroll-text.mjs
+var __iconData8 = {
+  name: "scroll-text",
+  size: 24,
+  node: [
+    ["path", { d: "M15 12h-5", key: "r7krc0" }],
+    ["path", { d: "M15 8h-5", key: "1khuty" }],
+    ["path", { d: "M19 17V5a2 2 0 0 0-2-2H4", key: "zz82l3" }],
+    [
+      "path",
+      {
+        d: "M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3",
+        key: "1ph1d7"
+      }
+    ]
+  ]
+};
+__iconData8.node;
+var ScrollText = createLucideIcon(__iconData8);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/search.mjs
+var __iconData9 = {
+  name: "search",
+  size: 24,
+  node: [
+    ["path", { d: "m21 21-4.34-4.34", key: "14j7rj" }],
+    ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
+  ]
+};
+__iconData9.node;
+var Search = createLucideIcon(__iconData9);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/settings-2.mjs
+var __iconData10 = {
+  name: "settings-2",
+  size: 24,
+  node: [
+    ["path", { d: "M14 17H5", key: "gfn3mx" }],
+    ["path", { d: "M19 7h-9", key: "6i9tg" }],
+    ["circle", { cx: "17", cy: "17", r: "3", key: "18b49y" }],
+    ["circle", { cx: "7", cy: "7", r: "3", key: "dfmy0x" }]
+  ]
+};
+__iconData10.node;
+var Settings2 = createLucideIcon(__iconData10);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/video.mjs
+var __iconData11 = {
+  name: "video",
+  size: 24,
+  node: [
+    [
+      "path",
+      {
+        d: "m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5",
+        key: "ftymec"
+      }
+    ],
+    ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2", key: "158x01" }]
+  ]
+};
+__iconData11.node;
+var Video = createLucideIcon(__iconData11);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/x.mjs
+var __iconData12 = {
+  name: "x",
+  size: 24,
+  node: [
+    ["path", { d: "M18 6 6 18", key: "1bl5f8" }],
+    ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
+  ]
+};
+__iconData12.node;
+var X = createLucideIcon(__iconData12);
 // apps/web/src/icons.tsx
 var jsx_runtime = __toESM(require_jsx_runtime(), 1);
-function s(size) {
-  return {
+var s = 1.7;
+function Logo({ size = 22 }) {
+  return /* @__PURE__ */ jsx_runtime.jsxs("svg", {
     width: size,
     height: size,
     viewBox: "0 0 24 24",
@@ -12809,12 +13239,7 @@ function s(size) {
     stroke: "currentColor",
     strokeWidth: 1.6,
     strokeLinecap: "round",
-    strokeLinejoin: "round"
-  };
-}
-function Logo({ size = 22 }) {
-  return /* @__PURE__ */ jsx_runtime.jsxs("svg", {
-    ...s(size),
+    strokeLinejoin: "round",
     "aria-hidden": "true",
     children: [
       /* @__PURE__ */ jsx_runtime.jsx("rect", {
@@ -12830,171 +13255,84 @@ function Logo({ size = 22 }) {
     ]
   });
 }
-function Plus({ size = 16 }) {
-  return /* @__PURE__ */ jsx_runtime.jsx("svg", {
-    ...s(size),
-    "aria-hidden": "true",
-    children: /* @__PURE__ */ jsx_runtime.jsx("path", {
-      d: "M12 5v14M5 12h14"
-    })
+function Plus2({ size = 16 }) {
+  return /* @__PURE__ */ jsx_runtime.jsx(Plus, {
+    size,
+    strokeWidth: s
   });
 }
 function Close({ size = 16 }) {
-  return /* @__PURE__ */ jsx_runtime.jsx("svg", {
-    ...s(size),
-    "aria-hidden": "true",
-    children: /* @__PURE__ */ jsx_runtime.jsx("path", {
-      d: "M6 6l12 12M18 6L6 18"
-    })
+  return /* @__PURE__ */ jsx_runtime.jsx(X, {
+    size,
+    strokeWidth: s
   });
 }
-function Trash({ size = 14 }) {
-  return /* @__PURE__ */ jsx_runtime.jsx("svg", {
-    ...s(size),
-    "aria-hidden": "true",
-    children: /* @__PURE__ */ jsx_runtime.jsx("path", {
-      d: "M4 7h16M9 7V5h6v2M6 7l1 12h10l1-12"
-    })
+function Trash2({ size = 14 }) {
+  return /* @__PURE__ */ jsx_runtime.jsx(Trash, {
+    size,
+    strokeWidth: s
   });
 }
 function Settings({ size = 16 }) {
-  return /* @__PURE__ */ jsx_runtime.jsxs("svg", {
-    ...s(size),
-    "aria-hidden": "true",
-    children: [
-      /* @__PURE__ */ jsx_runtime.jsx("path", {
-        d: "M4 7h9M17 7h3M4 17h3M11 17h9"
-      }),
-      /* @__PURE__ */ jsx_runtime.jsx("circle", {
-        cx: "15",
-        cy: "7",
-        r: "2"
-      }),
-      /* @__PURE__ */ jsx_runtime.jsx("circle", {
-        cx: "9",
-        cy: "17",
-        r: "2"
-      })
-    ]
+  return /* @__PURE__ */ jsx_runtime.jsx(Settings2, {
+    size,
+    strokeWidth: s
   });
 }
 function Send({ size = 16 }) {
-  return /* @__PURE__ */ jsx_runtime.jsx("svg", {
-    ...s(size),
-    "aria-hidden": "true",
-    children: /* @__PURE__ */ jsx_runtime.jsx("path", {
-      d: "M12 19V5M6 11l6-6 6 6"
-    })
+  return /* @__PURE__ */ jsx_runtime.jsx(ArrowUp, {
+    size,
+    strokeWidth: s
   });
 }
 function ImageIcon({ size = 15 }) {
-  return /* @__PURE__ */ jsx_runtime.jsxs("svg", {
-    ...s(size),
-    "aria-hidden": "true",
-    children: [
-      /* @__PURE__ */ jsx_runtime.jsx("rect", {
-        x: "3",
-        y: "4",
-        width: "18",
-        height: "16",
-        rx: "3"
-      }),
-      /* @__PURE__ */ jsx_runtime.jsx("circle", {
-        cx: "9",
-        cy: "10",
-        r: "1.5"
-      }),
-      /* @__PURE__ */ jsx_runtime.jsx("path", {
-        d: "M4 17l5-5 4 4 3-3 4 4"
-      })
-    ]
+  return /* @__PURE__ */ jsx_runtime.jsx(Image, {
+    size,
+    strokeWidth: s
   });
 }
 function VideoIcon({ size = 15 }) {
-  return /* @__PURE__ */ jsx_runtime.jsxs("svg", {
-    ...s(size),
-    "aria-hidden": "true",
-    children: [
-      /* @__PURE__ */ jsx_runtime.jsx("rect", {
-        x: "3",
-        y: "6",
-        width: "12",
-        height: "12",
-        rx: "2.5"
-      }),
-      /* @__PURE__ */ jsx_runtime.jsx("path", {
-        d: "M15 11l6-3v8l-6-3"
-      })
-    ]
+  return /* @__PURE__ */ jsx_runtime.jsx(Video, {
+    size,
+    strokeWidth: s
   });
 }
 function AudioIcon({ size = 15 }) {
-  return /* @__PURE__ */ jsx_runtime.jsx("svg", {
-    ...s(size),
-    "aria-hidden": "true",
-    children: /* @__PURE__ */ jsx_runtime.jsx("path", {
-      d: "M4 10v4M8 7v10M12 9v6M16 5v14M20 10v4"
-    })
+  return /* @__PURE__ */ jsx_runtime.jsx(AudioLines, {
+    size,
+    strokeWidth: s
   });
 }
 function LogIcon({ size = 15 }) {
-  return /* @__PURE__ */ jsx_runtime.jsx("svg", {
-    ...s(size),
-    "aria-hidden": "true",
-    children: /* @__PURE__ */ jsx_runtime.jsx("path", {
-      d: "M5 6h14M5 12h14M5 18h9"
-    })
+  return /* @__PURE__ */ jsx_runtime.jsx(ScrollText, {
+    size,
+    strokeWidth: s
   });
 }
 function PanelIcon({ size = 16 }) {
-  return /* @__PURE__ */ jsx_runtime.jsxs("svg", {
-    ...s(size),
-    "aria-hidden": "true",
-    children: [
-      /* @__PURE__ */ jsx_runtime.jsx("rect", {
-        x: "3",
-        y: "4",
-        width: "18",
-        height: "16",
-        rx: "3"
-      }),
-      /* @__PURE__ */ jsx_runtime.jsx("path", {
-        d: "M9 4v16"
-      })
-    ]
+  return /* @__PURE__ */ jsx_runtime.jsx(PanelLeft, {
+    size,
+    strokeWidth: s
   });
 }
-function Search({ size = 15 }) {
-  return /* @__PURE__ */ jsx_runtime.jsxs("svg", {
-    ...s(size),
-    "aria-hidden": "true",
-    children: [
-      /* @__PURE__ */ jsx_runtime.jsx("circle", {
-        cx: "11",
-        cy: "11",
-        r: "6"
-      }),
-      /* @__PURE__ */ jsx_runtime.jsx("path", {
-        d: "M16 16l4 4"
-      })
-    ]
+function Search2({ size = 15 }) {
+  return /* @__PURE__ */ jsx_runtime.jsx(Search, {
+    size,
+    strokeWidth: s
   });
 }
 function Spark({ size = 14 }) {
-  return /* @__PURE__ */ jsx_runtime.jsx("svg", {
-    ...s(size),
-    "aria-hidden": "true",
-    children: /* @__PURE__ */ jsx_runtime.jsx("path", {
-      d: "M12 4v4M12 16v4M4 12h4M16 12h4M6.5 6.5l2.5 2.5M15 15l2.5 2.5M17.5 6.5L15 9M9 15l-2.5 2.5"
-    })
+  return /* @__PURE__ */ jsx_runtime.jsx(Sparkles, {
+    size,
+    strokeWidth: s
   });
 }
 
 // apps/web/src/models.tsx
-var import_react2 = __toESM(require_react(), 1);
+var import_react5 = __toESM(require_react(), 1);
 
 // apps/web/src/ui.tsx
-var import_react = __toESM(require_react(), 1);
+var import_react4 = __toESM(require_react(), 1);
 var jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
 function Segmented(props) {
   return /* @__PURE__ */ jsx_runtime2.jsx("div", {
@@ -13035,7 +13373,7 @@ function IconBtn(props) {
   });
 }
 function Sheet(props) {
-  import_react.useEffect(() => {
+  import_react4.useEffect(() => {
     if (!props.open)
       return;
     const dinle = (e) => {
@@ -13121,8 +13459,8 @@ function providerOf(ref) {
 }
 function ModelsPanel(props) {
   const { t } = props;
-  const [ara, setAra] = import_react2.useState("");
-  const gorunen = import_react2.useMemo(() => {
+  const [ara, setAra] = import_react5.useState("");
+  const gorunen = import_react5.useMemo(() => {
     const q = ara.trim().toLowerCase();
     if (!q)
       return props.models;
@@ -13146,7 +13484,7 @@ function ModelsPanel(props) {
       /* @__PURE__ */ jsx_runtime3.jsxs("div", {
         className: "ara-kutu",
         children: [
-          /* @__PURE__ */ jsx_runtime3.jsx(Search, {}),
+          /* @__PURE__ */ jsx_runtime3.jsx(Search2, {}),
           /* @__PURE__ */ jsx_runtime3.jsx("input", {
             value: ara,
             onChange: (e) => setAra(e.target.value),
@@ -13310,14 +13648,14 @@ function ModelsPanel(props) {
 }
 
 // apps/web/src/palette.tsx
-var import_react3 = __toESM(require_react(), 1);
+var import_react6 = __toESM(require_react(), 1);
 var jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
 function Palette(props) {
   const { t } = props;
-  const [q, setQ] = import_react3.useState("");
-  const [sec, setSec] = import_react3.useState(0);
-  const girdi = import_react3.useRef(null);
-  import_react3.useEffect(() => {
+  const [q, setQ] = import_react6.useState("");
+  const [sec, setSec] = import_react6.useState(0);
+  const girdi = import_react6.useRef(null);
+  import_react6.useEffect(() => {
     if (!props.open)
       return;
     setQ("");
@@ -13325,14 +13663,14 @@ function Palette(props) {
     const z = setTimeout(() => girdi.current?.focus(), 0);
     return () => clearTimeout(z);
   }, [props.open]);
-  const liste = import_react3.useMemo(() => {
+  const liste = import_react6.useMemo(() => {
     const s = q.trim().toLowerCase();
     if (!s)
       return props.commands;
     return props.commands.filter((c) => c.label.toLowerCase().includes(s) || (c.hint ?? "").toLowerCase().includes(s));
   }, [props.commands, q]);
-  import_react3.useEffect(() => setSec(0), [q]);
-  import_react3.useEffect(() => {
+  import_react6.useEffect(() => setSec(0), [q]);
+  import_react6.useEffect(() => {
     if (!props.open)
       return;
     const dinle = (e) => {
@@ -13373,7 +13711,7 @@ function Palette(props) {
         /* @__PURE__ */ jsx_runtime4.jsxs("div", {
           className: "palet-ara",
           children: [
-            /* @__PURE__ */ jsx_runtime4.jsx(Search, {}),
+            /* @__PURE__ */ jsx_runtime4.jsx(Search2, {}),
             /* @__PURE__ */ jsx_runtime4.jsx("input", {
               ref: girdi,
               value: q,
@@ -13442,12 +13780,12 @@ function Palette(props) {
 }
 
 // apps/web/src/settings.tsx
-var import_react4 = __toESM(require_react(), 1);
+var import_react7 = __toESM(require_react(), 1);
 var jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
 function SettingsSheet(props) {
   const { t } = props;
-  const [adres, setAdres] = import_react4.useState(props.gateway);
-  import_react4.useEffect(() => {
+  const [adres, setAdres] = import_react7.useState(props.gateway);
+  import_react7.useEffect(() => {
     if (props.open)
       setAdres(props.gateway);
   }, [props.open, props.gateway]);
@@ -13576,18 +13914,18 @@ function SettingsSheet(props) {
 }
 
 // apps/web/src/connections.tsx
-var import_react5 = __toESM(require_react(), 1);
+var import_react8 = __toESM(require_react(), 1);
 var jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
 var ADAPTORLER = ["openai", "anthropic", "google"];
 function ConnectionsSheet(props) {
   const { t } = props;
-  const [liste, setListe] = import_react5.useState([]);
-  const [hata, setHata] = import_react5.useState("");
-  const [mesgul, setMesgul] = import_react5.useState(false);
-  const [testler, setTestler] = import_react5.useState({});
-  const [form, setForm] = import_react5.useState({ id: "", adapter: "openai", baseUrl: "", key: "" });
-  const [formTest, setFormTest] = import_react5.useState(null);
-  const [bilgi, setBilgi] = import_react5.useState("");
+  const [liste, setListe] = import_react8.useState([]);
+  const [hata, setHata] = import_react8.useState("");
+  const [mesgul, setMesgul] = import_react8.useState(false);
+  const [testler, setTestler] = import_react8.useState({});
+  const [form, setForm] = import_react8.useState({ id: "", adapter: "openai", baseUrl: "", key: "" });
+  const [formTest, setFormTest] = import_react8.useState(null);
+  const [bilgi, setBilgi] = import_react8.useState("");
   async function yukle() {
     try {
       const r = await saglayiciApi.liste(props.gateway);
@@ -13597,7 +13935,7 @@ function ConnectionsSheet(props) {
       setHata(e.message);
     }
   }
-  import_react5.useEffect(() => {
+  import_react8.useEffect(() => {
     if (props.open) {
       yukle();
       setForm({ id: "", adapter: "openai", baseUrl: "", key: "" });
@@ -13744,7 +14082,7 @@ ${p.id}`))
                     title: t("connections.delete"),
                     disabled: mesgul,
                     onClick: () => sil(p),
-                    children: /* @__PURE__ */ jsx_runtime6.jsx(Trash, {})
+                    children: /* @__PURE__ */ jsx_runtime6.jsx(Trash2, {})
                   })
                 ]
               })
@@ -13758,7 +14096,7 @@ ${p.id}`))
           /* @__PURE__ */ jsx_runtime6.jsxs("div", {
             className: "baglanti-ekle-ust",
             children: [
-              /* @__PURE__ */ jsx_runtime6.jsx(Plus, {}),
+              /* @__PURE__ */ jsx_runtime6.jsx(Plus2, {}),
               /* @__PURE__ */ jsx_runtime6.jsx("span", {
                 children: t("connections.add")
               })
@@ -13908,51 +14246,177 @@ function adOf(mesajlar) {
   }
   return "";
 }
-function App() {
-  const [gateway, setGateway] = import_react6.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
-  const [acik, setAcik] = import_react6.useState(false);
-  const [modeller, setModeller] = import_react6.useState([]);
-  const [tipler, setTipler] = import_react6.useState(null);
-  const [sayilar, setSayilar] = import_react6.useState({});
-  const [mesajlar, setMesajlar] = import_react6.useState(() => oku("sakai_history", []));
-  const [oturumlar, setOturumlar] = import_react6.useState(() => oku("sakai_oturumlar", []));
-  const [oturum, setOturum] = import_react6.useState(() => {
-    const v = localStorage.getItem("sakai_session");
-    if (v)
-      return v;
-    const y = crypto.randomUUID();
-    localStorage.setItem("sakai_session", y);
-    return y;
+function WhyPanel(props) {
+  const { t, index } = props;
+  const m = props.mesajlar[index];
+  if (!m)
+    return null;
+  const meta = m.meta;
+  let soru = "";
+  for (let i = index - 1;i >= 0; i--) {
+    const x = props.mesajlar[i];
+    if (x?.role === "user") {
+      soru = metinOf(x);
+      break;
+    }
+  }
+  return /* @__PURE__ */ jsx_runtime7.jsxs(jsx_runtime7.Fragment, {
+    children: [
+      /* @__PURE__ */ jsx_runtime7.jsxs("div", {
+        className: "gunluk-ust",
+        children: [
+          /* @__PURE__ */ jsx_runtime7.jsx("span", {
+            children: t("why.title")
+          }),
+          /* @__PURE__ */ jsx_runtime7.jsx("button", {
+            type: "button",
+            className: "mini-btn",
+            onClick: props.onClose,
+            children: t("why.close")
+          })
+        ]
+      }),
+      /* @__PURE__ */ jsx_runtime7.jsxs("div", {
+        className: "why",
+        children: [
+          /* @__PURE__ */ jsx_runtime7.jsxs("div", {
+            className: "why-satir",
+            children: [
+              /* @__PURE__ */ jsx_runtime7.jsx("b", {
+                children: t("why.message")
+              }),
+              /* @__PURE__ */ jsx_runtime7.jsx("span", {
+                children: soru || "—"
+              })
+            ]
+          }),
+          meta ? /* @__PURE__ */ jsx_runtime7.jsxs(jsx_runtime7.Fragment, {
+            children: [
+              /* @__PURE__ */ jsx_runtime7.jsxs("div", {
+                className: "why-satir",
+                children: [
+                  /* @__PURE__ */ jsx_runtime7.jsx("b", {
+                    children: t("why.choice")
+                  }),
+                  /* @__PURE__ */ jsx_runtime7.jsx("span", {
+                    className: "mono",
+                    children: meta.model ?? "—"
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime7.jsxs("div", {
+                className: "why-satir",
+                children: [
+                  /* @__PURE__ */ jsx_runtime7.jsx("b", {
+                    children: t("why.settings")
+                  }),
+                  /* @__PURE__ */ jsx_runtime7.jsx("span", {
+                    className: "mono",
+                    children: [meta.tier, meta.effort, meta.passes].filter(Boolean).join(" · ") || "—"
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime7.jsxs("div", {
+                className: "why-satir",
+                children: [
+                  /* @__PURE__ */ jsx_runtime7.jsx("b", {
+                    children: t("why.pick")
+                  }),
+                  /* @__PURE__ */ jsx_runtime7.jsx("span", {
+                    children: meta.judge ? t("why.judge") : t("why.auto")
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime7.jsxs("div", {
+                className: "why-satir",
+                children: [
+                  /* @__PURE__ */ jsx_runtime7.jsx("b", {
+                    children: t("why.tools")
+                  }),
+                  /* @__PURE__ */ jsx_runtime7.jsx("span", {
+                    children: meta.tools?.length ? meta.tools.join(", ") : "—"
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime7.jsxs("div", {
+                className: "why-satir",
+                children: [
+                  /* @__PURE__ */ jsx_runtime7.jsx("b", {
+                    children: t("why.usage")
+                  }),
+                  /* @__PURE__ */ jsx_runtime7.jsxs("span", {
+                    className: "mono",
+                    children: [
+                      meta.usage?.input ?? 0,
+                      " → ",
+                      meta.usage?.output ?? 0,
+                      " · ",
+                      meta.ms ?? 0,
+                      " ms"
+                    ]
+                  })
+                ]
+              })
+            ]
+          }) : /* @__PURE__ */ jsx_runtime7.jsx("div", {
+            className: "why-satir soluk",
+            children: t("why.none")
+          }),
+          /* @__PURE__ */ jsx_runtime7.jsxs("div", {
+            className: "why-satir",
+            children: [
+              /* @__PURE__ */ jsx_runtime7.jsx("b", {
+                children: t("why.answer")
+              }),
+              /* @__PURE__ */ jsx_runtime7.jsx("span", {
+                children: metinOf(m)
+              })
+            ]
+          })
+        ]
+      })
+    ]
   });
-  const [girdi, setGirdi] = import_react6.useState("");
-  const [ekler, setEkler] = import_react6.useState([]);
-  const [gecen, setGecen] = import_react6.useState(0);
-  const [mesgul, setMesgul] = import_react6.useState(false);
-  const [olaylar, setOlaylar] = import_react6.useState([]);
-  const [bilgi, setBilgi] = import_react6.useState("");
-  const [secilenModel, setSecilenModel] = import_react6.useState("");
-  const [dil, setDil] = import_react6.useState(() => oku("sakai_lang", "en"));
-  const [tier, setTier] = import_react6.useState(() => oku("sakai_tier", "medium"));
-  const [effort, setEffort] = import_react6.useState(() => oku("sakai_effort", "low"));
-  const [rounds, setRounds] = import_react6.useState(() => oku("sakai_rounds", "low"));
-  const [medya, setMedya] = import_react6.useState(() => oku("sakai_medya", true));
-  const [boltSec, setBoltSec] = import_react6.useState(() => oku("sakai_bolts", true));
-  const [kapali, setKapali] = import_react6.useState(() => oku("sakai_kapali", {}));
-  const [perModel, setPerModel] = import_react6.useState(() => oku("sakai_perModel", {}));
-  const [ray, setRay] = import_react6.useState(() => oku("sakai_ray", true));
-  const [logAcik, setLogAcik] = import_react6.useState(false);
-  const [paletAcik, setPaletAcik] = import_react6.useState(false);
-  const [ayarAcik, setAyarAcik] = import_react6.useState(false);
-  const [modellerAcik, setModellerAcik] = import_react6.useState(false);
-  const [baglantiAcik, setBaglantiAcik] = import_react6.useState(false);
-  const [yenile, setYenile] = import_react6.useState(0);
-  const sonRef = import_react6.useRef(null);
-  const dosyaRef = import_react6.useRef(null);
-  const t = import_react6.useMemo(() => ceviri(dil), [dil]);
+}
+function App() {
+  const [gateway, setGateway] = import_react9.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
+  const [acik, setAcik] = import_react9.useState(false);
+  const [modeller, setModeller] = import_react9.useState([]);
+  const [tipler, setTipler] = import_react9.useState(null);
+  const [sayilar, setSayilar] = import_react9.useState({});
+  const [mesajlar, setMesajlar] = import_react9.useState(() => oku("sakai_history", []));
+  const [threads, setThreads] = import_react9.useState([]);
+  const [threadId, setThreadId] = import_react9.useState("");
+  const [why, setWhy] = import_react9.useState(null);
+  const [girdi, setGirdi] = import_react9.useState("");
+  const [ekler, setEkler] = import_react9.useState([]);
+  const [gecen, setGecen] = import_react9.useState(0);
+  const [mesgul, setMesgul] = import_react9.useState(false);
+  const [olaylar, setOlaylar] = import_react9.useState([]);
+  const [bilgi, setBilgi] = import_react9.useState("");
+  const [secilenModel, setSecilenModel] = import_react9.useState("");
+  const [dil, setDil] = import_react9.useState(() => oku("sakai_lang", "en"));
+  const [tier, setTier] = import_react9.useState(() => oku("sakai_tier", "medium"));
+  const [effort, setEffort] = import_react9.useState(() => oku("sakai_effort", "low"));
+  const [rounds, setRounds] = import_react9.useState(() => oku("sakai_rounds", "low"));
+  const [medya, setMedya] = import_react9.useState(() => oku("sakai_medya", true));
+  const [boltSec, setBoltSec] = import_react9.useState(() => oku("sakai_bolts", true));
+  const [kapali, setKapali] = import_react9.useState(() => oku("sakai_kapali", {}));
+  const [perModel, setPerModel] = import_react9.useState(() => oku("sakai_perModel", {}));
+  const [ray, setRay] = import_react9.useState(() => oku("sakai_ray", true));
+  const [logAcik, setLogAcik] = import_react9.useState(false);
+  const [paletAcik, setPaletAcik] = import_react9.useState(false);
+  const [ayarAcik, setAyarAcik] = import_react9.useState(false);
+  const [modellerAcik, setModellerAcik] = import_react9.useState(false);
+  const [baglantiAcik, setBaglantiAcik] = import_react9.useState(false);
+  const [yenile, setYenile] = import_react9.useState(0);
+  const sonRef = import_react9.useRef(null);
+  const dosyaRef = import_react9.useRef(null);
+  const t = import_react9.useMemo(() => ceviri(dil), [dil]);
   function olay(yazi) {
     setOlaylar((o) => [`${saat()} ${yazi}`, ...o].slice(0, 200));
   }
-  import_react6.useEffect(() => {
+  import_react9.useEffect(() => {
     let iptal = false;
     async function dene() {
       const ok = await saglik(gateway);
@@ -13966,22 +14430,48 @@ function App() {
       clearInterval(z);
     };
   }, [gateway]);
-  import_react6.useEffect(() => {
+  import_react9.useEffect(() => {
     let iptal = false;
     async function yukle() {
       try {
-        const [m, ti] = await Promise.all([havuz.modeller(gateway), tiers(gateway)]);
+        const [m, ti, tl] = await Promise.all([
+          havuz.modeller(gateway),
+          tiers(gateway),
+          threadApi.liste(gateway)
+        ]);
         if (iptal)
           return;
         setModeller(m.items ?? []);
         setTipler(ti);
+        let liste = tl.items ?? [];
+        if (!liste.length) {
+          const eski = oku("sakai_oturumlar", []);
+          const eskiMesaj = oku("sakai_history", []);
+          const items = [];
+          for (const o of eski) {
+            if (o.mesajlar?.length)
+              items.push({ title: o.ad, messages: o.mesajlar });
+          }
+          if (!items.length && eskiMesaj.length) {
+            items.push({ title: adOf(eskiMesaj) || "Eski sohbet", messages: eskiMesaj });
+          }
+          if (items.length) {
+            await threadApi.iceAktar(gateway, items);
+            localStorage.removeItem("sakai_oturumlar");
+            localStorage.removeItem("sakai_history");
+            liste = (await threadApi.liste(gateway)).items ?? [];
+            olay(`imported ${items.length} threads`);
+          }
+        }
+        if (!iptal)
+          setThreads(liste);
         const s = {};
         for (const tur of ["tools", "tasks", "workflows", "agents", "swarms"]) {
           s[tur] = (await havuz.sayi(gateway, tur)).count ?? 0;
         }
         if (!iptal)
           setSayilar(s);
-        olay(`pools: ${m.count ?? 0} models`);
+        olay(`pools: ${m.count ?? 0} models, ${liste.length} threads`);
       } catch (e) {
         if (!iptal)
           olay(`pool error: ${e.message}`);
@@ -13992,26 +14482,38 @@ function App() {
       iptal = true;
     };
   }, [gateway, yenile]);
-  import_react6.useEffect(() => {
-    yaz2("sakai_history", mesajlar.slice(-60));
+  import_react9.useEffect(() => {
+    if (!threadId && threads.length)
+      setThreadId(threads[0].id);
+  }, [threads, threadId]);
+  import_react9.useEffect(() => {
+    if (!threadId) {
+      setMesajlar([]);
+      return;
+    }
+    let iptal = false;
+    threadApi.get(gateway, threadId).then((d) => {
+      if (iptal)
+        return;
+      setMesajlar(d.events.map((e) => ({
+        role: e.role === "user" ? "user" : "assistant",
+        content: e.content,
+        ...e.meta ? { meta: e.meta } : {}
+      })));
+    }).catch((e) => {
+      if (!iptal)
+        olay(`thread load: ${e.message}`);
+    });
+    return () => {
+      iptal = true;
+    };
+  }, [threadId, gateway]);
+  import_react9.useEffect(() => {
     const d = sonRef.current;
     if (d)
       d.scrollTop = d.scrollHeight;
   }, [mesajlar]);
-  import_react6.useEffect(() => {
-    if (!mesajlar.length)
-      return;
-    const ad = adOf(mesajlar) || t("session.untitled");
-    setOturumlar((liste) => {
-      const yeni = [
-        { id: oturum, ad, mesajlar: mesajlar.slice(-60), guncelleme: Date.now() },
-        ...liste.filter((o) => o.id !== oturum)
-      ].slice(0, 30);
-      yaz2("sakai_oturumlar", yeni);
-      return yeni;
-    });
-  }, [mesajlar, oturum, t]);
-  import_react6.useEffect(() => {
+  import_react9.useEffect(() => {
     if (!mesgul) {
       setGecen(0);
       return;
@@ -14019,7 +14521,7 @@ function App() {
     const z = setInterval(() => setGecen((g) => g + 1), 1000);
     return () => clearInterval(z);
   }, [mesgul]);
-  import_react6.useEffect(() => {
+  import_react9.useEffect(() => {
     const dinle = (e) => {
       const k = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && k === "k") {
@@ -14034,7 +14536,7 @@ function App() {
     window.addEventListener("keydown", dinle);
     return () => window.removeEventListener("keydown", dinle);
   }, []);
-  const acikModeller = import_react6.useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
+  const acikModeller = import_react9.useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
   function ayarYaz(anahtar, deger) {
     yaz2(anahtar, deger);
   }
@@ -14106,7 +14608,20 @@ function App() {
       olay("error: all models are off");
       return;
     }
+    let tid = threadId;
+    if (!tid) {
+      const t = await threadApi.olustur(gateway).catch((e) => {
+        olay(`thread error: ${e.message}`);
+        return null;
+      });
+      if (!t)
+        return;
+      tid = t.id;
+      setThreads((l) => [t, ...l]);
+      setThreadId(t.id);
+    }
     setMesgul(true);
+    setWhy(null);
     setGirdi("");
     const onceki = mesajlar;
     const icerik = [
@@ -14121,7 +14636,8 @@ function App() {
       for await (const ev of akis(gateway, {
         version: "v1",
         target: "auto",
-        session: oturum,
+        session: tid,
+        threadId: tid,
         stream: true,
         reasoning: {
           tier,
@@ -14142,7 +14658,7 @@ function App() {
             `model: ${ad}`,
             `intelligence: ${tier} | reasoning: ${effort} | passes: ${rounds}`,
             `modality: ${medya ? "on" : "off"} | pick: ${boltSec ? "judge" : "auto"}`,
-            `session: ${oturum.slice(0, 8)}`
+            `session: ${tid.slice(0, 8)}`
           ].join(`
 `));
           olay(`started: ${ad}`);
@@ -14156,7 +14672,17 @@ function App() {
         } else if (ev.type === "tool") {
           olay(`tool ${ev.phase}: ${ev.name ?? ev.index}`);
         } else if (ev.type === "done") {
+          if (ev.meta) {
+            setMesajlar((g) => {
+              const k = [...g];
+              const son = k[k.length - 1];
+              if (son && son.role === "assistant")
+                k[k.length - 1] = { ...son, meta: ev.meta };
+              return k;
+            });
+          }
           olay(`done: ${ev.finish} | ${ev.usage.input}->${ev.usage.output}`);
+          threadApi.liste(gateway).then((r) => setThreads(r.items ?? [])).catch(() => {});
         } else if (ev.type === "error") {
           throw new Error(ev.error.message);
         }
@@ -14183,43 +14709,48 @@ function App() {
       setMesgul(false);
     }
   }
-  function yeniSohbet() {
-    const y = crypto.randomUUID();
-    localStorage.setItem("sakai_session", y);
-    setOturum(y);
-    setMesajlar([]);
-    setGirdi("");
-    setEkler([]);
-    olay("new chat");
+  async function yeniSohbet() {
+    try {
+      const t = await threadApi.olustur(gateway);
+      setThreads((l) => [t, ...l.filter((x) => x.id !== t.id)]);
+      setThreadId(t.id);
+      setMesajlar([]);
+      setGirdi("");
+      setEkler([]);
+      setWhy(null);
+      olay("new thread");
+    } catch (e) {
+      olay(`thread error: ${e.message}`);
+    }
   }
   function oturumAc(id) {
-    const o = oturumlar.find((x) => x.id === id);
-    if (!o)
+    if (id === threadId)
       return;
-    localStorage.setItem("sakai_session", id);
-    setOturum(id);
-    setMesajlar(o.mesajlar);
+    setThreadId(id);
     setGirdi("");
     setEkler([]);
-    olay(`session loaded: ${o.ad}`);
+    setWhy(null);
+    olay(`thread: ${id.slice(0, 8)}`);
   }
-  function oturumSil(id) {
-    const kalan = oturumlar.filter((o) => o.id !== id);
-    yaz2("sakai_oturumlar", kalan);
-    setOturumlar(kalan);
-    if (id === oturum) {
-      if (kalan.length) {
-        const y = kalan[0];
-        localStorage.setItem("sakai_session", y.id);
-        setOturum(y.id);
-        setMesajlar(y.mesajlar);
-        setGirdi("");
-        setEkler([]);
-      } else {
-        yeniSohbet();
+  async function oturumSil(id) {
+    if (!window.confirm(t("session.delete")))
+      return;
+    try {
+      await threadApi.sil(gateway, id);
+      const kalan = threads.filter((x) => x.id !== id);
+      setThreads(kalan);
+      if (id === threadId) {
+        if (kalan.length)
+          setThreadId(kalan[0].id);
+        else {
+          setThreadId("");
+          setMesajlar([]);
+        }
       }
+      olay("thread deleted");
+    } catch (e) {
+      olay(`delete error: ${e.message}`);
     }
-    olay("session deleted");
   }
   function rayDegistir() {
     setRay((v) => {
@@ -14233,7 +14764,7 @@ function App() {
     setGateway(temiz);
     olay(`gateway: ${temiz}`);
   }
-  const komutlar = import_react6.useMemo(() => {
+  const komutlar = import_react9.useMemo(() => {
     const liste = [
       { id: "chat", label: t("cmd.newChat"), run: yeniSohbet },
       { id: "models", label: t("cmd.models"), hint: `${modeller.length}`, run: () => setModellerAcik(true) },
@@ -14363,29 +14894,29 @@ function App() {
                   /* @__PURE__ */ jsx_runtime7.jsx(IconBtn, {
                     title: t("session.new"),
                     onClick: yeniSohbet,
-                    children: /* @__PURE__ */ jsx_runtime7.jsx(Plus, {})
+                    children: /* @__PURE__ */ jsx_runtime7.jsx(Plus2, {})
                   })
                 ]
               }),
               /* @__PURE__ */ jsx_runtime7.jsxs("div", {
                 className: "kenar-liste",
                 children: [
-                  oturumlar.length === 0 && /* @__PURE__ */ jsx_runtime7.jsx("div", {
+                  threads.length === 0 && /* @__PURE__ */ jsx_runtime7.jsx("div", {
                     className: "kenar-bos",
                     children: t("session.empty")
                   }),
-                  oturumlar.map((o) => /* @__PURE__ */ jsx_runtime7.jsxs("div", {
-                    className: `oturum ${o.id === oturum ? "aktif" : ""}`,
+                  threads.map((o) => /* @__PURE__ */ jsx_runtime7.jsxs("div", {
+                    className: `oturum ${o.id === threadId ? "aktif" : ""}`,
                     onClick: () => oturumAc(o.id),
-                    title: o.ad,
+                    title: o.title || t("session.untitled"),
                     children: [
                       /* @__PURE__ */ jsx_runtime7.jsx("span", {
                         className: "oturum-ad",
-                        children: o.ad
+                        children: o.title || t("session.untitled")
                       }),
                       /* @__PURE__ */ jsx_runtime7.jsx("span", {
                         className: "oturum-sayi",
-                        children: o.mesajlar.length
+                        children: o.count
                       }),
                       /* @__PURE__ */ jsx_runtime7.jsx("button", {
                         type: "button",
@@ -14393,10 +14924,9 @@ function App() {
                         title: t("session.delete"),
                         onClick: (e) => {
                           e.stopPropagation();
-                          if (window.confirm(t("session.delete")))
-                            oturumSil(o.id);
+                          oturumSil(o.id);
                         },
-                        children: /* @__PURE__ */ jsx_runtime7.jsx(Trash, {})
+                        children: /* @__PURE__ */ jsx_runtime7.jsx(Trash2, {})
                       })
                     ]
                   }, o.id))
@@ -14493,6 +15023,15 @@ function App() {
                             "s"
                           ]
                         }) : yazi
+                      }),
+                      m.role === "assistant" && m.meta && !bekliyor && /* @__PURE__ */ jsx_runtime7.jsx("button", {
+                        type: "button",
+                        className: "why-btn",
+                        onClick: () => {
+                          setWhy(i);
+                          setLogAcik(true);
+                        },
+                        children: t("why.button")
                       })
                     ]
                   }, i);
@@ -14680,38 +15219,45 @@ function App() {
               })
             ]
           }),
-          logAcik && /* @__PURE__ */ jsx_runtime7.jsxs("aside", {
+          logAcik && /* @__PURE__ */ jsx_runtime7.jsx("aside", {
             className: "gunluk",
-            children: [
-              /* @__PURE__ */ jsx_runtime7.jsxs("div", {
-                className: "gunluk-ust",
-                children: [
-                  /* @__PURE__ */ jsx_runtime7.jsx("span", {
-                    children: t("events.title")
-                  }),
-                  /* @__PURE__ */ jsx_runtime7.jsx(IconBtn, {
-                    title: t("action.clear"),
-                    onClick: () => setOlaylar([]),
-                    children: /* @__PURE__ */ jsx_runtime7.jsx(Trash, {})
-                  })
-                ]
-              }),
-              /* @__PURE__ */ jsx_runtime7.jsx("div", {
-                className: "gunluk-liste",
-                children: olaylar.map((o, i) => /* @__PURE__ */ jsx_runtime7.jsx("div", {
-                  className: "gunluk-satir",
-                  children: o
-                }, i))
-              }),
-              /* @__PURE__ */ jsx_runtime7.jsx("div", {
-                className: "gunluk-ust",
-                children: t("info.title")
-              }),
-              /* @__PURE__ */ jsx_runtime7.jsx("div", {
-                className: "gunluk-bilgi",
-                children: bilgi
-              })
-            ]
+            children: why !== null && mesajlar[why] ? /* @__PURE__ */ jsx_runtime7.jsx(WhyPanel, {
+              mesajlar,
+              index: why,
+              onClose: () => setWhy(null),
+              t
+            }) : /* @__PURE__ */ jsx_runtime7.jsxs(jsx_runtime7.Fragment, {
+              children: [
+                /* @__PURE__ */ jsx_runtime7.jsxs("div", {
+                  className: "gunluk-ust",
+                  children: [
+                    /* @__PURE__ */ jsx_runtime7.jsx("span", {
+                      children: t("events.title")
+                    }),
+                    /* @__PURE__ */ jsx_runtime7.jsx(IconBtn, {
+                      title: t("action.clear"),
+                      onClick: () => setOlaylar([]),
+                      children: /* @__PURE__ */ jsx_runtime7.jsx(Trash2, {})
+                    })
+                  ]
+                }),
+                /* @__PURE__ */ jsx_runtime7.jsx("div", {
+                  className: "gunluk-liste",
+                  children: olaylar.map((o, i) => /* @__PURE__ */ jsx_runtime7.jsx("div", {
+                    className: "gunluk-satir",
+                    children: o
+                  }, i))
+                }),
+                /* @__PURE__ */ jsx_runtime7.jsx("div", {
+                  className: "gunluk-ust",
+                  children: t("info.title")
+                }),
+                /* @__PURE__ */ jsx_runtime7.jsx("div", {
+                  className: "gunluk-bilgi",
+                  children: bilgi
+                })
+              ]
+            })
           })
         ]
       }),

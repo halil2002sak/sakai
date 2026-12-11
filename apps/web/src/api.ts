@@ -27,7 +27,7 @@ export type Olay =
   | { type: "start"; id: string; provider: string; native: string }
   | { type: "text"; text: string }
   | { type: "tool"; phase: string; index: number; id?: string; name?: string; text?: string }
-  | { type: "done"; finish: string; usage: { input: number; output: number } }
+  | { type: "done"; finish: string; usage: { input: number; output: number }; meta?: CevapMeta }
   | { type: "error"; error: { code: string; message: string } };
 
 export type Blok =
@@ -36,7 +36,40 @@ export type Blok =
   | { type: "audio"; url: string }
   | { type: "video"; url: string };
 
-export type Mesaj = { role: "user" | "assistant"; content: Blok[] };
+export type CevapMeta = {
+  model?: string;
+  tier?: string | null;
+  effort?: string | null;
+  passes?: string | null;
+  judge?: boolean;
+  tools?: string[];
+  usage?: { input: number; output: number };
+  finish?: string;
+  ms?: number;
+};
+
+export type Mesaj = { role: "user" | "assistant"; content: Blok[]; meta?: CevapMeta };
+
+export type ThreadSatir = {
+  id: string;
+  title: string;
+  project: string;
+  createdAt: number;
+  updatedAt: number;
+  count: number;
+};
+
+export type OlaySatir = {
+  id: string;
+  seq: number;
+  role: string;
+  kind: string;
+  content: Blok[];
+  meta?: CevapMeta;
+  createdAt: number;
+};
+
+export type ThreadDetay = { thread: ThreadSatir; events: OlaySatir[] };
 
 export function urlAyarla(v: string): string {
   const t = v.trim().replace(/\/+$/, "");
@@ -126,6 +159,23 @@ export const saglayiciApi = {
     yaz<TestSonuc>(g, "/sakai/v1/providers/test", body),
   testId: (g: string, id: string) =>
     yaz<TestSonuc>(g, `/sakai/v1/providers/${encodeURIComponent(id)}/test`, {}),
+};
+
+// --- thread kaydi ---
+
+export const threadApi = {
+  liste: (g: string) =>
+    al<{ count: number; items: ThreadSatir[] }>(g, "/sakai/v1/threads"),
+  get: (g: string, id: string) =>
+    al<ThreadDetay>(g, `/sakai/v1/threads/${encodeURIComponent(id)}`),
+  olustur: (g: string, body: { title?: string; project?: string } = {}) =>
+    yaz<ThreadSatir>(g, "/sakai/v1/threads", body),
+  sil: (g: string, id: string) =>
+    yaz<{ ok: boolean }>(g, `/sakai/v1/threads/${encodeURIComponent(id)}`, undefined, "DELETE"),
+  iceAktar: (
+    g: string,
+    items: { title?: string; messages: { role: string; content: Blok[] }[] }[],
+  ) => yaz<{ ok: boolean; threads: number; events: number }>(g, "/sakai/v1/threads/import", { items }),
 };
 
 export async function* akis(
