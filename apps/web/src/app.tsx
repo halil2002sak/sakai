@@ -105,7 +105,6 @@ function PencereKontrol({ t }: { t: (k: string) => string }) {
   const api = winApi();
   const [acik, setAcik] = useState(false);
   const [max, setMax] = useState(false);
-  const kapatma = useRef<number | null>(null);
 
   useEffect(() => {
     if (!api) return;
@@ -122,55 +121,32 @@ function PencereKontrol({ t }: { t: (k: string) => string }) {
     return () => window.removeEventListener("keydown", esc);
   }, [acik]);
 
-  function bekleterekKapat() {
-    if (kapatma.current) window.clearTimeout(kapatma.current);
-    kapatma.current = window.setTimeout(() => setAcik(false), 320);
-  }
-
-  function kapatmayiIptal() {
-    if (kapatma.current) {
-      window.clearTimeout(kapatma.current);
-      kapatma.current = null;
-    }
-  }
-
   if (!api) return null;
 
   return (
-    <div
-      className={`pencere ${acik ? "acik" : ""}`}
-      onMouseEnter={kapatmayiIptal}
-      onMouseLeave={bekleterekKapat}
-    >
-      {acik && (
-        <div className="pencere-menu">
-          <button
-            type="button"
-            title={t("window.minimize")}
-            onClick={() => {
-              api.minimize();
-              setAcik(false);
-            }}
-          >
-            <Minus />
-          </button>
-          <button
-            type="button"
-            title={max ? t("window.restore") : t("window.maximize")}
-            onClick={() => api.toggleMax()}
-          >
-            <Square size={max ? 9 : 11} />
-          </button>
-          <button
-            type="button"
-            className="kapat"
-            title={t("window.close")}
-            onClick={() => api.close()}
-          >
-            <Close size={13} />
-          </button>
-        </div>
-      )}
+    <div className={`pencere ${acik ? "acik" : ""}`}>
+      <div className="pencere-grup">
+        <button
+          type="button"
+          title={t("window.minimize")}
+          onClick={() => {
+            api.minimize();
+            setAcik(false);
+          }}
+        >
+          <Minus />
+        </button>
+        <button
+          type="button"
+          title={max ? t("window.restore") : t("window.maximize")}
+          onClick={() => api.toggleMax()}
+        >
+          <Square size={max ? 9 : 11} />
+        </button>
+        <button type="button" className="kapat" title={t("window.close")} onClick={() => api.close()}>
+          <Close size={13} />
+        </button>
+      </div>
       <button
         type="button"
         className="pencere-tek"

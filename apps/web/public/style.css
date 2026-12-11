@@ -2429,6 +2429,21 @@ button {
   position: relative;
   display: flex;
   align-items: center;
+  gap: 2px;
+}
+
+.pencere-grup {
+  display: flex;
+  gap: 2px;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-width 0.18s ease, opacity 0.18s ease;
+}
+
+.pencere.acik .pencere-grup {
+  max-width: 96px;
+  opacity: 1;
 }
 
 .pencere-tek {
@@ -2443,41 +2458,25 @@ button {
   color: var(--faint);
 }
 
+.pencere-tek svg {
+  transition: transform 0.15s ease;
+}
+
+.pencere.acik .pencere-tek svg {
+  transform: rotate(180deg);
+}
+
 .pencere-tek:hover,
 .pencere.acik .pencere-tek {
   background: var(--panel-3);
   color: var(--text);
 }
 
-.pencere-menu {
-  position: absolute;
-  right: 100%;
-  top: 0;
-  margin-right: 4px;
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--line-2);
-  border-radius: 8px;
-  background: var(--panel-2);
-  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5);
-}
-
-/* fare ile dugme arasindaki boslukta menu kapanmasin */
-.pencere-menu::after {
-  content: "";
-  position: absolute;
-  right: -7px;
-  top: -3px;
-  bottom: -3px;
-  width: 8px;
-}
-
-.pencere-menu button {
+.pencere-grup button {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 26px;
+  width: 28px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: 5px;
@@ -2485,12 +2484,12 @@ button {
   color: var(--muted);
 }
 
-.pencere-menu button:hover {
+.pencere-grup button:hover {
   background: var(--panel-3);
   color: var(--text);
 }
 
-.pencere-menu button.kapat:hover {
+.pencere-grup button.kapat:hover {
   background: #8a2424;
   color: #fff;
 }
