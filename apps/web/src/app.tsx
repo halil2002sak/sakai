@@ -19,7 +19,6 @@ import {
 } from "./api";
 import { ceviri, type Dil } from "./i18n";
 import {
-  Boxes,
   ChatIcon,
   Close,
   Logo,
@@ -28,17 +27,15 @@ import {
   More,
   PanelClose,
   PanelOpen,
-  Plug,
   Plus,
   Search,
   Settings as SettingsIcon,
   Square,
   Trash,
-  UserIcon,
 } from "./icons";
 import { ModelsPanel } from "./models";
 import { Palette, type Komut } from "./palette";
-import { SettingsView } from "./settings";
+import { SettingsView, type AyarBolum } from "./settings";
 import { BrowserView } from "./browser";
 import { ConnectionsView } from "./connections";
 import { PersonaView } from "./persona";
@@ -92,9 +89,6 @@ type Oturum = { id: string; ad: string; mesajlar: Mesaj[]; guncelleme: number };
 type Sekme =
   | { id: string; kind: "chat"; threadId: string }
   | { id: string; kind: "settings" }
-  | { id: string; kind: "models" }
-  | { id: string; kind: "connections" }
-  | { id: string; kind: "persona" }
   | { id: string; kind: "browser"; url: string };
 
 function kimlik(): string {
@@ -280,6 +274,7 @@ export function App() {
   const [logAcik, setLogAcik] = useState(false);
   const [paletAcik, setPaletAcik] = useState(false);
   const [menuAcik, setMenuAcik] = useState(false);
+  const [ayarBolum, setAyarBolum] = useState<AyarBolum>("general");
   const [yenile, setYenile] = useState(0);
 
   const [sekmeler, setSekmeler] = useState<Sekme[]>(() => [
@@ -470,7 +465,7 @@ export function App() {
     });
   }
 
-  function sekmeAc(kind: "chat" | "settings" | "models" | "connections" | "persona" | "browser") {
+  function sekmeAc(kind: "chat" | "settings" | "browser") {
     setMenuAcik(false);
     if (kind === "chat") {
       const id = `chat-${kimlik()}`;
@@ -484,8 +479,13 @@ export function App() {
       setAktifSekme(id);
       return;
     }
-    setSekmeler((l) => (l.some((s) => s.kind === kind) ? l : [...l, { id: kind, kind } as Sekme]));
-    setAktifSekme(kind);
+    setSekmeler((l) => (l.some((s) => s.kind === "settings") ? l : [...l, { id: "settings", kind: "settings" }]));
+    setAktifSekme("settings");
+  }
+
+  function ayarAc(b: AyarBolum) {
+    setAyarBolum(b);
+    sekmeAc("settings");
   }
 
   function sekmeKapat(id: string) {
@@ -586,10 +586,10 @@ export function App() {
   const komutlar: Komut[] = useMemo(() => {
     const liste: Komut[] = [
       { id: "chat", label: t("cmd.newChat"), run: yeniSohbet },
-      { id: "models", label: t("cmd.models"), hint: `${modeller.length}`, run: () => sekmeAc("models") },
-      { id: "connections", label: t("cmd.connections"), run: () => sekmeAc("connections") },
-      { id: "settings", label: t("cmd.settings"), run: () => sekmeAc("settings") },
-      { id: "persona", label: t("persona.title"), run: () => sekmeAc("persona") },
+      { id: "models", label: t("cmd.models"), hint: `${modeller.length}`, run: () => ayarAc("models") },
+      { id: "connections", label: t("cmd.connections"), run: () => ayarAc("connections") },
+      { id: "settings", label: t("cmd.settings"), run: () => ayarAc("general") },
+      { id: "persona", label: t("persona.title"), run: () => ayarAc("persona") },
       { id: "browser", label: t("tab.browser"), run: () => sekmeAc("browser") },
       { id: "log", label: t("cmd.log"), run: () => setLogAcik((v) => !v) },
       { id: "clear", label: t("cmd.clearLog"), run: () => setOlaylar([]) },
@@ -647,18 +647,12 @@ export function App() {
       return th?.title || t("tab.newChat");
     }
     if (s.kind === "settings") return t("tab.settings");
-    if (s.kind === "models") return t("models.title");
-    if (s.kind === "connections") return t("connections.title");
-    if (s.kind === "persona") return t("persona.title");
     return s.url ? s.url.replace(/^https?:\/\//, "").slice(0, 30) : t("tab.browser");
   }
 
   function sekmeIkon(s: Sekme) {
     if (s.kind === "chat") return <ChatIcon size={12} />;
     if (s.kind === "browser") return <Search size={12} />;
-    if (s.kind === "models") return <Boxes size={12} />;
-    if (s.kind === "connections") return <Plug size={12} />;
-    if (s.kind === "persona") return <UserIcon size={12} />;
     return <SettingsIcon size={12} />;
   }
 
@@ -847,9 +841,6 @@ export function App() {
                 [
                   ["chat", t("tab.newChat")],
                   ["settings", t("tab.settings")],
-                  ["models", t("models.title")],
-                  ["connections", t("connections.title")],
-                  ["persona", t("persona.title")],
                   ["browser", t("tab.browser")],
                 ] as const
               ).map(([kind, label]) => (
@@ -913,55 +904,41 @@ export function App() {
                 setBoltSec(v);
                 yaz("sakai_bolts", v);
               }}
-              onModels={() => sekmeAc("models")}
-              onConnections={() => sekmeAc("connections")}
-              onPersona={() => sekmeAc("persona")}
               version={SURUM}
-              t={t}
-            />
-          </div>
-        )}
-
-        {aktif.kind === "models" && (
-          <div className="panel panel-kaydir">
-            <header className="panel-bas">
-              <h2>{t("models.title")}</h2>
-              <p>{t("models.hint")}</p>
-            </header>
-            <ModelsPanel
-              models={modeller}
-              off={kapali}
-              onOff={kapat}
-              perModel={perModel}
-              onEffort={modelButce}
-              tiers={tipler}
-              t={t}
-            />
-          </div>
-        )}
-
-        {aktif.kind === "connections" && (
-          <div className="panel panel-kaydir">
-            <ConnectionsView
-              gateway={gateway}
-              onChanged={() => setYenile((n) => n + 1)}
-              t={t}
-            />
-          </div>
-        )}
-
-        {aktif.kind === "persona" && (
-          <div className="panel panel-kaydir">
-            <PersonaView
-              profiller={profiller}
-              aktifId={profilId}
-              onSec={(id) => {
-                setProfilId(id);
-                localStorage.setItem("sakai_profil", id);
-              }}
-              onChange={(l) => setProfiller(l)}
-              onKaydet={profilKaydet}
-              onSil={profilSilServer}
+              section={ayarBolum}
+              onSection={setAyarBolum}
+              models={
+                <ModelsPanel
+                  models={modeller}
+                  off={kapali}
+                  onOff={kapat}
+                  perModel={perModel}
+                  onEffort={modelButce}
+                  tiers={tipler}
+                  t={t}
+                />
+              }
+              connections={
+                <ConnectionsView
+                  gateway={gateway}
+                  onChanged={() => setYenile((n) => n + 1)}
+                  t={t}
+                />
+              }
+              persona={
+                <PersonaView
+                  profiller={profiller}
+                  aktifId={profilId}
+                  onSec={(id) => {
+                    setProfilId(id);
+                    localStorage.setItem("sakai_profil", id);
+                  }}
+                  onChange={(l) => setProfiller(l)}
+                  onKaydet={profilKaydet}
+                  onSil={profilSilServer}
+                  t={t}
+                />
+              }
               t={t}
             />
           </div>

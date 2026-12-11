@@ -235,7 +235,7 @@ Tek pencere uygulama, sekmeli. İngilizce varsayılan, Türkçe çeviri var (`ap
 
 Yerleşim:
 - Pencere: çerçevesiz. Kendi başlık çubuğu. Sağ üstte tek düğme; tıklayınca küçült / büyüt / kapat çıkar.
-- Sekmeler: başlık çubuğunda. Her sohbet kendi sekmesinde; aynı anda birden fazla sohbet açılabilir. `+` menüsü: yeni sohbet, ayarlar, modeller, bağlantılar, kişilik, tarayıcı. Aktif sekme içerikle birleşir.
+- Sekmeler: başlık çubuğunda. Her sohbet kendi sekmesinde; aynı anda birden fazla sohbet açılabilir. `+` menüsü: yeni sohbet, ayarlar, tarayıcı. Aktif sekme içerikle birleşir.
 - Sol ray: tam boy, varsayılan dar (48 px). Logo üstüne gelince daralt/genişlet düğmesine döner. Geniş (248 px) halde oturum kartları 3:2; altta havuz sayıları, dil düğmesi, ayarlar ve kayıt.
 - Orta: boş oturumda ana sayfa (saate göre selamlama, ortada büyük yazma kutusu, 3 öneri). Sohbet başlayınca mesajlar + altta yazma kutusu.
 - Sağ panel: olaylar + bilgi; durum çubuğundan açılır.
@@ -253,11 +253,11 @@ Yazma kutusu:
 
 Ctrl+K komut paleti (20 komut): yeni sohbet, modeller, bağlantılar, ayarlar, kişilik, tarayıcı, kayıt, zeka/muhakeme/tur seviyeleri, dil, modalite, olay temizleme.
 
-Model paneli: ayrı sekme. Tüm modeller tek sayfada; siklet grupları; modalite yardımcıları; her model için aç/kapa ve bütçe (`Default / 3k / 5k / 8k`, `sakai_perModel`).
+Ayarlar sekmesi: tek yer. Solda bölümler: General, Models, Connections, Persona profiles, Advanced. Sağda seçilen bölüm. Başka ayar sekmesi yok.
 
-Ayarlar sekmesi: geçit adresi, isim, dil, modalite, otomatik seçim; model, bağlantı ve kişilik sekmelerine geçiş.
+Model paneli: General yerine Models bölümünde. Tüm modeller tek sayfada; siklet grupları; modalite yardımcıları; her model için aç/kapa ve bütçe (`Default / 3k / 5k / 8k`, `sakai_perModel`).
 
-Bağlantılar ve kişilik profilleri de ayrı sekme. Overlay (sheet) kullanılmıyor.
+Bağlantılar ve kişilik profilleri: aynı sekmenin bölümleri. Overlay (sheet) kullanılmıyor.
 
 Persona: temel talimatlar sabit. Profiller temelden miras alır, üstüne kendi metnini ekler. SQLite’ta saklanır.
 
@@ -295,7 +295,7 @@ Ek scriptler: `test/offline.ts` (sahte fetch), `test/server-check.ts`.
 - Bağlam kurma, özetleme ve retrieval henüz yok; istek mesaj listesini olduğu gibi gönderir.
 - Fork, artifact görünümü ve geçmiş arama henüz yok. Otomatik artifact sekmesi yok. “Neden?” yalnız son cevabın tarifini gösterir.
 - Persona profilleri SQLite (`profiles`) tablosunda; aktif profil kimliği tarayıcıda.
-- Profil panosu ve birleşik ayar istasyonu yok; ayarlar ayrı sekmede.
+- Profil panosu yok; ayarlar tek sekmede, soldaki bölümlerle toplandı.
 - Oturum kartlarında açıklama/etiket yok; başlık, mesaj sayısı ve tarih var.
 - Tarayıcı sekmesi iframe kullanır; bazı siteler gömülmeyi engeller.
 - Masaüstü Electron kabuğu; kurulum paketi (installer) ve uygulama ikonu henüz yok.
@@ -354,6 +354,7 @@ test/*.test.ts               testler
 - Ana sayfa, ince ray, sekmeler (Chat/Settings/Tarayıcı), siyah-gri palet, torii logo.
 - Masaüstü Electron kabuğu; servisleri kendisi açar, pencere kapanınca kapatır.
 - Pencere çerçevesiz; pencere düğmeleri tek düğmede. Sekmeler çoklu sohbet destekler.
+- Ayarlar tek sekmede; modeller, bağlantılar, kişilik aynı yerin bölümleri.
 - Sol panel daraltılmış başlar; oturum kartları 3:2.
 - Son kod commit: `3432c87`.
 - Çalışma alanı temiz.

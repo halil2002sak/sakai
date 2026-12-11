@@ -13229,47 +13229,8 @@ var __iconData6 = {
 };
 __iconData6.node;
 var AudioLines = createLucideIcon(__iconData6);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/boxes.mjs
-var __iconData7 = {
-  name: "boxes",
-  size: 24,
-  node: [
-    [
-      "path",
-      {
-        d: "M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z",
-        key: "1qlbk4"
-      }
-    ],
-    ["path", { d: "m7 16.5-4.74-2.85", key: "1o9zyk" }],
-    ["path", { d: "m7 16.5 5-3", key: "va8pkn" }],
-    ["path", { d: "M7 16.5v5.17", key: "jnp8gn" }],
-    [
-      "path",
-      {
-        d: "M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z",
-        key: "5rf302"
-      }
-    ],
-    ["path", { d: "m17 16.5-5-3", key: "8arw3v" }],
-    ["path", { d: "m17 16.5 4.74-2.85", key: "8rfmw" }],
-    ["path", { d: "M17 16.5v5.17", key: "k6z78m" }],
-    [
-      "path",
-      {
-        d: "M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z",
-        key: "l0qva1"
-      }
-    ],
-    ["path", { d: "M12 8 7.26 5.15", key: "1vbdud" }],
-    ["path", { d: "m12 8 4.74-2.85", key: "3rx089" }],
-    ["path", { d: "M12 13.5V8", key: "1io7kd" }]
-  ]
-};
-__iconData7.node;
-var Boxes = createLucideIcon(__iconData7);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/image.mjs
-var __iconData8 = {
+var __iconData7 = {
   name: "image",
   size: 24,
   node: [
@@ -13278,10 +13239,10 @@ var __iconData8 = {
     ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
   ]
 };
-__iconData8.node;
-var Image = createLucideIcon(__iconData8);
+__iconData7.node;
+var Image = createLucideIcon(__iconData7);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/message-square.mjs
-var __iconData9 = {
+var __iconData8 = {
   name: "message-square",
   size: 24,
   node: [
@@ -13294,34 +13255,18 @@ var __iconData9 = {
     ]
   ]
 };
-__iconData9.node;
-var MessageSquare = createLucideIcon(__iconData9);
+__iconData8.node;
+var MessageSquare = createLucideIcon(__iconData8);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/minus.mjs
-var __iconData10 = {
+var __iconData9 = {
   name: "minus",
   size: 24,
   node: [["path", { d: "M5 12h14", key: "1ays0h" }]]
 };
-__iconData10.node;
-var Minus = createLucideIcon(__iconData10);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/plug.mjs
-var __iconData11 = {
-  name: "plug",
-  size: 24,
-  node: [
-    ["path", { d: "M12 22v-5", key: "1ega77" }],
-    ["path", { d: "M15 8V2", key: "18g5xt" }],
-    [
-      "path",
-      { d: "M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z", key: "1xoxul" }
-    ],
-    ["path", { d: "M9 8V2", key: "14iosj" }]
-  ]
-};
-__iconData11.node;
-var Plug = createLucideIcon(__iconData11);
+__iconData9.node;
+var Minus = createLucideIcon(__iconData9);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData12 = {
+var __iconData10 = {
   name: "plus",
   size: 24,
   node: [
@@ -13329,10 +13274,10 @@ var __iconData12 = {
     ["path", { d: "M12 5v14", key: "s699le" }]
   ]
 };
-__iconData12.node;
-var Plus = createLucideIcon(__iconData12);
+__iconData10.node;
+var Plus = createLucideIcon(__iconData10);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/scroll-text.mjs
-var __iconData13 = {
+var __iconData11 = {
   name: "scroll-text",
   size: 24,
   node: [
@@ -13348,10 +13293,10 @@ var __iconData13 = {
     ]
   ]
 };
-__iconData13.node;
-var ScrollText = createLucideIcon(__iconData13);
+__iconData11.node;
+var ScrollText = createLucideIcon(__iconData11);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData14 = {
+var __iconData12 = {
   name: "search",
   size: 24,
   node: [
@@ -13359,10 +13304,10 @@ var __iconData14 = {
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
   ]
 };
-__iconData14.node;
-var Search = createLucideIcon(__iconData14);
+__iconData12.node;
+var Search = createLucideIcon(__iconData12);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/settings-2.mjs
-var __iconData15 = {
+var __iconData13 = {
   name: "settings-2",
   size: 24,
   node: [
@@ -13372,29 +13317,18 @@ var __iconData15 = {
     ["circle", { cx: "7", cy: "7", r: "3", key: "dfmy0x" }]
   ]
 };
-__iconData15.node;
-var Settings2 = createLucideIcon(__iconData15);
+__iconData13.node;
+var Settings2 = createLucideIcon(__iconData13);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/square.mjs
-var __iconData16 = {
+var __iconData14 = {
   name: "square",
   size: 24,
   node: [["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]]
 };
-__iconData16.node;
-var Square = createLucideIcon(__iconData16);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/user.mjs
-var __iconData17 = {
-  name: "user",
-  size: 24,
-  node: [
-    ["path", { d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2", key: "975kel" }],
-    ["circle", { cx: "12", cy: "7", r: "4", key: "17ys0d" }]
-  ]
-};
-__iconData17.node;
-var User = createLucideIcon(__iconData17);
+__iconData14.node;
+var Square = createLucideIcon(__iconData14);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/video.mjs
-var __iconData18 = {
+var __iconData15 = {
   name: "video",
   size: 24,
   node: [
@@ -13408,10 +13342,10 @@ var __iconData18 = {
     ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2", key: "158x01" }]
   ]
 };
-__iconData18.node;
-var Video = createLucideIcon(__iconData18);
+__iconData15.node;
+var Video = createLucideIcon(__iconData15);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData19 = {
+var __iconData16 = {
   name: "x",
   size: 24,
   node: [
@@ -13419,8 +13353,8 @@ var __iconData19 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData19.node;
-var X = createLucideIcon(__iconData19);
+__iconData16.node;
+var X = createLucideIcon(__iconData16);
 // apps/web/src/icons.tsx
 var jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var s = 1.7;
@@ -13543,24 +13477,6 @@ function More({ size = 15 }) {
 }
 function ChatIcon({ size = 15 }) {
   return /* @__PURE__ */ jsx_runtime.jsx(MessageSquare, {
-    size,
-    strokeWidth: s
-  });
-}
-function UserIcon({ size = 15 }) {
-  return /* @__PURE__ */ jsx_runtime.jsx(User, {
-    size,
-    strokeWidth: s
-  });
-}
-function Boxes2({ size = 15 }) {
-  return /* @__PURE__ */ jsx_runtime.jsx(Boxes, {
-    size,
-    strokeWidth: s
-  });
-}
-function Plug2({ size = 15 }) {
-  return /* @__PURE__ */ jsx_runtime.jsx(Plug, {
     size,
     strokeWidth: s
   });
@@ -13993,147 +13909,153 @@ function SettingsView(props) {
   const { t } = props;
   const [adres, setAdres] = import_react7.useState(props.gateway);
   import_react7.useEffect(() => setAdres(props.gateway), [props.gateway]);
+  const bolumler = [
+    { id: "general", label: t("settings.general") },
+    { id: "models", label: t("models.title") },
+    { id: "connections", label: t("connections.title") },
+    { id: "persona", label: t("persona.title") },
+    { id: "advanced", label: t("settings.advanced") }
+  ];
   return /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-    className: "ayar-govde",
+    className: "ayar-sayfa",
     children: [
-      /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-        className: "ayar-bolum",
-        children: [
-          /* @__PURE__ */ jsx_runtime5.jsx("h3", {
-            children: t("settings.general")
-          }),
-          /* @__PURE__ */ jsx_runtime5.jsx(Field, {
-            label: t("settings.gateway"),
-            hint: t("settings.gatewayHint"),
-            children: /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-              className: "satir-grup",
-              children: [
-                /* @__PURE__ */ jsx_runtime5.jsx("input", {
-                  className: "girdi",
-                  value: adres,
-                  spellCheck: false,
-                  onChange: (e) => setAdres(e.target.value),
-                  onKeyDown: (e) => {
-                    if (e.key === "Enter")
-                      props.onGateway(adres);
-                  }
-                }),
-                /* @__PURE__ */ jsx_runtime5.jsx("button", {
-                  type: "button",
-                  onClick: () => props.onGateway(adres),
-                  children: t("action.save")
-                })
-              ]
-            })
-          }),
-          /* @__PURE__ */ jsx_runtime5.jsx(Field, {
-            label: t("settings.name"),
-            hint: t("settings.nameHint"),
-            children: /* @__PURE__ */ jsx_runtime5.jsx("input", {
-              className: "girdi",
-              value: props.name,
-              spellCheck: false,
-              placeholder: "Halil",
-              onChange: (e) => props.onName(e.target.value)
-            })
-          }),
-          /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-            className: "ayar-satir",
-            children: [
-              /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                children: t("language")
-              }),
-              /* @__PURE__ */ jsx_runtime5.jsx(Segmented, {
-                value: props.lang,
-                options: DILLER.map((d) => ({ value: d.value, label: d.label })),
-                onChange: props.onLang,
-                size: "sm"
-              })
-            ]
-          }),
-          /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-            className: "ayar-satir",
-            children: [
-              /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                children: t("modality")
-              }),
-              /* @__PURE__ */ jsx_runtime5.jsx(Switch, {
-                checked: props.modality,
-                onChange: props.onModality
-              })
-            ]
-          }),
-          /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-            className: "ayar-satir",
-            children: [
-              /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                children: t("judge")
-              }),
-              /* @__PURE__ */ jsx_runtime5.jsx(Switch, {
-                checked: props.judge,
-                onChange: props.onJudge
-              })
-            ]
-          }),
-          /* @__PURE__ */ jsx_runtime5.jsx("button", {
-            type: "button",
-            className: "genis-btn",
-            onClick: props.onModels,
-            children: t("settings.modelsLink")
-          }),
-          /* @__PURE__ */ jsx_runtime5.jsx("button", {
-            type: "button",
-            className: "genis-btn",
-            onClick: props.onConnections,
-            children: t("settings.connectionsLink")
-          }),
-          /* @__PURE__ */ jsx_runtime5.jsx("button", {
-            type: "button",
-            className: "genis-btn",
-            onClick: props.onPersona,
-            children: t("settings.personaLink")
-          })
-        ]
+      /* @__PURE__ */ jsx_runtime5.jsx("nav", {
+        className: "ayar-yan",
+        children: bolumler.map((b) => /* @__PURE__ */ jsx_runtime5.jsx("button", {
+          type: "button",
+          className: props.section === b.id ? "on" : "",
+          onClick: () => props.onSection(b.id),
+          children: b.label
+        }, b.id))
       }),
       /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-        className: "ayar-bolum",
+        className: "ayar-icerik",
         children: [
-          /* @__PURE__ */ jsx_runtime5.jsx("h3", {
-            children: t("settings.advanced")
-          }),
-          /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-            className: "ayar-satir",
+          props.section === "general" && /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+            className: "ayar-bolum",
             children: [
-              /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                children: t("settings.version")
+              /* @__PURE__ */ jsx_runtime5.jsx("h3", {
+                children: t("settings.general")
               }),
-              /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                className: "mono kucuk",
-                children: props.version
+              /* @__PURE__ */ jsx_runtime5.jsx(Field, {
+                label: t("settings.gateway"),
+                hint: t("settings.gatewayHint"),
+                children: /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                  className: "satir-grup",
+                  children: [
+                    /* @__PURE__ */ jsx_runtime5.jsx("input", {
+                      className: "girdi",
+                      value: adres,
+                      spellCheck: false,
+                      onChange: (e) => setAdres(e.target.value),
+                      onKeyDown: (e) => {
+                        if (e.key === "Enter")
+                          props.onGateway(adres);
+                      }
+                    }),
+                    /* @__PURE__ */ jsx_runtime5.jsx("button", {
+                      type: "button",
+                      onClick: () => props.onGateway(adres),
+                      children: t("action.save")
+                    })
+                  ]
+                })
+              }),
+              /* @__PURE__ */ jsx_runtime5.jsx(Field, {
+                label: t("settings.name"),
+                hint: t("settings.nameHint"),
+                children: /* @__PURE__ */ jsx_runtime5.jsx("input", {
+                  className: "girdi",
+                  value: props.name,
+                  spellCheck: false,
+                  placeholder: "Halil",
+                  onChange: (e) => props.onName(e.target.value)
+                })
+              }),
+              /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                className: "ayar-satir",
+                children: [
+                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                    children: t("language")
+                  }),
+                  /* @__PURE__ */ jsx_runtime5.jsx(Segmented, {
+                    value: props.lang,
+                    options: DILLER.map((d) => ({ value: d.value, label: d.label })),
+                    onChange: props.onLang,
+                    size: "sm"
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                className: "ayar-satir",
+                children: [
+                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                    children: t("modality")
+                  }),
+                  /* @__PURE__ */ jsx_runtime5.jsx(Switch, {
+                    checked: props.modality,
+                    onChange: props.onModality
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                className: "ayar-satir",
+                children: [
+                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                    children: t("judge")
+                  }),
+                  /* @__PURE__ */ jsx_runtime5.jsx(Switch, {
+                    checked: props.judge,
+                    onChange: props.onJudge
+                  })
+                ]
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-            className: "ayar-satir",
+          props.section === "models" && props.models,
+          props.section === "connections" && props.connections,
+          props.section === "persona" && props.persona,
+          props.section === "advanced" && /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+            className: "ayar-bolum",
             children: [
-              /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                children: "API"
+              /* @__PURE__ */ jsx_runtime5.jsx("h3", {
+                children: t("settings.advanced")
               }),
-              /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                className: "mono kucuk",
-                children: "/sakai/v1"
-              })
-            ]
-          }),
-          /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-            className: "ayar-satir",
-            children: [
-              /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                children: "DB"
+              /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                className: "ayar-satir",
+                children: [
+                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                    children: t("settings.version")
+                  }),
+                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                    className: "mono kucuk",
+                    children: props.version
+                  })
+                ]
               }),
-              /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                className: "mono kucuk",
-                children: "data/sakai.db"
+              /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                className: "ayar-satir",
+                children: [
+                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                    children: "API"
+                  }),
+                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                    className: "mono kucuk",
+                    children: "/sakai/v1"
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                className: "ayar-satir",
+                children: [
+                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                    children: "DB"
+                  }),
+                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                    className: "mono kucuk",
+                    children: "data/sakai.db"
+                  })
+                ]
               })
             ]
           })
@@ -15323,6 +15245,7 @@ function App() {
   const [logAcik, setLogAcik] = import_react11.useState(false);
   const [paletAcik, setPaletAcik] = import_react11.useState(false);
   const [menuAcik, setMenuAcik] = import_react11.useState(false);
+  const [ayarBolum, setAyarBolum] = import_react11.useState("general");
   const [yenile, setYenile] = import_react11.useState(0);
   const [sekmeler, setSekmeler] = import_react11.useState(() => [
     { id: "chat-0", kind: "chat", threadId: "" }
@@ -15506,8 +15429,12 @@ function App() {
       setAktifSekme(id);
       return;
     }
-    setSekmeler((l) => l.some((s) => s.kind === kind) ? l : [...l, { id: kind, kind }]);
-    setAktifSekme(kind);
+    setSekmeler((l) => l.some((s) => s.kind === "settings") ? l : [...l, { id: "settings", kind: "settings" }]);
+    setAktifSekme("settings");
+  }
+  function ayarAc(b) {
+    setAyarBolum(b);
+    sekmeAc("settings");
   }
   function sekmeKapat(id) {
     const i = sekmeler.findIndex((s) => s.id === id);
@@ -15600,10 +15527,10 @@ function App() {
   const komutlar = import_react11.useMemo(() => {
     const liste = [
       { id: "chat", label: t("cmd.newChat"), run: yeniSohbet },
-      { id: "models", label: t("cmd.models"), hint: `${modeller.length}`, run: () => sekmeAc("models") },
-      { id: "connections", label: t("cmd.connections"), run: () => sekmeAc("connections") },
-      { id: "settings", label: t("cmd.settings"), run: () => sekmeAc("settings") },
-      { id: "persona", label: t("persona.title"), run: () => sekmeAc("persona") },
+      { id: "models", label: t("cmd.models"), hint: `${modeller.length}`, run: () => ayarAc("models") },
+      { id: "connections", label: t("cmd.connections"), run: () => ayarAc("connections") },
+      { id: "settings", label: t("cmd.settings"), run: () => ayarAc("general") },
+      { id: "persona", label: t("persona.title"), run: () => ayarAc("persona") },
       { id: "browser", label: t("tab.browser"), run: () => sekmeAc("browser") },
       { id: "log", label: t("cmd.log"), run: () => setLogAcik((v) => !v) },
       { id: "clear", label: t("cmd.clearLog"), run: () => setOlaylar([]) }
@@ -15660,12 +15587,6 @@ function App() {
     }
     if (s.kind === "settings")
       return t("tab.settings");
-    if (s.kind === "models")
-      return t("models.title");
-    if (s.kind === "connections")
-      return t("connections.title");
-    if (s.kind === "persona")
-      return t("persona.title");
     return s.url ? s.url.replace(/^https?:\/\//, "").slice(0, 30) : t("tab.browser");
   }
   function sekmeIkon(s) {
@@ -15675,18 +15596,6 @@ function App() {
       });
     if (s.kind === "browser")
       return /* @__PURE__ */ jsx_runtime10.jsx(Search2, {
-        size: 12
-      });
-    if (s.kind === "models")
-      return /* @__PURE__ */ jsx_runtime10.jsx(Boxes2, {
-        size: 12
-      });
-    if (s.kind === "connections")
-      return /* @__PURE__ */ jsx_runtime10.jsx(Plug2, {
-        size: 12
-      });
-    if (s.kind === "persona")
-      return /* @__PURE__ */ jsx_runtime10.jsx(UserIcon, {
         size: 12
       });
     return /* @__PURE__ */ jsx_runtime10.jsx(Settings, {
@@ -15963,9 +15872,6 @@ function App() {
                 children: [
                   ["chat", t("tab.newChat")],
                   ["settings", t("tab.settings")],
-                  ["models", t("models.title")],
-                  ["connections", t("connections.title")],
-                  ["persona", t("persona.title")],
                   ["browser", t("tab.browser")]
                 ].map(([kind, label]) => /* @__PURE__ */ jsx_runtime10.jsx("button", {
                   type: "button",
@@ -16031,28 +15937,10 @@ function App() {
                 setBoltSec(v);
                 yaz2("sakai_bolts", v);
               },
-              onModels: () => sekmeAc("models"),
-              onConnections: () => sekmeAc("connections"),
-              onPersona: () => sekmeAc("persona"),
               version: SURUM,
-              t
-            })
-          }),
-          aktif.kind === "models" && /* @__PURE__ */ jsx_runtime10.jsxs("div", {
-            className: "panel panel-kaydir",
-            children: [
-              /* @__PURE__ */ jsx_runtime10.jsxs("header", {
-                className: "panel-bas",
-                children: [
-                  /* @__PURE__ */ jsx_runtime10.jsx("h2", {
-                    children: t("models.title")
-                  }),
-                  /* @__PURE__ */ jsx_runtime10.jsx("p", {
-                    children: t("models.hint")
-                  })
-                ]
-              }),
-              /* @__PURE__ */ jsx_runtime10.jsx(ModelsPanel, {
+              section: ayarBolum,
+              onSection: setAyarBolum,
+              models: /* @__PURE__ */ jsx_runtime10.jsx(ModelsPanel, {
                 models: modeller,
                 off: kapali,
                 onOff: kapat,
@@ -16060,29 +15948,24 @@ function App() {
                 onEffort: modelButce,
                 tiers: tipler,
                 t
-              })
-            ]
-          }),
-          aktif.kind === "connections" && /* @__PURE__ */ jsx_runtime10.jsx("div", {
-            className: "panel panel-kaydir",
-            children: /* @__PURE__ */ jsx_runtime10.jsx(ConnectionsView, {
-              gateway,
-              onChanged: () => setYenile((n) => n + 1),
-              t
-            })
-          }),
-          aktif.kind === "persona" && /* @__PURE__ */ jsx_runtime10.jsx("div", {
-            className: "panel panel-kaydir",
-            children: /* @__PURE__ */ jsx_runtime10.jsx(PersonaView, {
-              profiller,
-              aktifId: profilId,
-              onSec: (id) => {
-                setProfilId(id);
-                localStorage.setItem("sakai_profil", id);
-              },
-              onChange: (l) => setProfiller(l),
-              onKaydet: profilKaydet,
-              onSil: profilSilServer,
+              }),
+              connections: /* @__PURE__ */ jsx_runtime10.jsx(ConnectionsView, {
+                gateway,
+                onChanged: () => setYenile((n) => n + 1),
+                t
+              }),
+              persona: /* @__PURE__ */ jsx_runtime10.jsx(PersonaView, {
+                profiller,
+                aktifId: profilId,
+                onSec: (id) => {
+                  setProfilId(id);
+                  localStorage.setItem("sakai_profil", id);
+                },
+                onChange: (l) => setProfiller(l),
+                onKaydet: profilKaydet,
+                onSil: profilSilServer,
+                t
+              }),
               t
             })
           }),

@@ -1864,6 +1864,65 @@ button {
   padding: 22px 24px 40px;
 }
 
+/* tek ayar sekmesi: sol bolumler + sag icerik */
+
+.ayar-sayfa {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 186px 1fr;
+  min-height: 0;
+  min-width: 0;
+}
+
+.ayar-yan {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.ayar-yan button {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: left;
+}
+
+.ayar-yan button:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.ayar-yan button.on {
+  background: var(--panel-3);
+  color: var(--text);
+  box-shadow: inset 2px 0 0 var(--accent-3);
+}
+
+.ayar-yan button:focus-visible {
+  outline: none;
+}
+
+.ayar-icerik {
+  min-width: 0;
+  overflow-y: auto;
+  padding: 22px 26px 44px;
+}
+
+.ayar-icerik .ayar-bolum {
+  max-width: 760px;
+}
+
+.ayar-icerik .panel-govde {
+  margin: 0;
+  max-width: 900px;
+}
+
 /* --- tarayici --- */
 
 .tarayici {
