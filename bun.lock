@@ -5,6 +5,10 @@
     "": {
       "name": "sakai",
       "devDependencies": {
+        "@sakai/pipeline": "workspace:*",
+        "@sakai/pools": "workspace:*",
+        "@sakai/protocol": "workspace:*",
+        "@sakai/registry": "workspace:*",
         "@sakai/sdk": "workspace:*",
         "@types/bun": "^1.4.5",
         "playwright-core": "^1.66.0",

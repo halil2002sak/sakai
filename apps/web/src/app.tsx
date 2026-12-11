@@ -117,6 +117,7 @@ export function App() {
   );
   const [olaylar, setOlaylar] = useState<string[]>([]);
   const [bilgi, setBilgi] = useState("");
+  const [secilenModel, setSecilenModel] = useState("");
   const [mesgul, setMesgul] = useState(false);
   const [girdi, setGirdi] = useState("");
   const [ekler, setEkler] = useState<Blok[]>([]);
@@ -318,17 +319,18 @@ export function App() {
         messages: [...onceki, kullanici],
       })) {
         if (ev.type === "start") {
-          const secilen = `${ev.provider}/${ev.native}`;
+          const ad = `${ev.provider}/${ev.native}`;
+          setSecilenModel(ad);
           setBilgi(
             [
               `gateway: ${gateway}`,
-              `secilen: ${secilen}`,
+              `secilen: ${ad}`,
               `siklet: ${tier} | muhakeme: ${effort} | tur: ${rounds}`,
               `medya: ${medya ? "yardimci" : "kapali"} | secim: ${boltSec ? "bolt" : "otomatik"}`,
               `oturum: ${oturum.slice(0, 8)}`,
             ].join("\n"),
           );
-          olay(`basladi: ${secilen}`);
+          olay(`basladi: ${ad}`);
         } else if (ev.type === "text") {
           toplam += ev.text;
           setMesajlar((g) => {
@@ -426,12 +428,14 @@ export function App() {
           <Kayar ad="siklet" deger={tier} secenekler={SIKLET} set={sec("sakai_tier", setTier)} />
           <Kayar ad="muhakeme" deger={effort} secenekler={MUHAKEME} set={sec("sakai_effort", setEffort)} />
           <Kayar ad="tur" deger={rounds} secenekler={TUR} set={sec("sakai_rounds", setRounds)} />
-          <button className="ikincil" onClick={yeniSohbet}>
-            yeni sohbet
-          </button>
         </div>
 
         <div className="sag">
+          {secilenModel && (
+            <span className="secik" title="son secilen model">
+              {secilenModel}
+            </span>
+          )}
           <button className="ikincil" onClick={() => { setAdres(gateway); setAyarAcik(true); }}>
             ayar
           </button>
@@ -526,6 +530,9 @@ export function App() {
             <div className="liste kisa">
               <div className="satir">arac: {sayilar.tools ?? 0}</div>
               <div className="satir">gorev: {sayilar.tasks ?? 0}</div>
+              <div className="satir">ajan: {sayilar.agents ?? 0}</div>
+              <div className="satir">akis: {sayilar.workflows ?? 0}</div>
+              <div className="satir">suru: {sayilar.swarms ?? 0}</div>
             </div>
           </section>
         </nav>

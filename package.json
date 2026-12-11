@@ -4,6 +4,10 @@
   "type": "module",
   "workspaces": ["packages/*", "apps/*"],
   "devDependencies": {
+    "@sakai/pipeline": "workspace:*",
+    "@sakai/pools": "workspace:*",
+    "@sakai/protocol": "workspace:*",
+    "@sakai/registry": "workspace:*",
     "@sakai/sdk": "workspace:*",
     "@types/bun": "^1.4.5",
     "playwright-core": "^1.66.0",
@@ -13,7 +17,10 @@
     "start": "bun run apps/gateway/src/index.ts",
     "web": "bun run apps/web/build.ts && bun run apps/web/server.ts",
     "connect": "bun run packages/connect/src/cli.ts",
-    "test": "bun run test/offline.ts",
-    "typecheck": "tsc --noEmit"
+    "test": "bun test",
+    "test:offline": "bun run test/offline.ts",
+    "test:server": "bun run test/server-check.ts",
+    "typecheck": "tsc --noEmit",
+    "check": "bun test && tsc --noEmit"
   }
 }

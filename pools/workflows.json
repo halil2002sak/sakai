@@ -1,4 +1,23 @@
 {
   "format": "sakai/pools/workflows/1",
-  "workflows": []
+  "workflows": [
+    {
+      "id": "planla-yaz",
+      "name": "Planla ve yaz",
+      "description": "Önce plan çıkarır, sonra cevabı yazar.",
+      "steps": [
+        { "id": "plan", "agent": "planlayici", "input": "{{soru}}", "output": "plan" },
+        { "id": "yaz", "agent": "yazar", "input": "{{soru}}\n\nPlan:\n{{plan}}", "output": "cevap" }
+      ]
+    },
+    {
+      "id": "denetle-yaz",
+      "name": "Denetle ve yaz",
+      "description": "Önce güvenlik denetimi, sonra cevap.",
+      "steps": [
+        { "id": "kontrol", "agent": "denetci", "input": "{{soru}}", "output": "denetim" },
+        { "id": "yaz", "agent": "yazar", "input": "{{soru}}\n\nDenetim notu:\n{{denetim}}", "output": "cevap" }
+      ]
+    }
+  ]
 }

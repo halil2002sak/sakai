@@ -133,9 +133,9 @@ export type Pools = {
   models: ModelDef[];
   tools: ToolDef[];
   tasks: TaskDef[];
-  workflows: unknown[];
-  agents: unknown[];
-  swarms: unknown[];
+  workflows: WorkflowDef[];
+  agents: AgentDef[];
+  swarms: SwarmDef[];
 };
 
 // --- siklet havuzu (model guruplari) ---
@@ -147,6 +147,48 @@ export type TierConfig = {
     read?: Partial<Record<"image" | "audio" | "video", { low?: string; high?: string }>>;
     write?: string;
   };
+};
+
+// --- etken / is akisi / suru ---
+
+export type AgentDef = {
+  id: string;
+  name: string;
+  description?: string;
+  instructions: string;
+  /** acik model ref'i; bos ise siklet ile secilir */
+  model?: string;
+  tier?: Level;
+  tools?: string[];
+  params?: Params;
+};
+
+export type WorkflowStep = {
+  id: string;
+  agent?: string;
+  task?: string;
+  /** {{soru}} ve {{adimCikti}} yer tutuculari */
+  input?: string;
+  /** bu adimin ciktisi hangi adla saklanacak */
+  output?: string;
+};
+
+export type WorkflowDef = {
+  id: string;
+  name: string;
+  description?: string;
+  steps: WorkflowStep[];
+};
+
+export type SwarmDef = {
+  id: string;
+  name: string;
+  description?: string;
+  agents: string[];
+  strategy: "sequential" | "parallel" | "consensus";
+  /** sonucu toplayan ajan */
+  judge?: string;
+  rounds?: number;
 };
 
 // --- gorev havuzu (sohbet olmayan modeller) ---

@@ -29,6 +29,7 @@ const TUR_SAYISI: Record<Level, number> = { low: 2, medium: 4, high: 6 };
 
 // modele sizan dusunce etiketleri gorunmesin
 const DUSUNCE = /<think(?:ing)?[^>]*>[\s\S]*?<\/think(?:ing)?>/gi;
+const DUSUNCE_ARTIK = /<\/?think(?:ing)?[^>]*>/gi;
 
 export function effortTokens(level?: Level): number | null {
   return level ? EFFORT_TOKENS[level] : null;
@@ -197,7 +198,7 @@ export async function runOnce(deps: Deps, req: SakaiRequest): Promise<SakaiRespo
         if (b.type !== "text") {
           acc.push(b);
         } else {
-          const t = b.text.replace(DUSUNCE, "").trim();
+          const t = b.text.replace(DUSUNCE, "").replace(DUSUNCE_ARTIK, "").trim();
           if (t) acc.push({ type: "text", text: t });
         }
         return acc;

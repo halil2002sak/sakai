@@ -12633,6 +12633,7 @@ function App() {
   const [oturumlar, setOturumlar] = import_react.useState(() => oku("sakai_oturumlar", []));
   const [olaylar, setOlaylar] = import_react.useState([]);
   const [bilgi, setBilgi] = import_react.useState("");
+  const [secilenModel, setSecilenModel] = import_react.useState("");
   const [mesgul, setMesgul] = import_react.useState(false);
   const [girdi, setGirdi] = import_react.useState("");
   const [ekler, setEkler] = import_react.useState([]);
@@ -12808,16 +12809,17 @@ function App() {
         messages: [...onceki, kullanici]
       })) {
         if (ev.type === "start") {
-          const secilen = `${ev.provider}/${ev.native}`;
+          const ad = `${ev.provider}/${ev.native}`;
+          setSecilenModel(ad);
           setBilgi([
             `gateway: ${gateway}`,
-            `secilen: ${secilen}`,
+            `secilen: ${ad}`,
             `siklet: ${tier} | muhakeme: ${effort} | tur: ${rounds}`,
             `medya: ${medya ? "yardimci" : "kapali"} | secim: ${boltSec ? "bolt" : "otomatik"}`,
             `oturum: ${oturum.slice(0, 8)}`
           ].join(`
 `));
-          olay(`basladi: ${secilen}`);
+          olay(`basladi: ${ad}`);
         } else if (ev.type === "text") {
           toplam += ev.text;
           setMesajlar((g) => {
@@ -12934,24 +12936,26 @@ function App() {
                 deger: rounds,
                 secenekler: TUR,
                 set: sec("sakai_rounds", setRounds)
-              }),
-              /* @__PURE__ */ jsx_runtime.jsx("button", {
-                className: "ikincil",
-                onClick: yeniSohbet,
-                children: "yeni sohbet"
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime.jsx("div", {
+          /* @__PURE__ */ jsx_runtime.jsxs("div", {
             className: "sag",
-            children: /* @__PURE__ */ jsx_runtime.jsx("button", {
-              className: "ikincil",
-              onClick: () => {
-                setAdres(gateway);
-                setAyarAcik(true);
-              },
-              children: "ayar"
-            })
+            children: [
+              secilenModel && /* @__PURE__ */ jsx_runtime.jsx("span", {
+                className: "secik",
+                title: "son secilen model",
+                children: secilenModel
+              }),
+              /* @__PURE__ */ jsx_runtime.jsx("button", {
+                className: "ikincil",
+                onClick: () => {
+                  setAdres(gateway);
+                  setAyarAcik(true);
+                },
+                children: "ayar"
+              })
+            ]
           })
         ]
       }),
@@ -13117,6 +13121,27 @@ ${(m.caps ?? []).join(", ")}`,
                         children: [
                           "gorev: ",
                           sayilar.tasks ?? 0
+                        ]
+                      }),
+                      /* @__PURE__ */ jsx_runtime.jsxs("div", {
+                        className: "satir",
+                        children: [
+                          "ajan: ",
+                          sayilar.agents ?? 0
+                        ]
+                      }),
+                      /* @__PURE__ */ jsx_runtime.jsxs("div", {
+                        className: "satir",
+                        children: [
+                          "akis: ",
+                          sayilar.workflows ?? 0
+                        ]
+                      }),
+                      /* @__PURE__ */ jsx_runtime.jsxs("div", {
+                        className: "satir",
+                        children: [
+                          "suru: ",
+                          sayilar.swarms ?? 0
                         ]
                       })
                     ]

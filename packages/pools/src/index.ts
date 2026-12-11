@@ -1,9 +1,28 @@
 // @sakai/pools - havuz dosyalarini okur (yalniz sunucu tarafi)
 // Kutuphane saf kalir; dosya okuma burada.
 
-import type { Pools, TierConfig } from "@sakai/protocol";
+import type {
+  AgentDef,
+  ModelDef,
+  Pools,
+  ProviderDef,
+  SwarmDef,
+  TaskDef,
+  TierConfig,
+  ToolDef,
+  WorkflowDef,
+} from "@sakai/protocol";
 
-export type { ProviderDef, ModelDef, TaskDef, Pools, TierConfig } from "@sakai/protocol";
+export type {
+  ProviderDef,
+  ModelDef,
+  TaskDef,
+  Pools,
+  TierConfig,
+  AgentDef,
+  WorkflowDef,
+  SwarmDef,
+} from "@sakai/protocol";
 
 export const POOLS_DIR = process.env.SAKAI_POOLS ?? "pools";
 
@@ -31,12 +50,12 @@ export async function loadTiers(): Promise<TierConfig | null> {
 
 export async function loadPools(): Promise<Pools> {
   return {
-    providers: await liste("providers", "providers"),
-    models: await liste("models", "models"),
-    tools: await liste("tools", "tools"),
-    tasks: await liste("tasks", "tasks"),
-    workflows: await liste("workflows", "workflows"),
-    agents: await liste("agents", "agents"),
-    swarms: await liste("swarms", "swarms"),
+    providers: await liste<ProviderDef>("providers", "providers"),
+    models: await liste<ModelDef>("models", "models"),
+    tools: await liste<ToolDef>("tools", "tools"),
+    tasks: await liste<TaskDef>("tasks", "tasks"),
+    workflows: await liste<WorkflowDef>("workflows", "workflows"),
+    agents: await liste<AgentDef>("agents", "agents"),
+    swarms: await liste<SwarmDef>("swarms", "swarms"),
   };
 }
