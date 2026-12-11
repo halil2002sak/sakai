@@ -355,5 +355,5 @@ test/*.test.ts               testler
 - Masaüstü Electron kabuğu; servisleri kendisi açar, pencere kapanınca kapatır.
 - Pencere çerçevesiz; pencere düğmeleri tek düğmede. Sekmeler çoklu sohbet destekler.
 - Sol panel daraltılmış başlar; oturum kartları 3:2.
-- Son kod commit: `b675785`.
+- Son kod commit: `3432c87`.
 - Çalışma alanı temiz.
