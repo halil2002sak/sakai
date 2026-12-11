@@ -1,0 +1,127 @@
+// ui.tsx - kucuk arayuz parcalari
+import { useEffect, type ReactNode } from "react";
+import { Close } from "./icons";
+
+export function Segmented<T extends string>(props: {
+  value: T;
+  options: { value: T; label: string; title?: string }[];
+  onChange: (v: T) => void;
+  size?: "sm" | "md";
+  label?: string;
+}) {
+  return (
+    <div className={`seg ${props.size ?? "md"}`} role="group" aria-label={props.label}>
+      {props.options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          className={props.value === o.value ? "on" : ""}
+          title={o.title ?? o.label}
+          onClick={() => props.onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Switch(props: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label?: string;
+  title?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={props.checked}
+      aria-label={props.label ?? props.title}
+      title={props.title ?? props.label}
+      className={`sw ${props.checked ? "on" : ""}`}
+      onClick={() => props.onChange(!props.checked)}
+    >
+      <span className="sw-nokta" />
+    </button>
+  );
+}
+
+export function IconBtn(props: {
+  onClick: () => void;
+  title: string;
+  active?: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      className={`ikon ${props.active ? "aktif" : ""} ${props.className ?? ""}`}
+      title={props.title}
+      aria-label={props.title}
+      onClick={props.onClick}
+    >
+      {props.children}
+    </button>
+  );
+}
+
+export function Sheet(props: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
+  wide?: boolean;
+  closeLabel: string;
+  children: ReactNode;
+}) {
+  useEffect(() => {
+    if (!props.open) return;
+    const dinle = (e: KeyboardEvent) => {
+      if (e.key === "Escape") props.onClose();
+    };
+    window.addEventListener("keydown", dinle);
+    return () => window.removeEventListener("keydown", dinle);
+  }, [props.open, props.onClose]);
+
+  if (!props.open) return null;
+
+  return (
+    <div
+      className="perde"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) props.onClose();
+      }}
+    >
+      <div className={`sayfa ${props.wide ? "genis" : ""}`} role="dialog" aria-label={props.title}>
+        <header className="sayfa-ust">
+          <div>
+            <h2>{props.title}</h2>
+            {props.subtitle && <p>{props.subtitle}</p>}
+          </div>
+          <IconBtn title={props.closeLabel} onClick={props.onClose}>
+            <Close />
+          </IconBtn>
+        </header>
+        <div className="sayfa-govde">{props.children}</div>
+      </div>
+    </div>
+  );
+}
+
+export function Field(props: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="alan">
+      <div className="alan-ust">
+        <span>{props.label}</span>
+        {props.hint && <em>{props.hint}</em>}
+      </div>
+      {props.children}
+    </div>
+  );
+}
+
+export function Kbd({ children }: { children: ReactNode }) {
+  return <kbd className="kbd">{children}</kbd>;
+}

@@ -1,42 +1,40 @@
-// app.tsx - sakai arayuzu (React)
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+// app.tsx - sakai arayuzu
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
   VARSAYILAN,
   akis,
   havuz,
   saglik,
+  tiers,
   urlAyarla,
   type Blok,
+  type Level,
   type Mesaj,
   type ModelSatir,
+  type TiersInfo,
 } from "./api";
+import { ceviri, type Dil } from "./i18n";
+import {
+  AudioIcon,
+  Close,
+  ImageIcon,
+  Logo,
+  LogIcon,
+  PanelIcon,
+  Plus,
+  Send,
+  Settings as SettingsIcon,
+  Spark,
+  Trash,
+  VideoIcon,
+} from "./icons";
+import { ModelsPanel } from "./models";
+import { Palette, type Komut } from "./palette";
+import { SettingsSheet } from "./settings";
+import { IconBtn, Segmented, Sheet } from "./ui";
 
-type Level = "low" | "medium" | "high";
-
-const GRUPLAR: { id: Level; ad: string }[] = [
-  { id: "low", ad: "low" },
-  { id: "medium", ad: "medium" },
-  { id: "high", ad: "high" },
-];
-
-const SIKLET = [
-  { deger: "low" as Level, etiket: "low", ipucu: "hafif siklet: ucuz ve hizli modeller" },
-  { deger: "medium" as Level, etiket: "medium", ipucu: "orta siklet: gunluk isin ustu" },
-  { deger: "high" as Level, etiket: "high", ipucu: "agir siklet: en guclu ve pahali" },
-];
-
-const MUHAKEME = [
-  { deger: "low" as Level, etiket: "3k", ipucu: "native muhakeme butcesi: 3000 token" },
-  { deger: "medium" as Level, etiket: "5k", ipucu: "native muhakeme butcesi: 5000 token" },
-  { deger: "high" as Level, etiket: "8k", ipucu: "native muhakeme butcesi: 8000 token" },
-];
-
-const TUR = [
-  { deger: "low" as Level, etiket: "2", ipucu: "2 tur yapay muhakeme" },
-  { deger: "medium" as Level, etiket: "4", ipucu: "4 tur yapay muhakeme" },
-  { deger: "high" as Level, etiket: "6", ipucu: "6 tur yapay muhakeme" },
-];
+const SURUM = "v1";
 
 function oku<T>(anahtar: string, ilk: T): T {
   try {
@@ -60,7 +58,10 @@ function saat(): string {
 }
 
 function metinOf(m: Mesaj): string {
-  return m.content.filter((b) => b.type === "text").map((b) => (b.type === "text" ? b.text : "")).join("");
+  return m.content
+    .filter((b) => b.type === "text")
+    .map((b) => (b.type === "text" ? b.text : ""))
+    .join("");
 }
 
 function kisa(ref: string): string {
@@ -78,62 +79,17 @@ function adOf(mesajlar: Mesaj[]): string {
   return "";
 }
 
-function Kayar(props: {
-  ad: string;
-  deger: Level;
-  secenekler: { deger: Level; etiket: string; ipucu: string }[];
-  set: (v: Level) => void;
-}) {
-  const i = Math.max(0, props.secenekler.findIndex((s) => s.deger === props.deger));
-  return (
-    <div className="kayar-grup">
-      <span className="kayar-ad">{props.ad}</span>
-      <div className="kayar" title={props.secenekler[i]?.ipucu}>
-        <span className="kayar-isik" style={{ transform: `translateX(${i * 100}%)` }} />
-        {props.secenekler.map((s) => (
-          <button
-            key={s.deger}
-            type="button"
-            className={props.deger === s.deger ? "on" : ""}
-            onClick={() => props.set(s.deger)}
-            title={s.ipucu}
-          >
-            {s.etiket}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export function App() {
   const [gateway, setGateway] = useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
   const [acik, setAcik] = useState(false);
   const [modeller, setModeller] = useState<ModelSatir[]>([]);
+  const [tipler, setTipler] = useState<TiersInfo | null>(null);
   const [sayilar, setSayilar] = useState<Record<string, number>>({});
+
   const [mesajlar, setMesajlar] = useState<Mesaj[]>(() => oku<Mesaj[]>("sakai_history", []));
   const [oturumlar, setOturumlar] = useState<Oturum[]>(() =>
     oku<Oturum[]>("sakai_oturumlar", []),
   );
-  const [olaylar, setOlaylar] = useState<string[]>([]);
-  const [bilgi, setBilgi] = useState("");
-  const [secilenModel, setSecilenModel] = useState("");
-  const [mesgul, setMesgul] = useState(false);
-  const [girdi, setGirdi] = useState("");
-  const [ekler, setEkler] = useState<Blok[]>([]);
-  const [gecen, setGecen] = useState(0);
-  const [ayarAcik, setAyarAcik] = useState(false);
-  const [adres, setAdres] = useState(gateway);
-
-  const [tier, setTier] = useState<Level>(() => oku<Level>("sakai_tier", "medium"));
-  const [effort, setEffort] = useState<Level>(() => oku<Level>("sakai_effort", "low"));
-  const [rounds, setRounds] = useState<Level>(() => oku<Level>("sakai_rounds", "low"));
-  const [medya, setMedya] = useState<boolean>(() => oku<boolean>("sakai_medya", true));
-  const [boltSec, setBoltSec] = useState<boolean>(() => oku<boolean>("sakai_bolts", true));
-  const [kapali, setKapali] = useState<Record<string, boolean>>(() =>
-    oku<Record<string, boolean>>("sakai_kapali", {}),
-  );
-
   const [oturum, setOturum] = useState(() => {
     const v = localStorage.getItem("sakai_session");
     if (v) return v;
@@ -142,49 +98,76 @@ export function App() {
     return y;
   });
 
+  const [girdi, setGirdi] = useState("");
+  const [ekler, setEkler] = useState<Blok[]>([]);
+  const [gecen, setGecen] = useState(0);
+  const [mesgul, setMesgul] = useState(false);
+
+  const [olaylar, setOlaylar] = useState<string[]>([]);
+  const [bilgi, setBilgi] = useState("");
+  const [secilenModel, setSecilenModel] = useState("");
+
+  const [dil, setDil] = useState<Dil>(() => oku<Dil>("sakai_lang", "en"));
+  const [tier, setTier] = useState<Level>(() => oku<Level>("sakai_tier", "medium"));
+  const [effort, setEffort] = useState<Level>(() => oku<Level>("sakai_effort", "low"));
+  const [rounds, setRounds] = useState<Level>(() => oku<Level>("sakai_rounds", "low"));
+  const [medya, setMedya] = useState<boolean>(() => oku<boolean>("sakai_medya", true));
+  const [boltSec, setBoltSec] = useState<boolean>(() => oku<boolean>("sakai_bolts", true));
+  const [kapali, setKapali] = useState<Record<string, boolean>>(() =>
+    oku<Record<string, boolean>>("sakai_kapali", {}),
+  );
+  const [perModel, setPerModel] = useState<Record<string, Level>>(() =>
+    oku<Record<string, Level>>("sakai_perModel", {}),
+  );
+
+  const [ray, setRay] = useState(() => oku<boolean>("sakai_ray", true));
+  const [logAcik, setLogAcik] = useState(false);
+  const [paletAcik, setPaletAcik] = useState(false);
+  const [ayarAcik, setAyarAcik] = useState(false);
+  const [modellerAcik, setModellerAcik] = useState(false);
+
   const sonRef = useRef<HTMLDivElement | null>(null);
   const dosyaRef = useRef<HTMLInputElement | null>(null);
 
+  const t = useMemo(() => ceviri(dil), [dil]);
+
   function olay(yazi: string) {
-    setOlaylar((o) => [`${saat()} ${yazi}`, ...o].slice(0, 120));
+    setOlaylar((o) => [`${saat()} ${yazi}`, ...o].slice(0, 200));
   }
 
   useEffect(() => {
     let iptal = false;
-
     async function dene() {
       const ok = await saglik(gateway);
       if (!iptal) setAcik(ok);
     }
-
     dene();
-    const t = setInterval(dene, 5000);
+    const z = setInterval(dene, 5000);
     return () => {
       iptal = true;
-      clearInterval(t);
+      clearInterval(z);
     };
   }, [gateway]);
 
   useEffect(() => {
     let iptal = false;
-
     async function yukle() {
       try {
-        const m = await havuz.modeller(gateway);
+        const [m, ti] = await Promise.all([havuz.modeller(gateway), tiers(gateway)]);
         if (iptal) return;
         setModeller(m.items ?? []);
+        setTipler(ti);
 
         const s: Record<string, number> = {};
         for (const tur of ["tools", "tasks", "workflows", "agents", "swarms"]) {
           s[tur] = (await havuz.sayi(gateway, tur)).count ?? 0;
         }
         if (!iptal) setSayilar(s);
-        olay(`havuz: ${m.count ?? 0} model`);
+        olay(`pools: ${m.count ?? 0} models`);
       } catch (e) {
-        if (!iptal) olay(`havuz hatasi: ${(e as Error).message}`);
+        if (!iptal) olay(`pool error: ${(e as Error).message}`);
       }
     }
-
     yukle();
     return () => {
       iptal = true;
@@ -197,10 +180,9 @@ export function App() {
     if (d) d.scrollTop = d.scrollHeight;
   }, [mesajlar]);
 
-  // sohbet listesi: her degisiklikte gecerli oturumu kaydet
   useEffect(() => {
     if (!mesajlar.length) return;
-    const ad = adOf(mesajlar) || "yeni sohbet";
+    const ad = adOf(mesajlar) || t("session.untitled");
     setOturumlar((liste) => {
       const yeni: Oturum[] = [
         { id: oturum, ad, mesajlar: mesajlar.slice(-60), guncelleme: Date.now() },
@@ -209,16 +191,66 @@ export function App() {
       yaz("sakai_oturumlar", yeni);
       return yeni;
     });
-  }, [mesajlar, oturum]);
+  }, [mesajlar, oturum, t]);
 
   useEffect(() => {
     if (!mesgul) {
       setGecen(0);
       return;
     }
-    const t = setInterval(() => setGecen((g) => g + 1), 1000);
-    return () => clearInterval(t);
+    const z = setInterval(() => setGecen((g) => g + 1), 1000);
+    return () => clearInterval(z);
   }, [mesgul]);
+
+  useEffect(() => {
+    const dinle = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && k === "k") {
+        e.preventDefault();
+        setPaletAcik((v) => !v);
+      }
+      if ((e.ctrlKey || e.metaKey) && k === ",") {
+        e.preventDefault();
+        setAyarAcik(true);
+      }
+    };
+    window.addEventListener("keydown", dinle);
+    return () => window.removeEventListener("keydown", dinle);
+  }, []);
+
+  const acikModeller = useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
+
+  function ayarYaz(anahtar: string, deger: unknown) {
+    yaz(anahtar, deger);
+  }
+
+  function secildi(v: Level, set: (x: Level) => void, anahtar: string) {
+    set(v);
+    ayarYaz(anahtar, v);
+  }
+
+  function dilSec(d: Dil) {
+    setDil(d);
+    yaz("sakai_lang", d);
+  }
+
+  function kapat(ref: string, kapansin: boolean) {
+    setKapali((k) => {
+      const y = { ...k, [ref]: kapansin };
+      yaz("sakai_kapali", y);
+      return y;
+    });
+  }
+
+  function modelButce(ref: string, v: Level | "default") {
+    setPerModel((m) => {
+      const y = { ...m };
+      if (v === "default") delete y[ref];
+      else y[ref] = v;
+      yaz("sakai_perModel", y);
+      return y;
+    });
+  }
 
   function gorselSec() {
     dosyaRef.current?.click();
@@ -229,20 +261,20 @@ export function App() {
     e.target.value = "";
     if (!f) return;
     if (f.size > 8_000_000) {
-      olay("hata: gorsel 8 MB'dan buyuk");
+      olay("error: image over 8 MB");
       return;
     }
     const okuyucu = new FileReader();
     okuyucu.onload = () => {
       setEkler((a) => [...a, { type: "image", url: String(okuyucu.result) }]);
-      olay(`gorsel eklendi: ${Math.round(f.size / 1024)} KB`);
+      olay(`image attached: ${Math.round(f.size / 1024)} KB`);
     };
     okuyucu.readAsDataURL(f);
   }
 
   function baglantiEkle(kind: "video" | "audio") {
     const v = window.prompt(
-      kind === "video" ? "Video baglantisi (mp4)" : "Ses baglantisi (mp3 / wav)",
+      kind === "video" ? "Video URL (mp4)" : "Audio URL (mp3 / wav)",
     );
     if (!v?.trim()) return;
     setEkler((a) => [...a, { type: kind, url: v.trim() }]);
@@ -255,34 +287,18 @@ export function App() {
   function goster(m: Mesaj): string {
     const etiket = m.content
       .filter((b) => b.type !== "text")
-      .map((b) => (b.type === "image" ? "[görsel]" : b.type === "video" ? "[video]" : "[ses]"))
+      .map((b) => (b.type === "image" ? "[image]" : b.type === "video" ? "[video]" : "[audio]"))
       .join(" ");
     const metin = metinOf(m);
     return [etiket, metin].filter(Boolean).join("\n");
-  }
-
-  function kapat(ref: string, kapansin: boolean) {
-    setKapali((k) => {
-      const y = { ...k, [ref]: kapansin };
-      yaz("sakai_kapali", y);
-      return y;
-    });
-  }
-
-  function sec(anahtar: string, set: (v: Level) => void) {
-    return (v: Level) => {
-      set(v);
-      yaz(anahtar, v);
-    };
   }
 
   async function gonder() {
     const metin = girdi.trim();
     if ((!metin && !ekler.length) || mesgul) return;
 
-    const acikModeller = modeller.filter((m) => !kapali[m.ref]);
     if (modeller.length && !acikModeller.length) {
-      olay("hata: butun modeller kapali");
+      olay("error: all models are off");
       return;
     }
 
@@ -311,6 +327,7 @@ export function App() {
           effort,
           rounds,
           modality: medya,
+          ...(Object.keys(perModel).length ? { perModel } : {}),
           ...(acikModeller.length && acikModeller.length < modeller.length
             ? { enabled: acikModeller.map((m) => m.ref) }
             : {}),
@@ -324,13 +341,13 @@ export function App() {
           setBilgi(
             [
               `gateway: ${gateway}`,
-              `secilen: ${ad}`,
-              `siklet: ${tier} | muhakeme: ${effort} | tur: ${rounds}`,
-              `medya: ${medya ? "yardimci" : "kapali"} | secim: ${boltSec ? "bolt" : "otomatik"}`,
-              `oturum: ${oturum.slice(0, 8)}`,
+              `model: ${ad}`,
+              `intelligence: ${tier} | reasoning: ${effort} | passes: ${rounds}`,
+              `modality: ${medya ? "on" : "off"} | pick: ${boltSec ? "judge" : "auto"}`,
+              `session: ${oturum.slice(0, 8)}`,
             ].join("\n"),
           );
-          olay(`basladi: ${ad}`);
+          olay(`started: ${ad}`);
         } else if (ev.type === "text") {
           toplam += ev.text;
           setMesajlar((g) => {
@@ -339,9 +356,9 @@ export function App() {
             return k;
           });
         } else if (ev.type === "tool") {
-          olay(`arac ${ev.phase}: ${ev.name ?? ev.index}`);
+          olay(`tool ${ev.phase}: ${ev.name ?? ev.index}`);
         } else if (ev.type === "done") {
-          olay(`bitti: ${ev.finish} | ${ev.usage.input}->${ev.usage.output}`);
+          olay(`done: ${ev.finish} | ${ev.usage.input}->${ev.usage.output}`);
         } else if (ev.type === "error") {
           throw new Error(ev.error.message);
         }
@@ -350,12 +367,15 @@ export function App() {
       if (!toplam) {
         setMesajlar((g) => {
           const k = [...g];
-          k[k.length - 1] = { role: "assistant", content: [{ type: "text", text: "(bos cevap)" }] };
+          k[k.length - 1] = {
+            role: "assistant",
+            content: [{ type: "text", text: t("msg.empty") }],
+          };
           return k;
         });
       }
     } catch (e) {
-      const m = `hata: ${(e as Error).message}`;
+      const m = `${t("msg.error")}: ${(e as Error).message}`;
       setMesajlar((g) => {
         const k = [...g];
         k[k.length - 1] = { role: "assistant", content: [{ type: "text", text: m }] };
@@ -374,7 +394,7 @@ export function App() {
     setMesajlar([]);
     setGirdi("");
     setEkler([]);
-    olay("yeni sohbet");
+    olay("new chat");
   }
 
   function oturumAc(id: string) {
@@ -385,7 +405,7 @@ export function App() {
     setMesajlar(o.mesajlar);
     setGirdi("");
     setEkler([]);
-    olay(`oturum yuklendi: ${o.ad}`);
+    olay(`session loaded: ${o.ad}`);
   }
 
   function oturumSil(id: string) {
@@ -404,157 +424,179 @@ export function App() {
         yeniSohbet();
       }
     }
-    olay("oturum silindi");
+    olay("session deleted");
   }
 
-  function kaydetAdres() {
-    const v = urlAyarla(adres);
-    localStorage.setItem("sakai_url", v);
-    setGateway(v);
-    setAyarAcik(false);
+  function rayDegistir() {
+    setRay((v) => {
+      yaz("sakai_ray", !v);
+      return !v;
+    });
   }
 
-  const mod = modeller.filter((m) => m.caps?.some((c) => c === "image" || c === "audio" || c === "video"));
+  function kaydetAdres(v: string) {
+    const temiz = urlAyarla(v);
+    localStorage.setItem("sakai_url", temiz);
+    setGateway(temiz);
+    olay(`gateway: ${temiz}`);
+  }
+
+  const komutlar: Komut[] = useMemo(() => {
+    const liste: Komut[] = [
+      { id: "chat", label: t("cmd.newChat"), run: yeniSohbet },
+      { id: "models", label: t("cmd.models"), hint: `${modeller.length}`, run: () => setModellerAcik(true) },
+      { id: "settings", label: t("cmd.settings"), run: () => setAyarAcik(true) },
+      { id: "log", label: t("cmd.log"), run: () => setLogAcik((v) => !v) },
+      { id: "clear", label: t("cmd.clearLog"), run: () => setOlaylar([]) },
+    ];
+    for (const lv of ["low", "medium", "high"] as Level[]) {
+      liste.push({
+        id: `int-${lv}`,
+        label: `${t("cmd.intel")} ${t(`level.${lv}`)}`,
+        hint: tier === lv ? "●" : "",
+        run: () => secildi(lv, setTier, "sakai_tier"),
+      });
+      liste.push({
+        id: `eff-${lv}`,
+        label: `${t("cmd.effort")} ${t(`effort.${lv}`)}`,
+        hint: effort === lv ? "●" : "",
+        run: () => secildi(lv, setEffort, "sakai_effort"),
+      });
+      liste.push({
+        id: `turn-${lv}`,
+        label: `${t("cmd.turns")} ${t(`turns.${lv}`)}`,
+        hint: rounds === lv ? "●" : "",
+        run: () => secildi(lv, setRounds, "sakai_rounds"),
+      });
+    }
+    liste.push({
+      id: "lang-en",
+      label: `${t("cmd.lang")} English`,
+      hint: dil === "en" ? "●" : "",
+      run: () => dilSec("en"),
+    });
+    liste.push({
+      id: "lang-tr",
+      label: `${t("cmd.lang")} Türkçe`,
+      hint: dil === "tr" ? "●" : "",
+      run: () => dilSec("tr"),
+    });
+    liste.push({
+      id: "mod",
+      label: medya ? t("cmd.modalityOff") : t("cmd.modalityOn"),
+      run: () => {
+        const y = !medya;
+        setMedya(y);
+        yaz("sakai_medya", y);
+      },
+    });
+    return liste;
+  }, [t, tier, effort, rounds, dil, medya, modeller.length]);
+
+  const durum = acik ? t("status.connected") : t("status.offline");
 
   return (
-    <>
-      <header>
+    <div className={`uygulama ${ray ? "" : "raysiz"} ${logAcik ? "loglu" : ""}`}>
+      <header className="ust">
         <div className="marka">
-          <span className="logo">sakai</span>
-          <span className={`durum ${acik ? "acik" : "kapali"}`}>{acik ? "acik" : "kapali"}</span>
+          <IconBtn title={t("session.list")} onClick={rayDegistir} active={ray}>
+            <PanelIcon />
+          </IconBtn>
+          <span className="marka-ikon">
+            <Logo size={20} />
+          </span>
+          <span className="marka-ad">sakai</span>
+          <span className="marka-surum">{SURUM}</span>
         </div>
 
-        <div className="orta">
-          <Kayar ad="siklet" deger={tier} secenekler={SIKLET} set={sec("sakai_tier", setTier)} />
-          <Kayar ad="muhakeme" deger={effort} secenekler={MUHAKEME} set={sec("sakai_effort", setEffort)} />
-          <Kayar ad="tur" deger={rounds} secenekler={TUR} set={sec("sakai_rounds", setRounds)} />
-        </div>
+        <button type="button" className="komut" onClick={() => setPaletAcik(true)}>
+          <span>{t("nav.command")}</span>
+          <kbd className="kbd">Ctrl K</kbd>
+        </button>
 
-        <div className="sag">
+        <div className="ust-sag">
           {secilenModel && (
-            <span className="secik" title="son secilen model">
-              {secilenModel}
+            <span className="secik mono" title={t("status.model")}>
+              {kisa(secilenModel)}
             </span>
           )}
-          <button className="ikincil" onClick={() => { setAdres(gateway); setAyarAcik(true); }}>
-            ayar
-          </button>
+          <IconBtn title={t("nav.settings")} onClick={() => setAyarAcik(true)}>
+            <SettingsIcon />
+          </IconBtn>
         </div>
       </header>
 
-      <main>
-        <nav className="yan-sol">
-          <section>
-            <div className="baslik">
-              oturumlar
-              <button className="mini" onClick={yeniSohbet}>
-                + yeni
-              </button>
+      <div className="govde">
+        {ray && (
+          <aside className="kenar">
+            <div className="kenar-ust">
+              <span>{t("session.list")}</span>
+              <IconBtn title={t("session.new")} onClick={yeniSohbet}>
+                <Plus />
+              </IconBtn>
             </div>
-            <div className="liste kisa">
-              {oturumlar.length === 0 && <div className="satir kapali">henuz yok</div>}
+            <div className="kenar-liste">
+              {oturumlar.length === 0 && <div className="kenar-bos">{t("session.empty")}</div>}
               {oturumlar.map((o) => (
                 <div
                   key={o.id}
-                  className={`satir ${o.id === oturum ? "secili" : ""}`}
+                  className={`oturum ${o.id === oturum ? "aktif" : ""}`}
                   onClick={() => oturumAc(o.id)}
-                  title={`${o.ad}\n${o.mesajlar.length} mesaj`}
+                  title={o.ad}
                 >
-                  <span className="ad">{o.ad}</span>
-                  <span className="rozet">{o.mesajlar.length}</span>
+                  <span className="oturum-ad">{o.ad}</span>
+                  <span className="oturum-sayi">{o.mesajlar.length}</span>
                   <button
-                    className="mini"
-                    title="sil"
+                    type="button"
+                    className="oturum-sil"
+                    title={t("session.delete")}
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (window.confirm(`Silinsin mi: ${o.ad}`)) oturumSil(o.id);
+                      if (window.confirm(t("session.delete"))) oturumSil(o.id);
                     }}
                   >
-                    ×
+                    <Trash />
                   </button>
                 </div>
               ))}
             </div>
-          </section>
-
-          {GRUPLAR.map((g) => {
-            const liste = modeller.filter((m) => m.tier === g.id);
-            const acikSayi = liste.filter((m) => !kapali[m.ref]).length;
-            return (
-              <section key={g.id}>
-                <div className="baslik">
-                  {g.ad}
-                  <span className="rozet">
-                    {acikSayi}/{liste.length}
-                  </span>
-                </div>
-                <div className="liste">
-                  {liste.map((m) => (
-                    <label
-                      key={m.ref}
-                      className={`satir ${kapali[m.ref] ? "kapali" : ""}`}
-                      title={`${m.ref}\n${(m.caps ?? []).join(", ")}`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={!kapali[m.ref]}
-                        onChange={(e) => kapat(m.ref, !e.target.checked)}
-                      />
-                      <span className="ad">{kisa(m.ref)}</span>
-                      <span className="etiket">{(m.tags ?? []).slice(0, 2).join(" ")}</span>
-                    </label>
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-
-          <section>
-            <div className="baslik">
-              modalite <span className="rozet">{medya ? "acik" : "kapali"}</span>
+            <div className="kenar-alt">
+              <span className="mono">{sayilar.tools ?? 0} {t("pool.tools")}</span>
+              <span className="mono">{sayilar.agents ?? 0} {t("pool.agents")}</span>
+              <span className="mono">{sayilar.workflows ?? 0} {t("pool.flows")}</span>
+              <span className="mono">{sayilar.swarms ?? 0} {t("pool.swarms")}</span>
             </div>
-            <div className="liste kisa">
-              {mod.length === 0 && <div className="satir kapali">yardimci yok</div>}
-              {mod.map((m) => (
-                <div key={m.ref} className="satir" title={m.ref}>
-                  <span className="ad">{kisa(m.ref)}</span>
-                  <span className="etiket">{(m.caps ?? []).filter((c) => c !== "text" && c !== "tools" && c !== "stream").join(" ")}</span>
-                </div>
-              ))}
-            </div>
-            <div className="not">asil model medyayi gormez. yardimci model yaziya cevirir.</div>
-          </section>
+          </aside>
+        )}
 
-          <section>
-            <div className="baslik">diger</div>
-            <div className="liste kisa">
-              <div className="satir">arac: {sayilar.tools ?? 0}</div>
-              <div className="satir">gorev: {sayilar.tasks ?? 0}</div>
-              <div className="satir">ajan: {sayilar.agents ?? 0}</div>
-              <div className="satir">akis: {sayilar.workflows ?? 0}</div>
-              <div className="satir">suru: {sayilar.swarms ?? 0}</div>
-            </div>
-          </section>
-        </nav>
-
-        <section className="sohbet">
+        <main className="sohbet">
           <div className="mesajlar" ref={sonRef}>
             {mesajlar.length === 0 ? (
               <div className="bos">
-                <div className="buyuk">sakai</div>
-                bir şey yaz, modeli o seçsin
+                <div className="bos-ikon">
+                  <Logo size={34} />
+                </div>
+                <div className="bos-ad">sakai</div>
+                <div className="bos-yazi">{t("empty.hint")}</div>
+                <div className="bos-kisa">{t("empty.shortcut")}</div>
               </div>
             ) : (
               mesajlar.map((m, i) => {
                 const yazi = goster(m);
                 const bekliyor = !yazi && mesgul && i === mesajlar.length - 1;
                 return (
-                  <div
-                    key={i}
-                    className={`msg ${m.role === "user" ? "kullanici" : "asistan"}${bekliyor ? " bekliyor" : ""}`}
-                  >
-                    <span className="kim">{m.role === "user" ? "sen" : "sakai"}</span>
-                    {bekliyor ? `düşünüyor… ${gecen}s · ${tier} / ${effort} / ${rounds}` : yazi}
+                  <div key={i} className={`mesaj ${m.role === "user" ? "ben" : "model"}`}>
+                    <div className="mesaj-kim">{m.role === "user" ? t("msg.you") : t("msg.model")}</div>
+                    <div className="mesaj-govde">
+                      {bekliyor ? (
+                        <span className="bekle">
+                          <span className="nokta-nabiz" />
+                          {t("status.thinking")} {gecen}s
+                        </span>
+                      ) : (
+                        yazi
+                      )}
+                    </div>
                   </div>
                 );
               })
@@ -568,115 +610,221 @@ export function App() {
               gonder();
             }}
           >
-            <div className="ekler">
-              <input ref={dosyaRef} type="file" accept="image/*" hidden onChange={dosyaAl} />
-              {ekler.map((e, i) => (
-                <span key={`${e.type}-${i}`} className="ek">
-                  {e.type === "image" ? "görsel" : e.type}
-                  <button type="button" className="mini" onClick={() => ekSil(i)} title="kaldir">
-                    ×
-                  </button>
-                </span>
-              ))}
-              <button type="button" className="mini" onClick={gorselSec}>
-                + görsel
-              </button>
-              <button type="button" className="mini" onClick={() => baglantiEkle("video")}>
-                + video
-              </button>
-              <button type="button" className="mini" onClick={() => baglantiEkle("audio")}>
-                + ses
-              </button>
-              {!medya && <span className="uyari">medya yardımcısı kapalı</span>}
-            </div>
-            <textarea
-              rows={3}
-              value={girdi}
-              placeholder="Mesaj yaz... (Enter gonder, Shift+Enter alt satir)"
-              onChange={(e) => setGirdi(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  gonder();
-                }
-              }}
-            />
-            <button type="submit" disabled={mesgul}>
-              {mesgul ? "..." : "gonder"}
-            </button>
-          </form>
-        </section>
-
-        <aside className="yan-sag">
-          <div className="baslik">
-            olaylar
-            <button className="mini" onClick={() => setOlaylar([])}>
-              temizle
-            </button>
-          </div>
-          <div className="olaylar">
-            {olaylar.map((o, i) => (
-              <div key={i} className="olay">
-                {o}
+            <div className="yaz-kutu">
+              <div className="yaz-kontrol">
+                <div className="kontrol">
+                  <span className="kontrol-ad">{t("intelligence")}</span>
+                  <Segmented
+                    size="sm"
+                    value={tier}
+                    options={( ["low", "medium", "high"] as Level[]).map((lv) => ({
+                      value: lv,
+                      label: t(`level.${lv}`),
+                    }))}
+                    onChange={(v) => secildi(v, setTier, "sakai_tier")}
+                  />
+                </div>
+                <div className="kontrol">
+                  <span className="kontrol-ad">{t("effort")}</span>
+                  <Segmented
+                    size="sm"
+                    value={effort}
+                    options={( ["low", "medium", "high"] as Level[]).map((lv) => ({
+                      value: lv,
+                      label: t(`effort.${lv}`),
+                    }))}
+                    onChange={(v) => secildi(v, setEffort, "sakai_effort")}
+                  />
+                </div>
+                <div className="kontrol">
+                  <span className="kontrol-ad">{t("turns")}</span>
+                  <Segmented
+                    size="sm"
+                    value={rounds}
+                    options={( ["low", "medium", "high"] as Level[]).map((lv) => ({
+                      value: lv,
+                      label: t(`turns.${lv}`),
+                    }))}
+                    onChange={(v) => secildi(v, setRounds, "sakai_rounds")}
+                  />
+                </div>
+                <div className="kontrol">
+                  <span className="kontrol-ad">{t("modality")}</span>
+                  <IconBtn
+                    title={t("modality")}
+                    active={medya}
+                    onClick={() => {
+                      const y = !medya;
+                      setMedya(y);
+                      yaz("sakai_medya", y);
+                    }}
+                  >
+                    <Spark />
+                  </IconBtn>
+                </div>
               </div>
-            ))}
-          </div>
 
-          <div className="baslik">bilgi</div>
-          <div className="bilgi">{bilgi}</div>
-        </aside>
-      </main>
+              {ekler.length > 0 && (
+                <div className="ekler">
+                  {ekler.map((e, i) => (
+                    <span key={`${e.type}-${i}`} className="ek">
+                      {e.type === "image" ? t("attach.image") : e.type === "video" ? t("attach.video") : t("attach.audio")}
+                      <button
+                        type="button"
+                        className="ek-sil"
+                        title={t("attach.remove")}
+                        onClick={() => ekSil(i)}
+                      >
+                        <Close size={11} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
 
-      {ayarAcik && (
-        <div className="perde" onClick={() => setAyarAcik(false)}>
-          <div className="ayar-kutu" onClick={(e) => e.stopPropagation()}>
-            <h3>ayarlar</h3>
-
-            <label htmlFor="adres">gateway adresi</label>
-            <input
-              id="adres"
-              value={adres}
-              spellCheck={false}
-              onChange={(e) => setAdres(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") kaydetAdres();
-              }}
-            />
-
-            <label className="onay">
-              <input
-                type="checkbox"
-                checked={medya}
-                onChange={(e) => {
-                  setMedya(e.target.checked);
-                  yaz("sakai_medya", e.target.checked);
+              <textarea
+                className="girdi-alani"
+                rows={2}
+                value={girdi}
+                placeholder={t("composer.placeholder")}
+                onChange={(e) => setGirdi(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    gonder();
+                  }
                 }}
               />
-              medya yardimcilari (gorme / duyma)
-            </label>
 
-            <label className="onay">
-              <input
-                type="checkbox"
-                checked={boltSec}
-                onChange={(e) => {
-                  setBoltSec(e.target.checked);
-                  yaz("sakai_bolts", e.target.checked);
-                }}
-              />
-              modeli bolt + decider secsin (yavas, daha akilli)
-            </label>
-
-            <div className="ayar-alt">
-              <button className="ikincil" onClick={() => setAyarAcik(false)}>
-                iptal
-              </button>
-              <button onClick={kaydetAdres}>kaydet</button>
+              <div className="yaz-alt">
+                <div className="ekle">
+                  <input ref={dosyaRef} type="file" accept="image/*" hidden onChange={dosyaAl} />
+                  <IconBtn title={t("attach.image")} onClick={gorselSec}>
+                    <ImageIcon />
+                  </IconBtn>
+                  <IconBtn title={t("attach.video")} onClick={() => baglantiEkle("video")}>
+                    <VideoIcon />
+                  </IconBtn>
+                  <IconBtn title={t("attach.audio")} onClick={() => baglantiEkle("audio")}>
+                    <AudioIcon />
+                  </IconBtn>
+                </div>
+                <span className="esnek" />
+                <span className="ipucu">{t("composer.enter")}</span>
+                <button className="gonder" type="submit" disabled={mesgul}>
+                  {mesgul ? (
+                    <span className="bekle">
+                      <span className="nokta-nabiz" />
+                      {gecen}s
+                    </span>
+                  ) : (
+                    <>
+                      <Send />
+                      {t("composer.send")}
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
-          </div>
+          </form>
+        </main>
+
+        {logAcik && (
+          <aside className="gunluk">
+            <div className="gunluk-ust">
+              <span>{t("events.title")}</span>
+              <IconBtn title={t("action.clear")} onClick={() => setOlaylar([])}>
+                <Trash />
+              </IconBtn>
+            </div>
+            <div className="gunluk-liste">
+              {olaylar.map((o, i) => (
+                <div key={i} className="gunluk-satir">
+                  {o}
+                </div>
+              ))}
+            </div>
+            <div className="gunluk-ust">{t("info.title")}</div>
+            <div className="gunluk-bilgi">{bilgi}</div>
+          </aside>
+        )}
+      </div>
+
+      <footer className="durum">
+        <div className="durum-sol">
+          <span className={`nokta ${acik ? "iyi" : "kotu"}`} />
+          <span>{durum}</span>
+          <span className="ayrac">·</span>
+          <span className="mono">{gateway.replace(/^https?:\/\//, "")}</span>
         </div>
-      )}
-    </>
+        <div className="durum-orta mono">
+          {secilenModel || "auto"} · {t(`tier.${tier}`)} · {t(`effort.${effort}`)} · {t(`turns.${rounds}`)}
+        </div>
+        <div className="durum-sag">
+          <span>
+            {mesajlar.length} {t("status.messages")}
+          </span>
+          <span className="ayrac">·</span>
+          <span>{dil.toUpperCase()}</span>
+          <span className="ayrac">·</span>
+          <span className="mono">{SURUM}</span>
+          <IconBtn title={t("nav.log")} onClick={() => setLogAcik((v) => !v)} active={logAcik}>
+            <LogIcon />
+          </IconBtn>
+        </div>
+      </footer>
+
+      <Sheet
+        open={modellerAcik}
+        onClose={() => setModellerAcik(false)}
+        title={t("models.title")}
+        subtitle={t("models.hint")}
+        wide
+        closeLabel={t("action.close")}
+      >
+        <ModelsPanel
+          models={modeller}
+          off={kapali}
+          onOff={kapat}
+          perModel={perModel}
+          onEffort={modelButce}
+          tiers={tipler}
+          t={t}
+        />
+      </Sheet>
+
+      <SettingsSheet
+        open={ayarAcik}
+        onClose={() => setAyarAcik(false)}
+        gateway={gateway}
+        onGateway={kaydetAdres}
+        lang={dil}
+        onLang={dilSec}
+        modality={medya}
+        onModality={(v) => {
+          setMedya(v);
+          yaz("sakai_medya", v);
+        }}
+        judge={boltSec}
+        onJudge={(v) => {
+          setBoltSec(v);
+          yaz("sakai_bolts", v);
+        }}
+        onModels={() => {
+          setAyarAcik(false);
+          setModellerAcik(true);
+        }}
+        version={SURUM}
+        t={t}
+      />
+
+      <Palette
+        open={paletAcik}
+        onClose={() => setPaletAcik(false)}
+        commands={komutlar}
+        t={t}
+      />
+    </div>
   );
 }
 

@@ -40,8 +40,9 @@ export function roundsOf(req: SakaiRequest): number {
   return lv ? TUR_SAYISI[lv] : 0;
 }
 
-function butceNotu(req: SakaiRequest): string {
-  const n = effortTokens(req.reasoning?.effort);
+function butceNotu(req: SakaiRequest, alias?: string): string {
+  const lv = (alias ? req.reasoning?.perModel?.[alias] : undefined) ?? req.reasoning?.effort;
+  const n = effortTokens(lv);
   if (!n) return "";
   return `\n\nReasoning budget: keep your internal reasoning within ${n} tokens. Be dense, not long.`;
 }
@@ -212,7 +213,7 @@ export async function runOnce(deps: Deps, req: SakaiRequest): Promise<SakaiRespo
     // yapay muhakeme turlari: cevap degil, not uretir
     const turSayisi = roundsOf(req);
     if (turSayisi > 0) {
-      const butce = effortTokens(req.reasoning?.effort);
+      const butce = effortTokens(req.reasoning?.perModel?.[secim.alias] ?? req.reasoning?.effort);
       let notlar = "";
 
       for (let tur = 1; tur <= turSayisi; tur++) {
@@ -222,7 +223,7 @@ export async function runOnce(deps: Deps, req: SakaiRequest): Promise<SakaiRespo
           tools: undefined,
           toolChoice: undefined,
           instructions:
-            (req.instructions ?? "") + butceNotu(req) + turNotu(tur, turSayisi, butce),
+            (req.instructions ?? "") + butceNotu(req, secim.alias) + turNotu(tur, turSayisi, butce),
           messages: notlar
             ? [
                 ...req.messages,
@@ -281,7 +282,7 @@ export async function runOnce(deps: Deps, req: SakaiRequest): Promise<SakaiRespo
       const istek: SakaiRequest = {
         ...req,
         stream: false,
-        instructions: (req.instructions ?? "") + butceNotu(req),
+        instructions: (req.instructions ?? "") + butceNotu(req, secim.alias),
         messages: mesajlar,
         ...(araclar.length ? { tools: araclar } : {}),
       };

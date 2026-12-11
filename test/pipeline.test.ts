@@ -87,6 +87,21 @@ describe("muhakeme", () => {
     const r = await runOnce(deps(f), { ...temel, reasoning: { rounds: "low" } });
     expect(r.content).toEqual([]);
   });
+
+  test("modele ozel butce genel butceyi ezer", async () => {
+    const govde: { messages?: { role: string; content: string }[] } = {};
+    const f = (async (_u: string | URL | Request, init?: RequestInit) => {
+      govde.messages = JSON.parse(String(init?.body)).messages;
+      return cevap("x");
+    }) as unknown as typeof fetch;
+
+    await runOnce(deps(f), {
+      ...temel,
+      reasoning: { effort: "low", perModel: { "x/hizli": "high" } },
+    });
+
+    expect(govde.messages?.[0]?.content).toContain("8000");
+  });
 });
 
 describe("araclar", () => {

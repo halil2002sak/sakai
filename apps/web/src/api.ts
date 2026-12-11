@@ -1,11 +1,22 @@
 // api.ts - gateway istemcisi
 export const VARSAYILAN = "http://127.0.0.1:8520";
 
+export type Level = "low" | "medium" | "high";
+
+export type TiersInfo = {
+  tiers?: Record<string, { label?: string; desc?: string; models: string[] }>;
+  modality?: {
+    read?: Partial<Record<"image" | "audio" | "video", { low?: string; high?: string }>>;
+    write?: string;
+  };
+  counts?: Record<string, number>;
+};
+
 export type ModelSatir = {
   ref: string;
   provider: string;
   native: string;
-  tier?: "low" | "medium" | "high";
+  tier?: Level;
   tags?: string[];
   caps?: string[];
 };
@@ -53,6 +64,10 @@ export const havuz = {
     al<{ count: number; items: SaglayiciSatir[] }>(g, "/sakai/v1/pools/providers"),
   sayi: (g: string, tur: string) => al<{ count: number }>(g, `/sakai/v1/pools/${tur}`),
 };
+
+export function tiers(g: string) {
+  return al<TiersInfo>(g, "/sakai/v1/tiers");
+}
 
 export async function* akis(
   gateway: string,

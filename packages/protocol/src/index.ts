@@ -41,6 +41,8 @@ export type Reasoning = {
   tier?: Level;
   /** native muhakeme token butcesi: 3k / 5k / 8k */
   effort?: Level;
+  /** modele ozel butce; secilen ref varsa bu kazanir */
+  perModel?: Record<string, Level>;
   /** yapay muhakeme turu: 2 / 4 / 6 */
   rounds?: Level;
   /** medya yardimcilari kullanilsin mi (varsayilan acik) */

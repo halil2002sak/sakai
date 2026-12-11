@@ -16,6 +16,7 @@
   "scripts": {
     "start": "bun run apps/gateway/src/index.ts",
     "web": "bun run apps/web/build.ts && bun run apps/web/server.ts",
+    "app": "bun run apps/desktop/launch.ts",
     "connect": "bun run packages/connect/src/cli.ts",
     "test": "bun test",
     "test:offline": "bun run test/offline.ts",

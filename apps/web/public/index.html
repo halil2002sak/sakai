@@ -1,16 +1,19 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0a0b0d" />
+    <meta name="description" content="sakai - local model gateway" />
     <title>sakai</title>
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.json" />
     <link rel="stylesheet" href="/style.css" />
     <script>
       window.addEventListener("error", (e) => {
         document.body.innerHTML =
-          '<pre style="color:#ff8b8b;padding:16px;white-space:pre-wrap">arayuz hatasi:\n' +
-          (e.message || "bilinmeyen") +
+          '<pre style="color:#ff8b8b;padding:16px;white-space:pre-wrap;font:12px monospace">ui error\n' +
+          (e.message || "unknown") +
           "\n" +
           (e.filename || "") +
           ":" +
@@ -19,7 +22,7 @@
       });
       window.addEventListener("unhandledrejection", (e) => {
         document.body.innerHTML =
-          '<pre style="color:#ff8b8b;padding:16px;white-space:pre-wrap">promise hatasi:\n' +
+          '<pre style="color:#ff8b8b;padding:16px;white-space:pre-wrap;font:12px monospace">promise error\n' +
           ((e.reason && e.reason.message) || String(e.reason)) +
           "</pre>";
       });
