@@ -59,6 +59,18 @@ export function Logo({ size = 22 }: P) {
   );
 }
 
+// kelime logu: public/logo.svg maskelenir, rengi currentColor'dan gelir.
+export function Wordmark({ width = 88, className }: { width?: number; className?: string }) {
+  return (
+    <span
+      className={className ? `kelime-logo ${className}` : "kelime-logo"}
+      style={{ width }}
+      role="img"
+      aria-label="sakai"
+    />
+  );
+}
+
 export function Plus({ size = 16 }: P) {
   return <LPlus size={size} strokeWidth={s} />;
 }

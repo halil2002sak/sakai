@@ -17,8 +17,31 @@
 ## Kullanım
 
 - Satır içi SVG olarak gömün; renk `color` ile verilir.
-- En küçük okunur genişlik 120 px. Altında ince çizgiler kaybolur.
-- Küçük yerlerde (ray, sekme) torii işareti kalır; kelime logu büyük yüzeyler içindir.
+- Rayda 64 px'te okunur; daha küçük kullanmayın. İnce çizgiler 40 px altında kaybolur.
+- Küçük yerlerde (sekme, durum çubuğu) torii işareti kalır.
+
+## Arayüzde
+
+`Wordmark` bileşeni (`apps/web/src/icons.tsx`) dosyayı CSS maskesiyle çizer; path kopyası yoktur.
+
+```tsx
+<Wordmark width={84} />
+```
+
+```css
+.kelime-logo {
+  aspect-ratio: 3774.9 / 1039.1;
+  background-color: currentColor;
+  mask: url("/logo.svg") center / contain no-repeat;
+}
+```
+
+| Yer | Genişlik | Not |
+|---|---|---|
+| Sol ray (açık) | 64 px | Torii işaretinin yanında; ray daralınca gizlenir. |
+| Boş sohbet üstü | 84 px | Selamlamanın üstünde. |
+| Boş durum | 104 px | `ChatEmpty`, şimdilik kullanılmıyor. |
+
 
 ## Lisans
 

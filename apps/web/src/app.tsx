@@ -36,6 +36,7 @@ import {
   Square,
   Trash,
   UserIcon,
+  Wordmark,
 } from "./icons";
 import { ModelsPanel } from "./models";
 import { Palette, type Komut } from "./palette";
@@ -725,7 +726,7 @@ export function App() {
             <span className="ray-logo">
               <Logo size={19} />
             </span>
-            {ray && <span className="ray-ad">sakai</span>}
+            {ray && <Wordmark width={64} />}
             <span className="ray-katla">
               {ray ? <PanelClose size={15} /> : <PanelOpen size={15} />}
             </span>

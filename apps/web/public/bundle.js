@@ -13564,6 +13564,14 @@ function Logo({ size = 22 }) {
     ]
   });
 }
+function Wordmark({ width = 88, className }) {
+  return /* @__PURE__ */ jsx_runtime.jsx("span", {
+    className: className ? `kelime-logo ${className}` : "kelime-logo",
+    style: { width },
+    role: "img",
+    "aria-label": "sakai"
+  });
+}
 function Plus2({ size = 16 }) {
   return /* @__PURE__ */ jsx_runtime.jsx(Plus, {
     size,
@@ -15647,6 +15655,10 @@ function ChatPane(props) {
       ev && /* @__PURE__ */ jsx_runtime10.jsxs("div", {
         className: "ev-bas",
         children: [
+          /* @__PURE__ */ jsx_runtime10.jsx(Wordmark, {
+            width: 84,
+            className: "ev-logo"
+          }),
           /* @__PURE__ */ jsx_runtime10.jsx("div", {
             className: "ev-selam",
             children: selam
@@ -16520,9 +16532,8 @@ function App() {
                     size: 19
                   })
                 }),
-                ray && /* @__PURE__ */ jsx_runtime11.jsx("span", {
-                  className: "ray-ad",
-                  children: "sakai"
+                ray && /* @__PURE__ */ jsx_runtime11.jsx(Wordmark, {
+                  width: 64
                 }),
                 /* @__PURE__ */ jsx_runtime11.jsx("span", {
                   className: "ray-katla",

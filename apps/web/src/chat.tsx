@@ -5,10 +5,10 @@ import {
   AudioIcon,
   Close,
   ImageIcon,
-  Logo,
   Plus,
   Send,
   VideoIcon,
+  Wordmark,
 } from "./icons";
 import { IconBtn } from "./ui";
 
@@ -256,6 +256,7 @@ export function ChatPane(props: {
     <main className={`sohbet ${ev ? "ev" : ""}`}>
       {ev && (
         <div className="ev-bas">
+          <Wordmark width={84} className="ev-logo" />
           <div className="ev-selam">{selam}</div>
           <p className="ev-not">{t("home.hint")}</p>
         </div>
@@ -424,10 +425,7 @@ export function ChatPane(props: {
 export function ChatEmpty() {
   return (
     <div className="bos">
-      <div className="bos-ikon">
-        <Logo size={34} />
-      </div>
-      <div className="bos-ad">sakai</div>
+      <Wordmark width={104} className="bos-logo" />
     </div>
   );
 }
