@@ -21,11 +21,11 @@ import { ceviri, type Dil } from "./i18n";
 import {
   Boxes,
   ChatIcon,
-  ChevronDown,
   Close,
   Logo,
   LogIcon,
   Minus,
+  More,
   PanelClose,
   PanelOpen,
   Plug,
@@ -153,7 +153,7 @@ function PencereKontrol({ t }: { t: (k: string) => string }) {
         title={t("window.controls")}
         onClick={() => setAcik((v) => !v)}
       >
-        <ChevronDown />
+        <More />
       </button>
     </div>
   );

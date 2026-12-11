@@ -2455,15 +2455,16 @@ button {
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
-  color: var(--faint);
+  color: var(--muted);
 }
 
 .pencere-tek svg {
-  transition: transform 0.15s ease;
+  transition: opacity 0.15s ease;
 }
 
-.pencere.acik .pencere-tek svg {
-  transform: rotate(180deg);
+.pencere.acik .pencere-tek {
+  background: var(--panel-3);
+  color: var(--text);
 }
 
 .pencere-tek:hover,

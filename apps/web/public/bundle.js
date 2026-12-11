@@ -13149,8 +13149,21 @@ function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
   return Component;
 }
 
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/panel-left-close.mjs
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/ellipsis.mjs
 var __iconData = {
+  name: "ellipsis",
+  size: 24,
+  node: [
+    ["circle", { cx: "12", cy: "12", r: "1", key: "41hilf" }],
+    ["circle", { cx: "19", cy: "12", r: "1", key: "1wjl8i" }],
+    ["circle", { cx: "5", cy: "12", r: "1", key: "1pcz8c" }]
+  ],
+  aliases: ["more-horizontal"]
+};
+__iconData.node;
+var Ellipsis = createLucideIcon(__iconData);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/panel-left-close.mjs
+var __iconData2 = {
   name: "panel-left-close",
   size: 24,
   node: [
@@ -13160,10 +13173,10 @@ var __iconData = {
   ],
   aliases: ["sidebar-close"]
 };
-__iconData.node;
-var PanelLeftClose = createLucideIcon(__iconData);
+__iconData2.node;
+var PanelLeftClose = createLucideIcon(__iconData2);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/panel-left-open.mjs
-var __iconData2 = {
+var __iconData3 = {
   name: "panel-left-open",
   size: 24,
   node: [
@@ -13173,10 +13186,10 @@ var __iconData2 = {
   ],
   aliases: ["sidebar-open"]
 };
-__iconData2.node;
-var PanelLeftOpen = createLucideIcon(__iconData2);
+__iconData3.node;
+var PanelLeftOpen = createLucideIcon(__iconData3);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/trash.mjs
-var __iconData3 = {
+var __iconData4 = {
   name: "trash",
   size: 24,
   node: [
@@ -13188,10 +13201,10 @@ var __iconData3 = {
   ],
   aliases: ["trash-2"]
 };
-__iconData3.node;
-var Trash = createLucideIcon(__iconData3);
+__iconData4.node;
+var Trash = createLucideIcon(__iconData4);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
-var __iconData4 = {
+var __iconData5 = {
   name: "arrow-up",
   size: 24,
   node: [
@@ -13199,10 +13212,10 @@ var __iconData4 = {
     ["path", { d: "M12 19V5", key: "x0mq9r" }]
   ]
 };
-__iconData4.node;
-var ArrowUp = createLucideIcon(__iconData4);
+__iconData5.node;
+var ArrowUp = createLucideIcon(__iconData5);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/audio-lines.mjs
-var __iconData5 = {
+var __iconData6 = {
   name: "audio-lines",
   size: 24,
   node: [
@@ -13214,10 +13227,10 @@ var __iconData5 = {
     ["path", { d: "M22 10v3", key: "154ddg" }]
   ]
 };
-__iconData5.node;
-var AudioLines = createLucideIcon(__iconData5);
+__iconData6.node;
+var AudioLines = createLucideIcon(__iconData6);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/boxes.mjs
-var __iconData6 = {
+var __iconData7 = {
   name: "boxes",
   size: 24,
   node: [
@@ -13253,16 +13266,8 @@ var __iconData6 = {
     ["path", { d: "M12 13.5V8", key: "1io7kd" }]
   ]
 };
-__iconData6.node;
-var Boxes = createLucideIcon(__iconData6);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
-var __iconData7 = {
-  name: "chevron-down",
-  size: 24,
-  node: [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]]
-};
 __iconData7.node;
-var ChevronDown = createLucideIcon(__iconData7);
+var Boxes = createLucideIcon(__iconData7);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/image.mjs
 var __iconData8 = {
   name: "image",
@@ -13530,8 +13535,8 @@ function Square2({ size = 11 }) {
     strokeWidth: s
   });
 }
-function ChevronDown2({ size = 14 }) {
-  return /* @__PURE__ */ jsx_runtime.jsx(ChevronDown, {
+function More({ size = 15 }) {
+  return /* @__PURE__ */ jsx_runtime.jsx(Ellipsis, {
     size,
     strokeWidth: s
   });
@@ -15155,7 +15160,7 @@ function PencereKontrol({ t }) {
         className: "pencere-tek",
         title: t("window.controls"),
         onClick: () => setAcik((v) => !v),
-        children: /* @__PURE__ */ jsx_runtime10.jsx(ChevronDown2, {})
+        children: /* @__PURE__ */ jsx_runtime10.jsx(More, {})
       })
     ]
   });

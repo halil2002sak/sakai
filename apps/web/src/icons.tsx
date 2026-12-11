@@ -18,6 +18,7 @@ import {
   Minus as LMinus,
   Square as LSquare,
   ChevronDown as LChevronDown,
+  MoreHorizontal as LMore,
   MessageSquare as LChat,
   User as LUser,
   Languages as LLang,
@@ -120,6 +121,10 @@ export function Square({ size = 11 }: P) {
 
 export function ChevronDown({ size = 14 }: P) {
   return <LChevronDown size={size} strokeWidth={s} />;
+}
+
+export function More({ size = 15 }: P) {
+  return <LMore size={size} strokeWidth={s} />;
 }
 
 export function ChatIcon({ size = 15 }: P) {
