@@ -15098,17 +15098,40 @@ function PencereKontrol({ t }) {
   const api = winApi();
   const [acik, setAcik] = import_react11.useState(false);
   const [max, setMax] = import_react11.useState(false);
+  const kapatma = import_react11.useRef(null);
   import_react11.useEffect(() => {
     if (!api)
       return;
     api.isMax().then(setMax).catch(() => {});
     return api.onState(setMax);
   }, [api]);
+  import_react11.useEffect(() => {
+    if (!acik)
+      return;
+    const esc = (e) => {
+      if (e.key === "Escape")
+        setAcik(false);
+    };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [acik]);
+  function bekleterekKapat() {
+    if (kapatma.current)
+      window.clearTimeout(kapatma.current);
+    kapatma.current = window.setTimeout(() => setAcik(false), 320);
+  }
+  function kapatmayiIptal() {
+    if (kapatma.current) {
+      window.clearTimeout(kapatma.current);
+      kapatma.current = null;
+    }
+  }
   if (!api)
     return null;
   return /* @__PURE__ */ jsx_runtime10.jsxs("div", {
     className: `pencere ${acik ? "acik" : ""}`,
-    onMouseLeave: () => setAcik(false),
+    onMouseEnter: kapatmayiIptal,
+    onMouseLeave: bekleterekKapat,
     children: [
       acik && /* @__PURE__ */ jsx_runtime10.jsxs("div", {
         className: "pencere-menu",

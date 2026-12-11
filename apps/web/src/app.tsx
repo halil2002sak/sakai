@@ -105,6 +105,7 @@ function PencereKontrol({ t }: { t: (k: string) => string }) {
   const api = winApi();
   const [acik, setAcik] = useState(false);
   const [max, setMax] = useState(false);
+  const kapatma = useRef<number | null>(null);
 
   useEffect(() => {
     if (!api) return;
@@ -112,10 +113,35 @@ function PencereKontrol({ t }: { t: (k: string) => string }) {
     return api.onState(setMax);
   }, [api]);
 
+  useEffect(() => {
+    if (!acik) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAcik(false);
+    };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [acik]);
+
+  function bekleterekKapat() {
+    if (kapatma.current) window.clearTimeout(kapatma.current);
+    kapatma.current = window.setTimeout(() => setAcik(false), 320);
+  }
+
+  function kapatmayiIptal() {
+    if (kapatma.current) {
+      window.clearTimeout(kapatma.current);
+      kapatma.current = null;
+    }
+  }
+
   if (!api) return null;
 
   return (
-    <div className={`pencere ${acik ? "acik" : ""}`} onMouseLeave={() => setAcik(false)}>
+    <div
+      className={`pencere ${acik ? "acik" : ""}`}
+      onMouseEnter={kapatmayiIptal}
+      onMouseLeave={bekleterekKapat}
+    >
       {acik && (
         <div className="pencere-menu">
           <button
