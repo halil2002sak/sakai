@@ -254,7 +254,7 @@ Yazma kutusu:
 
 Ctrl+K komut paleti (21 komut): yeni sohbet, modeller, bağlantılar, ayarlar, kişilik, profil, tarayıcı, kayıt, zeka/muhakeme/tur seviyeleri, dil, modalite, olay temizleme.
 
-Ayarlar sekmesi: tek yer. Solda bölümler: General, Models, Connections, Persona profiles, Advanced. Sağda seçilen bölüm. Başka ayar sekmesi yok.
+Ayarlar sekmesi: tek sayfa. Bölümler alt alta: General, Models, Connections, Persona profiles, Advanced. Sağ kenarda ince nokta şeridi: tıklayınca bölüme kayar, kaydırınca aktif nokta değişir. Komutlar (Open models vb.) doğru bölüme kaydırır.
 
 Model paneli: General yerine Models bölümünde. Tüm modeller tek sayfada; siklet grupları; modalite yardımcıları; her model için aç/kapa ve bütçe (`Default / 3k / 5k / 8k`, `sakai_perModel`).
 

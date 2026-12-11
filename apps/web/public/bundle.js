@@ -12666,6 +12666,7 @@ var en = {
   "settings.personaLink": "Persona profiles",
   "settings.advanced": "Advanced",
   "settings.advancedHint": "Technical details of this install.",
+  "settings.sections": "Sections",
   "settings.version": "Version",
   "settings.saved": "Saved",
   "action.close": "Close",
@@ -12852,6 +12853,7 @@ var tr = {
   "settings.personaLink": "Kişilik profilleri",
   "settings.advanced": "Gelişmiş",
   "settings.advancedHint": "Bu kurulumun teknik bilgileri.",
+  "settings.sections": "Bölümler",
   "settings.version": "Sürüm",
   "settings.saved": "Kaydedildi",
   "action.close": "Kapat",
@@ -14062,33 +14064,91 @@ function Palette(props) {
 // apps/web/src/settings.tsx
 var import_react7 = __toESM(require_react(), 1);
 var jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
+var SIRA2 = ["general", "models", "connections", "persona", "advanced"];
 function SettingsView(props) {
   const { t } = props;
   const [adres, setAdres] = import_react7.useState(props.gateway);
+  const [aktif, setAktif] = import_react7.useState("general");
+  const kapRef = import_react7.useRef(null);
+  const generalRef = import_react7.useRef(null);
+  const modelsRef = import_react7.useRef(null);
+  const connectionsRef = import_react7.useRef(null);
+  const personaRef = import_react7.useRef(null);
+  const advancedRef = import_react7.useRef(null);
+  const refs = {
+    general: generalRef,
+    models: modelsRef,
+    connections: connectionsRef,
+    persona: personaRef,
+    advanced: advancedRef
+  };
   import_react7.useEffect(() => setAdres(props.gateway), [props.gateway]);
-  const bolumler = [
-    { id: "general", label: t("settings.general") },
-    { id: "models", label: t("models.title") },
-    { id: "connections", label: t("connections.title") },
-    { id: "persona", label: t("persona.title") },
-    { id: "advanced", label: t("settings.advanced") }
-  ];
+  import_react7.useEffect(() => {
+    const kap = kapRef.current;
+    if (!kap)
+      return;
+    const bak = () => {
+      const ust = kap.getBoundingClientRect().top;
+      let son = "general";
+      for (const b of SIRA2) {
+        const el = refs[b].current;
+        if (el && el.getBoundingClientRect().top - ust <= 90)
+          son = b;
+      }
+      if (kap.scrollTop + kap.clientHeight >= kap.scrollHeight - 6) {
+        son = SIRA2[SIRA2.length - 1];
+      }
+      setAktif(son);
+    };
+    kap.addEventListener("scroll", bak, { passive: true });
+    bak();
+    return () => kap.removeEventListener("scroll", bak);
+  }, []);
+  import_react7.useEffect(() => {
+    if (!props.hedef)
+      return;
+    const kap = kapRef.current;
+    const el = refs[props.hedef].current;
+    if (!kap || !el)
+      return;
+    if (props.hedef === "general") {
+      kap.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    const ust = el.getBoundingClientRect().top - kap.getBoundingClientRect().top + kap.scrollTop - 12;
+    kap.scrollTo({ top: Math.max(0, ust), behavior: "smooth" });
+  }, [props.hedef, props.hedefAnahtar]);
+  function atla(b) {
+    const kap = kapRef.current;
+    const el = refs[b].current;
+    if (!kap || !el)
+      return;
+    if (b === "general") {
+      kap.scrollTo({ top: 0, behavior: "smooth" });
+      setAktif(b);
+      return;
+    }
+    const ust = el.getBoundingClientRect().top - kap.getBoundingClientRect().top + kap.scrollTop - 12;
+    kap.scrollTo({ top: Math.max(0, ust), behavior: "smooth" });
+    setAktif(b);
+  }
+  const etiket = {
+    general: t("settings.general"),
+    models: t("models.title"),
+    connections: t("connections.title"),
+    persona: t("persona.title"),
+    advanced: t("settings.advanced")
+  };
   return /* @__PURE__ */ jsx_runtime5.jsxs("div", {
     className: "ayar-sayfa",
     children: [
-      /* @__PURE__ */ jsx_runtime5.jsx("nav", {
-        className: "ayar-yan",
-        children: bolumler.map((b) => /* @__PURE__ */ jsx_runtime5.jsx("button", {
-          type: "button",
-          className: props.section === b.id ? "on" : "",
-          onClick: () => props.onSection(b.id),
-          children: b.label
-        }, b.id))
-      }),
       /* @__PURE__ */ jsx_runtime5.jsxs("div", {
         className: "ayar-icerik",
+        ref: kapRef,
         children: [
-          props.section === "general" && /* @__PURE__ */ jsx_runtime5.jsxs(jsx_runtime5.Fragment, {
+          /* @__PURE__ */ jsx_runtime5.jsxs("section", {
+            className: "ayar-blok",
+            ref: generalRef,
             children: [
               /* @__PURE__ */ jsx_runtime5.jsxs("header", {
                 className: "ayar-bas",
@@ -14201,10 +14261,12 @@ function SettingsView(props) {
               })
             ]
           }),
-          props.section === "models" && /* @__PURE__ */ jsx_runtime5.jsxs(jsx_runtime5.Fragment, {
+          /* @__PURE__ */ jsx_runtime5.jsxs("section", {
+            className: "ayar-blok",
+            ref: modelsRef,
             children: [
               /* @__PURE__ */ jsx_runtime5.jsxs("header", {
-                className: "panel-bas",
+                className: "ayar-bas",
                 children: [
                   /* @__PURE__ */ jsx_runtime5.jsx("h2", {
                     children: t("models.title")
@@ -14217,10 +14279,19 @@ function SettingsView(props) {
               props.models
             ]
           }),
-          props.section === "connections" && props.connections,
-          props.section === "persona" && props.persona,
-          props.section === "advanced" && /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-            className: "ayar-bolum",
+          /* @__PURE__ */ jsx_runtime5.jsx("section", {
+            className: "ayar-blok",
+            ref: connectionsRef,
+            children: props.connections
+          }),
+          /* @__PURE__ */ jsx_runtime5.jsx("section", {
+            className: "ayar-blok",
+            ref: personaRef,
+            children: props.persona
+          }),
+          /* @__PURE__ */ jsx_runtime5.jsxs("section", {
+            className: "ayar-blok",
+            ref: advancedRef,
             children: [
               /* @__PURE__ */ jsx_runtime5.jsxs("header", {
                 className: "ayar-bas",
@@ -14234,44 +14305,60 @@ function SettingsView(props) {
                 ]
               }),
               /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-                className: "ayar-satir",
+                className: "ayar-bolum",
                 children: [
-                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                    children: t("settings.version")
+                  /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                    className: "ayar-satir",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                        children: t("settings.version")
+                      }),
+                      /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                        className: "mono kucuk",
+                        children: props.version
+                      })
+                    ]
                   }),
-                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                    className: "mono kucuk",
-                    children: props.version
-                  })
-                ]
-              }),
-              /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-                className: "ayar-satir",
-                children: [
-                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                    children: "API"
+                  /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                    className: "ayar-satir",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                        children: "API"
+                      }),
+                      /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                        className: "mono kucuk",
+                        children: "/sakai/v1"
+                      })
+                    ]
                   }),
-                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                    className: "mono kucuk",
-                    children: "/sakai/v1"
-                  })
-                ]
-              }),
-              /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-                className: "ayar-satir",
-                children: [
-                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                    children: "DB"
-                  }),
-                  /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                    className: "mono kucuk",
-                    children: "data/sakai.db"
+                  /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                    className: "ayar-satir",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                        children: "DB"
+                      }),
+                      /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                        className: "mono kucuk",
+                        children: "data/sakai.db"
+                      })
+                    ]
                   })
                 ]
               })
             ]
           })
         ]
+      }),
+      /* @__PURE__ */ jsx_runtime5.jsx("nav", {
+        className: "ayar-nokta",
+        "aria-label": t("settings.sections"),
+        children: SIRA2.map((b) => /* @__PURE__ */ jsx_runtime5.jsx("button", {
+          type: "button",
+          className: aktif === b ? "on" : "",
+          title: etiket[b],
+          "aria-label": etiket[b],
+          onClick: () => atla(b)
+        }, b))
       })
     ]
   });
@@ -15741,7 +15828,7 @@ function App() {
   const [logAcik, setLogAcik] = import_react11.useState(false);
   const [paletAcik, setPaletAcik] = import_react11.useState(false);
   const [menuAcik, setMenuAcik] = import_react11.useState(false);
-  const [ayarBolum, setAyarBolum] = import_react11.useState("general");
+  const [ayarHedef, setAyarHedef] = import_react11.useState(null);
   const [yenile, setYenile] = import_react11.useState(0);
   const [sekmeler, setSekmeler] = import_react11.useState(() => [
     { id: "chat-0", kind: "chat", threadId: "" }
@@ -15862,7 +15949,7 @@ function App() {
       }
       if ((e.ctrlKey || e.metaKey) && k === ",") {
         e.preventDefault();
-        sekmeAc("settings");
+        ayarAc("general");
       }
       if ((e.ctrlKey || e.metaKey) && k === "t") {
         e.preventDefault();
@@ -15929,7 +16016,7 @@ function App() {
     setAktifSekme(kind);
   }
   function ayarAc(b) {
-    setAyarBolum(b);
+    setAyarHedef({ bolum: b, n: Date.now() });
     sekmeAc("settings");
   }
   function sekmeKapat(id) {
@@ -16323,7 +16410,7 @@ function App() {
                   }),
                   /* @__PURE__ */ jsx_runtime11.jsx(IconBtn, {
                     title: t("nav.settings"),
-                    onClick: () => sekmeAc("settings"),
+                    onClick: () => ayarAc("general"),
                     active: aktifSekme === "settings",
                     children: /* @__PURE__ */ jsx_runtime11.jsx(Settings, {})
                   }),
@@ -16398,7 +16485,7 @@ function App() {
                   ["browser", t("tab.browser")]
                 ].map(([kind, label]) => /* @__PURE__ */ jsx_runtime11.jsx("button", {
                   type: "button",
-                  onClick: () => sekmeAc(kind),
+                  onClick: () => kind === "settings" ? ayarAc("general") : sekmeAc(kind),
                   children: label
                 }, kind))
               })
@@ -16461,8 +16548,8 @@ function App() {
                 yaz2("sakai_bolts", v);
               },
               version: SURUM,
-              section: ayarBolum,
-              onSection: setAyarBolum,
+              hedef: ayarHedef?.bolum ?? null,
+              hedefAnahtar: ayarHedef?.n ?? 0,
               models: /* @__PURE__ */ jsx_runtime11.jsx(ModelsPanel, {
                 models: modeller,
                 off: kapali,

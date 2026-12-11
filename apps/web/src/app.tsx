@@ -278,7 +278,7 @@ export function App() {
   const [logAcik, setLogAcik] = useState(false);
   const [paletAcik, setPaletAcik] = useState(false);
   const [menuAcik, setMenuAcik] = useState(false);
-  const [ayarBolum, setAyarBolum] = useState<AyarBolum>("general");
+  const [ayarHedef, setAyarHedef] = useState<{ bolum: AyarBolum; n: number } | null>(null);
   const [yenile, setYenile] = useState(0);
 
   const [sekmeler, setSekmeler] = useState<Sekme[]>(() => [
@@ -414,7 +414,7 @@ export function App() {
       }
       if ((e.ctrlKey || e.metaKey) && k === ",") {
         e.preventDefault();
-        sekmeAc("settings");
+        ayarAc("general");
       }
       if ((e.ctrlKey || e.metaKey) && k === "t") {
         e.preventDefault();
@@ -488,7 +488,7 @@ export function App() {
   }
 
   function ayarAc(b: AyarBolum) {
-    setAyarBolum(b);
+    setAyarHedef({ bolum: b, n: Date.now() });
     sekmeAc("settings");
   }
 
@@ -808,7 +808,7 @@ export function App() {
             </button>
             <IconBtn
               title={t("nav.settings")}
-              onClick={() => sekmeAc("settings")}
+              onClick={() => ayarAc("general")}
               active={aktifSekme === "settings"}
             >
               <SettingsIcon />
@@ -869,7 +869,11 @@ export function App() {
                   ["browser", t("tab.browser")],
                 ] as const
               ).map(([kind, label]) => (
-                <button key={kind} type="button" onClick={() => sekmeAc(kind)}>
+                <button
+                  key={kind}
+                  type="button"
+                  onClick={() => (kind === "settings" ? ayarAc("general") : sekmeAc(kind))}
+                >
                   {label}
                 </button>
               ))}
@@ -930,8 +934,8 @@ export function App() {
                 yaz("sakai_bolts", v);
               }}
               version={SURUM}
-              section={ayarBolum}
-              onSection={setAyarBolum}
+              hedef={ayarHedef?.bolum ?? null}
+              hedefAnahtar={ayarHedef?.n ?? 0}
               models={
                 <ModelsPanel
                   models={modeller}

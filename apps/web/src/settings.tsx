@@ -1,9 +1,11 @@
-// settings.tsx - tek ayar sekmesi: sol alt bolumler, sag icerik
-import { useEffect, useState, type ReactNode } from "react";
+// settings.tsx - tek ayar sayfasi: tum bolumler alt alta, sagda nokta seridi
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { DILLER, type Dil } from "./i18n";
 import { Field, Segmented, Switch } from "./ui";
 
 export type AyarBolum = "general" | "models" | "connections" | "persona" | "advanced";
+
+const SIRA: AyarBolum[] = ["general", "models", "connections", "persona", "advanced"];
 
 export function SettingsView(props: {
   gateway: string;
@@ -17,8 +19,8 @@ export function SettingsView(props: {
   judge: boolean;
   onJudge: (v: boolean) => void;
   version: string;
-  section: AyarBolum;
-  onSection: (b: AyarBolum) => void;
+  hedef: AyarBolum | null;
+  hedefAnahtar: number;
   models: ReactNode;
   connections: ReactNode;
   persona: ReactNode;
@@ -26,119 +28,173 @@ export function SettingsView(props: {
 }) {
   const { t } = props;
   const [adres, setAdres] = useState(props.gateway);
+  const [aktif, setAktif] = useState<AyarBolum>("general");
+
+  const kapRef = useRef<HTMLDivElement | null>(null);
+  const generalRef = useRef<HTMLElement | null>(null);
+  const modelsRef = useRef<HTMLElement | null>(null);
+  const connectionsRef = useRef<HTMLElement | null>(null);
+  const personaRef = useRef<HTMLElement | null>(null);
+  const advancedRef = useRef<HTMLElement | null>(null);
+
+  const refs: Record<AyarBolum, RefObject<HTMLElement | null>> = {
+    general: generalRef,
+    models: modelsRef,
+    connections: connectionsRef,
+    persona: personaRef,
+    advanced: advancedRef,
+  };
 
   useEffect(() => setAdres(props.gateway), [props.gateway]);
 
-  const bolumler: { id: AyarBolum; label: string }[] = [
-    { id: "general", label: t("settings.general") },
-    { id: "models", label: t("models.title") },
-    { id: "connections", label: t("connections.title") },
-    { id: "persona", label: t("persona.title") },
-    { id: "advanced", label: t("settings.advanced") },
-  ];
+  useEffect(() => {
+    const kap = kapRef.current;
+    if (!kap) return;
+
+    const bak = () => {
+      const ust = kap.getBoundingClientRect().top;
+      let son: AyarBolum = "general";
+      for (const b of SIRA) {
+        const el = refs[b].current;
+        if (el && el.getBoundingClientRect().top - ust <= 90) son = b;
+      }
+      if (kap.scrollTop + kap.clientHeight >= kap.scrollHeight - 6) {
+        son = SIRA[SIRA.length - 1]!;
+      }
+      setAktif(son);
+    };
+
+    kap.addEventListener("scroll", bak, { passive: true });
+    bak();
+    return () => kap.removeEventListener("scroll", bak);
+  }, []);
+
+  useEffect(() => {
+    if (!props.hedef) return;
+    const kap = kapRef.current;
+    const el = refs[props.hedef].current;
+    if (!kap || !el) return;
+    if (props.hedef === "general") {
+      kap.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    const ust = el.getBoundingClientRect().top - kap.getBoundingClientRect().top + kap.scrollTop - 12;
+    kap.scrollTo({ top: Math.max(0, ust), behavior: "smooth" });
+  }, [props.hedef, props.hedefAnahtar]);
+
+  function atla(b: AyarBolum) {
+    const kap = kapRef.current;
+    const el = refs[b].current;
+    if (!kap || !el) return;
+    if (b === "general") {
+      kap.scrollTo({ top: 0, behavior: "smooth" });
+      setAktif(b);
+      return;
+    }
+    const ust = el.getBoundingClientRect().top - kap.getBoundingClientRect().top + kap.scrollTop - 12;
+    kap.scrollTo({ top: Math.max(0, ust), behavior: "smooth" });
+    setAktif(b);
+  }
+
+  const etiket: Record<AyarBolum, string> = {
+    general: t("settings.general"),
+    models: t("models.title"),
+    connections: t("connections.title"),
+    persona: t("persona.title"),
+    advanced: t("settings.advanced"),
+  };
 
   return (
     <div className="ayar-sayfa">
-      <nav className="ayar-yan">
-        {bolumler.map((b) => (
-          <button
-            key={b.id}
-            type="button"
-            className={props.section === b.id ? "on" : ""}
-            onClick={() => props.onSection(b.id)}
-          >
-            {b.label}
-          </button>
-        ))}
-      </nav>
+      <div className="ayar-icerik" ref={kapRef}>
+        <section className="ayar-blok" ref={generalRef}>
+          <header className="ayar-bas">
+            <h2>{t("settings.general")}</h2>
+            <p>{t("settings.generalHint")}</p>
+          </header>
 
-      <div className="ayar-icerik">
-        {props.section === "general" && (
-          <>
-            <header className="ayar-bas">
-              <h2>{t("settings.general")}</h2>
-              <p>{t("settings.generalHint")}</p>
-            </header>
+          <div className="ayar-cift">
+            <div className="ayar-bolum">
+              <h3>{t("settings.connection")}</h3>
 
-            <div className="ayar-cift">
-              <div className="ayar-bolum">
-                <h3>{t("settings.connection")}</h3>
-
-                <Field label={t("settings.gateway")} hint={t("settings.gatewayHint")}>
-                  <div className="satir-grup">
-                    <input
-                      className="girdi"
-                      value={adres}
-                      spellCheck={false}
-                      onChange={(e) => setAdres(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") props.onGateway(adres);
-                      }}
-                    />
-                    <button type="button" onClick={() => props.onGateway(adres)}>
-                      {t("action.save")}
-                    </button>
-                  </div>
-                </Field>
-
-                <Field label={t("settings.name")} hint={t("settings.nameHint")}>
+              <Field label={t("settings.gateway")} hint={t("settings.gatewayHint")}>
+                <div className="satir-grup">
                   <input
                     className="girdi"
-                    value={props.name}
+                    value={adres}
                     spellCheck={false}
-                    placeholder="Halil"
-                    onChange={(e) => props.onName(e.target.value)}
+                    onChange={(e) => setAdres(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") props.onGateway(adres);
+                    }}
                   />
-                </Field>
-              </div>
-
-              <div className="ayar-bolum">
-                <h3>{t("settings.behavior")}</h3>
-
-                <div className="ayar-satir">
-                  <span>{t("language")}</span>
-                  <Segmented
-                    value={props.lang}
-                    options={DILLER.map((d) => ({ value: d.value, label: d.label }))}
-                    onChange={props.onLang}
-                    size="sm"
-                  />
+                  <button type="button" onClick={() => props.onGateway(adres)}>
+                    {t("action.save")}
+                  </button>
                 </div>
+              </Field>
 
-                <div className="ayar-satir">
-                  <span>{t("modality")}</span>
-                  <Switch checked={props.modality} onChange={props.onModality} />
-                </div>
-
-                <div className="ayar-satir">
-                  <span>{t("judge")}</span>
-                  <Switch checked={props.judge} onChange={props.onJudge} />
-                </div>
-
-                <p className="ayar-not">{t("settings.behaviorHint")}</p>
-              </div>
+              <Field label={t("settings.name")} hint={t("settings.nameHint")}>
+                <input
+                  className="girdi"
+                  value={props.name}
+                  spellCheck={false}
+                  placeholder="Halil"
+                  onChange={(e) => props.onName(e.target.value)}
+                />
+              </Field>
             </div>
-          </>
-        )}
 
-        {props.section === "models" && (
-          <>
-            <header className="panel-bas">
-              <h2>{t("models.title")}</h2>
-              <p>{t("models.hint")}</p>
-            </header>
-            {props.models}
-          </>
-        )}
-        {props.section === "connections" && props.connections}
-        {props.section === "persona" && props.persona}
+            <div className="ayar-bolum">
+              <h3>{t("settings.behavior")}</h3>
 
-        {props.section === "advanced" && (
+              <div className="ayar-satir">
+                <span>{t("language")}</span>
+                <Segmented
+                  value={props.lang}
+                  options={DILLER.map((d) => ({ value: d.value, label: d.label }))}
+                  onChange={props.onLang}
+                  size="sm"
+                />
+              </div>
+
+              <div className="ayar-satir">
+                <span>{t("modality")}</span>
+                <Switch checked={props.modality} onChange={props.onModality} />
+              </div>
+
+              <div className="ayar-satir">
+                <span>{t("judge")}</span>
+                <Switch checked={props.judge} onChange={props.onJudge} />
+              </div>
+
+              <p className="ayar-not">{t("settings.behaviorHint")}</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="ayar-blok" ref={modelsRef}>
+          <header className="ayar-bas">
+            <h2>{t("models.title")}</h2>
+            <p>{t("models.hint")}</p>
+          </header>
+          {props.models}
+        </section>
+
+        <section className="ayar-blok" ref={connectionsRef}>
+          {props.connections}
+        </section>
+
+        <section className="ayar-blok" ref={personaRef}>
+          {props.persona}
+        </section>
+
+        <section className="ayar-blok" ref={advancedRef}>
+          <header className="ayar-bas">
+            <h2>{t("settings.advanced")}</h2>
+            <p>{t("settings.advancedHint")}</p>
+          </header>
           <div className="ayar-bolum">
-            <header className="ayar-bas">
-              <h2>{t("settings.advanced")}</h2>
-              <p>{t("settings.advancedHint")}</p>
-            </header>
             <div className="ayar-satir">
               <span>{t("settings.version")}</span>
               <span className="mono kucuk">{props.version}</span>
@@ -152,8 +208,21 @@ export function SettingsView(props: {
               <span className="mono kucuk">data/sakai.db</span>
             </div>
           </div>
-        )}
+        </section>
       </div>
+
+      <nav className="ayar-nokta" aria-label={t("settings.sections")}>
+        {SIRA.map((b) => (
+          <button
+            key={b}
+            type="button"
+            className={aktif === b ? "on" : ""}
+            title={etiket[b]}
+            aria-label={etiket[b]}
+            onClick={() => atla(b)}
+          />
+        ))}
+      </nav>
     </div>
   );
 }
