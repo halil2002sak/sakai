@@ -372,13 +372,34 @@ ipcMain.on("win:tray", (_event, state) => setTrayState(state));
 const pty = require("@homebridge/node-pty-prebuilt-multiarch");
 const terminaller = new Map();
 
-function terminalBaslat(id, cols, rows) {
-  if (terminaller.has(id)) return;
+function komutVar(exe) {
+  return spawnSync("where", [exe], { windowsHide: true }).status === 0;
+}
 
-  const pwshVar = spawnSync("where", ["pwsh"], { windowsHide: true }).status === 0;
-  const exe = pwshVar ? "pwsh.exe" : "powershell.exe";
+const GIT_BASH = [
+  "C:\\Program Files\\Git\\bin\\bash.exe",
+  "C:\\Program Files (x86)\\Git\\bin\\bash.exe",
+].find((p) => fs.existsSync(p));
+
+function shellListesi() {
+  const liste = [];
+  if (komutVar("pwsh")) liste.push({ id: "pwsh", ad: "PowerShell 7" });
+  if (komutVar("powershell")) liste.push({ id: "powershell", ad: "Windows PowerShell" });
+  liste.push({ id: "cmd", ad: "Command Prompt" });
+  if (GIT_BASH) liste.push({ id: "bash", ad: "Git Bash" });
+
+  const wsl = spawnSync("wsl", ["-l", "-q"], { encoding: "utf8", windowsHide: true });
+  if (wsl.status === 0 && String(wsl.stdout ?? "").trim()) {
+    liste.push({ id: "wsl", ad: "WSL" });
+  }
+  return liste;
+}
+
+const SHELLS = shellListesi();
+
+function shellTanim(id) {
   const gecmis = path.join(ROOT, "data", "desktop", "pshistory.txt");
-  const args = [
+  const psArgs = [
     "-NoLogo",
     "-NoProfile",
     "-NoExit",
@@ -386,14 +407,41 @@ function terminalBaslat(id, cols, rows) {
     `Set-PSReadLineOption -HistorySavePath '${gecmis.replace(/'/g, "''")}'`,
   ];
 
+  switch (id) {
+    case "powershell":
+      return { exe: "powershell.exe", args: psArgs };
+    case "cmd":
+      return { exe: "cmd.exe", args: [] };
+    case "bash":
+      return GIT_BASH ? { exe: GIT_BASH, args: ["--login", "-i"] } : null;
+    case "wsl":
+      return komutVar("wsl") ? { exe: "wsl.exe", args: [] } : null;
+    case "pwsh":
+      return komutVar("pwsh") ? { exe: "pwsh.exe", args: psArgs } : null;
+    default:
+      return null;
+  }
+}
+
+function terminalBaslat(id, cols, rows, shellId) {
+  if (terminaller.has(id)) return;
+
+  const tanim = shellTanim(String(shellId || "pwsh")) ?? shellTanim("cmd");
+  if (!tanim) {
+    if (winRef && !winRef.isDestroyed()) {
+      winRef.webContents.send("term:data", id, `\r\n[terminal] kabuk bulunamadi\r\n`);
+    }
+    return;
+  }
+
   let proc;
   try {
-    proc = pty.spawn(exe, args, {
+    proc = pty.spawn(tanim.exe, tanim.args, {
       name: "xterm-256color",
       cols: Math.max(20, Number(cols) || 100),
       rows: Math.max(5, Number(rows) || 30),
       cwd: process.cwd(),
-      env: process.env,
+      env: { ...process.env, TERM: "xterm-256color" },
     });
   } catch (err) {
     if (winRef && !winRef.isDestroyed()) {
@@ -412,7 +460,11 @@ function terminalBaslat(id, cols, rows) {
   });
 }
 
-ipcMain.on("term:create", (_event, id, cols, rows) => terminalBaslat(String(id), cols, rows));
+ipcMain.handle("term:shells", () => SHELLS);
+
+ipcMain.on("term:create", (_event, id, cols, rows, shell) =>
+  terminalBaslat(String(id), cols, rows, shell),
+);
 
 ipcMain.on("term:input", (_event, id, data) => {
   const proc = terminaller.get(String(id));

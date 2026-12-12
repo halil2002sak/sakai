@@ -54,7 +54,7 @@ import { ApiView } from "./api-view";
 import { TerminalView } from "./terminal";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
 import { Cycle, IconBtn, Switch } from "./ui";
-import { winApi } from "./win";
+import { winApi, type ShellDef } from "./win";
 
 const SURUM = "v1";
 
@@ -102,7 +102,7 @@ type Sekme =
   | { id: string; kind: "sessions" }
   | { id: string; kind: "logs" }
   | { id: string; kind: "api" }
-  | { id: string; kind: "terminal" };
+  | { id: string; kind: "terminal"; shell?: string };
 
 type Gezinti = { url: string; ad: string };
 
@@ -281,6 +281,8 @@ export function App() {
   const [why, setWhy] = useState<{ mesajlar: Mesaj[]; index: number } | null>(null);
 
   const [dil, setDil] = useState<Dil>(() => oku<Dil>("sakai_lang", "en"));
+  const [shell, setShell] = useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
+  const [shells, setShells] = useState<ShellDef[]>([]);
   const [ozelTemalar, setOzelTemalar] = useState<Tema[]>(() =>
     temalariOku(oku<unknown>("sakai_temalar", [])),
   );
@@ -329,6 +331,28 @@ export function App() {
   useEffect(() => {
     temaUygula(aktifTema);
   }, [aktifTema]);
+
+  useEffect(() => {
+    let iptal = false;
+    winApi()
+      ?.term.shells()
+      .then((l) => {
+        if (!iptal) setShells(l);
+      })
+      .catch(() => {});
+    return () => {
+      iptal = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!shells.length) return;
+    if (!shells.some((s) => s.id === shell)) {
+      const ilk = shells[0]!.id;
+      setShell(ilk);
+      localStorage.setItem("sakai_shell", ilk);
+    }
+  }, [shells, shell]);
 
   useEffect(() => {
     yaz("sakai_sekmeler", sekmeler);
@@ -592,7 +616,7 @@ export function App() {
     }
     if (kind === "terminal") {
       const id = `term-${kimlik()}`;
-      setSekmeler((l) => [...l, { id, kind: "terminal" }]);
+      setSekmeler((l) => [...l, { id, kind: "terminal", shell }]);
       setAktifSekme(id);
       return;
     }
@@ -1017,6 +1041,12 @@ export function App() {
                 setBoltSec(v);
                 yaz("sakai_bolts", v);
               }}
+              shell={shell}
+              shells={shells}
+              onShell={(v) => {
+                setShell(v);
+                localStorage.setItem("sakai_shell", v);
+              }}
               version={SURUM}
               hedef={ayarHedef?.bolum ?? null}
               hedefAnahtar={ayarHedef?.n ?? 0}
@@ -1148,7 +1178,18 @@ export function App() {
           if (s.kind !== "terminal") return null;
           return (
             <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
-              <TerminalView id={s.id} aktif={s.id === aktifSekme} t={t} />
+              <TerminalView
+                id={s.id}
+                shell={s.shell ?? shell}
+                shells={shells}
+                aktif={s.id === aktifSekme}
+                onShell={(sh) =>
+                  setSekmeler((l) =>
+                    l.map((x) => (x.id === s.id ? { ...x, kind: "terminal", shell: sh } : x)),
+                  )
+                }
+                t={t}
+              />
             </div>
           );
         })}

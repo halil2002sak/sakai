@@ -38,6 +38,9 @@ export function SettingsView(props: {
   onModality: (v: boolean) => void;
   judge: boolean;
   onJudge: (v: boolean) => void;
+  shell: string;
+  shells: { id: string; ad: string }[];
+  onShell: (v: string) => void;
   version: string;
   hedef: AyarBolum | null;
   hedefAnahtar: number;
@@ -226,6 +229,24 @@ export function SettingsView(props: {
                   onChange={props.onModality}
                   disabled={props.mod === "view"}
                 />
+              </div>
+
+              <div className="ayar-satir">
+                <span>{t("settings.terminalShell")}</span>
+                {props.shells.length > 0 && (
+                  <select
+                    className="ayar-sec"
+                    value={props.shell}
+                    disabled={props.mod === "view"}
+                    onChange={(e) => props.onShell(e.target.value)}
+                  >
+                    {props.shells.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.ad}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               <div className="ayar-satir">

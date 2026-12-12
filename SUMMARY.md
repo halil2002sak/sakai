@@ -248,7 +248,7 @@ Yerleşim:
 - Widget’lar: son siteler (tarayıcıda gezilen en fazla 8 adres, küçük kartlar; sayfa başlığı gösterilir, aynı alan adı tek kayıt) + üç örnek senaryo. Senaryoya tıklayınca komut metni yazma kutusuna gelir.
 - Alt durum çubuğu: solda bağlantı noktası (yeşil/kırmızı, tıklayınca API), ortada zeka/muhakeme/tur düğmeleri + modalite switch, sağda kişilik menüsü ve info düğmesi. Sürüm ve model adı buradan kaldırıldı.
 - Tarayıcı sekmesi: masaüstünde gerçek Chromium görünümü (`<webview>`); tarayıcıda açılınca iframe yedeği. Geri / ileri / yenile, adres çubuğu (kilit simgesi), dışta aç. Her sekme kendi geçmişini tutar; sekme değişince sayfa korunur. `Ctrl+L` adres çubuğuna odaklanır. Google gibi gömülmeyi engelleyen siteler masaüstünde açılır. Gezilen adresler “son siteler” widget’ına yazılır.
-- Terminal sekmesi: ConPTY (`node-pty`) + PowerShell 7 (`pwsh`; yoksa Windows PowerShell) + xterm.js. Gerçek istem ve çalışma dizini, yerel `clear`, ok tuşu geçmişi, pencere boyutuna göre yeniden akış. Her sekme kendi kabuğunu açar; sekme kapanınca süreç ölür. Geçmiş `data/desktop/pshistory.txt` içinde.
+- Terminal sekmesi: ConPTY (`node-pty`) + xterm.js. Kabuklar: PowerShell 7, Windows PowerShell, Command Prompt, Git Bash (WSL yalnız dağıtım kuruluysa). Varsayılan kabuk Ayarlar → General → “Terminal shell”; her terminal sekmesinde üstteki listeden anında değiştirilebilir. Gerçek istem ve çalışma dizini, `clear`, ok tuşu geçmişi, pencere boyutuna göre yeniden akış. TUI ve uzun süren komutlar sekme değişse de arka planda çalışır; sekme kapanınca süreç ölür. Geçmiş `data/desktop/pshistory.txt` içinde (PowerShell).
 
 Durum çubuğu:
 - solda bağlantı noktası: yeşil bağlı, kırmızı kapalı. Tıklayınca Ayarlar → API. Yazı yok.
@@ -293,7 +293,7 @@ Diğer:
 - PWA manifest + SVG ikon. Kelime logu başlık çubuğunda; torii yalnız profil avatarında.
 - Masaüstü: `apps/desktop/electron/main.cjs` Electron kabuğu. Gateway/web kapalıysa kendisi açar, pencere kapanınca kapatır. Pencere boyutu `data/desktop/window.json` içinde. Kabuk `--no-sandbox` ile çalışır (bu Windows sürümünde sandbox çöküyor).
 - Son siteler widget’ı sayfa başlığını gösterir.
-- Terminal sekmesi (ConPTY + pwsh + xterm) çalışıyor; gerçek istem, geçmiş, clear.
+- Terminal sekmesi (ConPTY + çoklu kabuk) çalışıyor; varsayılan ve sekme başına kabuk seçimi var.
 - Tray: durum rengi taşıyan torii ikonu (`apps/desktop/electron/tray/`): boşta gri, çalışırken beyaz, hatada kırmızı, bağlantı yoksa koyu. Menüde Göster/Gizle, New chat, durum, Reload, Quit. İkon tıklaması pencereyi gizler/gösterir.
 
 ---
@@ -323,7 +323,7 @@ Ek scriptler: `test/offline.ts` (sahte fetch), `test/server-check.ts`.
 - Bağlam kurma, özetleme ve retrieval henüz yok; istek mesaj listesini olduğu gibi gönderir.
 - Fork, artifact görünümü ve geçmiş arama henüz yok. Otomatik artifact sekmesi yok. “Neden?” yalnız son cevabın tarifini gösterir.
 - Terminal, editör ve dosya yöneticisi sekmesi: terminal var; editör ve dosya yöneticisi yok.
-- Terminal PTY (ConPTY) kullanır; gerçek istem, renk, geçmiş ve tam ekran uygulamalar çalışır.
+- Terminal PTY (ConPTY) kullanır; gerçek istem, renk, geçmiş ve tam ekran uygulamalar çalışır. Git Bash yoksa listede görünmez; WSL yalnız dağıtım kuruluysa.
 - Tema yöneticisi var: üç hazır tema + özel tema (23 renk). Yerleşim değişmez.
 - Amaç havuzunda seçilen görev modeli, ilgili görev API'sini desteklemek zorunda; uygulama bunu doğrulamaz, hata sağlayıcıdan gelir.
 - Persona profilleri SQLite (`profiles`) tablosunda; aktif profil kimliği tarayıcıda.

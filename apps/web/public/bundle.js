@@ -12607,6 +12607,8 @@ var en = {
   "terminal.desktopOnly": "The terminal runs in the desktop app.",
   "terminal.exited": "Terminal closed",
   "terminal.restart": "Restart",
+  "terminal.shell": "Shell",
+  "settings.terminalShell": "Terminal shell",
   "tab.newBrowser": "New browser tab",
   "browser.go": "Go",
   "browser.back": "Back",
@@ -12890,6 +12892,8 @@ var tr = {
   "terminal.desktopOnly": "Terminal masaüstü uygulamasında çalışır.",
   "terminal.exited": "Terminal kapandı",
   "terminal.restart": "Yeniden başlat",
+  "terminal.shell": "Kabuk",
+  "settings.terminalShell": "Terminal kabuğu",
   "tab.newBrowser": "Yeni tarayıcı sekmesi",
   "browser.go": "Git",
   "browser.back": "Geri",
@@ -14694,6 +14698,24 @@ function SettingsView(props) {
                               checked: props.modality,
                               onChange: props.onModality,
                               disabled: props.mod === "view"
+                            })
+                          ]
+                        }),
+                        /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                          className: "ayar-satir",
+                          children: [
+                            /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                              children: t("settings.terminalShell")
+                            }),
+                            props.shells.length > 0 && /* @__PURE__ */ jsx_runtime5.jsx("select", {
+                              className: "ayar-sec",
+                              value: props.shell,
+                              disabled: props.mod === "view",
+                              onChange: (e) => props.onShell(e.target.value),
+                              children: props.shells.map((s) => /* @__PURE__ */ jsx_runtime5.jsx("option", {
+                                value: s.id,
+                                children: s.ad
+                              }, s.id))
                             })
                           ]
                         }),
@@ -26981,6 +27003,7 @@ function TerminalView(props) {
   const kapRef = import_react15.useRef(null);
   const termRef = import_react15.useRef(null);
   const fitRef = import_react15.useRef(null);
+  const sayacRef = import_react15.useRef(0);
   const [nesil, setNesil] = import_react15.useState(0);
   const [cikti, setCikti] = import_react15.useState(null);
   import_react15.useEffect(() => {
@@ -26992,6 +27015,8 @@ function TerminalView(props) {
       kap.textContent = props.t("terminal.desktopOnly");
       return;
     }
+    sayacRef.current += 1;
+    const oturum = `${props.id}#${sayacRef.current}`;
     setCikti(null);
     const term = new Dl({
       fontFamily: 'Cascadia Code, Consolas, "Courier New", monospace',
@@ -27012,21 +27037,21 @@ function TerminalView(props) {
     fit.fit();
     termRef.current = term;
     fitRef.current = fit;
-    api.term.create(props.id, term.cols, term.rows);
+    api.term.create(oturum, term.cols, term.rows, props.shell);
     const offData = api.term.onData((id, data) => {
-      if (id === props.id)
+      if (id === oturum)
         term.write(data);
     });
     const offExit = api.term.onExit((id, code) => {
-      if (id !== props.id)
+      if (id !== oturum)
         return;
       term.write(`\r
 ${code >= 0 ? `[exit ${code}]` : "[closed]"}\r
 `);
       setCikti(code);
     });
-    const yaz = term.onData((data) => api.term.input(props.id, data));
-    const boyut = term.onResize(({ cols, rows }) => api.term.resize(props.id, cols, rows));
+    const yaz = term.onData((data) => api.term.input(oturum, data));
+    const boyut = term.onResize(({ cols, rows }) => api.term.resize(oturum, cols, rows));
     const ro = new ResizeObserver(() => {
       try {
         fit.fit();
@@ -27040,10 +27065,10 @@ ${code >= 0 ? `[exit ${code}]` : "[closed]"}\r
       yaz.dispose();
       offData();
       offExit();
-      api.term.kill(props.id);
+      api.term.kill(oturum);
       term.dispose();
     };
-  }, [props.id, nesil]);
+  }, [props.id, props.shell, nesil]);
   import_react15.useEffect(() => {
     if (!props.aktif)
       return;
@@ -27055,6 +27080,29 @@ ${code >= 0 ? `[exit ${code}]` : "[closed]"}\r
   return /* @__PURE__ */ jsx_runtime16.jsxs("div", {
     className: "terminal-govde",
     children: [
+      props.shells.length > 0 && /* @__PURE__ */ jsx_runtime16.jsxs("div", {
+        className: "terminal-ust",
+        children: [
+          /* @__PURE__ */ jsx_runtime16.jsx("select", {
+            className: "terminal-sec",
+            value: props.shell,
+            onChange: (e) => props.onShell(e.target.value),
+            title: props.t("terminal.shell"),
+            children: props.shells.map((s) => /* @__PURE__ */ jsx_runtime16.jsx("option", {
+              value: s.id,
+              children: s.ad
+            }, s.id))
+          }),
+          /* @__PURE__ */ jsx_runtime16.jsx("button", {
+            type: "button",
+            title: props.t("terminal.restart"),
+            onClick: () => setNesil((n) => n + 1),
+            children: /* @__PURE__ */ jsx_runtime16.jsx(RotateCw2, {
+              size: 13
+            })
+          })
+        ]
+      }),
       /* @__PURE__ */ jsx_runtime16.jsx("div", {
         className: "terminal-kap",
         ref: kapRef
@@ -27517,6 +27565,8 @@ function App() {
   const [secilenModel, setSecilenModel] = import_react17.useState("");
   const [why, setWhy] = import_react17.useState(null);
   const [dil, setDil] = import_react17.useState(() => oku("sakai_lang", "en"));
+  const [shell, setShell] = import_react17.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
+  const [shells, setShells] = import_react17.useState([]);
   const [ozelTemalar, setOzelTemalar] = import_react17.useState(() => temalariOku(oku("sakai_temalar", [])));
   const [temaId, setTemaId] = import_react17.useState(() => localStorage.getItem("sakai_tema") ?? "graphite");
   const [tier, setTier] = import_react17.useState(() => oku("sakai_tier", "auto"));
@@ -27550,6 +27600,25 @@ function App() {
   import_react17.useEffect(() => {
     temaUygula(aktifTema);
   }, [aktifTema]);
+  import_react17.useEffect(() => {
+    let iptal = false;
+    winApi()?.term.shells().then((l) => {
+      if (!iptal)
+        setShells(l);
+    }).catch(() => {});
+    return () => {
+      iptal = true;
+    };
+  }, []);
+  import_react17.useEffect(() => {
+    if (!shells.length)
+      return;
+    if (!shells.some((s) => s.id === shell)) {
+      const ilk = shells[0].id;
+      setShell(ilk);
+      localStorage.setItem("sakai_shell", ilk);
+    }
+  }, [shells, shell]);
   import_react17.useEffect(() => {
     yaz2("sakai_sekmeler", sekmeler);
     localStorage.setItem("sakai_aktif", aktifSekme);
@@ -27782,7 +27851,7 @@ function App() {
     }
     if (kind === "terminal") {
       const id = `term-${kimlik()}`;
-      setSekmeler((l) => [...l, { id, kind: "terminal" }]);
+      setSekmeler((l) => [...l, { id, kind: "terminal", shell }]);
       setAktifSekme(id);
       return;
     }
@@ -28225,6 +28294,12 @@ function App() {
                 setBoltSec(v);
                 yaz2("sakai_bolts", v);
               },
+              shell,
+              shells,
+              onShell: (v) => {
+                setShell(v);
+                localStorage.setItem("sakai_shell", v);
+              },
               version: SURUM,
               hedef: ayarHedef?.bolum ?? null,
               hedefAnahtar: ayarHedef?.n ?? 0,
@@ -28345,7 +28420,10 @@ function App() {
               className: `panel ${s.id === aktifSekme ? "" : "gizli"}`,
               children: /* @__PURE__ */ jsx_runtime18.jsx(TerminalView, {
                 id: s.id,
+                shell: s.shell ?? shell,
+                shells,
                 aktif: s.id === aktifSekme,
+                onShell: (sh) => setSekmeler((l) => l.map((x) => x.id === s.id ? { ...x, kind: "terminal", shell: sh } : x)),
                 t
               })
             }, s.id);

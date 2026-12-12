@@ -3825,3 +3825,52 @@ kbd {
   font-size: 11.5px;
   transform: translateX(-50%);
 }
+.terminal-govde {
+  flex-direction: column;
+}
+
+.terminal-ust {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.terminal-sec {
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 11px;
+}
+
+.terminal-ust button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.terminal-ust button:hover {
+  background: var(--panel-3);
+  color: var(--text);
+}
+
+.ayar-sec {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 11.5px;
+}
