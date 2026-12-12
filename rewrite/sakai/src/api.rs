@@ -313,6 +313,85 @@ impl Api {
         })
     }
 
+    pub fn havuz_tur(&self, tur: &str) -> Value {
+        let havuz = havuz_klasoru();
+        let (dosya, anahtar) = match tur {
+            "providers" => ("providers.json", "providers"),
+            "models" => ("models.json", "models"),
+            "purposes" => ("purposes.json", "purposes"),
+            "tiers" => ("tiers.json", "tiers"),
+            "tools" => ("tools.json", "tools"),
+            "agents" => ("agents.json", "agents"),
+            "workflows" => ("workflows.json", "workflows"),
+            "swarms" => ("swarms.json", "swarms"),
+            "tasks" => ("tasks.json", "tasks"),
+            _ => return json!({}),
+        };
+        dosya_json(&havuz.join(dosya)).get(anahtar).cloned().unwrap_or(json!({}))
+    }
+
+    pub fn tiers_ozet(&self) -> Value {
+        let mut ozet = dosya_json(&havuz_klasoru().join("tiers.json"));
+        let modeller = self.modeller_kopya();
+        let mut sayi = json!({"low": 0, "medium": 0, "high": 0});
+        for m in &modeller {
+            let r = m.get("ref").and_then(|v| v.as_str()).unwrap_or("");
+            let kademe = self.model_kademesi(r);
+            if let Some(n) = sayi.get_mut(kademe.as_str()) {
+                *n = json!(n.as_i64().unwrap_or(0) + 1);
+            }
+        }
+        if let Some(o) = ozet.as_object_mut() {
+            o.insert("counts".to_string(), sayi);
+        }
+        ozet
+    }
+
+    pub fn thread_import(&self, govde: &Value) -> Value {
+        let id = govde
+            .get("id")
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+        if self.thread_varmi(&id) {
+            return json!({"ok": true, "id": id});
+        }
+        let baslik = govde.get("title").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let simdi_v = simdi();
+        {
+            let db = self.db.lock().unwrap();
+            let _ = db.execute(
+                "INSERT INTO threads (id,title,project,summary,created_at,updated_at) VALUES (?1,?2,'default','',?3,?3)",
+                params![id, baslik, simdi_v],
+            );
+        }
+        if let Some(mesajlar) = govde.get("messages").and_then(|v| v.as_array()) {
+            for m in mesajlar {
+                let rol = m.get("role").and_then(|v| v.as_str()).unwrap_or("user");
+                let metin = match m.get("content") {
+                    Some(Value::String(s)) => s.clone(),
+                    Some(Value::Array(parcalar)) => parcalar
+                        .iter()
+                        .filter_map(|p| {
+                            if p.get("type").and_then(|x| x.as_str()) == Some("text") {
+                                p.get("text").and_then(|x| x.as_str())
+                            } else {
+                                None
+                            }
+                        })
+                        .collect::<Vec<_>>()
+                        .join(""),
+                    _ => String::new(),
+                };
+                if !metin.is_empty() {
+                    self.olay_ekle(&id, rol, &json!([{"type": "text", "text": metin}]), None);
+                }
+            }
+        }
+        json!({"ok": true, "id": id})
+    }
+
     pub fn threadler(&self, arsiv: bool) -> Value {
         let db = self.db.lock().unwrap();
         let kosul = if arsiv {
@@ -1290,20 +1369,26 @@ impl Api {
         }
     }
 
-    fn karar_ver(&self, durum: &str, kademe: &str, adaylar: &[String]) -> Option<String> {
+    fn karar_ver_tam(&self, durum: &str, kademe: &str, adaylar: &[String]) -> (Option<String>, Value) {
         let model_ref = std::env::var("SAKAI_JUDGE").unwrap_or_else(|_| "nvidia/nemotron-3.5-bolt-e4b".to_string());
         let modeller = self.modeller_kopya();
         let saglayicilar = self.saglayicilar_kopya();
-        let model = modeller
+        let Some(model) = modeller
             .iter()
-            .find(|m| m.get("ref").and_then(|v| v.as_str()) == Some(model_ref.as_str()))?;
+            .find(|m| m.get("ref").and_then(|v| v.as_str()) == Some(model_ref.as_str()))
+        else {
+            return (None, json!({}));
+        };
         let pid = model.get("provider").and_then(|v| v.as_str()).unwrap_or("");
-        let sag = saglayicilar
+        let Some(sag) = saglayicilar
             .iter()
-            .find(|p| p.get("id").and_then(|v| v.as_str()) == Some(pid))?;
+            .find(|p| p.get("id").and_then(|v| v.as_str()) == Some(pid))
+        else {
+            return (None, json!({}));
+        };
         let env = sag.get("keyEnv").and_then(|v| v.as_str()).unwrap_or("");
         if self.anahtar(env).is_empty() {
-            return None;
+            return (None, json!({}));
         }
         let tools_json = dosya_json(&havuz_klasoru().join("tools.json"));
         let tum_araclar = dizi(&tools_json, "tools");
@@ -1323,7 +1408,7 @@ impl Api {
             })
             .collect();
         if araclar.is_empty() {
-            return None;
+            return (None, json!({}));
         }
         let aday_notu = if adaylar.is_empty() {
             "\n\nDo not fill the model field.".to_string()
@@ -1350,7 +1435,9 @@ impl Api {
                 izle(&format!("karar: sure doldu ({:?}), zorla finale gidiliyor", baslangic.elapsed()));
                 break;
             }
-            let resp = self.chat_tam_sure(sag, model, &mesajlar, Some(&araclar_v), 30).ok()?;
+            let Ok(resp) = self.chat_tam_sure(sag, model, &mesajlar, Some(&araclar_v), 30) else {
+                return (None, json!({}));
+            };
             let msg = resp
                 .get("choices")
                 .and_then(|c| c.as_array())
@@ -1384,10 +1471,11 @@ impl Api {
                 if fname == "cevap_ver" {
                     let secilen = args.get("model").and_then(|v| v.as_str()).map(|s| s.to_string());
                     izle(&format!("karar: secilen={secilen:?} sure={:?}", baslangic.elapsed()));
-                    return match secilen {
-                        Some(r) if adaylar.is_empty() || adaylar.iter().any(|a| a == &r) => Some(r),
+                    let gecerli = match &secilen {
+                        Some(r) if adaylar.is_empty() || adaylar.iter().any(|a| a == r) => secilen.clone(),
                         _ => None,
                     };
+                    return (gecerli, args.clone());
                 }
                 let sonuc = match fname.as_str() {
                     "decider_sor" => {
@@ -1426,9 +1514,11 @@ impl Api {
         ];
         if baslangic.elapsed().as_secs() > 60 {
             izle("karar: zorla final sure asimi, vazgecildi");
-            return None;
+            return (None, json!({}));
         }
-        let resp = self.chat_tam_sure(sag, model, &mesajlar2, Some(&zorla_araclar), 30).ok()?;
+        let Ok(resp) = self.chat_tam_sure(sag, model, &mesajlar2, Some(&zorla_araclar), 30) else {
+            return (None, json!({}));
+        };
         izle(&format!("karar: zorla final sure={:?}", baslangic.elapsed()));
         let cagrilar = resp
             .get("choices")
@@ -1449,13 +1539,23 @@ impl Api {
                     .unwrap_or(json!({}));
                 if let Some(r) = args.get("model").and_then(|v| v.as_str()) {
                     if adaylar.is_empty() || adaylar.iter().any(|a| a == r) {
-                        return Some(r.to_string());
+                        return (Some(r.to_string()), args.clone());
                     }
                 }
-                return None;
+                return (None, args.clone());
             }
         }
-        None
+        (None, json!({}))
+    }
+
+    fn karar_ver(&self, durum: &str, kademe: &str, adaylar: &[String]) -> Option<String> {
+        self.karar_ver_tam(durum, kademe, adaylar).0
+    }
+
+    pub fn karar_dis(&self, durum: &str, kademe: &str, adaylar: &[String]) -> (Option<String>, Value, String) {
+        let hakem = std::env::var("SAKAI_JUDGE").unwrap_or_else(|_| "nvidia/nemotron-3.5-bolt-e4b".to_string());
+        let (secilen, args) = self.karar_ver_tam(durum, kademe, adaylar);
+        (secilen, args, hakem)
     }
 
     fn medya_responses(&self, sag: &Value, native: &str, kind: &str, url: &str) -> Result<String, String> {
@@ -1669,6 +1769,8 @@ impl Api {
         effort: &str,
         passes: &str,
         judge_aktif: bool,
+        hazir_gecmis: Option<Vec<Value>>,
+        ek_talimat: &str,
     ) -> (Vec<Value>, Vec<(Value, Value)>) {
         let baslangic = std::time::Instant::now();
         let mut sistem = self.sistem_metni();
@@ -1681,8 +1783,15 @@ impl Api {
         if butce > 0 {
             sistem += &format!("\n\nReasoning budget: keep your internal reasoning within {butce} tokens. Be dense, not long.");
         }
+        if !ek_talimat.trim().is_empty() {
+            sistem += "\n\n";
+            sistem += ek_talimat.trim();
+        }
         let mut mesajlar: Vec<Value> = vec![json!({"role": "system", "content": sistem})];
-        mesajlar.extend(self.gecmis(thread_id));
+        match hazir_gecmis {
+            Some(g) => mesajlar.extend(g),
+            None => mesajlar.extend(self.gecmis(thread_id)),
+        }
 
         // medya: asil model gormez, yardimci modeller yaziya cevirir
         let mut parcalar: Vec<String> = Vec::new();
@@ -1773,7 +1882,7 @@ impl Api {
 
     pub fn sohbet(&self, thread_id: &str, metin: &str) -> Result<Value, String> {
         let bos: Vec<Value> = Vec::new();
-        let (mesajlar, adaylar) = self.sohbet_hazirlik(thread_id, metin, &bos, "", "", "", false);
+        let (mesajlar, adaylar) = self.sohbet_hazirlik(thread_id, metin, &bos, "", "", "", false, None, "");
         if adaylar.is_empty() {
             return Err("anahtarli saglayici yok".into());
         }
@@ -1910,7 +2019,23 @@ impl Api {
         judge_aktif: bool,
         kanal: &std::sync::mpsc::Sender<String>,
     ) -> Result<Value, String> {
-        let (mesajlar, adaylar) = self.sohbet_hazirlik(thread_id, metin, ekler, kademe, effort, passes, judge_aktif);
+        self.sohbet_akis_harici(thread_id, metin, ekler, kademe, effort, passes, judge_aktif, None, "", kanal)
+    }
+
+    pub fn sohbet_akis_harici(
+        &self,
+        thread_id: &str,
+        metin: &str,
+        ekler: &[Value],
+        kademe: &str,
+        effort: &str,
+        passes: &str,
+        judge_aktif: bool,
+        hazir_gecmis: Option<Vec<Value>>,
+        ek_talimat: &str,
+        kanal: &std::sync::mpsc::Sender<String>,
+    ) -> Result<Value, String> {
+        let (mesajlar, adaylar) = self.sohbet_hazirlik(thread_id, metin, ekler, kademe, effort, passes, judge_aktif, hazir_gecmis, ek_talimat);
         if adaylar.is_empty() {
             return Err("anahtarli saglayici yok".into());
         }
@@ -1927,7 +2052,6 @@ impl Api {
         }
         let (sag, icerik, model_adi, usage) = secilen.ok_or(son_hata)?;
 
-        self.olay_ekle(thread_id, "user", &json!([{"type":"text","text": metin}]), None);
         let meta = json!({
             "model": format!(
                 "{}/{}",
@@ -1935,14 +2059,35 @@ impl Api {
                 model_adi
             ),
             "usage": usage,
+            "provider": sag.get("id").cloned().unwrap_or(Value::Null),
+            "native": model_adi,
         });
-        self.olay_ekle(
-            thread_id,
-            "assistant",
-            &json!([{"type":"text","text": icerik}]),
-            Some(&meta),
-        );
+        if !thread_id.is_empty() {
+            self.olay_ekle(thread_id, "user", &json!([{"type":"text","text": metin}]), None);
+            self.olay_ekle(
+                thread_id,
+                "assistant",
+                &json!([{"type":"text","text": icerik}]),
+                Some(&meta),
+            );
+        }
         Ok(json!({ "metin": icerik, "meta": meta }))
+    }
+
+    pub fn thread_adlandir(&self, id: &str, baslik: &str) -> bool {
+        let db = self.db.lock().unwrap();
+        db.execute(
+            "UPDATE threads SET title=?1, updated_at=?2 WHERE id=?3",
+            params![baslik, simdi(), id],
+        )
+        .unwrap_or(0)
+            > 0
+    }
+
+    pub fn thread_varmi(&self, id: &str) -> bool {
+        let db = self.db.lock().unwrap();
+        let kayit: Result<i64, _> = db.query_row("SELECT COUNT(*) FROM threads WHERE id=?1", params![id], |r| r.get(0));
+        kayit.unwrap_or(0) > 0
     }
 }
 

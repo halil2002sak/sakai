@@ -749,8 +749,14 @@ function tarayici(s) {
       class: "tarayici-bar",
       onsubmit: (e) => { e.preventDefault(); tarayiciAc(s); },
     },
-      h("button", { type: "button", class: "tarayici-btn", title: "Back", disabled: !s.url, onclick: () => window.sakaiWin?.browserBack() }, ikon("sol", 15)),
-      h("button", { type: "button", class: "tarayici-btn", title: "Forward", disabled: !s.url, onclick: () => window.sakaiWin?.browserForward() }, ikon("sag", 15)),
+      h("button", {
+        type: "button", class: "tarayici-btn", title: "Back", disabled: !(s._histIdx > 0),
+        onclick: () => { if (s._histIdx > 0) { s._histIdx--; s._histGeziniyor = true; window.sakaiWin?.browserBack(); yeniden(); } },
+      }, ikon("sol", 15)),
+      h("button", {
+        type: "button", class: "tarayici-btn", title: "Forward", disabled: !(s._histIdx >= 0 && s._hist && s._histIdx < s._hist.length - 1),
+        onclick: () => { if (s._hist && s._histIdx < s._hist.length - 1) { s._histIdx++; s._histGeziniyor = true; window.sakaiWin?.browserForward(); yeniden(); } },
+      }, ikon("sag", 15)),
       h("button", { type: "button", class: "tarayici-btn", title: "Reload", disabled: !s.url, onclick: () => window.sakaiWin?.browserReload() }, ikon("yenile", 14)),
       h("div", { class: "tarayici-adres" },
         ikon(guvenli ? "kilit" : "globe", 12),
@@ -780,6 +786,8 @@ function tarayiciAc(s) {
   if (!tam) return;
   s.url = tam;
   s.adres = tam;
+  s._hist = [tam];
+  s._histIdx = 0;
   s._yuklenen = undefined;
   s.yuk = true;
   gezintiKaydet(tam);
@@ -815,10 +823,19 @@ window.__sakaiBrowserUrl = (u) => {
     s.url = u;
     s.adres = u;
     s._yuklenen = u;
+    s._hist = s._hist || [];
+    if (s._histGeziniyor) {
+      s._histGeziniyor = false;
+    } else if (s._hist[s._histIdx] !== u) {
+      s._hist = s._hist.slice(0, (s._histIdx ?? -1) + 1);
+      s._hist.push(u);
+      s._histIdx = s._hist.length - 1;
+    }
     gezintiKaydet(u);
     const inp = document.querySelector(".tarayici-adres input");
     if (inp) inp.value = u;
     sekmeleriKaydet();
+    yeniden();
   }
 };
 
@@ -850,7 +867,11 @@ function oturumKartlari(s) {
           h("button", {
             type: "button", class: "oturum-eylem", title: s.arsiv ? "Restore" : "Delete session",
             onclick: (e) => { e.stopPropagation(); if (s.arsiv) oturumGeriAl(s, t); else oturumArsivIste(t); },
-          }, ikon(s.arsiv ? "geriYukle" : "cop", 13))),
+          }, ikon(s.arsiv ? "geriYukle" : "cop", 13)),
+          s.arsiv ? h("button", {
+            type: "button", class: "oturum-eylem", title: "Delete permanently",
+            onclick: (e) => { e.stopPropagation(); oturumKaliciSilIste(s, t); },
+          }, ikon("cop", 13)) : null),
         h("h3", null, t.title || "Untitled"),
         t.summary ? h("p", null, t.summary) : null,
         h("div", { class: "oturum-alt" },

@@ -375,6 +375,590 @@ fn komut_coz(govde: &str) -> Option<Komut> {
     }
 }
 
+/* ---- dis HTTP kapisi: 127.0.0.1:8520 /sakai/v1 ---- */
+struct CagriHaz {
+    thread_id: String,
+    metin: String,
+    ekler: Vec<serde_json::Value>,
+    gecmis: Vec<serde_json::Value>,
+    ek_talimat: String,
+    kademe: String,
+    effort: String,
+    passes: String,
+    judge: bool,
+}
+
+fn cagri_hazirlik(api: &Api, govde: &serde_json::Value) -> Result<CagriHaz, (u16, serde_json::Value)> {
+    let mesajlar = govde
+        .get("messages")
+        .and_then(|v| v.as_array())
+        .filter(|a| !a.is_empty())
+        .ok_or_else(|| (400, serde_json::json!({"code": "bad_request", "message": "messages gerekli"})))?;
+    let reasoning = govde.get("reasoning").cloned().unwrap_or(serde_json::json!({}));
+    let kademe = reasoning.get("tier").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let effort = reasoning.get("effort").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let passes = reasoning.get("rounds").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let judge = reasoning.get("judge").and_then(|v| v.as_bool()).unwrap_or(false);
+
+    let mut ekler: Vec<serde_json::Value> = Vec::new();
+    let mut normalised: Vec<serde_json::Value> = Vec::new();
+    let mut sistemler: Vec<String> = Vec::new();
+    if let Some(ins) = govde.get("instructions").and_then(|v| v.as_str()) {
+        if !ins.trim().is_empty() {
+            sistemler.push(ins.to_string());
+        }
+    }
+    for m in mesajlar {
+        let rol = m.get("role").and_then(|v| v.as_str()).unwrap_or("user").to_string();
+        let (metin, medya) = match m.get("content") {
+            Some(serde_json::Value::String(s)) => (s.clone(), Vec::<serde_json::Value>::new()),
+            Some(serde_json::Value::Array(parcalar)) => {
+                let mut t = String::new();
+                let mut med: Vec<serde_json::Value> = Vec::new();
+                for p in parcalar {
+                    let tur = p.get("type").and_then(|v| v.as_str()).unwrap_or("");
+                    match tur {
+                        "text" => {
+                            if let Some(s) = p.get("text").and_then(|v| v.as_str()) {
+                                if !t.is_empty() {
+                                    t.push('\n');
+                                }
+                                t.push_str(s);
+                            }
+                        }
+                        "image" | "audio" | "video" => {
+                            let url = p
+                                .get("url")
+                                .and_then(|v| v.as_str())
+                                .or_else(|| p.get("image_url").and_then(|v| v.as_str()))
+                                .or_else(|| p.get("file_url").and_then(|v| v.as_str()))
+                                .unwrap_or("")
+                                .to_string();
+                            if !url.is_empty() {
+                                med.push(serde_json::json!({"tur": tur, "url": url}));
+                            }
+                        }
+                        "file" => {
+                            let ad = p.get("name").and_then(|v| v.as_str()).unwrap_or("file");
+                            if !t.is_empty() {
+                                t.push('\n');
+                            }
+                            t.push_str(&format!("[file: {ad}]"));
+                        }
+                        _ => {}
+                    }
+                }
+                (t, med)
+            }
+            _ => (String::new(), Vec::new()),
+        };
+        if rol == "system" {
+            if !metin.is_empty() {
+                sistemler.push(metin);
+            }
+            continue;
+        }
+        ekler.extend(medya);
+        normalised.push(serde_json::json!({"role": rol, "content": metin}));
+    }
+    let son_kullanici = normalised
+        .iter()
+        .rposition(|m| m.get("role").and_then(|v| v.as_str()) == Some("user"))
+        .ok_or_else(|| (400, serde_json::json!({"code": "bad_request", "message": "kullanici mesaji yok"})))?;
+    let metin = normalised[son_kullanici]
+        .get("content")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    if metin.trim().is_empty() && ekler.is_empty() {
+        return Err((400, serde_json::json!({"code": "bad_request", "message": "bos mesaj"})));
+    }
+    let gecmis: Vec<serde_json::Value> = normalised[..son_kullanici].to_vec();
+    let thread_id = govde
+        .get("threadId")
+        .and_then(|v| v.as_str())
+        .filter(|id| api.thread_varmi(id))
+        .unwrap_or("")
+        .to_string();
+    Ok(CagriHaz {
+        thread_id,
+        metin,
+        ekler,
+        gecmis,
+        ek_talimat: sistemler.join("\n\n"),
+        kademe,
+        effort,
+        passes,
+        judge,
+    })
+}
+
+fn cagri_calistir(api: &Arc<Api>, haz: &CagriHaz) -> Result<serde_json::Value, String> {
+    let (tx, rx) = std::sync::mpsc::channel::<String>();
+    let api2 = api.clone();
+    let haz2 = CagriHaz {
+        thread_id: haz.thread_id.clone(),
+        metin: haz.metin.clone(),
+        ekler: haz.ekler.clone(),
+        gecmis: haz.gecmis.clone(),
+        ek_talimat: haz.ek_talimat.clone(),
+        kademe: haz.kademe.clone(),
+        effort: haz.effort.clone(),
+        passes: haz.passes.clone(),
+        judge: haz.judge,
+    };
+    let isci = std::thread::spawn(move || {
+        api2.sohbet_akis_harici(
+            &haz2.thread_id,
+            &haz2.metin,
+            &haz2.ekler,
+            &haz2.kademe,
+            &haz2.effort,
+            &haz2.passes,
+            haz2.judge,
+            Some(haz2.gecmis.clone()),
+            &haz2.ek_talimat,
+            &tx,
+        )
+    });
+    for _parca in rx {}
+    isci.join().ok().and_then(|r| r.ok()).ok_or_else(|| "thread hatasi".to_string())
+}
+
+fn http_yaz_json(stream: &mut std::net::TcpStream, durum: u16, govde: &serde_json::Value) {
+    use std::io::Write;
+    let metin = govde.to_string();
+    let baslik = format!(
+        "HTTP/1.1 {durum} X\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, PATCH, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: content-type, authorization\r\nConnection: close\r\n\r\n",
+        metin.len()
+    );
+    let _ = stream.write_all(baslik.as_bytes());
+    let _ = stream.write_all(metin.as_bytes());
+    let _ = stream.flush();
+}
+
+fn http_chunk_yaz(stream: &mut std::net::TcpStream, veri: &str) {
+    use std::io::Write;
+    let _ = write!(stream, "{:x}\r\n{}\r\n", veri.len(), veri);
+    let _ = stream.flush();
+}
+
+fn havuz_cevap(api: &Api, tur: &str, id: Option<&str>) -> (u16, serde_json::Value) {
+    let icerik = if tur == "providers" {
+        api.havuzlar()["providers"].clone()
+    } else if tur == "models" {
+        api.havuzlar()["models"].clone()
+    } else {
+        api.havuz_tur(tur)
+    };
+    if let Some(kayit_id) = id {
+        let bulunan: Option<serde_json::Value> = match &icerik {
+            serde_json::Value::Array(arr) => arr
+                .iter()
+                .find(|x| {
+                    x.get("id").and_then(|v| v.as_str()) == Some(kayit_id)
+                        || x.get("ref").and_then(|v| v.as_str()) == Some(kayit_id)
+                        || x.get("name").and_then(|v| v.as_str()) == Some(kayit_id)
+                })
+                .cloned(),
+            serde_json::Value::Object(obj) => obj.get(kayit_id).map(|v| {
+                let mut m = serde_json::Map::new();
+                m.insert("id".to_string(), serde_json::json!(kayit_id));
+                if let Some(vo) = v.as_object() {
+                    for (k, val) in vo {
+                        m.insert(k.clone(), val.clone());
+                    }
+                } else {
+                    m.insert("value".to_string(), v.clone());
+                }
+                serde_json::Value::Object(m)
+            }),
+            _ => None,
+        };
+        return match bulunan {
+            Some(k) => (200, k),
+            None => (404, serde_json::json!({"code": "not_found", "message": "kayit yok"})),
+        };
+    }
+    match &icerik {
+        serde_json::Value::Array(arr) => (200, serde_json::json!({"count": arr.len(), "items": arr})),
+        serde_json::Value::Object(obj) => {
+            let items: Vec<serde_json::Value> = obj
+                .iter()
+                .map(|(k, v)| {
+                    let mut m = serde_json::Map::new();
+                    m.insert("id".to_string(), serde_json::json!(k));
+                    if let Some(vo) = v.as_object() {
+                        for (kk, vv) in vo {
+                            m.insert(kk.clone(), vv.clone());
+                        }
+                    } else {
+                        m.insert("value".to_string(), v.clone());
+                    }
+                    serde_json::Value::Object(m)
+                })
+                .collect();
+            (200, serde_json::json!({"count": items.len(), "items": items}))
+        }
+        _ => (200, serde_json::json!({"count": 0, "items": []})),
+    }
+}
+
+fn http_yonlendir(api: &Arc<Api>, method: &str, parcalar: &[String], sorgu: &str, govde: &serde_json::Value) -> (u16, serde_json::Value) {
+    let hata = |kod: &str, mesaj: &str| (if kod == "not_found" { 404 } else { 400 }, serde_json::json!({"code": kod, "message": mesaj}));
+    if method == "OPTIONS" {
+        return (204, serde_json::Value::Null);
+    }
+    if parcalar.is_empty() || parcalar[0] != "sakai" || parcalar.get(1).map(|s| s.as_str()) != Some("v1") {
+        if parcalar.len() == 1 && parcalar[0] == "health" && method == "GET" {
+            return (200, serde_json::json!({"ok": true}));
+        }
+        return hata("not_found", "yol yok");
+    }
+    match (method, parcalar.get(2).map(|s| s.as_str())) {
+        ("POST", Some("calls")) => match cagri_hazirlik(api, govde) {
+            Err((k, v)) => (k, v),
+            Ok(haz) => {
+                let _ = haz.thread_id.clone();
+                match cagri_calistir(api, &haz) {
+                    Ok(v) => {
+                        let meta = v.get("meta").cloned().unwrap_or(serde_json::json!({}));
+                        (200, serde_json::json!({
+                            "id": if haz.thread_id.is_empty() { "auto" } else { haz.thread_id.as_str() },
+                            "model": meta.get("model").cloned().unwrap_or(serde_json::json!("auto")),
+                            "provider": meta.get("provider").cloned().unwrap_or(serde_json::Value::Null),
+                            "native": meta.get("native").cloned().unwrap_or(serde_json::Value::Null),
+                            "content": [{"type": "text", "text": v.get("metin").cloned().unwrap_or(serde_json::json!(""))}],
+                            "usage": meta.get("usage").cloned().unwrap_or(serde_json::json!({})),
+                            "finish": "stop",
+                            "meta": meta,
+                        }))
+                    }
+                    Err(e) => (400, serde_json::json!({"code": "internal", "message": e})),
+                }
+            }
+        },
+        ("GET", Some("models")) => (200, serde_json::json!({"object": "list", "data": [{"id": "auto", "object": "model", "owned_by": "sakai"}]})),
+        ("GET", Some("tiers")) => (200, api.tiers_ozet()),
+        ("GET", Some("purposes")) => {
+            let p = api.havuz_tur("purposes");
+            let refs: Vec<serde_json::Value> = api
+                .havuzlar()["models"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|m| m.get("ref").cloned()).collect())
+                .unwrap_or_default();
+            let mut out = p.as_object().cloned().unwrap_or_default();
+            out.insert("available".to_string(), serde_json::Value::Array(refs));
+            (200, serde_json::Value::Object(out))
+        }
+        ("POST", Some("purposes")) => {
+            let v = govde.get("purposes").cloned().unwrap_or(govde.clone());
+            match api.amaclar_kaydet(v.clone()) {
+                Ok(()) => (200, serde_json::json!({"ok": true, "purposes": v})),
+                Err(e) => (400, serde_json::json!({"code": "bad_request", "message": e})),
+            }
+        }
+        ("POST", Some("decide")) => {
+            let state = govde
+                .get("state")
+                .and_then(|v| v.as_str())
+                .or_else(|| govde.get("text").and_then(|v| v.as_str()))
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            if state.is_empty() {
+                return hata("bad_request", "state gerekli");
+            }
+            let tier = govde.get("tier").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let verilen: Vec<String> = govde
+                .get("adaylar")
+                .and_then(|v| v.as_array())
+                .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
+                .unwrap_or_default();
+            let adaylar: Vec<String> = if !verilen.is_empty() {
+                verilen
+            } else {
+                api.havuzlar()["models"]
+                    .as_array()
+                    .map(|a| {
+                        a.iter()
+                            .filter(|m| tier.is_empty() || tier == "auto" || m.get("tier").and_then(|v| v.as_str()) == Some(tier.as_str()))
+                            .filter_map(|m| m.get("ref").and_then(|v| v.as_str()).map(|s| s.to_string()))
+                            .collect()
+                    })
+                    .unwrap_or_default()
+            };
+            let (secilen, args, hakem) = api.karar_dis(&state, &tier, &adaylar);
+            let mut out = serde_json::json!({"model": hakem, "tier": tier, "hakem": hakem, "karar": args});
+            if let Some(s) = secilen {
+                out["secilen"] = serde_json::json!(s);
+            }
+            (200, out)
+        }
+        ("POST", Some("tasks")) => {
+            let ad = parcalar.get(3).map(|s| s.as_str()).unwrap_or("");
+            if ad.is_empty() {
+                return hata("not_found", "gorev adi yok");
+            }
+            match api.gorev_calistir(ad, govde) {
+                Ok(v) => (200, v),
+                Err(e) => (502, serde_json::json!({"code": "upstream", "message": e})),
+            }
+        }
+        ("GET", Some("pools")) => havuz_cevap(api, parcalar.get(3).map(|s| s.as_str()).unwrap_or(""), parcalar.get(4).map(|s| s.as_str())),
+        ("GET", Some("threads")) if parcalar.len() == 3 => {
+            let arsiv = sorgu.split('&').any(|p| p == "archived=1");
+            let mut v = api.threadler(arsiv);
+            let n = v.get("items").and_then(|i| i.as_array()).map(|a| a.len()).unwrap_or(0);
+            if let Some(o) = v.as_object_mut() {
+                o.insert("count".to_string(), serde_json::json!(n));
+            }
+            (200, v)
+        }
+        ("POST", Some("threads")) if parcalar.len() == 3 => {
+            let baslik = govde.get("title").and_then(|v| v.as_str()).unwrap_or("");
+            (200, api.thread_olustur(baslik))
+        }
+        ("POST", Some("threads")) if parcalar.get(3).map(|s| s.as_str()) == Some("import") => (200, api.thread_import(govde)),
+        ("GET", Some("threads")) => {
+            let id = parcalar.get(3).map(|s| s.as_str()).unwrap_or("");
+            if id.is_empty() || !api.thread_varmi(id) {
+                return hata("not_found", "thread yok");
+            }
+            (200, api.thread_detay(id))
+        }
+        ("PATCH", Some("threads")) => {
+            let id = parcalar.get(3).map(|s| s.as_str()).unwrap_or("");
+            let baslik = govde.get("title").and_then(|v| v.as_str()).unwrap_or("");
+            (200, serde_json::json!({"ok": api.thread_adlandir(id, baslik)}))
+        }
+        ("POST", Some("threads")) if parcalar.get(4).map(|s| s.as_str()) == Some("restore") => {
+            let id = parcalar.get(3).map(|s| s.as_str()).unwrap_or("");
+            (200, serde_json::json!({"ok": api.thread_geri(id)}))
+        }
+        ("DELETE", Some("threads")) => {
+            let id = parcalar.get(3).map(|s| s.as_str()).unwrap_or("");
+            let kalici = sorgu.split('&').any(|p| p == "kalici=1");
+            let ok = if kalici { api.thread_sil(id) } else { api.thread_arsivle(id) };
+            (200, serde_json::json!({"ok": ok}))
+        }
+        ("GET", Some("providers")) if parcalar.len() == 3 => {
+            let items = api.havuzlar()["providers"].clone();
+            let n = items.as_array().map(|a| a.len()).unwrap_or(0);
+            (200, serde_json::json!({"count": n, "items": items}))
+        }
+        ("POST", Some("providers")) if parcalar.len() == 3 => {
+            let g = govde.as_object().cloned().unwrap_or_default();
+            match api.saglayici_kaydet(&g) {
+                Ok(v) => (200, v),
+                Err(e) => (400, serde_json::json!({"code": "bad_request", "message": e})),
+            }
+        }
+        ("POST", Some("providers")) if parcalar.get(3).map(|s| s.as_str()) == Some("test") => (200, api.saglayici_test(govde.as_object().unwrap_or(&serde_json::Map::new()))),
+        ("POST", Some("providers")) if parcalar.get(4).map(|s| s.as_str()) == Some("test") => {
+            let mut g = govde.as_object().cloned().unwrap_or_default();
+            g.insert("id".to_string(), serde_json::json!(parcalar.get(3).cloned().unwrap_or_default()));
+            (200, api.saglayici_test(&g))
+        }
+        ("DELETE", Some("providers")) => {
+            let id = parcalar.get(3).map(|s| s.as_str()).unwrap_or("");
+            (200, serde_json::json!({"ok": api.saglayici_sil(id)}))
+        }
+        ("GET", Some("profiles")) if parcalar.len() == 3 => {
+            let pers = api.havuzlar()["personas"].clone();
+            let items = pers.get("items").cloned().unwrap_or(serde_json::json!([]));
+            let n = items.as_array().map(|a| a.len()).unwrap_or(0);
+            (200, serde_json::json!({"count": n, "items": items}))
+        }
+        ("POST", Some("profiles")) if parcalar.len() == 3 => {
+            let pers = api.havuzlar()["personas"].clone();
+            let mut items: Vec<serde_json::Value> = pers.get("items").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+            let pid = govde
+                .get("id")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string())
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| uuid::Uuid::new_v4().to_string()[..8].to_string());
+            let ad = govde
+                .get("ad")
+                .and_then(|v| v.as_str())
+                .or_else(|| govde.get("name").and_then(|v| v.as_str()))
+                .unwrap_or("")
+                .to_string();
+            let not = govde.get("not").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let kayit = serde_json::json!({"id": pid, "ad": ad, "not": not});
+            if let Some(i) = items.iter().position(|p| p.get("id").and_then(|v| v.as_str()) == Some(pid.as_str())) {
+                items[i] = kayit.clone();
+            } else {
+                items.push(kayit.clone());
+            }
+            let aktif = if pid == "default" { "default".to_string() } else { pers.get("aktif").and_then(|v| v.as_str()).unwrap_or("default").to_string() };
+            match api.personalari_kaydet(serde_json::json!({"items": items, "aktif": aktif})) {
+                Ok(()) => (200, serde_json::json!({"ok": true, "item": kayit})),
+                Err(e) => (400, serde_json::json!({"code": "bad_request", "message": e})),
+            }
+        }
+        ("DELETE", Some("profiles")) => {
+            let id = parcalar.get(3).map(|s| s.as_str()).unwrap_or("");
+            if id == "default" {
+                return (200, serde_json::json!({"ok": false}));
+            }
+            let pers = api.havuzlar()["personas"].clone();
+            let mut items: Vec<serde_json::Value> = pers.get("items").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+            let once = items.len();
+            items.retain(|p| p.get("id").and_then(|v| v.as_str()) != Some(id));
+            let aktif = pers.get("aktif").and_then(|v| v.as_str()).unwrap_or("default");
+            let aktif2 = if aktif == id { "default".to_string() } else { aktif.to_string() };
+            let ok = items.len() != once;
+            let _ = api.personalari_kaydet(serde_json::json!({"items": items, "aktif": aktif2}));
+            (200, serde_json::json!({"ok": ok}))
+        }
+        _ => hata("not_found", &format!("yol yok: /{}", parcalar.join("/"))),
+    }
+}
+
+fn http_baglanti(api: Arc<Api>, mut stream: std::net::TcpStream) {
+    use std::io::{Read, Write};
+    let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(15)));
+    let _ = stream.set_nodelay(true);
+    let mut veri: Vec<u8> = Vec::new();
+    let mut buf = [0u8; 8192];
+    let baslik_sonu;
+    loop {
+        match stream.read(&mut buf) {
+            Ok(0) => return,
+            Ok(n) => {
+                veri.extend_from_slice(&buf[..n]);
+                if let Some(pos) = veri.windows(4).position(|w| w == b"\r\n\r\n") {
+                    baslik_sonu = pos + 4;
+                    break;
+                }
+                if veri.len() > 65536 {
+                    return;
+                }
+            }
+            Err(_) => return,
+        }
+    }
+    let baslik_metin = String::from_utf8_lossy(&veri[..baslik_sonu]).to_string();
+    let mut satirlar = baslik_metin.lines();
+    let ilk = satirlar.next().unwrap_or("").to_string();
+    let mut ip = ilk.split_whitespace();
+    let method = ip.next().unwrap_or("GET").to_string();
+    let yol = ip.next().unwrap_or("/").to_string();
+    let mut clen: usize = 0;
+    for s in satirlar {
+        if let Some((k, v)) = s.split_once(':') {
+            if k.trim().eq_ignore_ascii_case("content-length") {
+                clen = v.trim().parse().unwrap_or(0);
+            }
+        }
+    }
+    let mut govdebayt: Vec<u8> = veri[baslik_sonu..].to_vec();
+    while govdebayt.len() < clen && clen <= 32 * 1024 * 1024 {
+        match stream.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => govdebayt.extend_from_slice(&buf[..n]),
+            Err(_) => break,
+        }
+    }
+    govdebayt.truncate(clen);
+    let govde: serde_json::Value = serde_json::from_slice(&govdebayt).unwrap_or(serde_json::Value::Null);
+    let (yol_temiz, sorgu) = match yol.split_once('?') {
+        Some((y, s)) => (y.to_string(), s.to_string()),
+        None => (yol.clone(), String::new()),
+    };
+    let parcalar: Vec<String> = yol_temiz
+        .split('/')
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string())
+        .collect();
+
+    let akis_istegi = method == "POST"
+        && parcalar.len() >= 3
+        && parcalar[0] == "sakai"
+        && parcalar[1] == "v1"
+        && parcalar[2] == "calls"
+        && govde.get("stream").and_then(|v| v.as_bool()).unwrap_or(false);
+
+    if akis_istegi {
+        match cagri_hazirlik(&api, &govde) {
+            Err((kod, v)) => http_yaz_json(&mut stream, kod, &v),
+            Ok(haz) => {
+                let bas = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream; charset=utf-8\r\nCache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n";
+                if stream.write_all(bas.as_bytes()).is_err() {
+                    return;
+                }
+                let _ = stream.flush();
+                let (tx, rx) = std::sync::mpsc::channel::<String>();
+                let api2 = api.clone();
+                let haz2 = haz;
+                let isci = std::thread::spawn(move || {
+                    api2.sohbet_akis_harici(
+                        &haz2.thread_id,
+                        &haz2.metin,
+                        &haz2.ekler,
+                        &haz2.kademe,
+                        &haz2.effort,
+                        &haz2.passes,
+                        haz2.judge,
+                        Some(haz2.gecmis.clone()),
+                        &haz2.ek_talimat,
+                        &tx,
+                    )
+                });
+                for parca in rx {
+                    let ev = serde_json::json!({"type": "text", "text": parca});
+                    http_chunk_yaz(&mut stream, &format!("data: {ev}\n\n"));
+                }
+                match isci.join() {
+                    Ok(Ok(v)) => {
+                        let meta = v.get("meta").cloned().unwrap_or(serde_json::json!({}));
+                        let ev = serde_json::json!({"type": "done", "finish": "stop", "usage": meta.get("usage").cloned().unwrap_or(serde_json::json!({})), "meta": meta});
+                        http_chunk_yaz(&mut stream, &format!("data: {ev}\n\n"));
+                    }
+                    Ok(Err(e)) => {
+                        let ev = serde_json::json!({"type": "error", "error": {"code": "upstream", "message": e}});
+                        http_chunk_yaz(&mut stream, &format!("data: {ev}\n\n"));
+                    }
+                    Err(_) => {}
+                }
+                let _ = stream.write_all(b"0\r\n\r\n");
+                let _ = stream.flush();
+            }
+        }
+        return;
+    }
+
+    let (durum, cevap) = http_yonlendir(&api, &method, &parcalar, &sorgu, &govde);
+    if durum == 204 {
+        let _ = stream.write_all(b"HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, PATCH, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: content-type, authorization\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        let _ = stream.flush();
+    } else {
+        http_yaz_json(&mut stream, durum, &cevap);
+    }
+}
+
+fn http_baslat(api: Arc<Api>) {
+    std::thread::spawn(move || {
+        let port: u16 = std::env::var("PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(8520);
+        let dinleyici = match std::net::TcpListener::bind(("127.0.0.1", port)) {
+            Ok(d) => d,
+            Err(e) => {
+                gunle(&format!("http kapisi acilamadi ({port}): {e}"));
+                return;
+            }
+        };
+        gunle(&format!("http kapisi dinliyor: 127.0.0.1:{port}"));
+        for stream in dinleyici.incoming() {
+            if let Ok(s) = stream {
+                let api2 = api.clone();
+                std::thread::spawn(move || http_baglanti(api2, s));
+            }
+        }
+    });
+}
+
 fn term_bas_klasor() -> std::path::PathBuf {
     std::env::var("USERPROFILE")
         .map(std::path::PathBuf::from)
@@ -397,6 +981,7 @@ fn main() -> wry::Result<()> {
         .expect("pencere");
 
     let api = Arc::new(Api::yeni());
+    http_baslat(api.clone());
     let api2 = api.clone();
     #[cfg(windows)]
     {
