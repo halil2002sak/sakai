@@ -357,6 +357,71 @@ ipcMain.handle("win:is-max", () => BrowserWindow.getFocusedWindow()?.isMaximized
 
 ipcMain.on("win:tray", (_event, state) => setTrayState(state));
 
+// --- terminal ---
+
+const terminaller = new Map();
+
+function terminalBaslat(id) {
+  if (terminaller.has(id)) return;
+  const proc = spawn("cmd.exe", ["/Q", "/K"], {
+    cwd: process.cwd(),
+    env: { ...process.env, TERM: "xterm-256color" },
+    windowsHide: true,
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  terminaller.set(id, proc);
+
+  const gonder = (data) => {
+    if (winRef && !winRef.isDestroyed()) winRef.webContents.send("term:data", id, data.toString());
+  };
+  proc.stdout.on("data", gonder);
+  proc.stderr.on("data", gonder);
+  proc.on("error", (err) => gonder(`\r\n[terminal] ${err.message}\r\n`));
+  proc.on("exit", (code) => {
+    terminaller.delete(id);
+    if (winRef && !winRef.isDestroyed()) winRef.webContents.send("term:exit", id, code ?? 0);
+  });
+
+  try {
+    proc.stdin.write("chcp 65001>nul\r\n");
+  } catch {
+    /* kapanmis olabilir */
+  }
+}
+
+ipcMain.on("term:create", (_event, id) => terminalBaslat(String(id)));
+
+ipcMain.on("term:input", (_event, id, data) => {
+  const proc = terminaller.get(String(id));
+  if (proc && proc.stdin.writable) proc.stdin.write(String(data));
+});
+
+ipcMain.on("term:kill", (_event, id) => {
+  const anahtar = String(id);
+  const proc = terminaller.get(anahtar);
+  terminaller.delete(anahtar);
+  if (proc) {
+    try {
+      proc.kill();
+    } catch {
+      /* zaten kapali */
+    }
+  }
+});
+
+function terminalleriKapat() {
+  for (const proc of terminaller.values()) {
+    try {
+      proc.kill();
+    } catch {
+      /* zaten kapali */
+    }
+  }
+  terminaller.clear();
+}
+
+app.on("before-quit", terminalleriKapat);
+
 app.on("web-contents-created", (_event, contents) => {
   if (contents.getType() !== "webview") return;
   contents.setWindowOpenHandler(({ url }) => {

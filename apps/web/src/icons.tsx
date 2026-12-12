@@ -34,6 +34,7 @@ import {
   ArchiveRestore as LArchiveRestore,
   Copy as LCopy,
   Info as LInfo,
+  Terminal as LTerminal,
 } from "lucide-react";
 
 type P = { size?: number; className?: string };
@@ -207,4 +208,8 @@ export function Copy({ size = 14 }: P) {
 
 export function InfoIcon({ size = 15 }: P) {
   return <LInfo size={size} strokeWidth={s} />;
+}
+
+export function TerminalIcon({ size = 14 }: P) {
+  return <LTerminal size={size} strokeWidth={s} />;
 }

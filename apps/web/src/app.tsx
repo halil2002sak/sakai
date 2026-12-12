@@ -32,6 +32,7 @@ import {
   Plus,
   Settings as SettingsIcon,
   Square,
+  TerminalIcon,
   UserIcon,
   Wordmark,
 } from "./icons";
@@ -50,6 +51,7 @@ import { ChatPane } from "./chat";
 import { SessionsView } from "./sessions";
 import { LogsView } from "./logs";
 import { ApiView } from "./api-view";
+import { TerminalView } from "./terminal";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
 import { Cycle, IconBtn, Switch } from "./ui";
 import { winApi } from "./win";
@@ -99,11 +101,12 @@ type Sekme =
   | { id: string; kind: "browser"; url: string }
   | { id: string; kind: "sessions" }
   | { id: string; kind: "logs" }
-  | { id: string; kind: "api" };
+  | { id: string; kind: "api" }
+  | { id: string; kind: "terminal" };
 
 type Gezinti = { url: string; ad: string };
 
-const SEKME_TURLERI = ["chat", "settings", "profile", "browser", "sessions", "logs", "api"];
+const SEKME_TURLERI = ["chat", "settings", "profile", "browser", "sessions", "logs", "api", "terminal"];
 
 function sekmeGecerli(x: unknown): x is Sekme {
   if (typeof x !== "object" || x === null) return false;
@@ -568,7 +571,7 @@ export function App() {
   }
 
   function sekmeAc(
-    kind: "chat" | "settings" | "profile" | "browser" | "sessions" | "logs" | "api",
+    kind: "chat" | "settings" | "profile" | "browser" | "sessions" | "logs" | "api" | "terminal",
     ek = "",
   ) {
     setMenuAcik(false);
@@ -584,6 +587,12 @@ export function App() {
     if (kind === "browser") {
       const id = `br-${kimlik()}`;
       setSekmeler((l) => [...l, { id, kind: "browser", url: ek }]);
+      setAktifSekme(id);
+      return;
+    }
+    if (kind === "terminal") {
+      const id = `term-${kimlik()}`;
+      setSekmeler((l) => [...l, { id, kind: "terminal" }]);
       setAktifSekme(id);
       return;
     }
@@ -757,6 +766,7 @@ export function App() {
       { id: "persona", label: t("persona.title"), run: () => ayarAc("persona") },
       { id: "profile", label: t("profile.title"), run: () => ayarAc("account") },
       { id: "browser", label: t("tab.browser"), run: () => sekmeAc("browser") },
+      { id: "terminal", label: t("tab.terminal"), run: () => sekmeAc("terminal") },
       { id: "sessions", label: t("session.list"), run: () => sekmeAc("sessions") },
       { id: "log", label: t("cmd.log"), run: () => sekmeAc("logs") },
       { id: "api", label: t("tab.api"), run: () => ayarAc("api") },
@@ -820,6 +830,7 @@ export function App() {
     if (s.kind === "sessions") return t("tab.sessions");
     if (s.kind === "logs") return t("tab.logs");
     if (s.kind === "api") return t("tab.api");
+    if (s.kind === "terminal") return t("tab.terminal");
     if (s.url) {
       try {
         return new URL(s.url).host.replace(/^www\./, "");
@@ -837,6 +848,7 @@ export function App() {
     if (s.kind === "sessions") return <ChatIcon size={12} />;
     if (s.kind === "logs") return <LogIcon size={12} />;
     if (s.kind === "api") return <Plug size={12} />;
+    if (s.kind === "terminal") return <TerminalIcon size={12} />;
     return <SettingsIcon size={12} />;
   }
 
@@ -927,6 +939,7 @@ export function App() {
                   ["chat", t("tab.newChat")],
                   ["sessions", t("tab.sessions")],
                   ["browser", t("tab.browser")],
+                  ["terminal", t("tab.terminal")],
                   ["logs", t("tab.logs")],
                   ["settings", t("tab.settings")],
                 ] as const
@@ -1122,6 +1135,15 @@ export function App() {
                 }}
                 t={t}
               />
+            </div>
+          );
+        })}
+
+        {sekmeler.map((s) => {
+          if (s.kind !== "terminal") return null;
+          return (
+            <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
+              <TerminalView id={s.id} aktif={s.id === aktifSekme} t={t} />
             </div>
           );
         })}

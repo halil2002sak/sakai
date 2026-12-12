@@ -8,6 +8,13 @@ export type WinApi = {
   onState: (cb: (max: boolean) => void) => () => void;
   tray: (state: "idle" | "busy" | "error" | "offline") => void;
   onNewChat: (cb: () => void) => () => void;
+  term: {
+    create: (id: string) => void;
+    input: (id: string, data: string) => void;
+    kill: (id: string) => void;
+    onData: (cb: (id: string, data: string) => void) => () => void;
+    onExit: (cb: (id: string, code: number) => void) => () => void;
+  };
 };
 
 declare global {
