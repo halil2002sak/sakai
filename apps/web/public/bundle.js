@@ -12595,6 +12595,7 @@ var en = {
   "nav.expand": "Expand",
   "tab.chat": "Chat",
   "tab.newChat": "New chat",
+  "tab.home": "Home",
   "tab.menu": "New tab",
   "window.controls": "Window",
   "window.minimize": "Minimize",
@@ -12882,6 +12883,7 @@ var tr = {
   "nav.expand": "Genişlet",
   "tab.chat": "Sohbet",
   "tab.newChat": "Yeni sohbet",
+  "tab.home": "Ana sayfa",
   "tab.menu": "Yeni sekme",
   "window.controls": "Pencere",
   "window.minimize": "Küçült",
@@ -13420,8 +13422,26 @@ var __iconData2 = {
 };
 __iconData2.node;
 var Ellipsis = createLucideIcon(__iconData2);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/trash.mjs
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/house.mjs
 var __iconData3 = {
+  name: "house",
+  size: 24,
+  node: [
+    ["path", { d: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8", key: "5wwlr5" }],
+    [
+      "path",
+      {
+        d: "M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+        key: "r6nss1"
+      }
+    ]
+  ],
+  aliases: ["home"]
+};
+__iconData3.node;
+var House = createLucideIcon(__iconData3);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/trash.mjs
+var __iconData4 = {
   name: "trash",
   size: 24,
   node: [
@@ -13433,10 +13453,10 @@ var __iconData3 = {
   ],
   aliases: ["trash-2"]
 };
-__iconData3.node;
-var Trash = createLucideIcon(__iconData3);
+__iconData4.node;
+var Trash = createLucideIcon(__iconData4);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/archive.mjs
-var __iconData4 = {
+var __iconData5 = {
   name: "archive",
   size: 24,
   node: [
@@ -13445,10 +13465,10 @@ var __iconData4 = {
     ["path", { d: "M10 12h4", key: "a56b0p" }]
   ]
 };
-__iconData4.node;
-var Archive = createLucideIcon(__iconData4);
+__iconData5.node;
+var Archive = createLucideIcon(__iconData5);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/arrow-left.mjs
-var __iconData5 = {
+var __iconData6 = {
   name: "arrow-left",
   size: 24,
   node: [
@@ -13456,10 +13476,10 @@ var __iconData5 = {
     ["path", { d: "M19 12H5", key: "x3x0zl" }]
   ]
 };
-__iconData5.node;
-var ArrowLeft = createLucideIcon(__iconData5);
+__iconData6.node;
+var ArrowLeft = createLucideIcon(__iconData6);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/arrow-right.mjs
-var __iconData6 = {
+var __iconData7 = {
   name: "arrow-right",
   size: 24,
   node: [
@@ -13467,10 +13487,10 @@ var __iconData6 = {
     ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
   ]
 };
-__iconData6.node;
-var ArrowRight = createLucideIcon(__iconData6);
+__iconData7.node;
+var ArrowRight = createLucideIcon(__iconData7);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
-var __iconData7 = {
+var __iconData8 = {
   name: "arrow-up",
   size: 24,
   node: [
@@ -13478,10 +13498,10 @@ var __iconData7 = {
     ["path", { d: "M12 19V5", key: "x0mq9r" }]
   ]
 };
-__iconData7.node;
-var ArrowUp = createLucideIcon(__iconData7);
+__iconData8.node;
+var ArrowUp = createLucideIcon(__iconData8);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/audio-lines.mjs
-var __iconData8 = {
+var __iconData9 = {
   name: "audio-lines",
   size: 24,
   node: [
@@ -13493,26 +13513,26 @@ var __iconData8 = {
     ["path", { d: "M22 10v3", key: "154ddg" }]
   ]
 };
-__iconData8.node;
-var AudioLines = createLucideIcon(__iconData8);
+__iconData9.node;
+var AudioLines = createLucideIcon(__iconData9);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/check.mjs
-var __iconData9 = {
+var __iconData10 = {
   name: "check",
   size: 24,
   node: [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]]
 };
-__iconData9.node;
-var Check = createLucideIcon(__iconData9);
+__iconData10.node;
+var Check = createLucideIcon(__iconData10);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
-var __iconData10 = {
+var __iconData11 = {
   name: "chevron-down",
   size: 24,
   node: [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]]
 };
-__iconData10.node;
-var ChevronDown = createLucideIcon(__iconData10);
+__iconData11.node;
+var ChevronDown = createLucideIcon(__iconData11);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/copy.mjs
-var __iconData11 = {
+var __iconData12 = {
   name: "copy",
   size: 24,
   node: [
@@ -13520,10 +13540,10 @@ var __iconData11 = {
     ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
   ]
 };
-__iconData11.node;
-var Copy = createLucideIcon(__iconData11);
+__iconData12.node;
+var Copy = createLucideIcon(__iconData12);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/external-link.mjs
-var __iconData12 = {
+var __iconData13 = {
   name: "external-link",
   size: 24,
   node: [
@@ -13532,10 +13552,10 @@ var __iconData12 = {
     ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
   ]
 };
-__iconData12.node;
-var ExternalLink = createLucideIcon(__iconData12);
+__iconData13.node;
+var ExternalLink = createLucideIcon(__iconData13);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/globe.mjs
-var __iconData13 = {
+var __iconData14 = {
   name: "globe",
   size: 24,
   node: [
@@ -13544,10 +13564,10 @@ var __iconData13 = {
     ["path", { d: "M2 12h20", key: "9i4pu4" }]
   ]
 };
-__iconData13.node;
-var Globe = createLucideIcon(__iconData13);
+__iconData14.node;
+var Globe = createLucideIcon(__iconData14);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/image.mjs
-var __iconData14 = {
+var __iconData15 = {
   name: "image",
   size: 24,
   node: [
@@ -13556,10 +13576,10 @@ var __iconData14 = {
     ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
   ]
 };
-__iconData14.node;
-var Image = createLucideIcon(__iconData14);
+__iconData15.node;
+var Image = createLucideIcon(__iconData15);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/info.mjs
-var __iconData15 = {
+var __iconData16 = {
   name: "info",
   size: 24,
   node: [
@@ -13568,10 +13588,10 @@ var __iconData15 = {
     ["path", { d: "M12 8h.01", key: "e9boi3" }]
   ]
 };
-__iconData15.node;
-var Info = createLucideIcon(__iconData15);
+__iconData16.node;
+var Info = createLucideIcon(__iconData16);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/lock.mjs
-var __iconData16 = {
+var __iconData17 = {
   name: "lock",
   size: 24,
   node: [
@@ -13579,10 +13599,10 @@ var __iconData16 = {
     ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
   ]
 };
-__iconData16.node;
-var Lock = createLucideIcon(__iconData16);
+__iconData17.node;
+var Lock = createLucideIcon(__iconData17);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/message-square.mjs
-var __iconData17 = {
+var __iconData18 = {
   name: "message-square",
   size: 24,
   node: [
@@ -13595,18 +13615,18 @@ var __iconData17 = {
     ]
   ]
 };
-__iconData17.node;
-var MessageSquare = createLucideIcon(__iconData17);
+__iconData18.node;
+var MessageSquare = createLucideIcon(__iconData18);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/minus.mjs
-var __iconData18 = {
+var __iconData19 = {
   name: "minus",
   size: 24,
   node: [["path", { d: "M5 12h14", key: "1ays0h" }]]
 };
-__iconData18.node;
-var Minus = createLucideIcon(__iconData18);
+__iconData19.node;
+var Minus = createLucideIcon(__iconData19);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/plug.mjs
-var __iconData19 = {
+var __iconData20 = {
   name: "plug",
   size: 24,
   node: [
@@ -13619,10 +13639,10 @@ var __iconData19 = {
     ["path", { d: "M9 8V2", key: "14iosj" }]
   ]
 };
-__iconData19.node;
-var Plug = createLucideIcon(__iconData19);
+__iconData20.node;
+var Plug = createLucideIcon(__iconData20);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData20 = {
+var __iconData21 = {
   name: "plus",
   size: 24,
   node: [
@@ -13630,10 +13650,10 @@ var __iconData20 = {
     ["path", { d: "M12 5v14", key: "s699le" }]
   ]
 };
-__iconData20.node;
-var Plus = createLucideIcon(__iconData20);
+__iconData21.node;
+var Plus = createLucideIcon(__iconData21);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
-var __iconData21 = {
+var __iconData22 = {
   name: "rotate-cw",
   size: 24,
   node: [
@@ -13641,10 +13661,10 @@ var __iconData21 = {
     ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
   ]
 };
-__iconData21.node;
-var RotateCw = createLucideIcon(__iconData21);
+__iconData22.node;
+var RotateCw = createLucideIcon(__iconData22);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/scroll-text.mjs
-var __iconData22 = {
+var __iconData23 = {
   name: "scroll-text",
   size: 24,
   node: [
@@ -13660,10 +13680,10 @@ var __iconData22 = {
     ]
   ]
 };
-__iconData22.node;
-var ScrollText = createLucideIcon(__iconData22);
+__iconData23.node;
+var ScrollText = createLucideIcon(__iconData23);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData23 = {
+var __iconData24 = {
   name: "search",
   size: 24,
   node: [
@@ -13671,10 +13691,10 @@ var __iconData23 = {
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
   ]
 };
-__iconData23.node;
-var Search = createLucideIcon(__iconData23);
+__iconData24.node;
+var Search = createLucideIcon(__iconData24);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/settings-2.mjs
-var __iconData24 = {
+var __iconData25 = {
   name: "settings-2",
   size: 24,
   node: [
@@ -13684,18 +13704,18 @@ var __iconData24 = {
     ["circle", { cx: "7", cy: "7", r: "3", key: "dfmy0x" }]
   ]
 };
-__iconData24.node;
-var Settings2 = createLucideIcon(__iconData24);
+__iconData25.node;
+var Settings2 = createLucideIcon(__iconData25);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/square.mjs
-var __iconData25 = {
+var __iconData26 = {
   name: "square",
   size: 24,
   node: [["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]]
 };
-__iconData25.node;
-var Square = createLucideIcon(__iconData25);
+__iconData26.node;
+var Square = createLucideIcon(__iconData26);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/terminal.mjs
-var __iconData26 = {
+var __iconData27 = {
   name: "terminal",
   size: 24,
   node: [
@@ -13703,10 +13723,10 @@ var __iconData26 = {
     ["path", { d: "m4 17 6-6-6-6", key: "1yngyt" }]
   ]
 };
-__iconData26.node;
-var Terminal = createLucideIcon(__iconData26);
+__iconData27.node;
+var Terminal = createLucideIcon(__iconData27);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/user.mjs
-var __iconData27 = {
+var __iconData28 = {
   name: "user",
   size: 24,
   node: [
@@ -13714,10 +13734,10 @@ var __iconData27 = {
     ["circle", { cx: "12", cy: "7", r: "4", key: "17ys0d" }]
   ]
 };
-__iconData27.node;
-var User = createLucideIcon(__iconData27);
+__iconData28.node;
+var User = createLucideIcon(__iconData28);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/video.mjs
-var __iconData28 = {
+var __iconData29 = {
   name: "video",
   size: 24,
   node: [
@@ -13731,10 +13751,10 @@ var __iconData28 = {
     ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2", key: "158x01" }]
   ]
 };
-__iconData28.node;
-var Video = createLucideIcon(__iconData28);
+__iconData29.node;
+var Video = createLucideIcon(__iconData29);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData29 = {
+var __iconData30 = {
   name: "x",
   size: 24,
   node: [
@@ -13742,8 +13762,8 @@ var __iconData29 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData29.node;
-var X = createLucideIcon(__iconData29);
+__iconData30.node;
+var X = createLucideIcon(__iconData30);
 // apps/web/src/icons.tsx
 var jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var s = 1.7;
@@ -13946,6 +13966,12 @@ function Copy2({ size = 14 }) {
 }
 function InfoIcon({ size = 15 }) {
   return /* @__PURE__ */ jsx_runtime.jsx(Info, {
+    size,
+    strokeWidth: s
+  });
+}
+function HomeIcon({ size = 14 }) {
+  return /* @__PURE__ */ jsx_runtime.jsx(House, {
     size,
     strokeWidth: s
   });
@@ -20578,6 +20604,7 @@ function ChatPane(props) {
     const metin = girdi.trim();
     if (!metin && !ekler.length || mesgul)
       return;
+    const etkin = (v) => v === "auto" ? props.ayar.tier === "auto" ? "medium" : props.ayar.tier : v;
     let tid = threadId;
     if (!tid) {
       const yeni = await threadApi.olustur(gateway).catch((e) => {
@@ -20610,8 +20637,8 @@ function ChatPane(props) {
         instructions: props.ayar.instructions,
         reasoning: {
           tier: props.ayar.tier,
-          effort: props.ayar.effort,
-          rounds: props.ayar.rounds,
+          effort: etkin(props.ayar.effort),
+          rounds: etkin(props.ayar.rounds),
           modality: props.ayar.medya,
           ...Object.keys(props.ayar.perModel).length ? { perModel: props.ayar.perModel } : {},
           ...props.ayar.enabled?.length ? { enabled: props.ayar.enabled } : {},
@@ -20851,6 +20878,8 @@ function ChatPane(props) {
                 /* @__PURE__ */ jsx_runtime13.jsx("button", {
                   className: "gonder",
                   type: "submit",
+                  title: t("composer.send"),
+                  "aria-label": t("composer.send"),
                   disabled: mesgul || !girdi.trim() && !ekler.length,
                   children: mesgul ? /* @__PURE__ */ jsx_runtime13.jsxs("span", {
                     className: "bekle",
@@ -20861,12 +20890,7 @@ function ChatPane(props) {
                       gecen,
                       "s"
                     ]
-                  }) : /* @__PURE__ */ jsx_runtime13.jsxs(jsx_runtime13.Fragment, {
-                    children: [
-                      /* @__PURE__ */ jsx_runtime13.jsx(Send, {}),
-                      t("composer.send")
-                    ]
-                  })
+                  }) : /* @__PURE__ */ jsx_runtime13.jsx(Send, {})
                 })
               ]
             })
@@ -31209,7 +31233,6 @@ function TerminalView(props) {
   const termRef = import_react16.useRef(null);
   const fitRef = import_react16.useRef(null);
   const sayacRef = import_react16.useRef(0);
-  const [nesil, setNesil] = import_react16.useState(0);
   const [cikti, setCikti] = import_react16.useState(null);
   import_react16.useEffect(() => {
     const kap = kapRef.current;
@@ -31273,7 +31296,7 @@ ${code >= 0 ? `[exit ${code}]` : "[closed]"}\r
       api.term.kill(oturum);
       term.dispose();
     };
-  }, [props.id, props.shell, nesil]);
+  }, [props.id, props.shell, props.nesil]);
   import_react16.useEffect(() => {
     if (!props.aktif)
       return;
@@ -31285,29 +31308,6 @@ ${code >= 0 ? `[exit ${code}]` : "[closed]"}\r
   return /* @__PURE__ */ jsx_runtime17.jsxs("div", {
     className: "terminal-govde",
     children: [
-      props.shells.length > 0 && /* @__PURE__ */ jsx_runtime17.jsxs("div", {
-        className: "terminal-ust",
-        children: [
-          /* @__PURE__ */ jsx_runtime17.jsx("select", {
-            className: "terminal-sec",
-            value: props.shell,
-            onChange: (e) => props.onShell(e.target.value),
-            title: props.t("terminal.shell"),
-            children: props.shells.map((s) => /* @__PURE__ */ jsx_runtime17.jsx("option", {
-              value: s.id,
-              children: s.ad
-            }, s.id))
-          }),
-          /* @__PURE__ */ jsx_runtime17.jsx("button", {
-            type: "button",
-            title: props.t("terminal.restart"),
-            onClick: () => setNesil((n) => n + 1),
-            children: /* @__PURE__ */ jsx_runtime17.jsx(RotateCw2, {
-              size: 13
-            })
-          })
-        ]
-      }),
       /* @__PURE__ */ jsx_runtime17.jsx("div", {
         className: "terminal-kap",
         ref: kapRef
@@ -31321,7 +31321,7 @@ ${code >= 0 ? `[exit ${code}]` : "[closed]"}\r
           /* @__PURE__ */ jsx_runtime17.jsx("button", {
             type: "button",
             className: "sayfa-btn",
-            onClick: () => setNesil((n) => n + 1),
+            onClick: props.onRestart,
             children: props.t("terminal.restart")
           })
         ]
@@ -32271,8 +32271,10 @@ function App() {
   const aktifThreadId = aktif.kind === "chat" ? aktif.threadId : "";
   function sekmeAd(s) {
     if (s.kind === "chat") {
+      if (!s.threadId)
+        return t("tab.home");
       const th = threads.find((x) => x.id === s.threadId);
-      return th?.title || t("tab.newChat");
+      return th?.title || t("session.untitled");
     }
     if (s.kind === "settings")
       return t("tab.settings");
@@ -32297,7 +32299,9 @@ function App() {
   }
   function sekmeIkon(s) {
     if (s.kind === "chat")
-      return /* @__PURE__ */ jsx_runtime19.jsx(ChatIcon, {
+      return s.threadId ? /* @__PURE__ */ jsx_runtime19.jsx(ChatIcon, {
+        size: 12
+      }) : /* @__PURE__ */ jsx_runtime19.jsx(HomeIcon, {
         size: 12
       });
     if (s.kind === "browser")
@@ -32345,8 +32349,11 @@ function App() {
       /* @__PURE__ */ jsx_runtime19.jsxs("header", {
         className: "baslik",
         children: [
-          /* @__PURE__ */ jsx_runtime19.jsx("div", {
+          /* @__PURE__ */ jsx_runtime19.jsx("button", {
+            type: "button",
             className: "baslik-marka",
+            title: t("tab.home"),
+            onClick: yeniSohbet,
             children: /* @__PURE__ */ jsx_runtime19.jsx(Wordmark, {
               width: 58
             })
@@ -32425,7 +32432,7 @@ function App() {
               menuAcik && /* @__PURE__ */ jsx_runtime19.jsx("div", {
                 className: "sekme-menu",
                 children: [
-                  ["chat", t("tab.newChat")],
+                  ["chat", t("tab.home")],
                   ["sessions", t("tab.sessions")],
                   ["browser", t("tab.browser")],
                   ["terminal", t("tab.terminal")],
@@ -32626,9 +32633,9 @@ function App() {
               children: /* @__PURE__ */ jsx_runtime19.jsx(TerminalView, {
                 id: s.id,
                 shell: s.shell ?? shell,
-                shells,
+                nesil: s.nesil ?? 0,
                 aktif: s.id === aktifSekme,
-                onShell: (sh) => setSekmeler((l) => l.map((x) => x.id === s.id ? { ...x, kind: "terminal", shell: sh } : x)),
+                onRestart: () => setSekmeler((l) => l.map((x) => x.id === s.id && x.kind === "terminal" ? { ...x, nesil: (x.nesil ?? 0) + 1 } : x)),
                 t
               })
             }, s.id);
@@ -32673,17 +32680,43 @@ function App() {
       /* @__PURE__ */ jsx_runtime19.jsxs("footer", {
         className: "durum",
         children: [
-          /* @__PURE__ */ jsx_runtime19.jsx("div", {
+          /* @__PURE__ */ jsx_runtime19.jsxs("div", {
             className: "durum-sol",
-            children: /* @__PURE__ */ jsx_runtime19.jsx("button", {
-              type: "button",
-              className: "durum-nokta",
-              title: `${acik ? t("status.connected") : t("status.offline")} · ${t("tab.api")}`,
-              onClick: () => ayarAc("api"),
-              children: /* @__PURE__ */ jsx_runtime19.jsx("span", {
-                className: `nokta ${acik ? "iyi" : "kotu"}`
+            children: [
+              /* @__PURE__ */ jsx_runtime19.jsx("button", {
+                type: "button",
+                className: "durum-nokta",
+                title: `${acik ? t("status.connected") : t("status.offline")} · ${t("tab.api")}`,
+                onClick: () => ayarAc("api"),
+                children: /* @__PURE__ */ jsx_runtime19.jsx("span", {
+                  className: `nokta ${acik ? "iyi" : "kotu"}`
+                })
+              }),
+              aktif.kind === "terminal" && shells.length > 0 && /* @__PURE__ */ jsx_runtime19.jsxs("span", {
+                className: "durum-term",
+                children: [
+                  /* @__PURE__ */ jsx_runtime19.jsx("select", {
+                    className: "durum-sec",
+                    value: aktif.shell ?? shell,
+                    title: t("terminal.shell"),
+                    onChange: (e) => setSekmeler((l) => l.map((x) => x.id === aktif.id ? { ...x, kind: "terminal", shell: e.target.value } : x)),
+                    children: shells.map((s) => /* @__PURE__ */ jsx_runtime19.jsx("option", {
+                      value: s.id,
+                      children: s.ad
+                    }, s.id))
+                  }),
+                  /* @__PURE__ */ jsx_runtime19.jsx("button", {
+                    type: "button",
+                    className: "durum-term-btn",
+                    title: t("terminal.restart"),
+                    onClick: () => setSekmeler((l) => l.map((x) => x.id === aktif.id && x.kind === "terminal" ? { ...x, nesil: (x.nesil ?? 0) + 1 } : x)),
+                    children: /* @__PURE__ */ jsx_runtime19.jsx(RotateCw2, {
+                      size: 12
+                    })
+                  })
+                ]
               })
-            })
+            ]
           }),
           /* @__PURE__ */ jsx_runtime19.jsxs("div", {
             className: "durum-orta",
@@ -32702,18 +32735,18 @@ function App() {
               /* @__PURE__ */ jsx_runtime19.jsx(Cycle, {
                 label: t("effort"),
                 value: effort,
-                options: ["low", "medium", "high"].map((lv) => ({
+                options: ["auto", "low", "medium", "high"].map((lv) => ({
                   value: lv,
-                  label: t(`effort.${lv}`)
+                  label: lv === "auto" ? t("level.auto") : t(`effort.${lv}`)
                 })),
                 onChange: (v) => secildi(v, setEffort, "sakai_effort")
               }),
               /* @__PURE__ */ jsx_runtime19.jsx(Cycle, {
                 label: t("turns"),
                 value: rounds,
-                options: ["low", "medium", "high"].map((lv) => ({
+                options: ["auto", "low", "medium", "high"].map((lv) => ({
                   value: lv,
-                  label: t(`turns.${lv}`)
+                  label: lv === "auto" ? t("level.auto") : t(`turns.${lv}`)
                 })),
                 onChange: (v) => secildi(v, setRounds, "sakai_rounds")
               }),

@@ -2,8 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
-import { RotateCw } from "./icons";
-import { winApi, type ShellDef } from "./win";
+import { winApi } from "./win";
 
 function renk(ad: string, yedek: string): string {
   const v = getComputedStyle(document.documentElement).getPropertyValue(ad).trim();
@@ -13,16 +12,15 @@ function renk(ad: string, yedek: string): string {
 export function TerminalView(props: {
   id: string;
   shell: string;
-  shells: ShellDef[];
+  nesil: number;
   aktif: boolean;
-  onShell: (id: string) => void;
+  onRestart: () => void;
   t: (k: string) => string;
 }) {
   const kapRef = useRef<HTMLDivElement | null>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const sayacRef = useRef(0);
-  const [nesil, setNesil] = useState(0);
   const [cikti, setCikti] = useState<number | null>(null);
 
   useEffect(() => {
@@ -90,7 +88,7 @@ export function TerminalView(props: {
       term.dispose();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.id, props.shell, nesil]);
+  }, [props.id, props.shell, props.nesil]);
 
   useEffect(() => {
     if (!props.aktif) return;
@@ -104,36 +102,11 @@ export function TerminalView(props: {
 
   return (
     <div className="terminal-govde">
-      {props.shells.length > 0 && (
-        <div className="terminal-ust">
-          <select
-            className="terminal-sec"
-            value={props.shell}
-            onChange={(e) => props.onShell(e.target.value)}
-            title={props.t("terminal.shell")}
-          >
-            {props.shells.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.ad}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            title={props.t("terminal.restart")}
-            onClick={() => setNesil((n) => n + 1)}
-          >
-            <RotateCw size={13} />
-          </button>
-        </div>
-      )}
-
       <div className="terminal-kap" ref={kapRef} />
-
       {cikti !== null && (
         <div className="terminal-alt">
           <span>{props.t("terminal.exited")}</span>
-          <button type="button" className="sayfa-btn" onClick={() => setNesil((n) => n + 1)}>
+          <button type="button" className="sayfa-btn" onClick={props.onRestart}>
             {props.t("terminal.restart")}
           </button>
         </div>

@@ -35,6 +35,7 @@ import {
   Copy as LCopy,
   Info as LInfo,
   Terminal as LTerminal,
+  House as LHouse,
 } from "lucide-react";
 
 type P = { size?: number; className?: string };
@@ -208,6 +209,10 @@ export function Copy({ size = 14 }: P) {
 
 export function InfoIcon({ size = 15 }: P) {
   return <LInfo size={size} strokeWidth={s} />;
+}
+
+export function HomeIcon({ size = 14 }: P) {
+  return <LHouse size={size} strokeWidth={s} />;
 }
 
 export function TerminalIcon({ size = 14 }: P) {

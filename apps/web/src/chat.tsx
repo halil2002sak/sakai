@@ -1,6 +1,6 @@
 // chat.tsx - tek sohbet paneli. her sekme kendi kopyasini tasir.
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { akis, threadApi, type Blok, type CevapMeta, type Level, type Mesaj, type Tier } from "./api";
+import { akis, threadApi, type Blok, type CevapMeta, type Level, type Mesaj, type Secim, type Tier } from "./api";
 import {
   AudioIcon,
   Close,
@@ -14,8 +14,8 @@ import { Markdown } from "./markdown";
 
 export type ChatAyar = {
   tier: Tier;
-  effort: Level;
-  rounds: Level;
+  effort: Secim;
+  rounds: Secim;
   medya: boolean;
   bolt: boolean;
   perModel: Record<string, Level>;
@@ -146,6 +146,9 @@ export function ChatPane(props: {
     const metin = girdi.trim();
     if ((!metin && !ekler.length) || mesgul) return;
 
+    const etkin = (v: Secim): Level =>
+      v === "auto" ? (props.ayar.tier === "auto" ? "medium" : props.ayar.tier) : v;
+
     let tid = threadId;
     if (!tid) {
       const yeni = await threadApi.olustur(gateway).catch((e: Error) => {
@@ -181,8 +184,8 @@ export function ChatPane(props: {
         instructions: props.ayar.instructions,
         reasoning: {
           tier: props.ayar.tier,
-          effort: props.ayar.effort,
-          rounds: props.ayar.rounds,
+          effort: etkin(props.ayar.effort),
+          rounds: etkin(props.ayar.rounds),
           modality: props.ayar.medya,
           ...(Object.keys(props.ayar.perModel).length ? { perModel: props.ayar.perModel } : {}),
           ...(props.ayar.enabled?.length ? { enabled: props.ayar.enabled } : {}),
@@ -399,6 +402,8 @@ export function ChatPane(props: {
             <button
               className="gonder"
               type="submit"
+              title={t("composer.send")}
+              aria-label={t("composer.send")}
               disabled={mesgul || (!girdi.trim() && !ekler.length)}
             >
               {mesgul ? (
@@ -407,10 +412,7 @@ export function ChatPane(props: {
                   {gecen}s
                 </span>
               ) : (
-                <>
-                  <Send />
-                  {t("composer.send")}
-                </>
+                <Send />
               )}
             </button>
           </div>

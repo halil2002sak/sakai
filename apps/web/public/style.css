@@ -476,9 +476,11 @@ button {
 .gonder {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  min-width: 34px;
   height: 30px;
-  padding: 0 13px;
+  padding: 0 9px;
   border-radius: 8px;
   border: 1px solid var(--text);
   background: var(--text);
@@ -3999,5 +4001,38 @@ kbd {
 }
 
 .kod-kopya:hover {
+  color: var(--text);
+}
+.durum-term {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+}
+
+.durum-sec {
+  height: 20px;
+  max-width: 160px;
+  padding: 0 4px;
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.durum-term-btn {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.durum-term-btn:hover {
+  background: var(--panel-3);
   color: var(--text);
 }

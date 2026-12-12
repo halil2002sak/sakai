@@ -11,6 +11,7 @@ import {
   urlAyarla,
   type Blok,
   type Level,
+  type Secim,
   type Mesaj,
   type ModelSatir,
   type ThreadSatir,
@@ -24,12 +25,14 @@ import {
   ChatIcon,
   Close,
   Globe,
+  HomeIcon,
   InfoIcon,
   LogIcon,
   Minus,
   More,
   Plug,
   Plus,
+  RotateCw,
   Settings as SettingsIcon,
   Square,
   TerminalIcon,
@@ -102,7 +105,7 @@ type Sekme =
   | { id: string; kind: "sessions" }
   | { id: string; kind: "logs" }
   | { id: string; kind: "api" }
-  | { id: string; kind: "terminal"; shell?: string };
+  | { id: string; kind: "terminal"; shell?: string; nesil?: number };
 
 type Gezinti = { url: string; ad: string };
 
@@ -288,8 +291,8 @@ export function App() {
   );
   const [temaId, setTemaId] = useState(() => localStorage.getItem("sakai_tema") ?? "graphite");
   const [tier, setTier] = useState<Tier>(() => oku<Tier>("sakai_tier", "auto"));
-  const [effort, setEffort] = useState<Level>(() => oku<Level>("sakai_effort", "low"));
-  const [rounds, setRounds] = useState<Level>(() => oku<Level>("sakai_rounds", "low"));
+  const [effort, setEffort] = useState<Secim>(() => oku<Secim>("sakai_effort", "low"));
+  const [rounds, setRounds] = useState<Secim>(() => oku<Secim>("sakai_rounds", "low"));
   const [medya, setMedya] = useState<boolean>(() => oku<boolean>("sakai_medya", true));
   const [boltSec, setBoltSec] = useState<boolean>(() => oku<boolean>("sakai_bolts", true));
   const [kapali, setKapali] = useState<Record<string, boolean>>(() =>
@@ -536,7 +539,7 @@ export function App() {
     yaz(anahtar, deger);
   }
 
-  function secildi(v: Level, set: (x: Level) => void, anahtar: string) {
+  function secildi(v: Secim, set: (x: Secim) => void, anahtar: string) {
     set(v);
     ayarYaz(anahtar, v);
   }
@@ -851,8 +854,9 @@ export function App() {
 
   function sekmeAd(s: Sekme): string {
     if (s.kind === "chat") {
+      if (!s.threadId) return t("tab.home");
       const th = threads.find((x) => x.id === s.threadId);
-      return th?.title || t("tab.newChat");
+      return th?.title || t("session.untitled");
     }
     if (s.kind === "settings") return t("tab.settings");
     if (s.kind === "profile") return t("profile.title");
@@ -871,7 +875,7 @@ export function App() {
   }
 
   function sekmeIkon(s: Sekme) {
-    if (s.kind === "chat") return <ChatIcon size={12} />;
+    if (s.kind === "chat") return s.threadId ? <ChatIcon size={12} /> : <HomeIcon size={12} />;
     if (s.kind === "browser") return <Globe size={12} />;
     if (s.kind === "profile") return <UserIcon size={12} />;
     if (s.kind === "sessions") return <ChatIcon size={12} />;
@@ -898,9 +902,14 @@ export function App() {
   return (
     <div className="uygulama">
       <header className="baslik">
-        <div className="baslik-marka">
+        <button
+          type="button"
+          className="baslik-marka"
+          title={t("tab.home")}
+          onClick={yeniSohbet}
+        >
           <Wordmark width={58} />
-        </div>
+        </button>
         <div className="baslik-sekmeler">
           {sekmeler.map((s) => (
             <div
@@ -965,7 +974,7 @@ export function App() {
             <div className="sekme-menu">
               {(
                 [
-                  ["chat", t("tab.newChat")],
+                  ["chat", t("tab.home")],
                   ["sessions", t("tab.sessions")],
                   ["browser", t("tab.browser")],
                   ["terminal", t("tab.terminal")],
@@ -1181,11 +1190,13 @@ export function App() {
               <TerminalView
                 id={s.id}
                 shell={s.shell ?? shell}
-                shells={shells}
+                nesil={s.nesil ?? 0}
                 aktif={s.id === aktifSekme}
-                onShell={(sh) =>
+                onRestart={() =>
                   setSekmeler((l) =>
-                    l.map((x) => (x.id === s.id ? { ...x, kind: "terminal", shell: sh } : x)),
+                    l.map((x) =>
+                      x.id === s.id && x.kind === "terminal" ? { ...x, nesil: (x.nesil ?? 0) + 1 } : x,
+                    ),
                   )
                 }
                 t={t}
@@ -1241,6 +1252,44 @@ export function App() {
           >
             <span className={`nokta ${acik ? "iyi" : "kotu"}`} />
           </button>
+          {aktif.kind === "terminal" && shells.length > 0 && (
+            <span className="durum-term">
+              <select
+                className="durum-sec"
+                value={aktif.shell ?? shell}
+                title={t("terminal.shell")}
+                onChange={(e) =>
+                  setSekmeler((l) =>
+                    l.map((x) =>
+                      x.id === aktif.id ? { ...x, kind: "terminal", shell: e.target.value } : x,
+                    ),
+                  )
+                }
+              >
+                {shells.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.ad}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="durum-term-btn"
+                title={t("terminal.restart")}
+                onClick={() =>
+                  setSekmeler((l) =>
+                    l.map((x) =>
+                      x.id === aktif.id && x.kind === "terminal"
+                        ? { ...x, nesil: (x.nesil ?? 0) + 1 }
+                        : x,
+                    ),
+                  )
+                }
+              >
+                <RotateCw size={12} />
+              </button>
+            </span>
+          )}
         </div>
         <div className="durum-orta">
           <Cycle
@@ -1257,18 +1306,18 @@ export function App() {
           <Cycle
             label={t("effort")}
             value={effort}
-            options={(["low", "medium", "high"] as Level[]).map((lv) => ({
+            options={(["auto", "low", "medium", "high"] as Secim[]).map((lv) => ({
               value: lv,
-              label: t(`effort.${lv}`),
+              label: lv === "auto" ? t("level.auto") : t(`effort.${lv}`),
             }))}
             onChange={(v) => secildi(v, setEffort, "sakai_effort")}
           />
           <Cycle
             label={t("turns")}
             value={rounds}
-            options={(["low", "medium", "high"] as Level[]).map((lv) => ({
+            options={(["auto", "low", "medium", "high"] as Secim[]).map((lv) => ({
               value: lv,
-              label: t(`turns.${lv}`),
+              label: lv === "auto" ? t("level.auto") : t(`turns.${lv}`),
             }))}
             onChange={(v) => secildi(v, setRounds, "sakai_rounds")}
           />
