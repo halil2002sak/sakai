@@ -33,3 +33,9 @@ Calisan ekranlar: Home, Chat, Sessions, Files, Terminal, Settings, Browser (ayri
 Paket: `rewrite/sakai/dist/` (sakai.exe 13 MB + WebView2Loader.dll + pools) ve `rewrite/sakai/sakai-1.0-win64.zip`.
 
 Eksikler: streaming (harf harf), tepsi + mini sohbet, temalar, paketli kurulum.
+
+## Kalanlar (v1 son durum)
+
+- Tray ikonu + mini sohbet: `tray-icon` paketi bu projede gdk-sys cakismasi nedeniyle cozulmuyor;
+  Win32 Shell_NotifyIcon ile elle yazilacak.
+- Gercek token akisi: simdilik UI tarafinda yazma efekti; SSE ile sunucudan akitma sonraki adim.
