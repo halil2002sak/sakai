@@ -182,6 +182,12 @@ enum Komut {
 }
 
 fn arayuz_klasoru() -> std::path::PathBuf {
+    if let Ok(ozel) = std::env::var("SAKAI_UI_DIR") {
+        let p = std::path::PathBuf::from(ozel);
+        if p.is_dir() {
+            return p;
+        }
+    }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(d) = exe.parent() {
             let yan = d.join("ui");
