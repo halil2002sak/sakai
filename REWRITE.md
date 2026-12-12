@@ -16,6 +16,8 @@ Durum: Faz 1 iskeleti calisiyor (12.12.2026).
 - Faz 1b: `/sakai/v1/calls` (SSE + tek seferlik), `/decide`, `/tasks`, saglayici ekle/sil/test,
   amaclar/profiller/import yazildi. Gercek model cevabi test edildi (go/claude-haiku-5-5, "Merhaba!").
   .env yukleme eklendi (anahtarlar). Eksik: anthropic/google adaptorleri, medya modalite yardimcilari.
-- Kalan: GUI'yi parca parca (Home, Chat, Ayarlar, Dosyalar, Terminal); sonra MSI paketleme.
+- Faz 2 (ilk parca): GUI Home (sohbet listesi/yeni) + Chat (gonderme, cevap) calisir durumda.
+- Kalan: Ayarlar, Dosyalar, Terminal, Logs, Browser; sonra MSI paketleme.
+  Ayrica: anthropic/google adaptorleri, medya modalite yardimcilari.
 - Derleyici: stable-x86_64-pc-windows-gnu (varsayilan yapildi, hello-world dogrulandi).
 - Eski surum kokte calisir halde durur; Rust surumu hazir olunca gecilecek.
