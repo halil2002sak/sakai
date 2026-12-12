@@ -624,6 +624,11 @@ export function App() {
       const sonraki = kalan[Math.min(Math.max(i, 0), kalan.length - 1)]!;
       setAktifSekme(sonraki.id);
     }
+    window.setTimeout(() => {
+      document
+        .querySelector<HTMLTextAreaElement>(".panel:not(.gizli) .xterm-helper-textarea")
+        ?.focus();
+    }, 80);
   }
 
   function sohbetAc(threadId: string) {
