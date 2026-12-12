@@ -173,7 +173,10 @@ async function api(yol, secenek) {
   return v;
 }
 
-function yeniden() { ciz(KOK, gorunum()); }
+function yeniden() {
+  ciz(KOK, gorunum());
+  setTimeout(browserSenkr, 0);
+}
 
 /* ---- sekmeler ---- */
 function sekmeleriKaydet() {
@@ -731,9 +734,9 @@ function tarayici(s) {
       class: "tarayici-bar",
       onsubmit: (e) => { e.preventDefault(); tarayiciAc(s); },
     },
-      h("button", { type: "button", class: "tarayici-btn", title: "Back", disabled: true }, ikon("sol", 15)),
-      h("button", { type: "button", class: "tarayici-btn", title: "Forward", disabled: true }, ikon("sag", 15)),
-      h("button", { type: "button", class: "tarayici-btn", title: "Reload", disabled: !s.url, onclick: () => tarayiciAc(s) }, ikon("yenile", 14)),
+      h("button", { type: "button", class: "tarayici-btn", title: "Back", disabled: !s.url, onclick: () => window.sakaiWin?.browserBack() }, ikon("sol", 15)),
+      h("button", { type: "button", class: "tarayici-btn", title: "Forward", disabled: !s.url, onclick: () => window.sakaiWin?.browserForward() }, ikon("sag", 15)),
+      h("button", { type: "button", class: "tarayici-btn", title: "Reload", disabled: !s.url, onclick: () => window.sakaiWin?.browserReload() }, ikon("yenile", 14)),
       h("div", { class: "tarayici-adres" },
         ikon(guvenli ? "kilit" : "globe", 12),
         h("input", {
@@ -742,14 +745,19 @@ function tarayici(s) {
           onkeydown: (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") { e.preventDefault(); e.target.select(); } },
           onblur: (e) => { e.target.value = s.url || s.adres; },
         })),
-      h("button", { type: "submit", class: "tarayici-btn", title: "Open in a window", "aria-label": "Open in a window" }, ikon("disari", 14))),
+      h("button", {
+        type: "button", class: "tarayici-btn", title: "Open in a new tab", "aria-label": "Open in a new tab",
+        disabled: !s.url,
+        onclick: () => { if (s.url) sekmeAc("browser", { url: s.url }); },
+      }, ikon("disari", 14))),
     h("div", { class: "tarayici-yuk" + (s.yuk ? " acik" : "") }),
-    h("div", { class: "tarayici-bos" },
-      h("div", { class: "tarayici-bos-kart" },
-        h("span", { class: "tarayici-bos-ikon" }, ikon("globe", 22)),
-        h("h3", null, "Open a page"),
-        h("p", null, "Enter an address. Pages open in their own window."),
-        h("button", { type: "button", class: "sayfa-btn dolu", onclick: () => tarayiciAc(s) }, "Open"))));
+    h("div", { class: "tarayici-govde" },
+      s.url ? null : h("div", { class: "tarayici-bos" },
+        h("div", { class: "tarayici-bos-kart" },
+          h("span", { class: "tarayici-bos-ikon" }, ikon("globe", 22)),
+          h("h3", null, "Open a page"),
+          h("p", null, "Enter an address above."),
+          h("button", { type: "button", class: "sayfa-btn dolu", onclick: () => tarayiciAc(s) }, "Open")))));
 }
 
 function tarayiciAc(s) {
@@ -757,9 +765,9 @@ function tarayiciAc(s) {
   if (!tam) return;
   s.url = tam;
   s.adres = tam;
+  s._yuklenen = undefined;
   s.yuk = true;
   gezintiKaydet(tam);
-  window.sakaiWin?.browser(tam);
   sekmeleriKaydet();
   yeniden();
   setTimeout(() => {
@@ -767,6 +775,34 @@ function tarayiciAc(s) {
     document.querySelector(".tarayici-yuk")?.classList.remove("acik");
   }, 900);
 }
+
+function browserSenkr() {
+  const aktifSekme = durum.sekmeler[durum.aktif];
+  const govde = document.querySelector(".tarayici-govde");
+  if (!govde || aktifSekme?.tur !== "browser" || !aktifSekme.url) {
+    window.sakaiWin?.browserHide();
+    return;
+  }
+  const r = govde.getBoundingClientRect();
+  window.sakaiWin?.browserBounds(`${r.x},${r.y},${r.width},${r.height}`);
+  if (aktifSekme._yuklenen !== aktifSekme.url) {
+    aktifSekme._yuklenen = aktifSekme.url;
+    window.sakaiWin?.browserGo(aktifSekme.url);
+  }
+}
+
+window.__sakaiBrowserUrl = (u) => {
+  const s = durum.sekmeler[durum.aktif];
+  if (s?.tur === "browser" && u) {
+    s.url = u;
+    s.adres = u;
+    s._yuklenen = u;
+    gezintiKaydet(u);
+    const inp = document.querySelector(".tarayici-adres input");
+    if (inp) inp.value = u;
+    sekmeleriKaydet();
+  }
+};
 
 /* ---- Sessions ---- */
 async function arsivYukle(s) {
@@ -1933,6 +1969,7 @@ async function veriYukle() {
 }
 
 function genelDinleyiciler() {
+  window.addEventListener("resize", () => setTimeout(browserSenkr, 0));
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
@@ -1972,6 +2009,8 @@ async function baslat() {
   await veriYukle();
   const tab = SORGU.get("tab");
   if (tab && ADLAR[tab]) sekmeAc(tab);
+  const br = SORGU.get("browser");
+  if (br) sekmeAc("browser", { url: br });
   yeniden();
   if (OTO) {
     sekmeAc("chat");

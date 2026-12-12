@@ -119,19 +119,32 @@ impl Api {
         if let Some(ust) = yol.parent() {
             let _ = std::fs::create_dir_all(ust);
         }
-        // yazilamayan yerde (kum havuzu) proje icine dus
-        let db = match Connection::open(&yol) {
-            Ok(d) => d,
-            Err(_) => {
-                let yedek = std::env::current_dir()
-                    .unwrap_or_else(|_| PathBuf::from("."))
-                    .join("data")
-                    .join("sakai.db");
-                if let Some(ust) = yedek.parent() {
-                    let _ = std::fs::create_dir_all(ust);
-                }
-                Connection::open(&yedek).expect("db yedek")
+        // yazilamayan yerde (kum havuzu / dusuk butunluk) proje icine dus
+        let yedek_ac = || {
+            let yedek = std::env::current_dir()
+                .unwrap_or_else(|_| PathBuf::from("."))
+                .join("data")
+                .join("sakai.db");
+            if let Some(ust) = yedek.parent() {
+                let _ = std::fs::create_dir_all(ust);
             }
+            Connection::open(&yedek).expect("db yedek")
+        };
+        let db = match Connection::open(&yol) {
+            Ok(d) => {
+                sema(&d);
+                // gercek yazma denemesi: basarisizsa sessizce kaybetmek yerine yedega dus
+                match d.execute_batch(
+                    "BEGIN IMMEDIATE; CREATE TABLE IF NOT EXISTS _yaz_test (a INTEGER); DROP TABLE IF EXISTS _yaz_test; COMMIT;",
+                ) {
+                    Ok(_) => d,
+                    Err(_) => {
+                        let _ = d.execute_batch("ROLLBACK;");
+                        yedek_ac()
+                    }
+                }
+            }
+            Err(_) => yedek_ac(),
         };
         sema(&db);
 

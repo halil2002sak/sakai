@@ -22,7 +22,13 @@
     isMax: () => Promise.resolve(false),
     onState: () => () => {},
     drag: () => gonder("drag"),
-    browser: (url) => gonder("browser:" + url),
+    browser: (url) => gonder("browser-go:" + url),
+    browserGo: (url) => gonder("browser-go:" + url),
+    browserBounds: (r) => gonder("browser-bounds:" + r),
+    browserHide: () => gonder("browser-hide"),
+    browserBack: () => gonder("browser-back"),
+    browserForward: () => gonder("browser-forward"),
+    browserReload: () => gonder("browser-reload"),
 
     // ayarlar: henuz Rust tarafi yok
     prefs: {

@@ -59,14 +59,14 @@ use std::sync::Arc;
 use api::Api;
 use std::borrow::Cow;
 use tao::{
-    dpi::LogicalSize,
+    dpi::{LogicalPosition, LogicalSize, Position, Size},
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy},
     window::WindowBuilder,
 };
 use wry::{
     http::{header::CONTENT_TYPE, Request, Response},
-    WebViewBuilder,
+    Rect, WebViewBuilder,
 };
 
 static UI: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/ui");
@@ -77,7 +77,13 @@ enum Komut {
     Buyut,
     Kapat,
     Surukle,
-    Tarayici(String),
+    TarayiciYukle(String),
+    TarayiciSinir(String),
+    TarayiciGizle,
+    TarayiciGeri,
+    TarayiciIleri,
+    TarayiciYenile,
+    TarayiciAdres(String),
 }
 
 fn mime(yol: &str) -> &'static str {
@@ -240,6 +246,9 @@ fn baslangic_url() -> String {
     if let Ok(p) = std::env::var("SAKAI_PROMPT") {
         q.push(format!("prompt={}", kodla(&p)));
     }
+    if let Ok(u) = std::env::var("SAKAI_BROWSER_URL") {
+        q.push(format!("browser={}", kodla(&u)));
+    }
     if let Ok(qs) = std::env::var("SAKAI_QS") {
         q.push(qs);
     }
@@ -262,6 +271,15 @@ fn kodla(s: &str) -> String {
     out
 }
 
+fn sinir_coz(s: &str) -> Option<(f64, f64, f64, f64)> {
+    let mut it = s.split(',');
+    let x: f64 = it.next()?.trim().parse().ok()?;
+    let y: f64 = it.next()?.trim().parse().ok()?;
+    let w: f64 = it.next()?.trim().parse().ok()?;
+    let h: f64 = it.next()?.trim().parse().ok()?;
+    Some((x, y, w.max(0.0), h.max(0.0)))
+}
+
 fn komut_coz(govde: &str) -> Option<Komut> {
     let s = govde.trim();
     match s {
@@ -269,7 +287,14 @@ fn komut_coz(govde: &str) -> Option<Komut> {
         "maximize" => Some(Komut::Buyut),
         "close" => Some(Komut::Kapat),
         "drag" => Some(Komut::Surukle),
-        _ => s.strip_prefix("browser:").map(|u| Komut::Tarayici(u.to_string())),
+        "browser-hide" => Some(Komut::TarayiciGizle),
+        "browser-back" => Some(Komut::TarayiciGeri),
+        "browser-forward" => Some(Komut::TarayiciIleri),
+        "browser-reload" => Some(Komut::TarayiciYenile),
+        _ => s
+            .strip_prefix("browser-go:")
+            .map(|u| Komut::TarayiciYukle(u.to_string()))
+            .or_else(|| s.strip_prefix("browser-bounds:").map(|u| Komut::TarayiciSinir(u.to_string()))),
     }
 }
 
@@ -277,7 +302,7 @@ fn main() -> wry::Result<()> {
     let _tekil_kilit = tekil_kilidi();
     let event_loop = EventLoopBuilder::<Komut>::with_user_event().build();
     let proxy: EventLoopProxy<Komut> = event_loop.create_proxy();
-    let proxy_dev = proxy.clone();
+    let proxy_guest = proxy.clone();
 
     let pencere = WindowBuilder::new()
         .with_title("sakai")
@@ -299,7 +324,7 @@ fn main() -> wry::Result<()> {
         }
     }
 
-    let _webview = WebViewBuilder::new()
+    let arayuz_wv = WebViewBuilder::new()
         .with_custom_protocol("sakai".into(), move |_id, istek: Request<Vec<u8>>| {
             let yol = istek.uri().path().to_string();
             if yol.starts_with("/api/") {
@@ -317,23 +342,23 @@ fn main() -> wry::Result<()> {
         })
         .build(&pencere)?;
 
-    // tarayici penceresi: basta gizli, isteyince gosterilir
-    let tarayici_pencere = WindowBuilder::new()
-        .with_title("sakai browser")
-        .with_inner_size(LogicalSize::new(1100.0, 760.0))
-        .with_visible(false)
-        .build(&event_loop)
-        .expect("tarayici pencere");
+    // gomulu tarayici: ayni pencere, arayuz WebView'inin ustunde; sinirlar JS'ten gelir
     let tarayici_wv = WebViewBuilder::new()
         .with_url("about:blank")
         .with_devtools(true)
-        .build(&tarayici_pencere)?;
-    let tarayici_id = tarayici_pencere.id();
+        .with_bounds(Rect {
+            position: Position::Logical(LogicalPosition::new(0.0, 0.0)),
+            size: Size::Logical(LogicalSize::new(0.0, 0.0)),
+        })
+        .with_navigation_handler(move |url| {
+            let _ = proxy_guest.send_event(Komut::TarayiciAdres(url));
+            true
+        })
+        .build(&pencere)?;
+    let _ = tarayici_wv.set_visible(false);
     let ana_id = pencere.id();
-
-    if let Ok(url) = std::env::var("SAKAI_BROWSER_URL") {
-        let _ = proxy_dev.send_event(Komut::Tarayici(url));
-    }
+    let mut tarayici_rect: (f64, f64, f64, f64) = (0.0, 0.0, 0.0, 0.0);
+    let mut tarayici_sayfa = String::new();
 
     event_loop.run(move |event, _, kontrol| {
         *kontrol = ControlFlow::Wait;
@@ -350,15 +375,38 @@ fn main() -> wry::Result<()> {
                         tepsi_temizle();
                         *kontrol = ControlFlow::Exit;
                     }
-                } else if window_id == tarayici_id {
-                    tarayici_pencere.set_visible(false);
                 }
             }
-            Event::UserEvent(Komut::Tarayici(url)) => {
-                if tarayici_wv.load_url(&url).is_ok() {
-                    tarayici_pencere.set_title(&url);
-                    tarayici_pencere.set_visible(true);
-                    tarayici_pencere.set_focus();
+            Event::UserEvent(Komut::TarayiciYukle(url)) => {
+                if url != tarayici_sayfa {
+                    tarayici_sayfa = url.clone();
+                    let _ = tarayici_wv.load_url(&url);
+                }
+                if tarayici_rect.2 > 0.0 && tarayici_rect.3 > 0.0 {
+                    let _ = tarayici_wv.set_visible(true);
+                }
+            }
+            Event::UserEvent(Komut::TarayiciSinir(sinir)) => {
+                if let Some((x, y, w, h)) = sinir_coz(&sinir) {
+                    tarayici_rect = (x, y, w, h);
+                    let _ = tarayici_wv.set_bounds(Rect {
+                        position: Position::Logical(LogicalPosition::new(x, y)),
+                        size: Size::Logical(LogicalSize::new(w, h)),
+                    });
+                    let _ = tarayici_wv.set_visible(w > 0.0 && h > 0.0);
+                }
+            }
+            Event::UserEvent(Komut::TarayiciGizle) => {
+                let _ = tarayici_wv.set_visible(false);
+            }
+            Event::UserEvent(Komut::TarayiciAdres(url)) => {
+                if url != "about:blank" {
+                    tarayici_sayfa = url.clone();
+                    let js = format!(
+                        "window.__sakaiBrowserUrl && window.__sakaiBrowserUrl({})",
+                        serde_json::to_string(&url).unwrap_or_else(|_| "\"\"".to_string())
+                    );
+                    let _ = arayuz_wv.evaluate_script(&js);
                 }
             }
             Event::UserEvent(komut) => match komut {
@@ -374,7 +422,19 @@ fn main() -> wry::Result<()> {
                 Komut::Surukle => {
                     let _ = pencere.drag_window();
                 }
-                Komut::Tarayici(_) => {}
+                Komut::TarayiciGeri => {
+                    let _ = tarayici_wv.evaluate_script("history.back()");
+                }
+                Komut::TarayiciIleri => {
+                    let _ = tarayici_wv.evaluate_script("history.forward()");
+                }
+                Komut::TarayiciYenile => {
+                    let _ = tarayici_wv.evaluate_script("location.reload()");
+                }
+                Komut::TarayiciYukle(_)
+                | Komut::TarayiciSinir(_)
+                | Komut::TarayiciGizle
+                | Komut::TarayiciAdres(_) => {}
             },
             _ => {}
         }
