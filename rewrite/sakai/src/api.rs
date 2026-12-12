@@ -1202,6 +1202,428 @@ impl Api {
         self.chat_tam_sure(sag, model, mesajlar, araclar, 120)
     }
 
+    fn anthropic_cevir(mesajlar: &[Value]) -> (String, Vec<Value>) {
+        let mut sistem_parcalar: Vec<String> = Vec::new();
+        let mut out: Vec<Value> = Vec::new();
+        for m in mesajlar {
+            let rol = m.get("role").and_then(|v| v.as_str()).unwrap_or("user");
+            let icerik = m.get("content").cloned().unwrap_or(Value::Null);
+            if rol == "system" {
+                let t = match &icerik {
+                    Value::String(s) => s.clone(),
+                    Value::Array(p) => p
+                        .iter()
+                        .filter_map(|x| x.get("text").and_then(|v| v.as_str()))
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                    _ => String::new(),
+                };
+                if !t.is_empty() {
+                    sistem_parcalar.push(t);
+                }
+                continue;
+            }
+            if rol == "tool" {
+                let tid = m.get("tool_call_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let metin = match &icerik {
+                    Value::String(s) => s.clone(),
+                    _ => icerik.to_string(),
+                };
+                let blok = json!({"type": "tool_result", "tool_use_id": tid, "content": metin});
+                let birlesti = if let Some(son) = out.last_mut() {
+                    if son.get("role").and_then(|v| v.as_str()) == Some("user") {
+                        if let Some(arr) = son.get_mut("content").and_then(|v| v.as_array_mut()) {
+                            arr.push(blok.clone());
+                            true
+                        } else {
+                            false
+                        }
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                };
+                if !birlesti {
+                    out.push(json!({"role": "user", "content": [blok]}));
+                }
+                continue;
+            }
+            let mut bloklar: Vec<Value> = Vec::new();
+            match &icerik {
+                Value::String(s) => bloklar.push(json!({"type": "text", "text": s})),
+                Value::Array(parcalar) => {
+                    for p in parcalar {
+                        let tur = p.get("type").and_then(|v| v.as_str()).unwrap_or("");
+                        match tur {
+                            "text" => {
+                                if let Some(s) = p.get("text").and_then(|v| v.as_str()) {
+                                    bloklar.push(json!({"type": "text", "text": s}));
+                                }
+                            }
+                            "image" | "image_url" => {
+                                let url = p
+                                    .get("url")
+                                    .and_then(|v| v.as_str())
+                                    .or_else(|| p.get("image_url").and_then(|v| v.as_str()))
+                                    .or_else(|| p.get("image_url").and_then(|v| v.get("url")).and_then(|v| v.as_str()))
+                                    .unwrap_or("");
+                                if let Some(rest) = url.strip_prefix("data:") {
+                                    if let Some((mime, data)) = rest.split_once(',') {
+                                        let mt = mime.split(';').next().unwrap_or("image/png");
+                                        bloklar.push(json!({"type": "image", "source": {"type": "base64", "media_type": mt, "data": data}}));
+                                    }
+                                } else if !url.is_empty() {
+                                    bloklar.push(json!({"type": "image", "source": {"type": "url", "url": url}}));
+                                }
+                            }
+                            _ => bloklar.push(json!({"type": "text", "text": "[media]"})),
+                        }
+                    }
+                }
+                _ => {}
+            }
+            if let Some(calls) = m.get("tool_calls").and_then(|v| v.as_array()) {
+                for c in calls {
+                    let ad = c.get("function").and_then(|f| f.get("name")).and_then(|v| v.as_str()).unwrap_or("");
+                    let args: Value = c
+                        .get("function")
+                        .and_then(|f| f.get("arguments"))
+                        .and_then(|v| v.as_str())
+                        .and_then(|s| serde_json::from_str(s).ok())
+                        .unwrap_or(json!({}));
+                    bloklar.push(json!({
+                        "type": "tool_use",
+                        "id": c.get("id").and_then(|v| v.as_str()).unwrap_or(""),
+                        "name": ad,
+                        "input": args,
+                    }));
+                }
+            }
+            if bloklar.is_empty() {
+                bloklar.push(json!({"type": "text", "text": ""}));
+            }
+            out.push(json!({"role": if rol == "assistant" { "assistant" } else { "user" }, "content": bloklar}));
+        }
+        (sistem_parcalar.join("\n\n"), out)
+    }
+
+    fn anthropic_tam(
+        &self,
+        sag: &Value,
+        model: &Value,
+        mesajlar: &[Value],
+        araclar: Option<&Value>,
+        sure: u64,
+    ) -> Result<Value, String> {
+        let env = sag.get("keyEnv").and_then(|v| v.as_str()).unwrap_or("");
+        let anahtar = self.anahtar(env);
+        let base = sag
+            .get("baseUrl")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim_end_matches('/');
+        let native = model.get("native").and_then(|v| v.as_str()).unwrap_or("");
+        let (sistem, cevrilmis) = Self::anthropic_cevir(mesajlar);
+        let mut govde = json!({"model": native, "max_tokens": 4096, "messages": cevrilmis});
+        if !sistem.is_empty() {
+            govde["system"] = json!(sistem);
+        }
+        if let Some(a) = araclar {
+            let tools: Vec<Value> = a
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|t| {
+                    let f = t.get("function").unwrap_or(t);
+                    Some(json!({
+                        "name": f.get("name")?.as_str()?,
+                        "description": f.get("description").and_then(|v| v.as_str()).unwrap_or(""),
+                        "input_schema": f.get("parameters").cloned().unwrap_or(json!({"type": "object", "properties": {}}))
+                    }))
+                })
+                .collect();
+            if !tools.is_empty() {
+                govde["tools"] = json!(tools);
+            }
+        }
+        let sag2 = sag.clone();
+        let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+        rt.block_on(async move {
+            let c = reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(sure))
+                .build()
+                .map_err(|e| e.to_string())?;
+            let mut istek = c
+                .post(format!("{base}/v1/messages"))
+                .header("Content-Type", "application/json")
+                .header("anthropic-version", "2023-06-01")
+                .json(&govde);
+            if !anahtar.is_empty() {
+                istek = istek.header("x-api-key", &anahtar);
+            }
+            if let Some(hdrs) = sag2.get("headers").and_then(|v| v.as_object()) {
+                for (k, v) in hdrs {
+                    if let Some(s) = v.as_str() {
+                        istek = istek.header(k.as_str(), s);
+                    }
+                }
+            }
+            let r = istek.send().await.map_err(|e| e.to_string())?;
+            let durum = r.status();
+            let metin = r.text().await.unwrap_or_default();
+            let v: Value = serde_json::from_str(&metin).unwrap_or(json!({}));
+            if !durum.is_success() {
+                let m = v
+                    .get("error")
+                    .and_then(|e| e.get("message"))
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("upstream error");
+                return Err(m.to_string());
+            }
+            let mut icerik = String::new();
+            let mut cagrilar: Vec<Value> = Vec::new();
+            if let Some(blocks) = v.get("content").and_then(|c| c.as_array()) {
+                for b in blocks {
+                    match b.get("type").and_then(|x| x.as_str()) {
+                        Some("text") => {
+                            if let Some(t) = b.get("text").and_then(|x| x.as_str()) {
+                                icerik.push_str(t);
+                            }
+                        }
+                        Some("tool_use") => {
+                            cagrilar.push(json!({
+                                "id": b.get("id").and_then(|x| x.as_str()).unwrap_or(""),
+                                "type": "function",
+                                "function": {
+                                    "name": b.get("name").and_then(|x| x.as_str()).unwrap_or(""),
+                                    "arguments": b.get("input").map(|i| i.to_string()).unwrap_or_else(|| "{}".to_string())
+                                }
+                            }));
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            let usage = v.get("usage").cloned().unwrap_or(json!({}));
+            Ok(json!({
+                "choices": [{"message": {"role": "assistant", "content": icerik, "tool_calls": cagrilar}}],
+                "usage": {"input": usage.get("input_tokens").cloned().unwrap_or(json!(0)), "output": usage.get("output_tokens").cloned().unwrap_or(json!(0))},
+                "model": native
+            }))
+        })
+    }
+
+    fn google_cevir(mesajlar: &[Value]) -> (String, Vec<Value>) {
+        let mut sistem_parcalar: Vec<String> = Vec::new();
+        let mut id_ad: HashMap<String, String> = HashMap::new();
+        for m in mesajlar {
+            if let Some(calls) = m.get("tool_calls").and_then(|v| v.as_array()) {
+                for c in calls {
+                    if let (Some(id), Some(ad)) = (
+                        c.get("id").and_then(|v| v.as_str()),
+                        c.get("function").and_then(|f| f.get("name")).and_then(|v| v.as_str()),
+                    ) {
+                        id_ad.insert(id.to_string(), ad.to_string());
+                    }
+                }
+            }
+        }
+        let mut out: Vec<Value> = Vec::new();
+        for m in mesajlar {
+            let rol = m.get("role").and_then(|v| v.as_str()).unwrap_or("user");
+            let icerik = m.get("content").cloned().unwrap_or(Value::Null);
+            if rol == "system" {
+                let t = match &icerik {
+                    Value::String(s) => s.clone(),
+                    Value::Array(p) => p
+                        .iter()
+                        .filter_map(|x| x.get("text").and_then(|v| v.as_str()))
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                    _ => String::new(),
+                };
+                if !t.is_empty() {
+                    sistem_parcalar.push(t);
+                }
+                continue;
+            }
+            if rol == "tool" {
+                let tid = m.get("tool_call_id").and_then(|v| v.as_str()).unwrap_or("");
+                let ad = id_ad.get(tid).cloned().unwrap_or_else(|| "tool".to_string());
+                let metin = match &icerik {
+                    Value::String(s) => s.clone(),
+                    _ => icerik.to_string(),
+                };
+                out.push(json!({"role": "user", "parts": [{"functionResponse": {"name": ad, "response": {"result": metin}}}]}));
+                continue;
+            }
+            let mut parts: Vec<Value> = Vec::new();
+            match &icerik {
+                Value::String(s) => parts.push(json!({"text": s})),
+                Value::Array(parcalar) => {
+                    for p in parcalar {
+                        let tur = p.get("type").and_then(|v| v.as_str()).unwrap_or("");
+                        match tur {
+                            "text" => {
+                                if let Some(s) = p.get("text").and_then(|v| v.as_str()) {
+                                    parts.push(json!({"text": s}));
+                                }
+                            }
+                            "image" | "image_url" => {
+                                let url = p
+                                    .get("url")
+                                    .and_then(|v| v.as_str())
+                                    .or_else(|| p.get("image_url").and_then(|v| v.as_str()))
+                                    .or_else(|| p.get("image_url").and_then(|v| v.get("url")).and_then(|v| v.as_str()))
+                                    .unwrap_or("");
+                                if let Some(rest) = url.strip_prefix("data:") {
+                                    if let Some((mime, data)) = rest.split_once(',') {
+                                        let mt = mime.split(';').next().unwrap_or("image/png");
+                                        parts.push(json!({"inlineData": {"mimeType": mt, "data": data}}));
+                                    }
+                                } else if !url.is_empty() {
+                                    parts.push(json!({"fileData": {"fileUri": url, "mimeType": "image/png"}}));
+                                }
+                            }
+                            _ => parts.push(json!({"text": "[media]"})),
+                        }
+                    }
+                }
+                _ => {}
+            }
+            if let Some(calls) = m.get("tool_calls").and_then(|v| v.as_array()) {
+                for c in calls {
+                    let ad = c.get("function").and_then(|f| f.get("name")).and_then(|v| v.as_str()).unwrap_or("");
+                    let args: Value = c
+                        .get("function")
+                        .and_then(|f| f.get("arguments"))
+                        .and_then(|v| v.as_str())
+                        .and_then(|s| serde_json::from_str(s).ok())
+                        .unwrap_or(json!({}));
+                    parts.push(json!({"functionCall": {"name": ad, "args": args}}));
+                }
+            }
+            if parts.is_empty() {
+                parts.push(json!({"text": ""}));
+            }
+            out.push(json!({"role": if rol == "assistant" { "model" } else { "user" }, "parts": parts}));
+        }
+        (sistem_parcalar.join("\n\n"), out)
+    }
+
+    fn google_tam(
+        &self,
+        sag: &Value,
+        model: &Value,
+        mesajlar: &[Value],
+        araclar: Option<&Value>,
+        sure: u64,
+    ) -> Result<Value, String> {
+        let env = sag.get("keyEnv").and_then(|v| v.as_str()).unwrap_or("");
+        let anahtar = self.anahtar(env);
+        let base = sag
+            .get("baseUrl")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim_end_matches('/');
+        let native = model.get("native").and_then(|v| v.as_str()).unwrap_or("");
+        let (sistem, cevrilmis) = Self::google_cevir(mesajlar);
+        let mut govde = json!({
+            "contents": cevrilmis,
+            "generationConfig": {"maxOutputTokens": 4096}
+        });
+        if !sistem.is_empty() {
+            govde["systemInstruction"] = json!({"parts": [{"text": sistem}]});
+        }
+        if let Some(a) = araclar {
+            let decls: Vec<Value> = a
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|t| {
+                    let f = t.get("function").unwrap_or(t);
+                    Some(json!({
+                        "name": f.get("name")?.as_str()?,
+                        "description": f.get("description").and_then(|v| v.as_str()).unwrap_or(""),
+                        "parameters": f.get("parameters").cloned().unwrap_or(json!({"type": "object", "properties": {}}))
+                    }))
+                })
+                .collect();
+            if !decls.is_empty() {
+                govde["tools"] = json!([{"functionDeclarations": decls}]);
+            }
+        }
+        let sag2 = sag.clone();
+        let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+        rt.block_on(async move {
+            let c = reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(sure))
+                .build()
+                .map_err(|e| e.to_string())?;
+            let mut istek = c
+                .post(format!("{base}/v1beta/models/{native}:generateContent"))
+                .header("Content-Type", "application/json")
+                .json(&govde);
+            if !anahtar.is_empty() {
+                istek = istek.header("x-goog-api-key", &anahtar);
+            }
+            if let Some(hdrs) = sag2.get("headers").and_then(|v| v.as_object()) {
+                for (k, v) in hdrs {
+                    if let Some(s) = v.as_str() {
+                        istek = istek.header(k.as_str(), s);
+                    }
+                }
+            }
+            let r = istek.send().await.map_err(|e| e.to_string())?;
+            let durum = r.status();
+            let metin = r.text().await.unwrap_or_default();
+            let v: Value = serde_json::from_str(&metin).unwrap_or(json!({}));
+            if !durum.is_success() {
+                let m = v
+                    .get("error")
+                    .and_then(|e| e.get("message"))
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("upstream error");
+                return Err(m.to_string());
+            }
+            let mut icerik = String::new();
+            let mut cagrilar: Vec<Value> = Vec::new();
+            if let Some(parts) = v
+                .get("candidates")
+                .and_then(|c| c.as_array())
+                .and_then(|a| a.first())
+                .and_then(|c| c.get("content"))
+                .and_then(|c| c.get("parts"))
+                .and_then(|p| p.as_array())
+            {
+                for (idx, p) in parts.iter().enumerate() {
+                    if let Some(t) = p.get("text").and_then(|x| x.as_str()) {
+                        icerik.push_str(t);
+                    }
+                    if let Some(fc) = p.get("functionCall") {
+                        cagrilar.push(json!({
+                            "id": format!("call-{idx}"),
+                            "type": "function",
+                            "function": {
+                                "name": fc.get("name").and_then(|x| x.as_str()).unwrap_or(""),
+                                "arguments": fc.get("args").map(|a| a.to_string()).unwrap_or_else(|| "{}".to_string())
+                            }
+                        }));
+                    }
+                }
+            }
+            let usage = v.get("usageMetadata").cloned().unwrap_or(json!({}));
+            Ok(json!({
+                "choices": [{"message": {"role": "assistant", "content": icerik, "tool_calls": cagrilar}}],
+                "usage": {"input": usage.get("promptTokenCount").cloned().unwrap_or(json!(0)), "output": usage.get("candidatesTokenCount").cloned().unwrap_or(json!(0))},
+                "model": native
+            }))
+        })
+    }
+
     fn chat_tam_sure(
         &self,
         sag: &Value,
@@ -1218,6 +1640,13 @@ impl Api {
             .unwrap_or("")
             .trim_end_matches('/');
         let native = model.get("native").and_then(|v| v.as_str()).unwrap_or("");
+        let adapter = sag.get("adapter").and_then(|v| v.as_str()).unwrap_or("openai");
+        if adapter == "anthropic" {
+            return self.anthropic_tam(sag, model, mesajlar, araclar, sure);
+        }
+        if adapter == "google" {
+            return self.google_tam(sag, model, mesajlar, araclar, sure);
+        }
         let mut govde = json!({ "model": native, "messages": mesajlar, "stream": false });
         if let Some(a) = araclar {
             govde["tools"] = a.clone();
@@ -2003,6 +2432,219 @@ impl Api {
         Ok(json!({ "metin": icerik, "meta": meta }))
     }
 
+    fn anthropic_akis(
+        &self,
+        sag: &Value,
+        model: &Value,
+        mesajlar: &[Value],
+        kanal: &std::sync::mpsc::Sender<String>,
+    ) -> Result<(String, String, Value), String> {
+        let env = sag.get("keyEnv").and_then(|v| v.as_str()).unwrap_or("");
+        let anahtar = self.anahtar(env);
+        let base = sag
+            .get("baseUrl")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim_end_matches('/');
+        let native = model.get("native").and_then(|v| v.as_str()).unwrap_or("");
+        let (sistem, cevrilmis) = Self::anthropic_cevir(mesajlar);
+        let mut govde = json!({"model": native, "max_tokens": 4096, "messages": cevrilmis, "stream": true});
+        if !sistem.is_empty() {
+            govde["system"] = json!(sistem);
+        }
+        let sag2 = sag.clone();
+        let kanal2 = kanal.clone();
+        let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+        let sonuc = rt.block_on(async move {
+            let c = reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(120))
+                .build()
+                .map_err(|e| e.to_string())?;
+            let mut istek = c
+                .post(format!("{base}/v1/messages"))
+                .header("Content-Type", "application/json")
+                .header("anthropic-version", "2023-06-01")
+                .json(&govde);
+            if !anahtar.is_empty() {
+                istek = istek.header("x-api-key", &anahtar);
+            }
+            if let Some(hdrs) = sag2.get("headers").and_then(|v| v.as_object()) {
+                for (k, v) in hdrs {
+                    if let Some(s) = v.as_str() {
+                        istek = istek.header(k.as_str(), s);
+                    }
+                }
+            }
+            let mut resp = istek.send().await.map_err(|e| e.to_string())?;
+            let durum = resp.status();
+            if !durum.is_success() {
+                let metin = resp.text().await.unwrap_or_default();
+                let v: Value = serde_json::from_str(&metin).unwrap_or(json!({}));
+                let m = v
+                    .get("error")
+                    .and_then(|e| e.get("message"))
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("upstream error");
+                return Err(m.to_string());
+            }
+            let mut tam = String::new();
+            let mut buf = String::new();
+            let mut model_adi = native.to_string();
+            let mut giris: i64 = 0;
+            let mut cikis: i64 = 0;
+            while let Some(chunk) = resp.chunk().await.map_err(|e| e.to_string())? {
+                buf.push_str(&String::from_utf8_lossy(&chunk));
+                while let Some(idx) = buf.find('\n') {
+                    let satir: String = buf.drain(..=idx).collect();
+                    let satir = satir.trim();
+                    if let Some(data) = satir.strip_prefix("data:") {
+                        let data = data.trim();
+                        if let Ok(v) = serde_json::from_str::<Value>(data) {
+                            let tur = v.get("type").and_then(|x| x.as_str()).unwrap_or("");
+                            if tur == "error" {
+                                let m = v
+                                    .get("error")
+                                    .and_then(|e| e.get("message"))
+                                    .and_then(|x| x.as_str())
+                                    .unwrap_or("upstream error");
+                                return Err(m.to_string());
+                            }
+                            if let Some(mo) = v.get("message").and_then(|x| x.get("model")).and_then(|x| x.as_str()) {
+                                model_adi = mo.to_string();
+                            }
+                            if let Some(u) = v.get("message").and_then(|x| x.get("usage")) {
+                                if let Some(n) = u.get("input_tokens").and_then(|x| x.as_i64()) {
+                                    giris = n;
+                                }
+                            }
+                            if let Some(u) = v.get("usage") {
+                                if let Some(n) = u.get("output_tokens").and_then(|x| x.as_i64()) {
+                                    cikis = n;
+                                }
+                            }
+                            if tur == "content_block_delta" {
+                                if let Some(p) = v.get("delta").and_then(|d| d.get("text")).and_then(|x| x.as_str()) {
+                                    if !p.is_empty() {
+                                        tam.push_str(p);
+                                        let _ = kanal2.send(p.to_string());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Ok((tam, model_adi, json!({"input": giris, "output": cikis})))
+        })?;
+        if sonuc.0.trim().is_empty() {
+            return Err("bos cevap".into());
+        }
+        Ok(sonuc)
+    }
+
+    fn google_akis(
+        &self,
+        sag: &Value,
+        model: &Value,
+        mesajlar: &[Value],
+        kanal: &std::sync::mpsc::Sender<String>,
+    ) -> Result<(String, String, Value), String> {
+        let env = sag.get("keyEnv").and_then(|v| v.as_str()).unwrap_or("");
+        let anahtar = self.anahtar(env);
+        let base = sag
+            .get("baseUrl")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim_end_matches('/');
+        let native = model.get("native").and_then(|v| v.as_str()).unwrap_or("");
+        let (sistem, cevrilmis) = Self::google_cevir(mesajlar);
+        let mut govde = json!({
+            "contents": cevrilmis,
+            "generationConfig": {"maxOutputTokens": 4096}
+        });
+        if !sistem.is_empty() {
+            govde["systemInstruction"] = json!({"parts": [{"text": sistem}]});
+        }
+        let sag2 = sag.clone();
+        let kanal2 = kanal.clone();
+        let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+        let sonuc = rt.block_on(async move {
+            let c = reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(120))
+                .build()
+                .map_err(|e| e.to_string())?;
+            let mut istek = c
+                .post(format!("{base}/v1beta/models/{native}:streamGenerateContent?alt=sse"))
+                .header("Content-Type", "application/json")
+                .json(&govde);
+            if !anahtar.is_empty() {
+                istek = istek.header("x-goog-api-key", &anahtar);
+            }
+            if let Some(hdrs) = sag2.get("headers").and_then(|v| v.as_object()) {
+                for (k, v) in hdrs {
+                    if let Some(s) = v.as_str() {
+                        istek = istek.header(k.as_str(), s);
+                    }
+                }
+            }
+            let mut resp = istek.send().await.map_err(|e| e.to_string())?;
+            let durum = resp.status();
+            if !durum.is_success() {
+                let metin = resp.text().await.unwrap_or_default();
+                let v: Value = serde_json::from_str(&metin).unwrap_or(json!({}));
+                let m = v
+                    .get("error")
+                    .and_then(|e| e.get("message"))
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("upstream error");
+                return Err(m.to_string());
+            }
+            let mut tam = String::new();
+            let mut buf = String::new();
+            let mut usage = json!({});
+            while let Some(chunk) = resp.chunk().await.map_err(|e| e.to_string())? {
+                buf.push_str(&String::from_utf8_lossy(&chunk));
+                while let Some(idx) = buf.find('\n') {
+                    let satir: String = buf.drain(..=idx).collect();
+                    let satir = satir.trim();
+                    if let Some(data) = satir.strip_prefix("data:") {
+                        let data = data.trim();
+                        if let Ok(v) = serde_json::from_str::<Value>(data) {
+                            if let Some(u) = v.get("usageMetadata") {
+                                usage = json!({
+                                    "input": u.get("promptTokenCount").cloned().unwrap_or(json!(0)),
+                                    "output": u.get("candidatesTokenCount").cloned().unwrap_or(json!(0))
+                                });
+                            }
+                            if let Some(parts) = v
+                                .get("candidates")
+                                .and_then(|c| c.as_array())
+                                .and_then(|a| a.first())
+                                .and_then(|c| c.get("content"))
+                                .and_then(|c| c.get("parts"))
+                                .and_then(|p| p.as_array())
+                            {
+                                for p in parts {
+                                    if let Some(t) = p.get("text").and_then(|x| x.as_str()) {
+                                        if !t.is_empty() {
+                                            tam.push_str(t);
+                                            let _ = kanal2.send(t.to_string());
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Ok((tam, native.to_string(), usage))
+        })?;
+        if sonuc.0.trim().is_empty() {
+            return Err("bos cevap".into());
+        }
+        Ok(sonuc)
+    }
+
     fn dene_akis(
         &self,
         sag: &Value,
@@ -2018,6 +2660,13 @@ impl Api {
             .unwrap_or("")
             .trim_end_matches('/');
         let native = model.get("native").and_then(|v| v.as_str()).unwrap_or("");
+        let adapter = sag.get("adapter").and_then(|v| v.as_str()).unwrap_or("openai");
+        if adapter == "anthropic" {
+            return self.anthropic_akis(sag, model, mesajlar, kanal);
+        }
+        if adapter == "google" {
+            return self.google_akis(sag, model, mesajlar, kanal);
+        }
         let govde = json!({ "model": native, "messages": mesajlar, "stream": true });
         let kanal2 = kanal.clone();
         let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
@@ -2234,11 +2883,12 @@ impl Api {
         mesajlar: &mut Vec<Value>,
         araclar: &[Value],
         kanal: &std::sync::mpsc::Sender<String>,
-    ) -> Option<(String, Value)> {
+    ) -> Option<(String, Value, Vec<String>)> {
         let araclar_v = Value::Array(araclar.to_vec());
         let tools_json = dosya_json(&havuz_klasoru().join("tools.json"));
         let defs = dizi(&tools_json, "tools");
         let baslangic = std::time::Instant::now();
+        let mut kullanilan: Vec<String> = Vec::new();
         for _tur in 0..4 {
             if baslangic.elapsed().as_secs() > 45 {
                 izle("arac dongusu: sure doldu, akisa dusuluyor");
@@ -2273,7 +2923,7 @@ impl Api {
                     std::thread::sleep(std::time::Duration::from_millis(8));
                     i = son;
                 }
-                return Some((metin, usage));
+                return Some((metin, usage, kullanilan));
             }
             mesajlar.push(json!({
                 "role": "assistant",
@@ -2298,6 +2948,7 @@ impl Api {
                     Some(def) => self.arac_calistir(def, &args),
                     None => format!("arac havuzda yok: {fname}"),
                 };
+                kullanilan.push(fname.clone());
                 izle(&format!("arac calisti: {fname}"));
                 mesajlar.push(json!({"role": "tool", "tool_call_id": call_id, "content": icerik}));
             }
@@ -2318,33 +2969,34 @@ impl Api {
         ek_talimat: &str,
         kanal: &std::sync::mpsc::Sender<String>,
     ) -> Result<Value, String> {
+        let baslangic = std::time::Instant::now();
         let (mut mesajlar, adaylar) = self.sohbet_hazirlik(thread_id, metin, ekler, kademe, effort, passes, judge_aktif, hazir_gecmis, ek_talimat);
         if adaylar.is_empty() {
             return Err("anahtarli saglayici yok".into());
         }
         let mut son_hata = String::from("model bulunamadi");
-        let mut secilen: Option<(Value, String, String, Value)> = None;
+        let mut secilen: Option<(Value, String, String, Value, Vec<String>)> = None;
         // arac dongusu: ilk adayla turne turne (maks 4), cevap uretirse akitmayi atla
         let araclar = self.araclar_hazir();
         if !araclar.is_empty() {
             let (sag0, model0) = adaylar[0].clone();
-            if let Some((text, usage)) = self.arac_dongusu(&sag0, &model0, &mut mesajlar, &araclar, kanal) {
+            if let Some((text, usage, kullanilan)) = self.arac_dongusu(&sag0, &model0, &mut mesajlar, &araclar, kanal) {
                 let native0 = model0.get("native").and_then(|v| v.as_str()).unwrap_or("").to_string();
-                secilen = Some((sag0, text, native0, usage));
+                secilen = Some((sag0, text, native0, usage, kullanilan));
             }
         }
         if secilen.is_none() {
         for (sag, model) in adaylar.iter().take(6) {
             match self.dene_akis(sag, model, &mesajlar, kanal) {
                 Ok((icerik, model_adi, usage)) => {
-                    secilen = Some((sag.clone(), icerik, model_adi, usage));
+                    secilen = Some((sag.clone(), icerik, model_adi, usage, Vec::new()));
                     break;
                 }
                 Err(e) => son_hata = e,
             }
         }
         }
-        let (sag, icerik, model_adi, usage) = secilen.ok_or(son_hata)?;
+        let (sag, icerik, model_adi, usage, kullanilan_araclar) = secilen.ok_or(son_hata)?;
 
         let meta = json!({
             "model": format!(
@@ -2355,6 +3007,12 @@ impl Api {
             "usage": usage,
             "provider": sag.get("id").cloned().unwrap_or(Value::Null),
             "native": model_adi,
+            "tier": if kademe.is_empty() { Value::Null } else { json!(kademe) },
+            "effort": if effort.is_empty() { Value::Null } else { json!(effort) },
+            "passes": if passes.is_empty() { Value::Null } else { json!(passes) },
+            "judge": judge_aktif,
+            "tools": kullanilan_araclar,
+            "ms": baslangic.elapsed().as_millis() as i64,
         });
         if !thread_id.is_empty() {
             self.olay_ekle(thread_id, "user", &json!([{"type":"text","text": metin}]), None);

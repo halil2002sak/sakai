@@ -532,6 +532,16 @@ function sohbet(s) {
       if (m.rol === "assistant" && m.metin && !(son && s.mesgul)) {
         const eylemler = [h("button", { type: "button", onclick: () => kopyala(m.metin) }, "copy")];
         if (son && !s.mesgul) eylemler.push(h("button", { type: "button", onclick: () => yenidenUret(s) }, "regenerate"));
+        if (m.meta) {
+          eylemler.push(h("button", {
+            type: "button", class: "why-btn",
+            onclick: () => {
+              sekmeAc("logs");
+              const ls = durum.sekmeler[durum.aktif];
+              if (ls) { ls.why = { mesajlar: s.mesajlar, index: i }; yeniden(); }
+            },
+          }, "why?"));
+        }
         mesaj.appendChild(h("div", { class: "mesaj-eylem" }, ...eylemler));
       }
       akis.appendChild(mesaj);
@@ -637,7 +647,7 @@ async function sohbetYukle(s) {
   try {
     const v = await api(`/api/threads/${encodeURIComponent(s.threadId)}`);
     s.mesajlar = (v.events || [])
-      .map((e) => ({ rol: e.role, metin: (e.content || []).filter((b) => b.type === "text").map((b) => b.text).join("") }))
+      .map((e) => ({ rol: e.role, metin: (e.content || []).filter((b) => b.type === "text").map((b) => b.text).join(""), meta: e.meta || null }))
       .filter((m) => m.metin);
   } catch (e) {
     s.mesajlar.push({ rol: "assistant", metin: e.message || String(e) });
@@ -693,9 +703,11 @@ window.__sakaiChatParca = (cid, parca) => {
   }
 };
 
-window.__sakaiChatBitti = (cid) => {
+window.__sakaiChatBitti = (cid, meta) => {
   const s = durum.sekmeler.find((x) => x.id === cid);
   if (!s) return;
+  const son = s.mesajlar[s.mesajlar.length - 1];
+  if (son && son.rol === "assistant" && meta) son.meta = meta;
   sureSayaciDurdur(s);
   s.mesgul = false;
   durum.durum = "ready";
@@ -1437,6 +1449,39 @@ function gunlukler(s) {
   if (!s._gunlukYuklendi) {
     s._gunlukYuklendi = true;
     setTimeout(() => gunlukYukle(s), 0);
+  }
+  if (s.why) {
+    const { mesajlar, index } = s.why;
+    const m = mesajlar[index];
+    if (m) {
+      const meta = m.meta || {};
+      let soru = "";
+      for (let j = index - 1; j >= 0; j--) {
+        if (mesajlar[j].rol === "user") { soru = mesajlar[j].metin; break; }
+      }
+      const satir = (ad, deger, mono = false) =>
+        h("div", { class: "why-satir" }, h("b", null, ad), h("span", mono ? { class: "mono" } : null, deger));
+      const ayarlarMetni = [meta.tier, meta.effort, meta.passes].filter(Boolean).join(" · ") || "—";
+      return h("div", { class: "panel-kaydir" },
+        h("div", { class: "sayfa-icerik" },
+          h("div", { class: "why-kutu" },
+            h("div", { class: "why-ust" },
+              h("h3", null, "Why?"),
+              h("button", { type: "button", class: "sayfa-btn", onclick: () => { s.why = null; yeniden(); } }, "Close")),
+            h("div", { class: "why" },
+              satir("Message", soru || "—"),
+              meta.model
+                ? [
+                    satir("Model", meta.model, true),
+                    satir("Settings", ayarlarMetni, true),
+                    satir("Pick", meta.judge ? "Judge" : "Auto"),
+                    satir("Tools", meta.tools?.length ? meta.tools.join(", ") : "—"),
+                    satir("Usage", `${meta.usage?.input ?? 0} → ${meta.usage?.output ?? 0} · ${meta.ms ?? 0} ms`, true),
+                  ]
+                : h("div", { class: "why-satir soluk" }, "No decision details recorded."),
+              satir("Answer", m.metin)))));
+    }
+    s.why = null;
   }
   return h("div", { class: "panel-kaydir" },
     h("div", { class: "sayfa-icerik" },

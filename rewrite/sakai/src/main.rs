@@ -86,7 +86,7 @@ enum Komut {
     TarayiciAdres(String),
     SohbetBasla(String),
     ChatParca(String, String),
-    ChatBitti(String),
+    ChatBitti(String, serde_json::Value),
     ChatHata(String, String),
     TermVeri(String),
     TermKapat,
@@ -1165,10 +1165,11 @@ fn main() -> wry::Result<()> {
                 );
                 let _ = arayuz_wv.evaluate_script(&js);
             }
-            Event::UserEvent(Komut::ChatBitti(cid)) => {
+            Event::UserEvent(Komut::ChatBitti(cid, meta)) => {
                 let js = format!(
-                    "window.__sakaiChatBitti && window.__sakaiChatBitti({})",
-                    serde_json::to_string(&cid).unwrap_or_else(|_| "\"\"".into())
+                    "window.__sakaiChatBitti && window.__sakaiChatBitti({}, {})",
+                    serde_json::to_string(&cid).unwrap_or_else(|_| "\"\"".into()),
+                    serde_json::to_string(&meta).unwrap_or_else(|_| "{}".into())
                 );
                 let _ = arayuz_wv.evaluate_script(&js);
             }
@@ -1217,8 +1218,9 @@ fn main() -> wry::Result<()> {
                             }
                         }
                         match isci.join() {
-                            Ok(Ok(_)) => {
-                                let _ = proxy_c.send_event(Komut::ChatBitti(cid.clone()));
+                            Ok(Ok(v)) => {
+                                let meta = v.get("meta").cloned().unwrap_or(serde_json::json!({}));
+                                let _ = proxy_c.send_event(Komut::ChatBitti(cid.clone(), meta));
                             }
                             Ok(Err(e)) => {
                                 let _ = proxy_c.send_event(Komut::ChatHata(cid.clone(), e));
@@ -1313,7 +1315,7 @@ fn main() -> wry::Result<()> {
                 | Komut::TarayiciAdres(_)
                 | Komut::SohbetBasla(_)
                 | Komut::ChatParca(_, _)
-                | Komut::ChatBitti(_)
+                | Komut::ChatBitti(_, _)
                 | Komut::ChatHata(_, _)
                 | Komut::TermVeri(_)
                 | Komut::TermKapat
