@@ -36,6 +36,8 @@ struct Uygulama {
     girdi: String,
     mesgul: bool,
     durum: String,
+    saglayicilar: Vec<serde_json::Value>,
+    amaclar: serde_json::Value,
 }
 
 #[derive(Default, Clone, PartialEq)]
@@ -43,6 +45,7 @@ enum Ekran {
     #[default]
     Home,
     Chat,
+    Ayarlar,
 }
 
 #[derive(Debug, Clone)]
@@ -59,9 +62,48 @@ enum Mesaj {
     Gonder,
     Cevap(String),
     CevapHata(String),
+    AyarlarAc,
+    AyarlarYuklendi(Vec<serde_json::Value>, serde_json::Value),
+}
+
+fn gateway_baslat() {
+    use std::net::TcpStream;
+    use std::time::Duration;
+    if TcpStream::connect_timeout(&"127.0.0.1:8520".parse().unwrap(), Duration::from_millis(300)).is_ok() {
+        return; // zaten calisiyor (TS ya da Rust gateway)
+    }
+    let exe = std::env::current_exe().ok();
+    let yan = exe.as_ref()
+        .and_then(|e| e.parent().map(|d| d.join("sakai-gateway.exe")))
+        .filter(|p| p.exists());
+    let Some(gw) = yan else { return; };
+    // havuz kokunu bul: exe/debug -> target -> rewrite -> sakai kokunde pools/
+    let mut kok: Option<std::path::PathBuf> = None;
+    if let Some(e) = &exe {
+        let mut ust = e.parent().map(|p| p.to_path_buf());
+        for _ in 0..5 {
+            if let Some(d) = ust {
+                if d.join("pools").is_dir() { kok = Some(d); break; }
+                ust = d.parent().map(|p| p.to_path_buf());
+            }
+        }
+    }
+    let kok = kok.unwrap_or_else(|| std::path::PathBuf::from("."));
+    let mut cmd = std::process::Command::new(&gw);
+    cmd.env("PORT", "8520")
+        .env("SAKAI_POOLS", kok.join("pools"))
+        .env("SAKAI_DATA", kok.join("data").join("sakai.db"))
+        .current_dir(&kok);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let _ = cmd.spawn();
 }
 
 fn main() -> iced::Result {
+    gateway_baslat();
     iced::application("sakai", Uygulama::guncelle, Uygulama::gorunum)
         .subscription(|_| Subscription::run(baslat_stream))
         .theme(|_| iced::Theme::Dark)
@@ -109,6 +151,18 @@ async fn sohbeti_cek(id: &str) -> Result<Vec<MesajSatir>, String> {
         }
     }
     Ok(out)
+}
+
+async fn ayarlari_cek() -> Result<(Vec<serde_json::Value>, serde_json::Value), String> {
+    let c = istemci();
+    let sag: serde_json::Value = c.get(format!("{GATEWAY}/sakai/v1/providers"))
+        .send().await.map_err(|e| e.to_string())?
+        .json().await.map_err(|e| e.to_string())?;
+    let amac: serde_json::Value = c.get(format!("{GATEWAY}/sakai/v1/purposes"))
+        .send().await.map_err(|e| e.to_string())?
+        .json().await.map_err(|e| e.to_string())?;
+    let items = sag.get("items").and_then(|x| x.as_array()).cloned().unwrap_or_default();
+    Ok((items, amac))
 }
 
 async fn thread_yarat() -> Result<ThreadSatir, String> {
@@ -260,6 +314,19 @@ impl Uygulama {
                 self.mesajlar.push(MesajSatir { rol: "assistant".into(), metin });
                 Self::listeyi_yenile()
             }
+            Mesaj::AyarlarAc => {
+                self.ekran = Ekran::Ayarlar;
+                Task::perform(ayarlari_cek(), |r| match r {
+                    Ok((sag, amac)) => Mesaj::AyarlarYuklendi(sag, amac),
+                    Err(e) => Mesaj::ListeHata(e),
+                })
+            }
+            Mesaj::AyarlarYuklendi(sag, amac) => {
+                self.saglayicilar = sag;
+                self.amaclar = amac;
+                self.durum = "ayarlar yuklendi".into();
+                Task::none()
+            }
             Mesaj::CevapHata(e) => {
                 self.mesgul = false;
                 self.durum = format!("hata: {e}");
@@ -272,16 +339,19 @@ impl Uygulama {
         // ust bar
         let ust = row![
             text("sakai").size(20),
+            Space::with_width(16),
+            button(text("Sohbetler")).on_press(if self.ekran == Ekran::Chat { Mesaj::Geri } else { Mesaj::Baslat }),
+            button(text("Ayarlar")).on_press(Mesaj::AyarlarAc),
             Space::with_width(Length::Fill),
             text(self.durum.clone()).size(12),
         ]
         .spacing(10)
         .padding(12);
 
-        let govde: Element<'_, Mesaj> = if self.ekran == Ekran::Home {
-            self.home_gorunum()
-        } else {
-            self.chat_gorunum()
+        let govde: Element<'_, Mesaj> = match self.ekran {
+            Ekran::Home => self.home_gorunum(),
+            Ekran::Chat => self.chat_gorunum(),
+            Ekran::Ayarlar => self.ayarlar_gorunum(),
         };
 
         column![ust, horizontal_rule(1), govde].into()
@@ -321,6 +391,37 @@ impl Uygulama {
             sutunlar.push(satir.padding(4).into());
         }
         scrollable(column(sutunlar).spacing(4).padding(8)).height(Length::Fill).into()
+    }
+
+    fn ayarlar_gorunum(&self) -> Element<'_, Mesaj> {
+        let mut sutunlar: Vec<Element<'_, Mesaj>> = Vec::new();
+        sutunlar.push(text("Ayarlar").size(22).into());
+        sutunlar.push(text(format!("Gateway: {GATEWAY}")).size(13).into());
+        sutunlar.push(text("Saglayicilar").size(16).into());
+        if self.saglayicilar.is_empty() {
+            sutunlar.push(text("(bos - gateway calismiyor olabilir)").size(13).into());
+        }
+        for p in &self.saglayicilar {
+            let id = p.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            let base = p.get("baseUrl").and_then(|v| v.as_str()).unwrap_or("");
+            let has_key = p.get("hasKey").and_then(|v| v.as_bool()).unwrap_or(false);
+            let n = p.get("models").and_then(|v| v.as_u64()).unwrap_or(0);
+            sutunlar.push(text(format!("{id}  {base}  anahtar: {}  model: {n}", if has_key { "var" } else { "yok" })).size(13).into());
+        }
+        sutunlar.push(Space::with_height(12).into());
+        sutunlar.push(text("Amaclar (chat modelleri)").size(16).into());
+        let chat_modeller = self.amaclar.get("purposes").and_then(|x| x.get("chat"))
+            .and_then(|x| x.get("models")).and_then(|x| x.as_array());
+        match chat_modeller {
+            Some(a) if !a.is_empty() => {
+                for m in a {
+                    sutunlar.push(text(format!("- {}", m.as_str().unwrap_or(""))).size(13).into());
+                }
+            }
+            _ => sutunlar.push(text("(kisit yok - tum modeller)").size(13).into()),
+        }
+        sutunlar.push(text("Not: saglayici ekleme/silme ve amac duzenleme sonraki adimda eklenecek.").size(12).into());
+        scrollable(column(sutunlar).spacing(6).padding(16)).height(Length::Fill).into()
     }
 
     fn chat_gorunum(&self) -> Element<'_, Mesaj> {
