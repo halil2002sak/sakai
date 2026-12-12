@@ -24,6 +24,7 @@ import {
   ChevronDown,
   ChatIcon,
   Close,
+  FileIcon,
   Globe,
   HomeIcon,
   InfoIcon,
@@ -55,6 +56,7 @@ import { SessionsView } from "./sessions";
 import { LogsView } from "./logs";
 import { ApiView } from "./api-view";
 import { TerminalView } from "./terminal";
+import { FilesView } from "./files";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
 import { Cycle, IconBtn, Switch } from "./ui";
 import { winApi, type ShellDef } from "./win";
@@ -105,11 +107,12 @@ type Sekme =
   | { id: string; kind: "sessions" }
   | { id: string; kind: "logs" }
   | { id: string; kind: "api" }
-  | { id: string; kind: "terminal"; shell?: string; nesil?: number };
+  | { id: string; kind: "terminal"; shell?: string; nesil?: number }
+  | { id: string; kind: "files" };
 
 type Gezinti = { url: string; ad: string };
 
-const SEKME_TURLERI = ["chat", "settings", "profile", "browser", "sessions", "logs", "api", "terminal"];
+const SEKME_TURLERI = ["chat", "settings", "profile", "browser", "sessions", "logs", "api", "terminal", "files"];
 
 function sekmeGecerli(x: unknown): x is Sekme {
   if (typeof x !== "object" || x === null) return false;
@@ -598,7 +601,7 @@ export function App() {
   }
 
   function sekmeAc(
-    kind: "chat" | "settings" | "profile" | "browser" | "sessions" | "logs" | "api" | "terminal",
+    kind: "chat" | "settings" | "profile" | "browser" | "sessions" | "logs" | "api" | "terminal" | "files",
     ek = "",
   ) {
     setMenuAcik(false);
@@ -614,6 +617,12 @@ export function App() {
     if (kind === "browser") {
       const id = `br-${kimlik()}`;
       setSekmeler((l) => [...l, { id, kind: "browser", url: ek }]);
+      setAktifSekme(id);
+      return;
+    }
+    if (kind === "files") {
+      const id = "files";
+      setSekmeler((l) => (l.some((s) => s.kind === "files") ? l : [...l, { id, kind: "files" }]));
       setAktifSekme(id);
       return;
     }
@@ -799,6 +808,7 @@ export function App() {
       { id: "profile", label: t("profile.title"), run: () => ayarAc("account") },
       { id: "browser", label: t("tab.browser"), run: () => sekmeAc("browser") },
       { id: "terminal", label: t("tab.terminal"), run: () => sekmeAc("terminal") },
+      { id: "files", label: t("tab.files"), run: () => sekmeAc("files") },
       { id: "sessions", label: t("session.list"), run: () => sekmeAc("sessions") },
       { id: "log", label: t("cmd.log"), run: () => sekmeAc("logs") },
       { id: "api", label: t("tab.api"), run: () => ayarAc("api") },
@@ -864,6 +874,7 @@ export function App() {
     if (s.kind === "logs") return t("tab.logs");
     if (s.kind === "api") return t("tab.api");
     if (s.kind === "terminal") return t("tab.terminal");
+    if (s.kind === "files") return t("tab.files");
     if (s.url) {
       try {
         return new URL(s.url).host.replace(/^www\./, "");
@@ -882,6 +893,7 @@ export function App() {
     if (s.kind === "logs") return <LogIcon size={12} />;
     if (s.kind === "api") return <Plug size={12} />;
     if (s.kind === "terminal") return <TerminalIcon size={12} />;
+    if (s.kind === "files") return <FileIcon size={12} />;
     return <SettingsIcon size={12} />;
   }
 
@@ -978,6 +990,7 @@ export function App() {
                   ["sessions", t("tab.sessions")],
                   ["browser", t("tab.browser")],
                   ["terminal", t("tab.terminal")],
+                  ["files", t("tab.files")],
                   ["logs", t("tab.logs")],
                   ["settings", t("tab.settings")],
                 ] as const
@@ -1238,6 +1251,12 @@ export function App() {
             <div className="sayfa-icerik">
               <ApiView gateway={gateway} acik={acik} t={t} />
             </div>
+          </div>
+        )}
+
+        {aktif.kind === "files" && (
+          <div className="panel">
+            <FilesView t={t} />
           </div>
         )}
       </div>
