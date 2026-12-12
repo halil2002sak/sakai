@@ -31,6 +31,43 @@ fn izle(satir: &str) {
     }
 }
 
+fn msg_text(msg: &Value) -> String {
+    match msg.get("content") {
+        Some(Value::String(s)) => s.clone(),
+        Some(Value::Array(parcalar)) => parcalar
+            .iter()
+            .filter_map(|p| p.get("text").and_then(|x| x.as_str()))
+            .collect::<Vec<_>>()
+            .join(""),
+        _ => String::new(),
+    }
+}
+
+fn gun_y_m_d(gun: i64) -> (i64, u32, u32) {
+    // Howard Hinnant civil_from_days
+    let z = gun + 719468;
+    let era = if z >= 0 { z } else { z - 146096 } / 146097;
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (if m <= 2 { y + 1 } else { y }, m, d)
+}
+
+fn yuzde_kodla(s: &str) -> String {
+    let mut out = String::new();
+    for b in s.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
+            _ => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
+}
+
 fn simdi() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -1840,7 +1877,7 @@ impl Api {
             let (sag0, model0) = adaylar[0].clone();
             let mut notlar = String::new();
             for tur in 1..=tur_sayisi {
-                if baslangic.elapsed().as_secs() > 60 {
+                if baslangic.elapsed().as_secs() > 45 {
                     izle("hazirlik: not turlari sure doldu, kesildi");
                     break;
                 }
@@ -1851,7 +1888,7 @@ impl Api {
                 } else {
                     nm.push(json!({"role": "user", "content": format!("Before answering, work through the problem in short notes (step {tur} of {tur_sayisi}). Write compact plain-text notes. The final answer comes later.")}));
                 }
-                if let Ok(v) = self.chat_tam_sure(&sag0, &model0, &nm, None, 60) {
+                if let Ok(v) = self.chat_tam_sure(&sag0, &model0, &nm, None, 25) {
                     let t = v
                         .get("choices")
                         .and_then(|c| c.as_array())
@@ -1937,7 +1974,7 @@ impl Api {
         let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
         let sonuc = rt.block_on(async move {
             let c = reqwest::Client::builder()
-                .timeout(std::time::Duration::from_secs(120))
+                .timeout(std::time::Duration::from_secs(45))
                 .build()
                 .map_err(|e| e.to_string())?;
             let mut resp = c
@@ -2022,6 +2059,203 @@ impl Api {
         self.sohbet_akis_harici(thread_id, metin, ekler, kademe, effort, passes, judge_aktif, None, "", kanal)
     }
 
+    fn araclar_hazir(&self) -> Vec<Value> {
+        let tools_json = dosya_json(&havuz_klasoru().join("tools.json"));
+        dizi(&tools_json, "tools")
+            .iter()
+            .map(|t| {
+                json!({
+                    "type": "function",
+                    "function": {
+                        "name": t.get("name").and_then(|v| v.as_str()).unwrap_or(""),
+                        "description": t.get("description").and_then(|v| v.as_str()).unwrap_or(""),
+                        "parameters": t.get("parameters").cloned().unwrap_or(json!({"type": "object", "properties": {}}))
+                    }
+                })
+            })
+            .collect()
+    }
+
+    fn arac_calistir(&self, def: &Value, args: &Value) -> String {
+        let kind = def.get("kind").and_then(|v| v.as_str()).unwrap_or("");
+        let builtin = def.get("builtin").and_then(|v| v.as_str()).unwrap_or("");
+        if kind == "builtin" && builtin == "time" {
+            let secs = simdi() / 1000;
+            let gun = secs.div_euclid(86400);
+            let kalan = secs.rem_euclid(86400);
+            let (y, m, d) = gun_y_m_d(gun);
+            let (sa, dk, sn) = (kalan / 3600, (kalan % 3600) / 60, kalan % 60);
+            return format!("{y:04}-{m:02}-{d:02}T{sa:02}:{dk:02}:{sn:02}.000Z");
+        }
+        if kind == "builtin" && builtin == "echo" {
+            return args.to_string();
+        }
+        if kind == "builtin" {
+            return format!("bilinmeyen yerlesik arac: {builtin}");
+        }
+        if kind == "task" {
+            let gorev = def
+                .get("task")
+                .and_then(|v| v.as_str())
+                .unwrap_or_else(|| def.get("name").and_then(|v| v.as_str()).unwrap_or(""));
+            return match self.gorev_calistir(gorev, args) {
+                Ok(v) => v.to_string(),
+                Err(e) => format!("gorev hatasi: {e}"),
+            };
+        }
+        if kind == "http" {
+            let req = def.get("request").cloned().unwrap_or(json!({}));
+            let sablon = req.get("url").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            if sablon.is_empty() {
+                return "gecersiz url".into();
+            }
+            let mut url = sablon.clone();
+            if let Some(obj) = args.as_object() {
+                for (k, v) in obj {
+                    let deger = v.as_str().map(|s| s.to_string()).unwrap_or_else(|| v.to_string());
+                    url = url.replace(&format!("{{{k}}}"), &yuzde_kodla(&deger));
+                }
+            }
+            let host = url
+                .split("://")
+                .nth(1)
+                .and_then(|r| r.split('/').next())
+                .and_then(|h| h.split(':').next())
+                .unwrap_or("")
+                .to_string();
+            let izinli = req
+                .get("allowHosts")
+                .and_then(|v| v.as_array())
+                .map(|a| a.iter().any(|x| x.as_str() == Some(host.as_str())))
+                .unwrap_or(false);
+            if !izinli {
+                return format!("izin yok: {host}. allowHosts listesine ekle.");
+            }
+            let method = req.get("method").and_then(|v| v.as_str()).unwrap_or("GET").to_uppercase();
+            let rt = match tokio::runtime::Runtime::new() {
+                Ok(rt) => rt,
+                Err(e) => return format!("arac hatasi: {e}"),
+            };
+            let argsk = args.clone();
+            let sonuc: Result<(u16, String), String> = rt.block_on(async move {
+                let c = reqwest::Client::builder()
+                    .timeout(std::time::Duration::from_secs(15))
+                    .build()
+                    .map_err(|e| e.to_string())?;
+                let mut istek = match method.as_str() {
+                    "POST" => c.post(&url),
+                    "PUT" => c.put(&url),
+                    "DELETE" => c.delete(&url),
+                    _ => c.get(&url),
+                };
+                if let Some(hdrs) = req.get("headers").and_then(|v| v.as_object()) {
+                    for (k, v) in hdrs {
+                        if let Some(s) = v.as_str() {
+                            istek = istek.header(k.as_str(), s);
+                        }
+                    }
+                }
+                if method == "POST" {
+                    istek = istek.json(&argsk);
+                }
+                let r = istek.send().await.map_err(|e| e.to_string())?;
+                let kod = r.status().as_u16();
+                let metin = r.text().await.unwrap_or_default();
+                Ok((kod, metin))
+            });
+            return match sonuc {
+                Ok((kod, metin)) => {
+                    let govde: String = metin.chars().take(100_000).collect();
+                    if kod >= 200 && kod < 300 {
+                        govde
+                    } else {
+                        format!("HTTP {kod}: {govde}")
+                    }
+                }
+                Err(e) => format!("arac hatasi: {e}"),
+            };
+        }
+        format!("desteklenmeyen arac turu: {kind}")
+    }
+
+    fn arac_dongusu(
+        &self,
+        sag: &Value,
+        model: &Value,
+        mesajlar: &mut Vec<Value>,
+        araclar: &[Value],
+        kanal: &std::sync::mpsc::Sender<String>,
+    ) -> Option<(String, Value)> {
+        let araclar_v = Value::Array(araclar.to_vec());
+        let tools_json = dosya_json(&havuz_klasoru().join("tools.json"));
+        let defs = dizi(&tools_json, "tools");
+        let baslangic = std::time::Instant::now();
+        for _tur in 0..4 {
+            if baslangic.elapsed().as_secs() > 45 {
+                izle("arac dongusu: sure doldu, akisa dusuluyor");
+                return None;
+            }
+            let resp = self.chat_tam_sure(sag, model, mesajlar, Some(&araclar_v), 45).ok()?;
+            let msg = resp
+                .get("choices")
+                .and_then(|c| c.as_array())
+                .and_then(|a| a.first())
+                .and_then(|c| c.get("message"))
+                .cloned()
+                .unwrap_or(json!({}));
+            let usage = msg.get("usage").cloned().unwrap_or_else(|| resp.get("usage").cloned().unwrap_or(json!({})));
+            let cagrilar = msg
+                .get("tool_calls")
+                .and_then(|t| t.as_array())
+                .cloned()
+                .unwrap_or_default();
+            let metin = msg_text(&msg);
+            if cagrilar.is_empty() {
+                if metin.trim().is_empty() {
+                    return None;
+                }
+                // cevabi parca parca akit (kisa beklemelerle)
+                let parcalar: Vec<char> = metin.chars().collect();
+                let mut i = 0;
+                while i < parcalar.len() {
+                    let son = (i + 5).min(parcalar.len());
+                    let parca: String = parcalar[i..son].iter().collect();
+                    let _ = kanal.send(parca);
+                    std::thread::sleep(std::time::Duration::from_millis(8));
+                    i = son;
+                }
+                return Some((metin, usage));
+            }
+            mesajlar.push(json!({
+                "role": "assistant",
+                "content": msg.get("content").cloned().unwrap_or(Value::Null),
+                "tool_calls": cagrilar,
+            }));
+            for c in &cagrilar {
+                let fname = c
+                    .get("function")
+                    .and_then(|f| f.get("name"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let args: Value = c
+                    .get("function")
+                    .and_then(|f| f.get("arguments"))
+                    .and_then(|v| v.as_str())
+                    .and_then(|s| serde_json::from_str(s).ok())
+                    .unwrap_or(json!({}));
+                let call_id = c.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let icerik = match defs.iter().find(|d| d.get("name").and_then(|v| v.as_str()) == Some(fname.as_str())) {
+                    Some(def) => self.arac_calistir(def, &args),
+                    None => format!("arac havuzda yok: {fname}"),
+                };
+                izle(&format!("arac calisti: {fname}"));
+                mesajlar.push(json!({"role": "tool", "tool_call_id": call_id, "content": icerik}));
+            }
+        }
+        None
+    }
+
     pub fn sohbet_akis_harici(
         &self,
         thread_id: &str,
@@ -2035,12 +2269,22 @@ impl Api {
         ek_talimat: &str,
         kanal: &std::sync::mpsc::Sender<String>,
     ) -> Result<Value, String> {
-        let (mesajlar, adaylar) = self.sohbet_hazirlik(thread_id, metin, ekler, kademe, effort, passes, judge_aktif, hazir_gecmis, ek_talimat);
+        let (mut mesajlar, adaylar) = self.sohbet_hazirlik(thread_id, metin, ekler, kademe, effort, passes, judge_aktif, hazir_gecmis, ek_talimat);
         if adaylar.is_empty() {
             return Err("anahtarli saglayici yok".into());
         }
         let mut son_hata = String::from("model bulunamadi");
         let mut secilen: Option<(Value, String, String, Value)> = None;
+        // arac dongusu: ilk adayla turne turne (maks 4), cevap uretirse akitmayi atla
+        let araclar = self.araclar_hazir();
+        if !araclar.is_empty() {
+            let (sag0, model0) = adaylar[0].clone();
+            if let Some((text, usage)) = self.arac_dongusu(&sag0, &model0, &mut mesajlar, &araclar, kanal) {
+                let native0 = model0.get("native").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                secilen = Some((sag0, text, native0, usage));
+            }
+        }
+        if secilen.is_none() {
         for (sag, model) in adaylar.iter().take(6) {
             match self.dene_akis(sag, model, &mesajlar, kanal) {
                 Ok((icerik, model_adi, usage)) => {
@@ -2049,6 +2293,7 @@ impl Api {
                 }
                 Err(e) => son_hata = e,
             }
+        }
         }
         let (sag, icerik, model_adi, usage) = secilen.ok_or(son_hata)?;
 
