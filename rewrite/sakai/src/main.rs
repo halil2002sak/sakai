@@ -271,6 +271,16 @@ fn kodla(s: &str) -> String {
     out
 }
 
+fn sinir_kirpag(boyut: tao::dpi::PhysicalSize<u32>, olcek: f64, x: f64, y: f64, w: f64, h: f64) -> (f64, f64, f64, f64) {
+    let genis = boyut.width as f64 / olcek.max(0.01);
+    let yuksek = boyut.height as f64 / olcek.max(0.01);
+    let cx = x.clamp(0.0, genis.max(0.0));
+    let cy = y.clamp(0.0, yuksek.max(0.0));
+    let cw = w.clamp(0.0, (genis - cx).max(0.0));
+    let ch = h.clamp(0.0, (yuksek - cy).max(0.0));
+    (cx, cy, cw, ch)
+}
+
 fn sinir_coz(s: &str) -> Option<(f64, f64, f64, f64)> {
     let mut it = s.split(',');
     let x: f64 = it.next()?.trim().parse().ok()?;
@@ -359,10 +369,27 @@ fn main() -> wry::Result<()> {
     let ana_id = pencere.id();
     let mut tarayici_rect: (f64, f64, f64, f64) = (0.0, 0.0, 0.0, 0.0);
     let mut tarayici_sayfa = String::new();
+    let mut tarayici_gorunur = false;
 
     event_loop.run(move |event, _, kontrol| {
         *kontrol = ControlFlow::Wait;
         match event {
+            Event::WindowEvent {
+                window_id,
+                event: WindowEvent::Resized(_),
+                ..
+            } => {
+                if window_id == ana_id && tarayici_gorunur {
+                    let (x, y, w, h) = tarayici_rect;
+                    let (cx, cy, cw, ch) =
+                        sinir_kirpag(pencere.inner_size(), pencere.scale_factor(), x, y, w, h);
+                    tarayici_rect = (cx, cy, cw, ch);
+                    let _ = tarayici_wv.set_bounds(Rect {
+                        position: Position::Logical(LogicalPosition::new(cx, cy)),
+                        size: Size::Logical(LogicalSize::new(cw, ch)),
+                    });
+                }
+            }
             Event::WindowEvent {
                 window_id,
                 event: WindowEvent::CloseRequested,
@@ -384,20 +411,29 @@ fn main() -> wry::Result<()> {
                 }
                 if tarayici_rect.2 > 0.0 && tarayici_rect.3 > 0.0 {
                     let _ = tarayici_wv.set_visible(true);
+                    tarayici_gorunur = true;
                 }
             }
             Event::UserEvent(Komut::TarayiciSinir(sinir)) => {
                 if let Some((x, y, w, h)) = sinir_coz(&sinir) {
-                    tarayici_rect = (x, y, w, h);
+                    let (cx, cy, cw, ch) = sinir_kirpag(pencere.inner_size(), pencere.scale_factor(), x, y, w, h);
+                    tarayici_rect = (cx, cy, cw, ch);
                     let _ = tarayici_wv.set_bounds(Rect {
-                        position: Position::Logical(LogicalPosition::new(x, y)),
-                        size: Size::Logical(LogicalSize::new(w, h)),
+                        position: Position::Logical(LogicalPosition::new(cx, cy)),
+                        size: Size::Logical(LogicalSize::new(cw, ch)),
                     });
-                    let _ = tarayici_wv.set_visible(w > 0.0 && h > 0.0);
+                    tarayici_gorunur = cw > 0.0 && ch > 0.0;
+                    let _ = tarayici_wv.set_visible(tarayici_gorunur);
                 }
             }
             Event::UserEvent(Komut::TarayiciGizle) => {
+                // once sifirla, sonra gizle: tasma/artik goruntu kalmasin
+                let _ = tarayici_wv.set_bounds(Rect {
+                    position: Position::Logical(LogicalPosition::new(0.0, 0.0)),
+                    size: Size::Logical(LogicalSize::new(0.0, 0.0)),
+                });
                 let _ = tarayici_wv.set_visible(false);
+                tarayici_gorunur = false;
             }
             Event::UserEvent(Komut::TarayiciAdres(url)) => {
                 if url != "about:blank" {
