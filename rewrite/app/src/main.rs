@@ -57,6 +57,8 @@ enum Mesaj {
     SohbetYaratildi(Box<ThreadSatir>),
     SohbetAc(String),
     SohbetYuklendi(Vec<MesajSatir>),
+    SohbetSil(String),
+    SohbetSilindi,
     Geri,
     GirdiDegisti(String),
     Gonder,
@@ -163,6 +165,13 @@ async fn ayarlari_cek() -> Result<(Vec<serde_json::Value>, serde_json::Value), S
         .json().await.map_err(|e| e.to_string())?;
     let items = sag.get("items").and_then(|x| x.as_array()).cloned().unwrap_or_default();
     Ok((items, amac))
+}
+
+async fn thread_sil(id: &str) -> Result<(), String> {
+    istemci()
+        .delete(format!("{GATEWAY}/sakai/v1/threads/{id}"))
+        .send().await.map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 async fn thread_yarat() -> Result<ThreadSatir, String> {
@@ -285,6 +294,10 @@ impl Uygulama {
                 self.mesajlar = v;
                 Task::none()
             }
+            Mesaj::SohbetSil(id) => {
+                Task::perform(async move { thread_sil(&id).await }, |_| Mesaj::SohbetSilindi)
+            }
+            Mesaj::SohbetSilindi => Self::listeyi_yenile(),
             Mesaj::Geri => {
                 self.ekran = Ekran::Home;
                 self.aktif = None;
@@ -378,16 +391,20 @@ impl Uygulama {
             } else {
                 t.summary.clone()
             };
-            let satir = button(
-                column![
-                    text(baslik).size(15),
-                    text(alt).size(12),
-                ]
-                .spacing(3),
-            )
-            .on_press(Mesaj::SohbetAc(t.id.clone()))
-            .width(Length::Fill)
-            .padding(10);
+            let satir = row![
+                button(
+                    column![
+                        text(baslik).size(15),
+                        text(alt).size(12),
+                    ]
+                    .spacing(3),
+                )
+                .on_press(Mesaj::SohbetAc(t.id.clone()))
+                .width(Length::Fill)
+                .padding(10),
+                button(text("Sil")).on_press(Mesaj::SohbetSil(t.id.clone())).padding(8),
+            ]
+            .spacing(8);
             sutunlar.push(satir.padding(4).into());
         }
         scrollable(column(sutunlar).spacing(4).padding(8)).height(Length::Fill).into()
