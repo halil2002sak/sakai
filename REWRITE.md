@@ -22,3 +22,14 @@ Durum: Faz 1 iskeleti calisiyor (12.12.2026).
 - Kalan: gorsel ince ayar, tarayici icin gomulu cozum (WebView2), MSI paketleme.
 - Derleyici: stable-x86_64-pc-windows-gnu (varsayilan yapildi, hello-world dogrulandi).
 - Eski surum kokte calisir halde durur; Rust surumu hazir olunca gecilecek.
+
+
+## v1 (yeni tek uygulama) - 12.12.2026
+
+`rewrite/sakai`: Rust pencere + WebView2, arayuz exe icine gomulu (include_dir), `sakai://` ozel protokolu.
+Localhost/port yok. Yerel backend: SQLite, havuzlar, anahtarlar, model cagrisi (yedek modelli).
+
+Calisan ekranlar: Home, Chat, Sessions, Files, Terminal, Settings, Browser (ayri WebView2 penceresi).
+Paket: `rewrite/sakai/dist/` (sakai.exe 13 MB + WebView2Loader.dll + pools) ve `rewrite/sakai/sakai-1.0-win64.zip`.
+
+Eksikler: streaming (harf harf), tepsi + mini sohbet, temalar, paketli kurulum.

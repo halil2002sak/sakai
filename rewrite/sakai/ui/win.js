@@ -22,6 +22,7 @@
     isMax: () => Promise.resolve(false),
     onState: () => () => {},
     drag: () => gonder("drag"),
+    browser: (url) => gonder("browser:" + url),
 
     // ayarlar: henuz Rust tarafi yok
     prefs: {

@@ -21,12 +21,13 @@ use wry::{
 
 static UI: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/ui");
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 enum Komut {
     Kucult,
     Buyut,
     Kapat,
     Surukle,
+    Tarayici(String),
 }
 
 fn mime(yol: &str) -> &'static str {
@@ -202,18 +203,20 @@ fn kodla(s: &str) -> String {
 }
 
 fn komut_coz(govde: &str) -> Option<Komut> {
-    match govde.trim() {
+    let s = govde.trim();
+    match s {
         "minimize" => Some(Komut::Kucult),
         "maximize" => Some(Komut::Buyut),
         "close" => Some(Komut::Kapat),
         "drag" => Some(Komut::Surukle),
-        _ => None,
+        _ => s.strip_prefix("browser:").map(|u| Komut::Tarayici(u.to_string())),
     }
 }
 
 fn main() -> wry::Result<()> {
     let event_loop = EventLoopBuilder::<Komut>::with_user_event().build();
     let proxy: EventLoopProxy<Komut> = event_loop.create_proxy();
+    let proxy_dev = proxy.clone();
 
     let pencere = WindowBuilder::new()
         .with_title("sakai")
@@ -243,13 +246,45 @@ fn main() -> wry::Result<()> {
         })
         .build(&pencere)?;
 
+    // tarayici penceresi: basta gizli, isteyince gosterilir
+    let tarayici_pencere = WindowBuilder::new()
+        .with_title("sakai browser")
+        .with_inner_size(LogicalSize::new(1100.0, 760.0))
+        .with_visible(false)
+        .build(&event_loop)
+        .expect("tarayici pencere");
+    let tarayici_wv = WebViewBuilder::new()
+        .with_url("about:blank")
+        .with_devtools(true)
+        .build(&tarayici_pencere)?;
+    let tarayici_id = tarayici_pencere.id();
+    let ana_id = pencere.id();
+
+    if let Ok(url) = std::env::var("SAKAI_BROWSER_URL") {
+        let _ = proxy_dev.send_event(Komut::Tarayici(url));
+    }
+
     event_loop.run(move |event, _, kontrol| {
         *kontrol = ControlFlow::Wait;
         match event {
             Event::WindowEvent {
+                window_id,
                 event: WindowEvent::CloseRequested,
                 ..
-            } => *kontrol = ControlFlow::Exit,
+            } => {
+                if window_id == ana_id {
+                    *kontrol = ControlFlow::Exit;
+                } else if window_id == tarayici_id {
+                    tarayici_pencere.set_visible(false);
+                }
+            }
+            Event::UserEvent(Komut::Tarayici(url)) => {
+                if tarayici_wv.load_url(&url).is_ok() {
+                    tarayici_pencere.set_title(&url);
+                    tarayici_pencere.set_visible(true);
+                    tarayici_pencere.set_focus();
+                }
+            }
             Event::UserEvent(komut) => match komut {
                 Komut::Kucult => pencere.set_minimized(true),
                 Komut::Buyut => {
@@ -260,6 +295,7 @@ fn main() -> wry::Result<()> {
                 Komut::Surukle => {
                     let _ = pencere.drag_window();
                 }
+                Komut::Tarayici(_) => {}
             },
             _ => {}
         }

@@ -19,3 +19,6 @@ rewrite/dist/pools/keys.json
 rewrite/installer/payload/*
 !rewrite/installer/payload/.gitkeep
 rewrite/setup-dist/
+
+rewrite/sakai/dist/
+rewrite/*/dist/

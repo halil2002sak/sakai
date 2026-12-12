@@ -108,7 +108,7 @@ function ekran(s) {
     case "files": return dosyalar(s);
     case "terminal": return terminal(s);
     case "settings": return ayarlar();
-    case "browser": return yer("Browser");
+    case "browser": return tarayici(s);
     default: return yer(ADLAR[s.tur] || s.tur);
   }
 }
@@ -275,6 +275,31 @@ async function gonder(s) {
   s.mesgul = false;
   await veriYukle();
   yeniden();
+}
+
+// ---------- Browser ----------
+function tarayici(s) {
+  s.url = s.url || "https://";
+  const adres = h("input", { class: "girdi", value: s.url,
+    oninput: (e) => { s.url = e.target.value; },
+    onkeydown: (e) => { if (e.key === "Enter") tarayiciAc(s); } });
+  return h("div", { class: "kaydir" },
+    h("div", { class: "orta" },
+      h("h1", { class: "sayfa-baslik" }, "Browser"),
+      h("div", { class: "sayfa-alt" }, "Ice gomulu degil; ayri bir WebView2 penceresinde acilir."),
+      h("div", { class: "satir", style: { marginTop: "14px" } }, adres,
+        h("button", { class: "mini", onclick: () => tarayiciAc(s) }, "open")
+      )
+    )
+  );
+}
+
+function tarayiciAc(s) {
+  const url = (s.url || "").trim();
+  if (!url) return;
+  const tam = url.startsWith("http") ? url : `https://${url}`;
+  s.url = tam;
+  window.sakaiWin?.browser(tam);
 }
 
 // ---------- Sessions ----------
