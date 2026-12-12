@@ -175,6 +175,7 @@ function createWindow() {
     minHeight: 600,
     backgroundColor: "#0a0a0a",
     title: "sakai",
+    icon: path.join(__dirname, "icon.png"),
     frame: false,
     autoHideMenuBar: true,
     show: false,
