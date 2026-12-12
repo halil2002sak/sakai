@@ -564,11 +564,12 @@ struct AkisDurum {
     usage_in: i64,
     usage_out: i64,
     tools: HashMap<i64, (String, String)>,
+    blocks: HashMap<i64, String>,
     ended: bool,
 }
 
 impl AkisDurum {
-    fn yeni() -> Self { Self { finish: None, usage_in: 0, usage_out: 0, tools: HashMap::new(), ended: false } }
+    fn yeni() -> Self { Self { finish: None, usage_in: 0, usage_out: 0, tools: HashMap::new(), blocks: HashMap::new(), ended: false } }
 }
 
 fn akis_kapat(d: &mut AkisDurum) -> Vec<Value> {
@@ -626,6 +627,559 @@ fn openai_parse_event(line: &str, d: &mut AkisDurum) -> Vec<Value> {
     out
 }
 
+// ---------- coklu adaptor (openai / anthropic / google) ----------
+
+fn adapter_build(req: &Value, sec: &Secim, session: &str, anahtar: &str) -> (String, Vec<(String, String)>, Value) {
+    match sec.adapter.as_str() {
+        "anthropic" => anthropic_build(req, sec, anahtar),
+        "google" => google_build(req, sec, anahtar),
+        _ => openai_build(req, sec, session, anahtar),
+    }
+}
+
+fn adapter_parse(raw: &Value, sec: &Secim) -> Value {
+    match sec.adapter.as_str() {
+        "anthropic" => anthropic_parse(raw, sec),
+        "google" => google_parse(raw, sec),
+        _ => openai_parse(raw, sec),
+    }
+}
+
+fn adapter_hata(status: u16, body: &Value, sec: &Secim) -> Hata {
+    match sec.adapter.as_str() {
+        "anthropic" => anthropic_hata(status, body, &sec.provider_id),
+        "google" => google_hata(status, body, &sec.provider_id),
+        _ => openai_hata(status, body, &sec.provider_id),
+    }
+}
+
+fn adapter_supports(req: &Value, sec: &Secim) -> Option<Hata> {
+    match sec.adapter.as_str() {
+        "anthropic" => anthropic_supports(req, sec),
+        "google" => google_supports(req, sec),
+        _ => openai_supports_yedek(req, sec),
+    }
+}
+
+fn openai_supports_yedek(req: &Value, sec: &Secim) -> Option<Hata> { supports_openai(req, sec) }
+
+fn adapter_parse_event(line: &str, sec: &Secim, d: &mut AkisDurum) -> Vec<Value> {
+    match sec.adapter.as_str() {
+        "anthropic" => anthropic_parse_event(line, d),
+        "google" => google_parse_event(line, d),
+        _ => openai_parse_event(line, d),
+    }
+}
+
+// --- anthropic ---
+
+fn anthropic_blocks(blocks: &[Value]) -> Vec<Value> {
+    let mut out: Vec<Value> = Vec::new();
+    for b in blocks {
+        match s(b.get("type").unwrap_or(&Value::Null)).as_str() {
+            "text" => out.push(json!({"type": "text", "text": s(b.get("text").unwrap_or(&Value::Null))})),
+            "image" => {
+                let url = s(b.get("url").unwrap_or(&Value::Null));
+                if url.starts_with("data:") {
+                    if let Some(virgul) = url.find(',') {
+                        let head = &url[..virgul];
+                        let mt = head.split(';').next().and_then(|h| h.split(':').nth(1)).unwrap_or("image/jpeg");
+                        out.push(json!({"type": "image", "source": {"type": "base64", "media_type": mt, "data": &url[virgul + 1..]}}));
+                    } else {
+                        out.push(json!({"type": "image", "source": {"type": "url", "url": url}}));
+                    }
+                } else {
+                    out.push(json!({"type": "image", "source": {"type": "url", "url": url}}));
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+fn anthropic_build(req: &Value, sec: &Secim, anahtar: &str) -> (String, Vec<(String, String)>, Value) {
+    fn push_fn(list: &mut Vec<Value>, role: &str, blocks: Vec<Value>) {
+        if blocks.is_empty() { return; }
+        if let Some(last) = list.last_mut() {
+            if last.get("role").and_then(|v| v.as_str()) == Some(role) {
+                if let Some(c) = last.get_mut("content").and_then(|v| v.as_array_mut()) {
+                    c.extend(blocks);
+                    return;
+                }
+            }
+        }
+        list.push(json!({"role": role, "content": blocks}));
+    }
+    let mut messages: Vec<Value> = Vec::new();
+    if let Some(msjlar) = req.get("messages").and_then(|v| v.as_array()) {
+        for m in msjlar {
+            let rol = s(m.get("role").unwrap_or(&Value::Null));
+            let content = arr(m.get("content").unwrap_or(&Value::Null));
+            if rol == "tool" {
+                push_fn(&mut messages, "user", vec![json!({
+                    "type": "tool_result",
+                    "tool_use_id": s(m.get("callId").unwrap_or(&Value::Null)),
+                    "content": metin_birlestir(&content),
+                })]);
+            } else if rol == "assistant" {
+                let mut blocks = anthropic_blocks(&content);
+                for c in tool_calls_of(&content) {
+                    let args = c.get("args").filter(|v| v.is_object()).cloned().unwrap_or(json!({}));
+                    blocks.push(json!({
+                        "type": "tool_use",
+                        "id": s(c.get("id").unwrap_or(&Value::Null)),
+                        "name": s(c.get("name").unwrap_or(&Value::Null)),
+                        "input": args,
+                    }));
+                }
+                push_fn(&mut messages, "assistant", blocks);
+            } else {
+                push_fn(&mut messages, "user", anthropic_blocks(&content));
+            }
+        }
+    }
+    let p = req.get("params").cloned().unwrap_or(Value::Null);
+    let max_tokens = p.get("maxOutput").cloned()
+        .or_else(|| sec.limits.get("output").cloned())
+        .unwrap_or(json!(4096));
+    let mut body = json!({"model": sec.native, "max_tokens": max_tokens, "messages": messages});
+    let instr = s(req.get("instructions").unwrap_or(&Value::Null));
+    if !instr.is_empty() { body.as_object_mut().unwrap().insert("system".into(), json!(instr)); }
+    if req.get("stream").and_then(|v| v.as_bool()) == Some(true) {
+        body.as_object_mut().unwrap().insert("stream".into(), json!(true));
+    }
+    if let Some(tools) = req.get("tools").and_then(|v| v.as_array()) {
+        if !tools.is_empty() {
+            body.as_object_mut().unwrap().insert("tools".into(), Value::Array(tools.iter().map(|t| json!({
+                "name": s(t.get("name").unwrap_or(&Value::Null)),
+                "description": s(t.get("description").unwrap_or(&Value::Null)),
+                "input_schema": t.get("parameters").cloned().unwrap_or(json!({})),
+            })).collect()));
+        }
+    }
+    if let Some(tc) = req.get("toolChoice") {
+        if !tc.is_null() {
+            let v = match tc.as_str() {
+                Some("auto") => json!({"type": "auto"}),
+                Some("none") => json!({"type": "none"}),
+                _ => json!({"type": "tool", "name": s(tc.get("name").unwrap_or(&Value::Null))}),
+            };
+            body.as_object_mut().unwrap().insert("tool_choice".into(), v);
+        }
+    }
+    if let Some(v) = p.get("temperature") { body.as_object_mut().unwrap().insert("temperature".into(), v.clone()); }
+    if let Some(v) = p.get("topP") { body.as_object_mut().unwrap().insert("top_p".into(), v.clone()); }
+    if let Some(v) = p.get("stop") {
+        if v.as_array().map(|a| !a.is_empty()).unwrap_or(false) {
+            body.as_object_mut().unwrap().insert("stop_sequences".into(), v.clone());
+        }
+    }
+    let mut headers: Vec<(String, String)> = vec![
+        ("Content-Type".into(), "application/json".into()),
+        ("x-api-key".into(), anahtar.to_string()),
+        ("anthropic-version".into(), "2023-06-01".into()),
+    ];
+    for (k, v) in &sec.headers {
+        if let Some(vs) = v.as_str() { headers.push((k.clone(), vs.to_string())); }
+    }
+    (url_birles(&sec.base_url, "/messages"), headers, body)
+}
+
+fn anthropic_parse(raw: &Value, sec: &Secim) -> Value {
+    let mut content: Vec<Value> = Vec::new();
+    for item in arr(raw.get("content").unwrap_or(&Value::Null)) {
+        let t = s(item.get("type").unwrap_or(&Value::Null));
+        if t == "text" {
+            let tx = s(item.get("text").unwrap_or(&Value::Null));
+            if !tx.is_empty() { content.push(json!({"type": "text", "text": tx})); }
+        } else if t == "tool_use" {
+            let args = item.get("input").filter(|v| v.is_object()).cloned().unwrap_or(json!({}));
+            content.push(json!({
+                "type": "toolCall",
+                "id": s(item.get("id").unwrap_or(&Value::Null)),
+                "name": s(item.get("name").unwrap_or(&Value::Null)),
+                "args": args,
+            }));
+        }
+    }
+    let usage = raw.get("usage").cloned().unwrap_or(Value::Null);
+    json!({
+        "id": s(raw.get("id").unwrap_or(&Value::Null)),
+        "provider": sec.provider_id,
+        "native": sec.native,
+        "content": content,
+        "finish": match s(raw.get("stop_reason").unwrap_or(&Value::Null)).as_str() {
+            "max_tokens" => "length",
+            "tool_use" => "tool",
+            _ => "stop",
+        },
+        "usage": {"input": num(usage.get("input_tokens").unwrap_or(&Value::Null)), "output": num(usage.get("output_tokens").unwrap_or(&Value::Null))},
+    })
+}
+
+fn anthropic_parse_event(line: &str, d: &mut AkisDurum) -> Vec<Value> {
+    let t = line.trim();
+    if !t.starts_with("data:") { return vec![]; }
+    let data = t[5..].trim();
+    if data.is_empty() || data == "[DONE]" { return vec![]; }
+    let raw: Value = match serde_json::from_str(data) { Ok(v) => v, Err(_) => return vec![] };
+    let typ = s(raw.get("type").unwrap_or(&Value::Null));
+    let mut out: Vec<Value> = Vec::new();
+    match typ.as_str() {
+        "message_start" => {
+            let usage = raw.get("message").and_then(|m| m.get("usage")).cloned().unwrap_or(Value::Null);
+            d.usage_in = num(usage.get("input_tokens").unwrap_or(&Value::Null));
+            d.usage_out = num(usage.get("output_tokens").unwrap_or(&Value::Null));
+        }
+        "content_block_start" => {
+            let index = num(raw.get("index").unwrap_or(&Value::Null));
+            let block = raw.get("content_block").cloned().unwrap_or(Value::Null);
+            if s(block.get("type").unwrap_or(&Value::Null)) == "tool_use" {
+                let id = s(block.get("id").unwrap_or(&Value::Null));
+                let name = s(block.get("name").unwrap_or(&Value::Null));
+                d.blocks.insert(index, "tool".into());
+                d.tools.insert(index, (id.clone(), name.clone()));
+                out.push(json!({"type": "tool", "phase": "start", "index": index, "id": id, "name": name}));
+            } else {
+                d.blocks.insert(index, "text".into());
+            }
+        }
+        "content_block_delta" => {
+            let index = num(raw.get("index").unwrap_or(&Value::Null));
+            let delta = raw.get("delta").cloned().unwrap_or(Value::Null);
+            match s(delta.get("type").unwrap_or(&Value::Null)).as_str() {
+                "text_delta" => out.push(json!({"type": "text", "text": s(delta.get("text").unwrap_or(&Value::Null))})),
+                "input_json_delta" => {
+                    let chunk = s(delta.get("partial_json").unwrap_or(&Value::Null));
+                    out.push(json!({"type": "tool", "phase": "args", "index": index, "text": chunk}));
+                }
+                _ => {}
+            }
+        }
+        "content_block_stop" => {
+            let index = num(raw.get("index").unwrap_or(&Value::Null));
+            if d.blocks.get(&index).map(|x| x.as_str()) == Some("tool") {
+                out.push(json!({"type": "tool", "phase": "end", "index": index}));
+            }
+        }
+        "message_delta" => {
+            let delta = raw.get("delta").cloned().unwrap_or(Value::Null);
+            if let Some(sr) = delta.get("stop_reason").and_then(|v| v.as_str()) {
+                d.finish = Some(match sr { "max_tokens" => "length".into(), "tool_use" => "tool".into(), _ => "stop".into() });
+            }
+            let usage = raw.get("usage").cloned().unwrap_or(Value::Null);
+            if usage.get("output_tokens").is_some() {
+                d.usage_out = num(usage.get("output_tokens").unwrap_or(&Value::Null));
+            }
+        }
+        "message_stop" => {
+            if !d.ended {
+                d.ended = true;
+                out.push(json!({
+                    "type": "done",
+                    "finish": d.finish.clone().unwrap_or_else(|| "stop".into()),
+                    "usage": {"input": d.usage_in, "output": d.usage_out},
+                }));
+            }
+        }
+        "error" => {
+            d.ended = true;
+            let mesaj = raw.get("error").and_then(|e| e.get("message")).and_then(|v| v.as_str()).unwrap_or("anthropic error");
+            out.push(json!({"type": "error", "error": {"code": "upstream", "message": mesaj}}));
+        }
+        _ => {}
+    }
+    out
+}
+
+fn anthropic_hata(status: u16, body: &Value, provider: &str) -> Hata {
+    let mesaj = body.get("error").and_then(|e| e.get("message")).and_then(|v| v.as_str())
+        .map(|x| x.to_string()).unwrap_or_else(|| format!("HTTP {status}"));
+    let code = match status {
+        400 | 413 => "bad_request",
+        401 | 403 => "auth",
+        404 => "not_found",
+        429 | 529 => "rate",
+        504 => "timeout",
+        _ => "upstream",
+    };
+    Hata::saglayicili(code, mesaj, provider)
+}
+
+fn anthropic_supports(req: &Value, sec: &Secim) -> Option<Hata> {
+    let mut need: Vec<String> = vec!["text".into()];
+    if req.get("stream").and_then(|v| v.as_bool()) == Some(true) { need.push("stream".into()); }
+    if req.get("tools").and_then(|v| v.as_array()).map(|a| !a.is_empty()).unwrap_or(false) { need.push("tools".into()); }
+    if let Some(msjlar) = req.get("messages").and_then(|v| v.as_array()) {
+        for m in msjlar {
+            if let Some(content) = m.get("content").and_then(|v| v.as_array()) {
+                for b in content {
+                    match s(b.get("type").unwrap_or(&Value::Null)).as_str() {
+                        "audio" | "video" | "file" => return Some(Hata::yeni("unsupported", "anthropic ses/video/dosya almaz")),
+                        "image" => need.push("image".into()),
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+    if let Some(eksik) = need.iter().find(|c| !sec.caps.contains(c)) {
+        return Some(Hata::yeni("unsupported", format!("model yetmez: {eksik}")));
+    }
+    None
+}
+
+// --- google ---
+
+fn google_clean(v: &Value) -> Value {
+    match v {
+        Value::Array(a) => Value::Array(a.iter().map(google_clean).collect()),
+        Value::Object(o) => {
+            if o.contains_key("$ref") { return json!({"type": "object"}); }
+            const DROP: [&str; 7] = ["$schema", "$id", "additionalProperties", "definitions", "$defs", "examples", "default"];
+            let mut out = Map::new();
+            for (k, val) in o {
+                if DROP.contains(&k.as_str()) { continue; }
+                out.insert(k.clone(), google_clean(val));
+            }
+            Value::Object(out)
+        }
+        _ => v.clone(),
+    }
+}
+
+fn google_parts(blocks: &[Value]) -> Vec<Value> {
+    let mut out: Vec<Value> = Vec::new();
+    for b in blocks {
+        let t = s(b.get("type").unwrap_or(&Value::Null));
+        if t == "text" {
+            out.push(json!({"text": s(b.get("text").unwrap_or(&Value::Null))}));
+            continue;
+        }
+        if t == "toolCall" { continue; }
+        let url = s(b.get("url").unwrap_or(&Value::Null));
+        if let Some((mt, data)) = data_url(&url) {
+            let mime = if t == "image" && mt.is_empty() { "image/jpeg".to_string() } else { mt };
+            out.push(json!({"inline_data": {"mime_type": mime, "data": data}}));
+        }
+    }
+    out
+}
+
+fn google_build(req: &Value, sec: &Secim, anahtar: &str) -> (String, Vec<(String, String)>, Value) {
+    fn push_fn(list: &mut Vec<Value>, role: &str, parts: Vec<Value>) {
+        if parts.is_empty() { return; }
+        if let Some(last) = list.last_mut() {
+            if last.get("role").and_then(|v| v.as_str()) == Some(role) {
+                if let Some(p) = last.get_mut("parts").and_then(|v| v.as_array_mut()) {
+                    p.extend(parts);
+                    return;
+                }
+            }
+        }
+        list.push(json!({"role": role, "parts": parts}));
+    }
+    // id -> name haritasi (assistant toolCall'lari)
+    let mut name_map: HashMap<String, String> = HashMap::new();
+    if let Some(msjlar) = req.get("messages").and_then(|v| v.as_array()) {
+        for m in msjlar {
+            if s(m.get("role").unwrap_or(&Value::Null)) != "assistant" { continue; }
+            for c in tool_calls_of(&arr(m.get("content").unwrap_or(&Value::Null))) {
+                name_map.insert(s(c.get("id").unwrap_or(&Value::Null)), s(c.get("name").unwrap_or(&Value::Null)));
+            }
+        }
+    }
+    let mut contents: Vec<Value> = Vec::new();
+    if let Some(msjlar) = req.get("messages").and_then(|v| v.as_array()) {
+        for m in msjlar {
+            let rol = s(m.get("role").unwrap_or(&Value::Null));
+            let content = arr(m.get("content").unwrap_or(&Value::Null));
+            if rol == "tool" {
+                let cid = s(m.get("callId").unwrap_or(&Value::Null));
+                let name = name_map.get(&cid).cloned().unwrap_or_else(|| "function".into());
+                push_fn(&mut contents, "user", vec![json!({
+                    "functionResponse": {"name": name, "response": {"result": metin_birlestir(&content)}},
+                })]);
+            } else if rol == "assistant" {
+                let mut parts = google_parts(&content);
+                for c in tool_calls_of(&content) {
+                    let args = c.get("args").cloned().unwrap_or(json!({}));
+                    parts.push(json!({"functionCall": {"name": s(c.get("name").unwrap_or(&Value::Null)), "args": args}}));
+                }
+                push_fn(&mut contents, "model", parts);
+            } else {
+                push_fn(&mut contents, "user", google_parts(&content));
+            }
+        }
+    }
+    let stream = req.get("stream").and_then(|v| v.as_bool()) == Some(true);
+    let suffix = if stream { "streamGenerateContent?alt=sse" } else { "generateContent" };
+    let mut body = json!({"contents": contents});
+    let instr = s(req.get("instructions").unwrap_or(&Value::Null));
+    if !instr.is_empty() {
+        body.as_object_mut().unwrap().insert("systemInstruction".into(), json!({"parts": [{"text": instr}]}));
+    }
+    if let Some(tools) = req.get("tools").and_then(|v| v.as_array()) {
+        if !tools.is_empty() {
+            let decls: Vec<Value> = tools.iter().map(|t| json!({
+                "name": s(t.get("name").unwrap_or(&Value::Null)),
+                "description": s(t.get("description").unwrap_or(&Value::Null)),
+                "parameters": google_clean(t.get("parameters").unwrap_or(&Value::Null)),
+            })).collect();
+            body.as_object_mut().unwrap().insert("tools".into(), json!([{"functionDeclarations": decls}]));
+        }
+    }
+    if let Some(tc) = req.get("toolChoice") {
+        if !tc.is_null() {
+            let v = match tc.as_str() {
+                Some("none") => json!({"functionCallingConfig": {"mode": "NONE"}}),
+                Some("auto") => json!({"functionCallingConfig": {"mode": "AUTO"}}),
+                _ => json!({"functionCallingConfig": {"mode": "ANY", "allowedFunctionNames": [s(tc.get("name").unwrap_or(&Value::Null))]}}),
+            };
+            body.as_object_mut().unwrap().insert("toolConfig".into(), v);
+        }
+    }
+    let p = req.get("params").cloned().unwrap_or(Value::Null);
+    let mut gen = Map::new();
+    if let Some(v) = p.get("temperature") { gen.insert("temperature".into(), v.clone()); }
+    if let Some(v) = p.get("topP") { gen.insert("topP".into(), v.clone()); }
+    let max_out = p.get("maxOutput").cloned().or_else(|| sec.limits.get("output").cloned());
+    if let Some(v) = max_out { gen.insert("maxOutputTokens".into(), v); }
+    if let Some(v) = p.get("stop") {
+        if v.as_array().map(|a| !a.is_empty()).unwrap_or(false) { gen.insert("stopSequences".into(), v.clone()); }
+    }
+    if let Some(v) = p.get("seed") { gen.insert("seed".into(), v.clone()); }
+    if !gen.is_empty() { body.as_object_mut().unwrap().insert("generationConfig".into(), Value::Object(gen)); }
+    let url = format!("{}/models/{}:{}", sec.base_url.trim_end_matches('/'), yuzde_kodla(&sec.native), suffix);
+    let mut headers: Vec<(String, String)> = vec![
+        ("Content-Type".into(), "application/json".into()),
+        ("x-goog-api-key".into(), anahtar.to_string()),
+    ];
+    for (k, v) in &sec.headers {
+        if let Some(vs) = v.as_str() { headers.push((k.clone(), vs.to_string())); }
+    }
+    (url, headers, body)
+}
+
+fn google_parse(raw: &Value, sec: &Secim) -> Value {
+    let cand = arr(raw.get("candidates").unwrap_or(&Value::Null)).first().cloned().unwrap_or(Value::Null);
+    let mut content: Vec<Value> = Vec::new();
+    let mut index = 0usize;
+    let parts = cand.get("content").and_then(|c| c.get("parts")).cloned().unwrap_or(Value::Null);
+    for item in arr(&parts) {
+        let tx = item.get("text").and_then(|v| v.as_str()).unwrap_or("");
+        if !tx.is_empty() {
+            content.push(json!({"type": "text", "text": tx}));
+        } else if let Some(fc) = item.get("functionCall") {
+            content.push(json!({
+                "type": "toolCall",
+                "id": format!("call_{index}"),
+                "name": s(fc.get("name").unwrap_or(&Value::Null)),
+                "args": fc.get("args").cloned().unwrap_or(json!({})),
+            }));
+            index += 1;
+        }
+    }
+    let usage = raw.get("usageMetadata").cloned().unwrap_or(Value::Null);
+    json!({
+        "id": s(raw.get("responseId").unwrap_or(&Value::Null)),
+        "provider": sec.provider_id,
+        "native": sec.native,
+        "content": content,
+        "finish": match s(cand.get("finishReason").unwrap_or(&Value::Null)).as_str() {
+            "MAX_TOKENS" => "length",
+            "SAFETY" | "RECITATION" | "BLOCKLIST" => "content_filter",
+            _ => "stop",
+        },
+        "usage": {"input": num(usage.get("promptTokenCount").unwrap_or(&Value::Null)), "output": num(usage.get("candidatesTokenCount").unwrap_or(&Value::Null))},
+    })
+}
+
+fn google_parse_event(line: &str, d: &mut AkisDurum) -> Vec<Value> {
+    let t = line.trim();
+    if !t.starts_with("data:") { return vec![]; }
+    let data = t[5..].trim();
+    if data.is_empty() || data == "[DONE]" { return vec![]; }
+    let raw: Value = match serde_json::from_str(data) { Ok(v) => v, Err(_) => return vec![] };
+    let cand = arr(raw.get("candidates").unwrap_or(&Value::Null)).first().cloned().unwrap_or(Value::Null);
+    let mut out: Vec<Value> = Vec::new();
+    let parts = cand.get("content").and_then(|c| c.get("parts")).cloned().unwrap_or(Value::Null);
+    for item in arr(&parts) {
+        let tx = item.get("text").and_then(|v| v.as_str()).unwrap_or("");
+        if !tx.is_empty() {
+            out.push(json!({"type": "text", "text": tx}));
+        } else if let Some(fc) = item.get("functionCall") {
+            let index = d.tools.len() as i64;
+            let id = format!("call_{index}");
+            let name = s(fc.get("name").unwrap_or(&Value::Null));
+            d.tools.insert(index, (id.clone(), name.clone()));
+            out.push(json!({"type": "tool", "phase": "start", "index": index, "id": id, "name": name}));
+            let args = fc.get("args").cloned().unwrap_or(json!({}));
+            out.push(json!({"type": "tool", "phase": "args", "index": index, "text": args.to_string()}));
+            out.push(json!({"type": "tool", "phase": "end", "index": index}));
+        }
+    }
+    if let Some(fr) = cand.get("finishReason").and_then(|v| v.as_str()) {
+        if !fr.is_empty() {
+            d.finish = Some(match fr {
+                "MAX_TOKENS" => "length".into(),
+                "SAFETY" | "RECITATION" | "BLOCKLIST" => "content_filter".into(),
+                _ => "stop".into(),
+            });
+        }
+    }
+    let usage = raw.get("usageMetadata").cloned().unwrap_or(Value::Null);
+    if usage.get("promptTokenCount").is_some() {
+        d.usage_in = num(usage.get("promptTokenCount").unwrap_or(&Value::Null));
+        d.usage_out = num(usage.get("candidatesTokenCount").unwrap_or(&Value::Null));
+    }
+    out
+}
+
+fn google_hata(status: u16, body: &Value, provider: &str) -> Hata {
+    let mesaj = body.get("error").and_then(|e| e.get("message")).and_then(|v| v.as_str())
+        .map(|x| x.to_string()).unwrap_or_else(|| format!("HTTP {status}"));
+    let code = match status {
+        400 | 422 => "bad_request",
+        401 | 403 => "auth",
+        404 => "not_found",
+        429 => "rate",
+        504 => "timeout",
+        _ => "upstream",
+    };
+    Hata::saglayicili(code, mesaj, provider)
+}
+
+fn google_supports(req: &Value, sec: &Secim) -> Option<Hata> {
+    let mut need: Vec<String> = vec!["text".into()];
+    if req.get("stream").and_then(|v| v.as_bool()) == Some(true) { need.push("stream".into()); }
+    if req.get("tools").and_then(|v| v.as_array()).map(|a| !a.is_empty()).unwrap_or(false) { need.push("tools".into()); }
+    if let Some(msjlar) = req.get("messages").and_then(|v| v.as_array()) {
+        for m in msjlar {
+            if let Some(content) = m.get("content").and_then(|v| v.as_array()) {
+                for b in content {
+                    let t = s(b.get("type").unwrap_or(&Value::Null));
+                    if t == "text" || t == "toolCall" { continue; }
+                    let url = s(b.get("url").unwrap_or(&Value::Null));
+                    let Some((_mt, data)) = data_url(&url) else {
+                        return Some(Hata::yeni("unsupported", format!("google url {t} almaz, base64 gerekir")));
+                    };
+                    let bayt = data.len() * 3 / 4;
+                    if bayt > 20 * 1024 * 1024 {
+                        return Some(Hata::yeni("unsupported", format!("medya cok buyuk: {t} {} bayt siniri", 20 * 1024 * 1024)));
+                    }
+                    need.push(t);
+                }
+            }
+        }
+    }
+    if let Some(eksik) = need.iter().find(|c| !sec.caps.contains(c)) {
+        return Some(Hata::yeni("unsupported", format!("model yetmez: {eksik}")));
+    }
+    None
+}
+
 // ---------- HTTP ----------
 
 fn istemci() -> reqwest::Client {
@@ -645,7 +1199,7 @@ async fn tek_cagri(u: &Uygulama, sec: &Secim, req: &Value) -> Sonuc<Value> {
         if x.is_empty() { "default".into() } else { x }
     };
     let anahtar = anahtar_bul(u, &sec.key_env);
-    let (url, headers, body) = openai_build(req, sec, &session, &anahtar);
+    let (url, headers, body) = adapter_build(req, sec, &session, &anahtar);
     let mut r = istemci().post(&url).json(&body);
     for (k, v) in headers { r = r.header(k, v); }
     let resp = r.send().await.map_err(|e| {
@@ -655,10 +1209,10 @@ async fn tek_cagri(u: &Uygulama, sec: &Secim, req: &Value) -> Sonuc<Value> {
     let status = resp.status().as_u16();
     if status < 200 || status >= 300 {
         let j = govde_json_yaniti(resp).await;
-        return Err(openai_hata(status, &j, &sec.provider_id));
+        return Err(adapter_hata(status, &j, sec));
     }
     let j = govde_json_yaniti(resp).await;
-    Ok(openai_parse(&j, sec))
+    Ok(adapter_parse(&j, sec))
 }
 
 // ---------- gorevler (tasks) ----------
@@ -874,10 +1428,10 @@ fn butce_notu(req: &Value, alias: &str) -> String {
 fn hazirla(u: &Uygulama, req: &Value) -> Sonuc<Secim> {
     if let Some(h) = dogrula(req) { return Err(h); }
     let sec = hedef_sec(u, req)?;
-    if sec.adapter != "openai" {
+    if !["openai", "anthropic", "google"].contains(&sec.adapter.as_str()) {
         return Err(Hata::saglayicili("unsupported", format!("bilinmeyen adaptor: {}", sec.adapter), &sec.provider_id));
     }
-    if let Some(h) = supports_openai(req, &sec) { return Err(h); }
+    if let Some(h) = adapter_supports(req, &sec) { return Err(h); }
     if anahtar_bul(u, &sec.key_env).is_empty() {
         return Err(Hata::saglayicili("auth", format!("anahtar yok: {}", sec.key_env), &sec.provider_id));
     }
@@ -1413,7 +1967,7 @@ pub async fn cagri(State(u): State<Ortak>, Json(body): Json<Value>) -> Response 
                 let anahtar = anahtar_bul(&u2, &sec.key_env);
                 let mut istek_stream = istek2.clone();
                 istek_stream.as_object_mut().unwrap().insert("stream".into(), json!(true));
-                let (url, headers, body) = openai_build(&istek_stream, &sec, &session, &anahtar);
+                let (url, headers, body) = adapter_build(&istek_stream, &sec, &session, &anahtar);
                 let mut r = istemci().post(&url).json(&body);
                 for (k, v) in headers { r = r.header(k, v); }
                 match r.send().await {
@@ -1424,7 +1978,7 @@ pub async fn cagri(State(u): State<Ortak>, Json(body): Json<Value>) -> Response 
                     Ok(resp) if !(200..300).contains(&(resp.status().as_u16())) => {
                         let status = resp.status().as_u16();
                         let j = govde_json_yaniti(resp).await;
-                        let h = openai_hata(status, &j, &sec.provider_id);
+                        let h = adapter_hata(status, &j, &sec);
                         let _ = tx.send(sse_olay(&json!({"type": "error", "error": h.json()})));
                     }
                     Ok(resp) => {
@@ -1440,7 +1994,7 @@ pub async fn cagri(State(u): State<Ortak>, Json(body): Json<Value>) -> Response 
                             while let Some(pos) = buf.iter().position(|b| *b == b'\n') {
                                 let line_bytes: Vec<u8> = buf.drain(..=pos).collect();
                                 let line = String::from_utf8_lossy(&line_bytes).trim_end_matches(['\r', '\n']).to_string();
-                                for ev in openai_parse_event(&line, &mut durum) {
+                                for ev in adapter_parse_event(&line, &sec, &mut durum) {
                                     if ev.get("type").and_then(|v| v.as_str()) == Some("text") {
                                         metin.push_str(&s(ev.get("text").unwrap_or(&Value::Null)));
                                     }
@@ -1470,7 +2024,7 @@ pub async fn cagri(State(u): State<Ortak>, Json(body): Json<Value>) -> Response 
                         }
                         if !buf.is_empty() {
                             let line = String::from_utf8_lossy(&buf).trim_end_matches(['\r', '\n']).to_string();
-                            for ev in openai_parse_event(&line, &mut durum) {
+                            for ev in adapter_parse_event(&line, &sec, &mut durum) {
                                 let _ = tx.send(sse_olay(&ev));
                             }
                         }
