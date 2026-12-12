@@ -1,0 +1,127 @@
+// tray.rs - Windows tepsi ikonu (Shell_NotifyIcon, harici paket yok)
+#![cfg(windows)]
+
+use std::sync::atomic::{AtomicIsize, Ordering};
+use winapi::shared::minwindef::{LPARAM, LRESULT, UINT, WPARAM};
+use winapi::shared::windef::{HMENU, HWND, POINT};
+use winapi::um::libloaderapi::GetModuleHandleW;
+use winapi::um::shellapi::{
+    Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NOTIFYICONDATAW,
+};
+use winapi::um::winuser::*;
+
+static ANA: AtomicIsize = AtomicIsize::new(0);
+
+const TRAY_ID: UINT = 1;
+const WM_TRAY: UINT = WM_APP + 1;
+
+fn genis(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+unsafe extern "system" fn pencere_proc(
+    hwnd: HWND,
+    mesaj: UINT,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    if mesaj == WM_TRAY {
+        let olay = (lparam & 0xFFFF) as UINT;
+        let ana = ANA.load(Ordering::Relaxed) as HWND;
+        if ana.is_null() {
+            return 0;
+        }
+        match olay {
+            WM_LBUTTONUP => {
+                if IsWindowVisible(ana) != 0 {
+                    ShowWindow(ana, SW_HIDE);
+                } else {
+                    ShowWindow(ana, SW_SHOW);
+                    SetForegroundWindow(ana);
+                }
+            }
+            WM_RBUTTONUP => {
+                let menu: HMENU = CreatePopupMenu();
+                AppendMenuW(menu, MF_STRING, 1, genis("Show / Hide").as_ptr());
+                AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
+                AppendMenuW(menu, MF_STRING, 2, genis("Quit").as_ptr());
+                let mut nokta = POINT { x: 0, y: 0 };
+                GetCursorPos(&mut nokta);
+                SetForegroundWindow(hwnd);
+                let secim = TrackPopupMenu(
+                    menu,
+                    TPM_RIGHTBUTTON | TPM_RETURNCMD | TPM_NONOTIFY,
+                    nokta.x,
+                    nokta.y,
+                    0,
+                    hwnd,
+                    std::ptr::null(),
+                );
+                DestroyMenu(menu);
+                if secim == 1 {
+                    if IsWindowVisible(ana) != 0 {
+                        ShowWindow(ana, SW_HIDE);
+                    } else {
+                        ShowWindow(ana, SW_SHOW);
+                        SetForegroundWindow(ana);
+                    }
+                } else if secim == 2 {
+                    std::process::exit(0);
+                }
+            }
+            _ => {}
+        }
+        return 0;
+    }
+    DefWindowProcW(hwnd, mesaj, wparam, lparam)
+}
+
+pub fn baslat(ana: isize) {
+    ANA.store(ana, Ordering::Relaxed);
+    std::thread::spawn(move || unsafe {
+        let sinif_adi = genis("sakai_tray");
+        let modul = GetModuleHandleW(std::ptr::null());
+        let mut sinif: WNDCLASSW = std::mem::zeroed();
+        sinif.lpfnWndProc = Some(pencere_proc);
+        sinif.hInstance = modul;
+        sinif.lpszClassName = sinif_adi.as_ptr();
+        RegisterClassW(&sinif);
+
+        let pencere = CreateWindowExW(
+            0,
+            sinif_adi.as_ptr(),
+            genis("sakai-tray").as_ptr(),
+            0,
+            0,
+            0,
+            0,
+            0,
+            HWND_MESSAGE,
+            std::ptr::null_mut(),
+            modul,
+            std::ptr::null_mut(),
+        );
+        if pencere.is_null() {
+            return;
+        }
+
+        let mut veri: NOTIFYICONDATAW = std::mem::zeroed();
+        veri.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
+        veri.hWnd = pencere;
+        veri.uID = TRAY_ID;
+        veri.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+        veri.uCallbackMessage = WM_TRAY;
+        veri.hIcon = LoadIconW(0 as _, IDI_APPLICATION);
+        let ipucu = genis("sakai");
+        for (i, c) in ipucu.iter().take(127).enumerate() {
+            veri.szTip[i] = *c;
+        }
+        Shell_NotifyIconW(NIM_ADD, &mut veri);
+
+        let mut mesaj: MSG = std::mem::zeroed();
+        while GetMessageW(&mut mesaj, 0 as _, 0, 0) > 0 {
+            TranslateMessage(&mesaj);
+            DispatchMessageW(&mesaj);
+        }
+    });
+}

@@ -3,6 +3,8 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod api;
+#[cfg(windows)]
+mod tray;
 
 use include_dir::{include_dir, Dir};
 use std::sync::Arc;
@@ -228,6 +230,16 @@ fn main() -> wry::Result<()> {
 
     let api = Arc::new(Api::yeni());
     let api2 = api.clone();
+    #[cfg(windows)]
+    {
+        use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        if let Ok(h) = pencere.window_handle() {
+            if let RawWindowHandle::Win32(w) = h.as_raw() {
+                tray::baslat(w.hwnd.get());
+            }
+        }
+    }
+
     let _webview = WebViewBuilder::new()
         .with_custom_protocol("sakai".into(), move |_id, istek: Request<Vec<u8>>| {
             let yol = istek.uri().path().to_string();
@@ -273,7 +285,8 @@ fn main() -> wry::Result<()> {
                 ..
             } => {
                 if window_id == ana_id {
-                    *kontrol = ControlFlow::Exit;
+                    // kapatma = tepsiye in
+                    pencere.set_visible(false);
                 } else if window_id == tarayici_id {
                     tarayici_pencere.set_visible(false);
                 }

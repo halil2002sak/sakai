@@ -4532,6 +4532,7 @@ name = "sakai"
 version = "1.0.0"
 dependencies = [
  "include_dir",
+ "raw-window-handle",
  "reqwest",
  "rusqlite",
  "serde",
@@ -4539,6 +4540,7 @@ dependencies = [
  "tao",
  "tokio",
  "uuid",
+ "winapi",
  "wry",
 ]
 
