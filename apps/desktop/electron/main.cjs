@@ -364,6 +364,13 @@ function ensureTray() {
   tray = new Tray(ikon);
   tray.setToolTip("sakai");
   log(`tray icon: ${ikon.isEmpty() ? "bos" : ikon.getSize().width + "px"}`);
+  setTimeout(() => {
+    try {
+      log(`tray durum: destroyed=${tray.isDestroyed()} bounds=${JSON.stringify(tray.getBounds())}`);
+    } catch (err) {
+      log(`tray durum hatasi: ${err && err.message}`);
+    }
+  }, 3000);
   tray.on("click", toggleWindow);
   tray.on("double-click", toggleWindow);
   trayMenu();

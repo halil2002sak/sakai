@@ -4057,7 +4057,7 @@ kbd {
 .ev-siteler {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 6px;
 }
 
@@ -4386,6 +4386,10 @@ kbd {
   color: var(--faint);
   font-size: 10px;
 }
+.durum.ai-yok {
+  grid-template-columns: 1fr auto;
+}
+
 .durum.ai-yok .durum-orta,
 .durum.ai-yok .durum-menu-kap {
   display: none;

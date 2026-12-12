@@ -14916,7 +14916,8 @@ function SettingsView(props) {
                             }),
                             /* @__PURE__ */ jsx_runtime5.jsx(Switch, {
                               checked: props.ai,
-                              onChange: props.onAi
+                              onChange: props.onAi,
+                              disabled: props.mod === "view"
                             })
                           ]
                         }),
@@ -32403,7 +32404,7 @@ function App() {
   const [paletAcik, setPaletAcik] = import_react19.useState(false);
   const [menuAcik, setMenuAcik] = import_react19.useState(false);
   const [ayarHedef, setAyarHedef] = import_react19.useState(null);
-  const [ayarMod, setAyarMod] = import_react19.useState(() => oku("sakai_ayar_mod", "view"));
+  const [ayarMod, setAyarMod] = import_react19.useState(() => oku("sakai_ayar_duzen", "edit"));
   const [yenile, setYenile] = import_react19.useState(0);
   const [sekmeler, setSekmeler] = import_react19.useState(() => {
     const kayit = oku("sakai_sekmeler", []);
@@ -32622,9 +32623,10 @@ function App() {
     if (v)
       return;
     setSekmeler((l) => {
-      const y = l.filter((s) => s.kind !== "chat" && s.kind !== "sessions" && s.kind !== "logs");
-      const son = y.length ? y : [{ id: "home", kind: "home" }];
-      setAktifSekme(son[0].id);
+      const kalan = l.filter((s) => s.kind !== "chat" && s.kind !== "sessions" && s.kind !== "logs");
+      const ev = kalan.some((s) => s.kind === "home");
+      const son = ev ? kalan : [{ id: "home", kind: "home" }, ...kalan];
+      setAktifSekme((aktif) => son.some((s) => s.id === aktif) ? aktif : "home");
       return son;
     });
   }
@@ -32712,13 +32714,13 @@ function App() {
   }
   function ayarModSec(v) {
     setAyarMod(v);
-    yaz2("sakai_ayar_mod", v);
+    yaz2("sakai_ayar_duzen", v);
   }
   function sekmeKapat(id) {
     const i = sekmeler.findIndex((s) => s.id === id);
     const kalan = sekmeler.filter((s) => s.id !== id);
     if (!kalan.length) {
-      const yeni = { id: `chat-${kimlik()}`, kind: "chat", threadId: "" };
+      const yeni = ai ? { id: `chat-${kimlik()}`, kind: "chat", threadId: "" } : { id: "home", kind: "home" };
       setSekmeler([yeni]);
       setAktifSekme(yeni.id);
       return;
@@ -32733,6 +32735,8 @@ function App() {
     }, 80);
   }
   function sohbetAc(threadId) {
+    if (!ai)
+      return;
     if (!threadId) {
       sekmeAc("chat");
       return;

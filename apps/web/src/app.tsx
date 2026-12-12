@@ -318,7 +318,7 @@ export function App() {
   const [menuAcik, setMenuAcik] = useState(false);
   const [ayarHedef, setAyarHedef] = useState<{ bolum: AyarBolum; n: number } | null>(null);
   const [ayarMod, setAyarMod] = useState<"view" | "edit">(() =>
-    oku<"view" | "edit">("sakai_ayar_mod", "view"),
+    oku<"view" | "edit">("sakai_ayar_duzen", "edit"),
   );
   const [yenile, setYenile] = useState(0);
 
@@ -571,9 +571,10 @@ export function App() {
     yaz("sakai_ai", v);
     if (v) return;
     setSekmeler((l) => {
-      const y = l.filter((s) => s.kind !== "chat" && s.kind !== "sessions" && s.kind !== "logs");
-      const son: Sekme[] = y.length ? y : [{ id: "home", kind: "home" }];
-      setAktifSekme(son[0]!.id);
+      const kalan = l.filter((s) => s.kind !== "chat" && s.kind !== "sessions" && s.kind !== "logs");
+      const ev = kalan.some((s) => s.kind === "home");
+      const son: Sekme[] = ev ? kalan : [{ id: "home", kind: "home" }, ...kalan];
+      setAktifSekme((aktif) => (son.some((s) => s.id === aktif) ? aktif : "home"));
       return son;
     });
   }
@@ -670,14 +671,16 @@ export function App() {
 
   function ayarModSec(v: "view" | "edit") {
     setAyarMod(v);
-    yaz("sakai_ayar_mod", v);
+    yaz("sakai_ayar_duzen", v);
   }
 
   function sekmeKapat(id: string) {
     const i = sekmeler.findIndex((s) => s.id === id);
     const kalan = sekmeler.filter((s) => s.id !== id);
     if (!kalan.length) {
-      const yeni: Sekme = { id: `chat-${kimlik()}`, kind: "chat", threadId: "" };
+      const yeni: Sekme = ai
+        ? { id: `chat-${kimlik()}`, kind: "chat", threadId: "" }
+        : { id: "home", kind: "home" };
       setSekmeler([yeni]);
       setAktifSekme(yeni.id);
       return;
@@ -695,6 +698,7 @@ export function App() {
   }
 
   function sohbetAc(threadId: string) {
+    if (!ai) return;
     if (!threadId) {
       sekmeAc("chat");
       return;

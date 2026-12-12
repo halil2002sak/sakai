@@ -275,7 +275,7 @@ export function SettingsView(props: {
 
               <div className="ayar-satir">
                 <span>{t("settings.ai")}</span>
-                <Switch checked={props.ai} onChange={props.onAi} />
+                <Switch checked={props.ai} onChange={props.onAi} disabled={props.mod === "view"} />
               </div>
               <p className="ayar-not">{t("settings.aiHint")}</p>
 
