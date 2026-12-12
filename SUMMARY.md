@@ -36,7 +36,7 @@ Temel fikir: **karar modeli ile cevap modeli ayrıdır.** Ucuz modeller karar ve
 | `bun run desktop:smoke` | pencereyi açar, ekran görüntüsü alır, kapanır (test) |
 | `sakai.bat` | `bun run app` kısayolu |
 | `bun run connect` | sağlayıcılardan modelleri çeker, `pools/models.json` yazar |
-| `bun test` | 33 test |
+| `bun test` | 45 test |
 | `bun run check` | test + tip kontrolü |
 | `bun run typecheck` | yalnız `tsc --noEmit` |
 
@@ -118,6 +118,7 @@ OpenAI uyumlu `/v1/chat/completions` kapısı **bilerek yoktur**.
 | `pools/tiers.json` | zeka grupları + modalite yardımcıları | 23 / 12 / 11 |
 | `pools/tools.json` | araç tanımları | 5 |
 | `pools/tasks.json` | sohbet dışı görev modelleri | 6 |
+| `pools/purposes.json` | görev/amaç atamaları: chat çoklu, görevler tek model | 7 |
 | `pools/agents.json` | ajan tanımları | 4 |
 | `pools/workflows.json` | sıralı iş akışları | 2 |
 | `pools/swarms.json` | çoklu ajan grupları | 2 |
@@ -154,6 +155,8 @@ Hedef `auto` ise `pick` çalışır:
 2. `tier` verilmişse yalnız o grup kalır; boşsa `unsupported` hatası.
 3. İçerik etiketine göre tercih: kod, görsel, araç, uzun, güçlü, hızlı.
 4. İlk uygun model döner.
+
+**Amaç havuzu:** `pools/purposes.json` içinde `chat` için model atanmışsa seçim yalnız o listeden yapılır. Liste boşsa tüm açık modeller uygundur. İstek kendi `enabled` listesini yollarsa iki liste kesişir; kesişim boşsa istek `unsupported` döner. Görevler (`embed`, `rerank`, `safety`, `pii`, `translate`, `decide`) için atanan tek model `tasks.json` varsayılanının yerine geçer.
 
 `reasoning.judge = true` ise gateway önce hakeme sorar:
 
@@ -203,10 +206,10 @@ Araç döngüsü en fazla 4 tur. `stopTool` erken durdurur.
 - `pii` — gliner2, kişisel veri.
 - `safety` — nemotron content-safety.
 - `translate` — riva.
-- `embed` — nemotron embed.
+- `embed` — nemotron embed (`input_type` varsayılanı `passage`).
 - `rerank` — nemotron rerank (`ai.api.nvidia.com`, ayrı host).
 
-Görev ucu: `POST /sakai/v1/tasks/<ad>`.
+Model adı `pools/purposes.json` içinde atanmışsa o kullanılır; boşsa yukarıdaki varsayılan. Görev ucu: `POST /sakai/v1/tasks/<ad>`.
 
 ---
 
@@ -265,6 +268,8 @@ Ayarlar sekmesi: tek sayfa. Bölümler alt alta: General, Models, Connections, P
 
 Model paneli: General yerine Models bölümünde. Tüm modeller tek sayfada; siklet grupları; modalite yardımcıları; her model için aç/kapa ve bütçe (`Default / 3k / 5k / 8k`, `sakai_perModel`). Düzenleme modunda seçim kutuları ve toplu araç çubuğu: hepsini seç, aç/kapat, toplu bütçe.
 
+Görevler bölümü: `chat` için model seçimi (arama + onay kutuları, boş = tümü), `embed`, `rerank`, `safety`, `pii`, `translate`, `decide` için tek model açılır listesi. Değişiklik anında kaydedilir; diğer amaçlar korunur. Uçlar: `GET/POST /sakai/v1/purposes`.
+
 Bağlantılar ve kişilik profilleri: aynı sekmenin bölümleri. Bağlantı ekleme formu yalnız düzenleme modunda; mevcut sağlayıcı düzenlenebilir (kimlik sabit). Overlay (sheet) kullanılmıyor.
 
 Persona: temel talimatlar sabit. Profiller temelden miras alır, üstüne kendi metnini ekler. SQLite’ta saklanır.
@@ -288,11 +293,12 @@ Diğer:
 
 ## 12. Test ve kalite
 
-`bun test` → 5 dosya, 33 test:
+`bun test` → 6 dosya, 45 test:
 - `test/protocol.test.ts` — sözleşme doğrulama.
 - `test/registry.test.ts` — siklet (auto dahil), yetenek, açık/kapalı seçim.
 - `test/pipeline.test.ts` — turlar, bütçe, modele özel bütçe, düşünce etiketi temizliği, durdurucu araç, akış.
 - `test/pools.test.ts` — havuz bağlantıları: siklet ref, ajan araç/model, akış adımı, sürü üyesi, görev bağlantısı.
+- `test/purposes.test.ts` — chat sınırlama, görev modeli çözümü, doğrulama, kısmi güncelleme.
 - `test/store.test.ts` — arşiv, geri alma, 30 gün temizleme, otomatik başlık/özet.
 
 `bun run check` = test + `tsc --noEmit`.
@@ -310,7 +316,7 @@ Ek scriptler: `test/offline.ts` (sahte fetch), `test/server-check.ts`.
 - Fork, artifact görünümü ve geçmiş arama henüz yok. Otomatik artifact sekmesi yok. “Neden?” yalnız son cevabın tarifini gösterir.
 - Terminal, editör ve dosya yöneticisi sekmesi henüz yok.
 - Tema yöneticisi yok; palet sabit (siyah-gri).
-- Model havuzu görev havuzuna bölünmedi; embed/rerank gibi işlerin modeli hâlâ `tasks.json` içinde sabit.
+- Amaç havuzunda seçilen görev modeli, ilgili görev API'sini desteklemek zorunda; uygulama bunu doğrulamaz, hata sağlayıcıdan gelir.
 - Persona profilleri SQLite (`profiles`) tablosunda; aktif profil kimliği tarayıcıda.
 - Profil panosu temel: sayımlar ve yerel bilgiler var; kullanıcı verisi için ayrı tablo yok.
 - Tarayıcı sekmesi masaüstünde Chromium `webview` kullanır; tarayıcıda (Edge/Chrome) iframe yedeğine düşer, orada gömme engeli olabilir.
@@ -350,6 +356,7 @@ apps/web/src/chat.tsx        sohbet paneli (sekme başına bir kopya)
 apps/web/src/win.ts          pencere köprüsü tipleri
 apps/web/src/profile.tsx     profil panosu
 apps/web/src/models.tsx      model paneli
+apps/web/src/purposes.tsx    görev/amaç havuzu paneli
 apps/web/src/connections.tsx bağlantı paneli
 apps/web/src/persona.tsx     kişilik profilleri
 apps/web/src/browser.tsx     tarayıcı sekmesi (iframe)
@@ -374,7 +381,7 @@ test/*.test.ts               testler
 
 - Gateway ve web çalışır durumda (8520 / 8522).
 - 46 sohbet modeli, 6 görev modeli.
-- 33 test geçiyor, `tsc --noEmit` temiz.
+- 45 test geçiyor, `tsc --noEmit` temiz.
 - Thread kaydı (SQLite), “Neden?” paneli, persona profilleri (SQLite `profiles`).
 - Oturum arşivi (30 gün) ve otomatik başlık/açıklama.
 - Ana sayfa, sekmeler (Sohbet/Oturumlar/Etkinlik/API/Tarayıcı/Ayarlar/Profil), siyah-gri palet, kelime logu.

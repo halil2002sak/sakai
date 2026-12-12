@@ -177,6 +177,17 @@ export const profilApi = {
     yaz<{ ok: boolean }>(g, `/sakai/v1/profiles/${encodeURIComponent(id)}`, undefined, "DELETE"),
 };
 
+// --- amac havuzu ---
+
+export type AmacSatir = { label: string; models: string[] };
+export type AmacBilgi = { format: string; purposes: Record<string, AmacSatir>; available?: string[] };
+
+export const amacApi = {
+  get: (g: string) => al<AmacBilgi>(g, "/sakai/v1/purposes"),
+  kaydet: (g: string, purposes: Record<string, { models: string[] }>) =>
+    yaz<{ ok: boolean } & AmacBilgi>(g, "/sakai/v1/purposes", { purposes }),
+};
+
 // --- thread kaydi ---
 
 export const threadApi = {

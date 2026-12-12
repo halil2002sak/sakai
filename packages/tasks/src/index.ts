@@ -118,8 +118,18 @@ export async function translate(
 
 // --- embed ---
 
-export async function embed(ctx: TaskCtx, input: string[]): Promise<number[][]> {
-  const cevap = rec(await post(ctx, "/embeddings", { model: ctx.model, input }));
+export async function embed(
+  ctx: TaskCtx,
+  input: string[],
+  inputType = "",
+): Promise<number[][]> {
+  const cevap = rec(
+    await post(ctx, "/embeddings", {
+      model: ctx.model,
+      input,
+      ...(inputType ? { input_type: inputType } : {}),
+    }),
+  );
   return arr(cevap.data).map((d) => rec(d).embedding as number[]);
 }
 
@@ -167,7 +177,9 @@ export async function runTask(
   }
   if (def.kind === "embed") {
     const input = arr(govde.input).map(text);
-    return { vectors: await embed(ctx, input) };
+    const inputType =
+      text(govde.input_type ?? govde.inputType) || ((rec(def.options).inputType as string) ?? "");
+    return { vectors: await embed(ctx, input, inputType) };
   }
   if (def.kind === "rerank") {
     const passages = arr(govde.passages).map((p) =>

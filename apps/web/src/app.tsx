@@ -41,6 +41,7 @@ import { SettingsView, type AyarBolum } from "./settings";
 import { BrowserView } from "./browser";
 import { ConnectionsView } from "./connections";
 import { PersonaView } from "./persona";
+import { PurposesView } from "./purposes";
 import { ProfileView } from "./profile";
 import { ilkProfiller, profilTalimat, type Profil } from "./persona";
 import { ChatPane } from "./chat";
@@ -641,6 +642,7 @@ export function App() {
     const liste: Komut[] = [
       { id: "chat", label: t("cmd.newChat"), run: yeniSohbet },
       { id: "models", label: t("cmd.models"), hint: `${modeller.length}`, run: () => ayarAc("models") },
+      { id: "purposes", label: t("purposes.title"), run: () => ayarAc("purposes") },
       { id: "connections", label: t("cmd.connections"), run: () => ayarAc("connections") },
       { id: "settings", label: t("cmd.settings"), run: () => ayarAc("general") },
       { id: "persona", label: t("persona.title"), run: () => ayarAc("persona") },
@@ -881,6 +883,14 @@ export function App() {
                   perModel={perModel}
                   onEffort={modelButce}
                   tiers={tipler}
+                  duzenle={ayarMod === "edit"}
+                  t={t}
+                />
+              }
+              purposes={
+                <PurposesView
+                  gateway={gateway}
+                  models={modeller}
                   duzenle={ayarMod === "edit"}
                   t={t}
                 />

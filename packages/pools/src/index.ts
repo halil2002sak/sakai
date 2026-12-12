@@ -12,6 +12,14 @@ import type {
   ToolDef,
   WorkflowDef,
 } from "@sakai/protocol";
+import {
+  AMACLAR,
+  AMAC_ETIKET,
+  refGecerli,
+  varsayilanAmaclar,
+  type Amac,
+  type PurposeConfig,
+} from "./purposes";
 
 export type {
   ProviderDef,
@@ -58,4 +66,27 @@ export async function loadPools(): Promise<Pools> {
     agents: await liste<AgentDef>("agents", "agents"),
     swarms: await liste<SwarmDef>("swarms", "swarms"),
   };
+}
+
+export * from "./purposes";
+
+export async function loadPurposes(): Promise<PurposeConfig> {
+  const dosya = Bun.file(`${POOLS_DIR}/purposes.json`);
+  if (!(await dosya.exists())) return varsayilanAmaclar();
+  try {
+    const j = (await dosya.json()) as { purposes?: Record<string, { models?: unknown }> };
+    const cfg = varsayilanAmaclar();
+    for (const [ad, v] of Object.entries(j.purposes ?? {})) {
+      if (!(AMACLAR as readonly string[]).includes(ad)) continue;
+      const ham = Array.isArray(v?.models) ? v.models : [];
+      const modeller = ham.filter((x): x is string => typeof x === "string" && refGecerli(x));
+      cfg.purposes[ad] = {
+        label: AMAC_ETIKET[ad as Amac],
+        models: ad === "chat" ? modeller : modeller.slice(0, 1),
+      };
+    }
+    return cfg;
+  } catch {
+    return varsayilanAmaclar();
+  }
 }

@@ -53,7 +53,8 @@
       "name": "embed",
       "kind": "embed",
       "provider": "nvidia",
-      "model": "nvidia/nemotron-3.5-embed-8b"
+      "model": "nvidia/nemotron-3.5-embed-8b",
+      "options": { "inputType": "passage" }
     }
   ]
 }

@@ -3,7 +3,16 @@
 
 import { Sakai } from "@sakai/sdk";
 import type { Block, Level, Message, ModelDef, ProviderDef, SakaiRequest, TierConfig } from "@sakai/protocol";
-import { POOLS_DIR, loadPools, loadTiers } from "@sakai/pools";
+import {
+  POOLS_DIR,
+  amaclariDogrula,
+  gorevModeli,
+  loadPools,
+  loadPurposes,
+  loadTiers,
+  chatSinirla,
+  type PurposeConfig,
+} from "@sakai/pools";
 import { runTask } from "@sakai/tasks";
 import { tara, type ModelTarama } from "@sakai/connect";
 import { rec, arr, toolCallsOf } from "@sakai/util";
@@ -20,6 +29,7 @@ let tiers: TierConfig = (await loadTiers()) ?? {
 };
 
 const store = new Store(process.env.SAKAI_DATA ?? "data/sakai.db");
+let purposes: PurposeConfig = await loadPurposes();
 
 // kullanici anahtarlari: .env disinda, git'e girmez
 const KANCA = `${POOLS_DIR}/keys.json`;
@@ -61,8 +71,12 @@ async function calistirGorev(ad: string, args: unknown, state?: string): Promise
   const def = pools.tasks.find((t) => t.name === ad);
   if (!def) throw new Error(`gorev yok: ${ad}`);
 
-  const sag = pools.providers.find((p) => p.id === def.provider);
-  if (!sag) throw new Error(`saglayici yok: ${def.provider}`);
+  // amac havuzunda atanan model varsa o kullanilir
+  const secim = gorevModeli(purposes, ad, pools.providers);
+  const providerId = secim?.providerId ?? def.provider;
+
+  const sag = pools.providers.find((p) => p.id === providerId);
+  if (!sag) throw new Error(`saglayici yok: ${providerId}`);
 
   const anahtar = process.env[sag.keyEnv] ?? "";
   if (!anahtar) throw new Error(`anahtar yok: ${sag.keyEnv}`);
@@ -71,11 +85,13 @@ async function calistirGorev(ad: string, args: unknown, state?: string): Promise
   if (def.kind === "decisions" && !govde.state) govde.state = state ?? "";
   if (def.kind === "rerank" && !govde.query) govde.query = state ?? "";
 
-  const taban = (rec(def.options).baseUrl as string) ?? sag.baseUrl;
+  // gorev kendi hostunu istiyorsa (rerank) yalniz varsayilan saglayicida uygula
+  const ozelHost = providerId === def.provider ? (rec(def.options).baseUrl as string | undefined) : undefined;
+  const taban = ozelHost ?? sag.baseUrl;
 
   return runTask(
     def,
-    { baseUrl: taban, key: anahtar, headers: sag.headers, model: def.model },
+    { baseUrl: taban, key: anahtar, headers: sag.headers, model: secim?.model ?? def.model },
     govde,
   );
 }
@@ -749,6 +765,13 @@ async function cagri(req: Request): Promise<Response> {
   if (!body) return json({ code: "bad_request", message: "govde json degil" }, 400);
 
   let istek = body as unknown as SakaiRequest;
+
+  // amac havuzu: chat yalniz atanmis modellerden secer
+  const sinir = chatSinirla(purposes, models.map((m) => m.ref), istek.reasoning?.enabled);
+  if (sinir) {
+    istek = { ...istek, reasoning: { ...(istek.reasoning ?? {}), enabled: sinir } };
+  }
+
   const r = istek.reasoning;
 
   // secim ile medya okuma paralel calisir
@@ -975,6 +998,19 @@ const sunucu = Bun.serve({
         sayi[lv] = models.filter((m) => m.tier === lv).length;
       }
       return json({ ...(tiers ?? { tiers: {} }), counts: sayi });
+    }
+
+    // amac havuzu: oku / kaydet
+    if (yol === "/sakai/v1/purposes") {
+      if (req.method === "GET") return json({ ...purposes, available: models.map((m) => m.ref) });
+      if (req.method === "POST") {
+        const gov = await govde(req);
+        const sonuc = amaclariDogrula(gov, purposes);
+        if (!sonuc.ok) return json({ code: "bad_request", message: sonuc.message }, 400);
+        purposes = sonuc.cfg;
+        await dosyaYaz(`${POOLS_DIR}/purposes.json`, purposes);
+        return json({ ok: true, ...purposes });
+      }
     }
 
     // gorevler

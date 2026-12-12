@@ -3,9 +3,9 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 import { DILLER, type Dil } from "./i18n";
 import { Field, Segmented, Switch } from "./ui";
 
-export type AyarBolum = "general" | "models" | "connections" | "persona" | "advanced";
+export type AyarBolum = "general" | "models" | "purposes" | "connections" | "persona" | "advanced";
 
-const SIRA: AyarBolum[] = ["general", "models", "connections", "persona", "advanced"];
+const SIRA: AyarBolum[] = ["general", "models", "purposes", "connections", "persona", "advanced"];
 const UST = 64;
 
 export function SettingsView(props: {
@@ -25,6 +25,7 @@ export function SettingsView(props: {
   mod: "view" | "edit";
   onMod: (v: "view" | "edit") => void;
   models: ReactNode;
+  purposes: ReactNode;
   connections: ReactNode;
   persona: ReactNode;
   t: (k: string) => string;
@@ -36,6 +37,7 @@ export function SettingsView(props: {
   const kapRef = useRef<HTMLDivElement | null>(null);
   const generalRef = useRef<HTMLElement | null>(null);
   const modelsRef = useRef<HTMLElement | null>(null);
+  const purposesRef = useRef<HTMLElement | null>(null);
   const connectionsRef = useRef<HTMLElement | null>(null);
   const personaRef = useRef<HTMLElement | null>(null);
   const advancedRef = useRef<HTMLElement | null>(null);
@@ -43,6 +45,7 @@ export function SettingsView(props: {
   const refs: Record<AyarBolum, RefObject<HTMLElement | null>> = {
     general: generalRef,
     models: modelsRef,
+    purposes: purposesRef,
     connections: connectionsRef,
     persona: personaRef,
     advanced: advancedRef,
@@ -102,6 +105,7 @@ export function SettingsView(props: {
   const etiket: Record<AyarBolum, string> = {
     general: t("settings.general"),
     models: t("models.title"),
+    purposes: t("purposes.title"),
     connections: t("connections.title"),
     persona: t("persona.title"),
     advanced: t("settings.advanced"),
@@ -213,6 +217,14 @@ export function SettingsView(props: {
             <p>{t("models.hint")}</p>
           </header>
           {props.models}
+        </section>
+
+        <section className="ayar-blok" ref={purposesRef}>
+          <header className="ayar-bas">
+            <h2>{t("purposes.title")}</h2>
+            <p>{t("purposes.subtitle")}</p>
+          </header>
+          {props.purposes}
         </section>
 
         <section className="ayar-blok" ref={connectionsRef}>
