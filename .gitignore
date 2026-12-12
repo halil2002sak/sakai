@@ -22,3 +22,6 @@ rewrite/setup-dist/
 
 rewrite/sakai/dist/
 rewrite/*/dist/
+
+rewrite/setup-test/
+rewrite/sakai-setup.out
