@@ -27006,15 +27006,35 @@ function TerminalView(props) {
     termRef.current = term;
     fitRef.current = fit;
     api.term.create(props.id);
+    let son = `
+`;
+    let sayac = 0;
+    const istem = () => {
+      term.write(son === `
+` ? "PS> " : `\r
+PS> `);
+      son = " ";
+    };
+    const istemZamanla = () => {
+      if (sayac)
+        window.clearTimeout(sayac);
+      sayac = window.setTimeout(istem, 320);
+    };
     const offData = api.term.onData((id, data) => {
-      if (id === props.id)
-        term.write(data);
+      if (id !== props.id)
+        return;
+      term.write(data);
+      son = data.slice(-1);
+      istemZamanla();
     });
     const offExit = api.term.onExit((id, code) => {
-      if (id === props.id)
+      if (id === props.id) {
+        if (sayac)
+          window.clearTimeout(sayac);
         term.write(`\r
 [exit ${code}]\r
 `);
+      }
     });
     const tampon = { metin: "" };
     const yaz = term.onData((data) => {
@@ -27027,6 +27047,8 @@ function TerminalView(props) {
           api.term.input(props.id, `${tampon.metin}\r
 `);
           tampon.metin = "";
+          son = `
+`;
         } else if (ch === "") {
           if (tampon.metin.length) {
             tampon.metin = tampon.metin.slice(0, -1);
@@ -27037,12 +27059,16 @@ function TerminalView(props) {
 `);
           api.term.input(props.id, "\x03");
           tampon.metin = "";
+          son = `
+`;
+          istemZamanla();
         } else if (ch >= " ") {
           tampon.metin += ch;
           term.write(ch);
         }
       }
     });
+    istem();
     const ro = new ResizeObserver(() => {
       try {
         fit.fit();
@@ -27051,6 +27077,8 @@ function TerminalView(props) {
     ro.observe(kap);
     term.focus();
     return () => {
+      if (sayac)
+        window.clearTimeout(sayac);
       ro.disconnect();
       yaz.dispose();
       offData();

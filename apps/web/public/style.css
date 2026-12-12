@@ -2761,6 +2761,7 @@ button:focus-visible {
   position: relative;
   display: flex;
   align-items: center;
+  align-self: stretch;
 }
 
 .durum-kisi {
@@ -2791,7 +2792,7 @@ button:focus-visible {
 .durum-menu {
   position: absolute;
   right: 0;
-  bottom: 100%;
+  bottom: calc(100% + 2px);
   z-index: 40;
   width: 210px;
   padding: 6px 4px;

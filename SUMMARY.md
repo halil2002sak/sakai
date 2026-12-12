@@ -247,7 +247,7 @@ Yerleşim:
 - Widget’lar: son siteler (tarayıcıda gezilen en fazla 8 adres, küçük kartlar; sayfa başlığı gösterilir, aynı alan adı tek kayıt) + üç örnek senaryo. Senaryoya tıklayınca komut metni yazma kutusuna gelir.
 - Alt durum çubuğu: solda bağlantı noktası (yeşil/kırmızı, tıklayınca API), ortada zeka/muhakeme/tur düğmeleri + modalite switch, sağda kişilik menüsü ve info düğmesi. Sürüm ve model adı buradan kaldırıldı.
 - Tarayıcı sekmesi: masaüstünde gerçek Chromium görünümü (`<webview>`); tarayıcıda açılınca iframe yedeği. Geri / ileri / yenile, adres çubuğu (kilit simgesi), dışta aç. Her sekme kendi geçmişini tutar; sekme değişince sayfa korunur. `Ctrl+L` adres çubuğuna odaklanır. Google gibi gömülmeyi engelleyen siteler masaüstünde açılır. Gezilen adresler “son siteler” widget’ına yazılır.
-- Terminal sekmesi: `cmd.exe` (echo kapalı) + xterm.js. Komut çalışır, çıktı akar; yazılan karakter yerelde gösterilir. Her sekme kendi kabuğunu açar; sekme kapanınca süreç ölür.
+- Terminal sekmesi: PowerShell 7 (`pwsh`; yoksa Windows PowerShell) + xterm.js. Kabuk `-Command -` ile sessiz çalışır; istem (`PS>`) ve yazım yerelde çizilir. Her sekme kendi kabuğunu açar; sekme kapanınca süreç ölür.
 
 Durum çubuğu:
 - solda bağlantı noktası: yeşil bağlı, kırmızı kapalı. Tıklayınca Ayarlar → API. Yazı yok.
@@ -292,7 +292,7 @@ Diğer:
 - PWA manifest + SVG ikon. Kelime logu başlık çubuğunda; torii yalnız profil avatarında.
 - Masaüstü: `apps/desktop/electron/main.cjs` Electron kabuğu. Gateway/web kapalıysa kendisi açar, pencere kapanınca kapatır. Pencere boyutu `data/desktop/window.json` içinde. Kabuk `--no-sandbox` ile çalışır (bu Windows sürümünde sandbox çöküyor).
 - Son siteler widget’ı sayfa başlığını gösterir.
-- Terminal sekmesi (cmd.exe + xterm) çalışıyor; her sekme ayrı kabuk.
+- Terminal sekmesi (pwsh + xterm) çalışıyor; her sekme ayrı kabuk, istem yerelde.
 - Tray: durum rengi taşıyan torii ikonu (`apps/desktop/electron/tray/`): boşta gri, çalışırken beyaz, hatada kırmızı, bağlantı yoksa koyu. Menüde Göster/Gizle, New chat, durum, Reload, Quit. İkon tıklaması pencereyi gizler/gösterir.
 
 ---
@@ -322,7 +322,7 @@ Ek scriptler: `test/offline.ts` (sahte fetch), `test/server-check.ts`.
 - Bağlam kurma, özetleme ve retrieval henüz yok; istek mesaj listesini olduğu gibi gönderir.
 - Fork, artifact görünümü ve geçmiş arama henüz yok. Otomatik artifact sekmesi yok. “Neden?” yalnız son cevabın tarifini gösterir.
 - Terminal, editör ve dosya yöneticisi sekmesi: terminal var; editör ve dosya yöneticisi yok.
-- Terminal PTY kullanmaz (`cmd.exe` + boru). Tam ekran TUI uygulamaları (vim, htop) düzgün çalışmaz; ok tuşu ve komut geçmişi yok.
+- Terminal PTY kullanmaz (`pwsh -Command -` + boru). Tam ekran TUI uygulamaları (vim, htop) düzgün çalışmaz; ok tuşu ve komut geçmişi yok. İstem sabittir (`PS>`), çalışma dizinini göstermez.
 - Tema yöneticisi var: üç hazır tema + özel tema (23 renk). Yerleşim değişmez.
 - Amaç havuzunda seçilen görev modeli, ilgili görev API'sini desteklemek zorunda; uygulama bunu doğrulamaz, hata sağlayıcıdan gelir.
 - Persona profilleri SQLite (`profiles`) tablosunda; aktif profil kimliği tarayıcıda.

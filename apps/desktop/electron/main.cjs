@@ -363,7 +363,9 @@ const terminaller = new Map();
 
 function terminalBaslat(id) {
   if (terminaller.has(id)) return;
-  const proc = spawn("cmd.exe", ["/Q", "/K"], {
+  const pwshVar = spawnSync("where", ["pwsh"], { windowsHide: true }).status === 0;
+  const exe = pwshVar ? "pwsh.exe" : "powershell.exe";
+  const proc = spawn(exe, ["-NoLogo", "-NoProfile", "-Command", "-"], {
     cwd: process.cwd(),
     env: { ...process.env, TERM: "xterm-256color" },
     windowsHide: true,
@@ -381,12 +383,6 @@ function terminalBaslat(id) {
     terminaller.delete(id);
     if (winRef && !winRef.isDestroyed()) winRef.webContents.send("term:exit", id, code ?? 0);
   });
-
-  try {
-    proc.stdin.write("chcp 65001>nul\r\n");
-  } catch {
-    /* kapanmis olabilir */
-  }
 }
 
 ipcMain.on("term:create", (_event, id) => terminalBaslat(String(id)));

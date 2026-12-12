@@ -44,14 +44,32 @@ export function TerminalView(props: { id: string; aktif: boolean; t: (k: string)
     fitRef.current = fit;
 
     api.term.create(props.id);
+
+    // pwsh -Command -: istem yok. Istemi yerelde ciz, yazimi yerelde goster.
+    let son = "\n";
+    let sayac = 0;
+    const istem = () => {
+      term.write(son === "\n" ? "PS> " : "\r\nPS> ");
+      son = " ";
+    };
+    const istemZamanla = () => {
+      if (sayac) window.clearTimeout(sayac);
+      sayac = window.setTimeout(istem, 320);
+    };
+
     const offData = api.term.onData((id, data) => {
-      if (id === props.id) term.write(data);
+      if (id !== props.id) return;
+      term.write(data);
+      son = data.slice(-1);
+      istemZamanla();
     });
     const offExit = api.term.onExit((id, code) => {
-      if (id === props.id) term.write(`\r\n[exit ${code}]\r\n`);
+      if (id === props.id) {
+        if (sayac) window.clearTimeout(sayac);
+        term.write(`\r\n[exit ${code}]\r\n`);
+      }
     });
 
-    // kabuk echo yapmaz (/Q): yazilan karakteri yerelde goster
     const tampon = { metin: "" };
     const yaz = term.onData((data) => {
       if (data.startsWith("\x1b")) return; // ok tuslari, kisa yol
@@ -60,6 +78,7 @@ export function TerminalView(props: { id: string; aktif: boolean; t: (k: string)
           term.write("\r\n");
           api.term.input(props.id, `${tampon.metin}\r\n`);
           tampon.metin = "";
+          son = "\n";
         } else if (ch === "\x7f") {
           if (tampon.metin.length) {
             tampon.metin = tampon.metin.slice(0, -1);
@@ -69,12 +88,16 @@ export function TerminalView(props: { id: string; aktif: boolean; t: (k: string)
           term.write("^C\r\n");
           api.term.input(props.id, "\x03");
           tampon.metin = "";
+          son = "\n";
+          istemZamanla();
         } else if (ch >= " ") {
           tampon.metin += ch;
           term.write(ch);
         }
       }
     });
+
+    istem();
 
     const ro = new ResizeObserver(() => {
       try {
@@ -87,6 +110,7 @@ export function TerminalView(props: { id: string; aktif: boolean; t: (k: string)
     term.focus();
 
     return () => {
+      if (sayac) window.clearTimeout(sayac);
       ro.disconnect();
       yaz.dispose();
       offData();
