@@ -67,6 +67,7 @@ export type SakaiRequest = {
   toolChoice?: "auto" | "none" | { name: string };
   params?: Params;
   reasoning?: Reasoning;
+  regen?: boolean;
 };
 
 export type Finish = "stop" | "length" | "tool" | "content_filter";

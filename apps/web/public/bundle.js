@@ -12756,6 +12756,8 @@ var en = {
   "msg.model": "sakai",
   "md.copy": "copy",
   "md.copied": "copied",
+  "msg.copy": "copy",
+  "msg.retry": "regenerate",
   "msg.empty": "(empty answer)",
   "msg.error": "error",
   "events.title": "Events",
@@ -13044,6 +13046,8 @@ var tr = {
   "msg.model": "sakai",
   "md.copy": "kopyala",
   "md.copied": "kopyalandı",
+  "msg.copy": "kopyala",
+  "msg.retry": "yeniden üret",
   "msg.empty": "(boş cevap)",
   "msg.error": "hata",
   "events.title": "Olaylar",
@@ -20600,11 +20604,8 @@ function ChatPane(props) {
     return [etiket, metinOf(m)].filter(Boolean).join(`
 `);
   }
-  async function gonder() {
-    const metin = girdi.trim();
-    if (!metin && !ekler.length || mesgul)
-      return;
-    const etkin = (v) => v === "auto" ? props.ayar.tier === "auto" ? "medium" : props.ayar.tier : v;
+  const etkin = (v) => v === "auto" ? props.ayar.tier === "auto" ? "medium" : props.ayar.tier : v;
+  async function calistir(gecmis, kullanici, regen = false) {
     let tid = threadId;
     if (!tid) {
       const yeni = await threadApi.olustur(gateway).catch((e) => {
@@ -20619,13 +20620,7 @@ function ChatPane(props) {
     }
     setMesgul(true);
     props.onTray("busy");
-    setGirdi("");
-    setEkleAcik(false);
-    const onceki = mesajlar;
-    const icerik = [...ekler, ...metin ? [{ type: "text", text: metin }] : []];
-    const kullanici = { role: "user", content: icerik };
-    setMesajlar([...onceki, kullanici, { role: "assistant", content: [] }]);
-    setEkler([]);
+    setMesajlar([...gecmis, kullanici, { role: "assistant", content: [] }]);
     let toplam = "";
     try {
       for await (const ev of akis(gateway, {
@@ -20644,7 +20639,8 @@ function ChatPane(props) {
           ...props.ayar.enabled?.length ? { enabled: props.ayar.enabled } : {},
           ...props.ayar.bolt ? { judge: true } : {}
         },
-        messages: [...onceki, kullanici]
+        messages: [...gecmis, kullanici],
+        ...regen ? { regen: true } : {}
       })) {
         if (ev.type === "start") {
           const ad = `${ev.provider}/${ev.native}`;
@@ -20708,6 +20704,34 @@ function ChatPane(props) {
       setMesgul(false);
     }
   }
+  async function gonder() {
+    const metin = girdi.trim();
+    if (!metin && !ekler.length || mesgul)
+      return;
+    const kullanici = {
+      role: "user",
+      content: [...ekler, ...metin ? [{ type: "text", text: metin }] : []]
+    };
+    const gecmis = mesajlar;
+    setGirdi("");
+    setEkleAcik(false);
+    setEkler([]);
+    await calistir(gecmis, kullanici);
+  }
+  async function yenidenUret() {
+    if (mesgul)
+      return;
+    let i = -1;
+    for (let j = mesajlar.length - 1;j >= 0; j--) {
+      if (mesajlar[j].role === "user") {
+        i = j;
+        break;
+      }
+    }
+    if (i < 0)
+      return;
+    await calistir(mesajlar.slice(0, i), mesajlar[i], true);
+  }
   const saat = new Date().getHours();
   const selamKey = saat < 5 ? "night" : saat < 12 ? "morning" : saat < 18 ? "afternoon" : saat < 23 ? "evening" : "night";
   const selam = `${t(`home.${selamKey}`)}${props.ayar.isim ? `, ${props.ayar.isim}` : ""}`;
@@ -20768,14 +20792,29 @@ function ChatPane(props) {
                   t
                 })
               }),
-              m.role === "assistant" && m.meta && !bekliyor && /* @__PURE__ */ jsx_runtime13.jsx("button", {
-                type: "button",
-                className: "why-btn",
-                onClick: () => {
-                  props.onWhy(mesajlar, i);
-                  props.onOpenLog();
-                },
-                children: t("why.button")
+              m.role === "assistant" && !bekliyor && /* @__PURE__ */ jsx_runtime13.jsxs("div", {
+                className: "mesaj-eylem",
+                children: [
+                  yazi && /* @__PURE__ */ jsx_runtime13.jsx("button", {
+                    type: "button",
+                    onClick: () => void navigator.clipboard.writeText(yazi),
+                    children: t("msg.copy")
+                  }),
+                  i === mesajlar.length - 1 && !mesgul && /* @__PURE__ */ jsx_runtime13.jsx("button", {
+                    type: "button",
+                    onClick: () => void yenidenUret(),
+                    children: t("msg.retry")
+                  }),
+                  m.meta && /* @__PURE__ */ jsx_runtime13.jsx("button", {
+                    type: "button",
+                    className: "why-btn",
+                    onClick: () => {
+                      props.onWhy(mesajlar, i);
+                      props.onOpenLog();
+                    },
+                    children: t("why.button")
+                  })
+                ]
               })
             ]
           }, i);

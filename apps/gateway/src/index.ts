@@ -809,9 +809,10 @@ async function cagri(req: Request): Promise<Response> {
   // thread kaydi
   const threadId =
     typeof body.threadId === "string" && store.var(body.threadId) ? body.threadId : null;
+  const regen = body.regen === true;
 
   const kullaniciMetni = sonKullaniciMetni(istek);
-  if (threadId && kullaniciMetni.trim()) {
+  if (threadId && kullaniciMetni.trim() && !regen) {
     store.olayEkle(threadId, "user", "message", [{ type: "text", text: kullaniciMetni }]);
   }
   const t0 = Date.now();
@@ -820,6 +821,7 @@ async function cagri(req: Request): Promise<Response> {
     try {
       const cevap = await sakai.run(istek);
       if (threadId) {
+        if (regen) store.sonCevapSil(threadId);
         cevapKaydet(
           threadId,
           `${cevap.provider}/${cevap.native}`,
@@ -864,6 +866,7 @@ async function cagri(req: Request): Promise<Response> {
             const model = provider && native ? `${provider}/${native}` : "auto";
             const meta = tarifOf(model, istek, t0, [...tools], ev.usage, ev.finish);
             if (threadId) {
+              if (regen) store.sonCevapSil(threadId);
               store.olayEkle(
                 threadId,
                 "assistant",

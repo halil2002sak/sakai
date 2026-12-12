@@ -207,6 +207,18 @@ export class Store {
     return sonuc.changes > 0;
   }
 
+  /** son asistan cevabini siler (yeniden uretme). */
+  sonCevapSil(threadId: string): boolean {
+    const satir = this.db
+      .query(
+        "SELECT id FROM events WHERE thread_id = ? AND role = 'assistant' ORDER BY seq DESC LIMIT 1",
+      )
+      .get(threadId) as { id: string } | null;
+    if (!satir) return false;
+    this.db.query("DELETE FROM events WHERE id = ?").run(satir.id);
+    return true;
+  }
+
   sil(id: string, kalici = false): boolean {
     if (!kalici) {
       const simdi = Date.now();

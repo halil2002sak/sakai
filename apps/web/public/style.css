@@ -2740,7 +2740,17 @@ button:focus-visible {
   display: flex;
   align-items: center;
   padding: 0 16px;
+  border: 0;
   border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+}
+
+.baslik-marka:hover {
+  background: var(--panel-2);
 }
 
 .durum-nokta {
@@ -4094,5 +4104,22 @@ kbd {
 }
 
 .ev-kisa button:hover {
+  color: var(--text);
+}
+.mesaj-eylem {
+  display: flex;
+  gap: 14px;
+  margin-top: 2px;
+}
+
+.mesaj-eylem button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  font-size: 10.5px;
+}
+
+.mesaj-eylem button:hover {
   color: var(--text);
 }

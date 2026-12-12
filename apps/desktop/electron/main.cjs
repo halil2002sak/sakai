@@ -259,7 +259,7 @@ let trayState = "idle";
 
 function trayImage(state) {
   const s = ["busy", "error", "offline"].includes(state) ? state : "idle";
-  return nativeImage.createFromPath(path.join(__dirname, "tray", `tray-${s}-16.png`));
+  return nativeImage.createFromPath(path.join(__dirname, "tray", `tray-${s}-32.png`));
 }
 
 function windowVisible() {

@@ -143,13 +143,10 @@ export function ChatPane(props: {
     return [etiket, metinOf(m)].filter(Boolean).join("\n");
   }
 
-  async function gonder() {
-    const metin = girdi.trim();
-    if ((!metin && !ekler.length) || mesgul) return;
+  const etkin = (v: Secim): Level =>
+    v === "auto" ? (props.ayar.tier === "auto" ? "medium" : props.ayar.tier) : v;
 
-    const etkin = (v: Secim): Level =>
-      v === "auto" ? (props.ayar.tier === "auto" ? "medium" : props.ayar.tier) : v;
-
+  async function calistir(gecmis: Mesaj[], kullanici: Mesaj, regen = false) {
     let tid = threadId;
     if (!tid) {
       const yeni = await threadApi.olustur(gateway).catch((e: Error) => {
@@ -164,14 +161,8 @@ export function ChatPane(props: {
 
     setMesgul(true);
     props.onTray("busy");
-    setGirdi("");
-    setEkleAcik(false);
 
-    const onceki = mesajlar;
-    const icerik: Blok[] = [...ekler, ...(metin ? [{ type: "text" as const, text: metin }] : [])];
-    const kullanici: Mesaj = { role: "user", content: icerik };
-    setMesajlar([...onceki, kullanici, { role: "assistant", content: [] }]);
-    setEkler([]);
+    setMesajlar([...gecmis, kullanici, { role: "assistant", content: [] }]);
 
     let toplam = "";
 
@@ -192,7 +183,8 @@ export function ChatPane(props: {
           ...(props.ayar.enabled?.length ? { enabled: props.ayar.enabled } : {}),
           ...(props.ayar.bolt ? { judge: true } : {}),
         },
-        messages: [...onceki, kullanici],
+        messages: [...gecmis, kullanici],
+        ...(regen ? { regen: true } : {}),
       })) {
         if (ev.type === "start") {
           const ad = `${ev.provider}/${ev.native}`;
@@ -258,6 +250,33 @@ export function ChatPane(props: {
     }
   }
 
+  async function gonder() {
+    const metin = girdi.trim();
+    if ((!metin && !ekler.length) || mesgul) return;
+    const kullanici: Mesaj = {
+      role: "user",
+      content: [...ekler, ...(metin ? [{ type: "text" as const, text: metin }] : [])],
+    };
+    const gecmis = mesajlar;
+    setGirdi("");
+    setEkleAcik(false);
+    setEkler([]);
+    await calistir(gecmis, kullanici);
+  }
+
+  async function yenidenUret() {
+    if (mesgul) return;
+    let i = -1;
+    for (let j = mesajlar.length - 1; j >= 0; j--) {
+      if (mesajlar[j]!.role === "user") {
+        i = j;
+        break;
+      }
+    }
+    if (i < 0) return;
+    await calistir(mesajlar.slice(0, i), mesajlar[i]!, true);
+  }
+
   const saat = new Date().getHours();
   const selamKey =
     saat < 5 ? "night" : saat < 12 ? "morning" : saat < 18 ? "afternoon" : saat < 23 ? "evening" : "night";
@@ -296,17 +315,34 @@ export function ChatPane(props: {
                     <Markdown text={yazi} t={t} />
                   )}
                 </div>
-                {m.role === "assistant" && m.meta && !bekliyor && (
-                  <button
-                    type="button"
-                    className="why-btn"
-                    onClick={() => {
-                      props.onWhy(mesajlar, i);
-                      props.onOpenLog();
-                    }}
-                  >
-                    {t("why.button")}
-                  </button>
+                {m.role === "assistant" && !bekliyor && (
+                  <div className="mesaj-eylem">
+                    {yazi && (
+                      <button
+                        type="button"
+                        onClick={() => void navigator.clipboard.writeText(yazi)}
+                      >
+                        {t("msg.copy")}
+                      </button>
+                    )}
+                    {i === mesajlar.length - 1 && !mesgul && (
+                      <button type="button" onClick={() => void yenidenUret()}>
+                        {t("msg.retry")}
+                      </button>
+                    )}
+                    {m.meta && (
+                      <button
+                        type="button"
+                        className="why-btn"
+                        onClick={() => {
+                          props.onWhy(mesajlar, i);
+                          props.onOpenLog();
+                        }}
+                      >
+                        {t("why.button")}
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             );
