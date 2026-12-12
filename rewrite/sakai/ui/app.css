@@ -255,3 +255,33 @@ body {
 
 /* ---- loglar ---- */
 .loglar { margin: 0; font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: pre-wrap; }
+
+
+/* ---- temalar ---- */
+html[data-tema="slate"] {
+  --bg: #0b0e12;
+  --bg2: #10151b;
+  --panel: #141a21;
+  --panel2: #1a2129;
+  --panel3: #222b35;
+  --line: #263039;
+  --line2: #36434f;
+  --text: #e8eef5;
+  --muted: #93a1b0;
+  --faint: #64717d;
+}
+html[data-tema="paper"] {
+  --bg: #f4f1ea;
+  --bg2: #ece7dd;
+  --panel: #fbf9f4;
+  --panel2: #f1ece2;
+  --panel3: #e6dfd2;
+  --line: #d8d0c0;
+  --line2: #c2b8a6;
+  --text: #23211d;
+  --muted: #6b645a;
+  --faint: #918878;
+  --accent: #2b2a26;
+}
+html[data-tema="paper"] .marka-isaret { color: #fbf9f4; }
+html[data-tema="paper"] .pencere button.kapat:hover { background: #8a2424; color: #fff; }

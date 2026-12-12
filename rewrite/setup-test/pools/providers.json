@@ -1,0 +1,27 @@
+{
+  "format": "sakai/pools/providers/1",
+  "providers": [
+    {
+      "id": "nvidia",
+      "adapter": "openai",
+      "baseUrl": "https://integrate.api.nvidia.com/v1",
+      "keyEnv": "NVIDIA_API_KEY",
+      "options": {
+        "media": {
+          "audio": "audio_url",
+          "video": "video_url"
+        }
+      }
+    },
+    {
+      "id": "go",
+      "adapter": "openai",
+      "baseUrl": "https://opencode.ai/inference/go/v1",
+      "keyEnv": "OPENCODE_API_KEY",
+      "options": {
+        "sessionHeader": "x-opencode-session",
+        "responses": true
+      }
+    }
+  ]
+}

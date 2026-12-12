@@ -19,6 +19,11 @@ const ADLAR = {
   terminal: "Terminal", browser: "Browser", settings: "Settings",
 };
 
+function temaUygula(ad) {
+  document.documentElement.dataset.tema = ad;
+  localStorage.setItem("sakai_tema", ad);
+}
+
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 async function api(yol, secenek) {
@@ -266,7 +271,25 @@ async function gonder(s) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ threadId: s.threadId, text: metin }),
     });
-    s.mesajlar.push({ rol: "assistant", metin: v.metin || "" });
+    const tam = v.metin || "";
+    const mesaj = { rol: "assistant", metin: "" };
+    s.mesajlar.push(mesaj);
+    yeniden();
+    // gorunum akisi: metni parca parca yaz
+    await new Promise((bitir) => {
+      let i = 0;
+      const adim = Math.max(2, Math.ceil(tam.length / 220));
+      const zaman = setInterval(() => {
+        i = Math.min(tam.length, i + adim);
+        mesaj.metin = tam.slice(0, i);
+        const son = document.querySelector(".mesaj.asistan:last-of-type .md");
+        if (son) son.textContent = mesaj.metin;
+        if (i >= tam.length) {
+          clearInterval(zaman);
+          bitir();
+        }
+      }, 16);
+    });
     durum.durum = "ready";
   } catch (e) {
     s.mesajlar.push({ rol: "assistant", metin: `hata: ${e.message}` });
@@ -445,6 +468,15 @@ function ayarlar() {
   return h("div", { class: "kaydir" },
     h("div", { class: "orta" },
       h("h1", { class: "sayfa-baslik" }, "Settings"),
+      h("div", { class: "bolum" }, "Appearance"),
+      h("div", { class: "kart" },
+        h("div", { class: "satir", style: { gap: "8px" } },
+          ...["graphite", "slate", "paper"].map((ad) =>
+            h("button", { class: "mini" + ((localStorage.getItem("sakai_tema") || "graphite") === ad ? " secili" : ""),
+              onclick: () => { temaUygula(ad); yeniden(); } }, ad)
+          )
+        )
+      ),
       h("div", { class: "bolum" }, "System"),
       h("div", { class: "kart" },
         kv("Models", String(m.modeller)),
@@ -487,4 +519,5 @@ async function baslat() {
   }
 }
 
+temaUygula(localStorage.getItem("sakai_tema") || "graphite");
 baslat();

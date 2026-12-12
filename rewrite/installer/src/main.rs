@@ -60,9 +60,9 @@ fn kur() -> Result<PathBuf, String> {
 
     dosyalari_cikar(&PAYLOAD, &hedef)?;
 
-    let exe = hedef.join("sakai-app.exe");
+    let exe = hedef.join("sakai.exe");
     if !exe.exists() {
-        return Err("sakai-app.exe pakette yok".into());
+        return Err("sakai.exe pakette yok".into());
     }
 
     kisayol_olustur(&exe, &hedef);
@@ -139,7 +139,7 @@ fn kaldir_uygula() -> Result<(), String> {
 
     // once uygulamayi kapat
     let _ = std::process::Command::new("taskkill")
-        .args(["/IM", "sakai-app.exe", "/F"])
+        .args(["/IM", "sakai.exe", "/F"])
         .output();
     let _ = std::process::Command::new("taskkill")
         .args(["/IM", "sakai-gateway.exe", "/F"])

@@ -1,0 +1,60 @@
+{
+  "format": "sakai/pools/tasks/1",
+  "tasks": [
+    {
+      "name": "decide",
+      "kind": "decisions",
+      "provider": "nvidia",
+      "model": "perplexity-ai/pplx-decider-v1.3"
+    },
+    {
+      "name": "pii",
+      "kind": "pii",
+      "provider": "nvidia",
+      "model": "fastino/gliner2-pii",
+      "options": {
+        "labels": [
+          "email",
+          "phone_number",
+          "person",
+          "full_name",
+          "address",
+          "street_address",
+          "city",
+          "postal_code",
+          "iban",
+          "payment_card",
+          "card_number",
+          "api_key",
+          "password"
+        ]
+      }
+    },
+    {
+      "name": "safety",
+      "kind": "safety",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3.5-content-safety"
+    },
+    {
+      "name": "translate",
+      "kind": "translate",
+      "provider": "nvidia",
+      "model": "nvidia/riva-translate-4b-instruct-v2"
+    },
+    {
+      "name": "rerank",
+      "kind": "rerank",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3.5-rerank-8b",
+      "options": { "baseUrl": "https://ai.api.nvidia.com/v1" }
+    },
+    {
+      "name": "embed",
+      "kind": "embed",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3.5-embed-8b",
+      "options": { "inputType": "passage" }
+    }
+  ]
+}
