@@ -353,36 +353,11 @@ function durumCubugu() {
         h("span", { class: "nokta " + (hata ? "kotu" : "iyi") })),
       aktif?.tur === "terminal"
         ? h("span", { class: "durum-term" },
-            h("select", { class: "durum-sec", "aria-label": "Terminal shell" },
-              h("option", { value: "powershell" }, "PowerShell")),
             h("button", { type: "button", class: "durum-term-btn", title: "Restart", onclick: () => { aktif.cikti = ""; yeniden(); } }, ikon("yenile", 12)))
         : null
     ),
-    h("div", { class: "durum-orta" },
-      cycDugme("Intelligence", "intelligence", "sakai_tier"),
-      cycDugme("Reasoning", "effort", "sakai_effort"),
-      cycDugme("Passes", "turns", "sakai_rounds"),
-      h("span", { class: "durum-mod", title: "Modality" },
-        switchDugme(durum.medya, (v) => { durum.medya = v; localStorage.setItem("sakai_medya", String(v)); yeniden(); }))
-    ),
+    h("div", { class: "durum-orta" }),
     h("div", { class: "durum-sag" },
-      h("div", { class: "durum-menu-kap" },
-        h("button", {
-          type: "button", class: "durum-kisi", title: "Persona", "aria-expanded": String(durum.kisiAcik),
-          onclick: () => { durum.kisiAcik = !durum.kisiAcik; yeniden(); },
-        }, h("span", { class: "durum-kisi-ad" }, aktifProfil()?.ad || "Default"), ikon("asagi", 12)),
-        durum.kisiAcik ? h("div", { class: "durum-menu" },
-          h("span", { class: "durum-menu-bas" }, "Persona"),
-          ...profiller.map((p) =>
-            h("button", {
-              type: "button", class: p.id === aktifProfilId ? "secili" : "",
-              onclick: () => { aktifProfilId = p.id; localStorage.setItem("sakai_profil", p.id); durum.kisiAcik = false; yeniden(); },
-            }, h("span", null, p.ad || "Unnamed"), p.id === aktifProfilId ? ikon("isaret", 12) : null)),
-          h("div", { class: "durum-menu-ayrac" }),
-          h("button", {
-            type: "button",
-            onclick: () => { durum.kisiAcik = false; sekmeAc("settings"); setTimeout(() => document.getElementById("ayar-persona")?.scrollIntoView({ behavior: "smooth" }), 80); },
-          }, h("span", null, "Manage personas"))) : null),
       ikonDugme("bilgi", "Shortcuts", () => { durum.bilgiAcik = true; yeniden(); })
     )
   );
@@ -530,56 +505,27 @@ function sohbet(s) {
     setTimeout(() => { akis.scrollTop = akis.scrollHeight; }, 0);
   }
 
-  s.ekler = s.ekler || [];
   const girdi = h("textarea", {
     class: "girdi-alani", rows: "2", placeholder: "Ask anything. Sakai picks the model.", value: s.girdi || "",
     oninput: (e) => {
       s.girdi = e.target.value;
       const b = document.querySelector(".gonder");
-      if (b) b.disabled = s.mesgul || (!s.girdi.trim() && !s.ekler.length);
+      if (b) b.disabled = s.mesgul || !s.girdi.trim();
     },
     onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); gonder(s); } },
   });
-
-  const eklerKutu = s.ekler.length
-    ? h("div", { class: "ekler" },
-        ...s.ekler.map((ek, i) =>
-          h("span", { class: "ek" },
-            ek.ad || (ek.tur === "image" ? "Image" : ek.tur === "video" ? "Video" : "Audio"),
-            h("button", {
-              type: "button", class: "ek-sil", title: "Remove",
-              onclick: () => { s.ekler.splice(i, 1); yeniden(); },
-            }, ikon("x", 11)))))
-    : null;
 
   const form = h("form", {
     class: "yaz" + (ev ? " buyuk" : ""),
     onsubmit: (e) => { e.preventDefault(); gonder(s); },
   },
     h("div", { class: "yaz-kutu" },
-      eklerKutu,
       girdi,
       h("div", { class: "yaz-alt" },
-        h("div", { class: "ekle" + (s.ekleAcik ? " acik" : "") },
-          h("input", {
-            type: "file", accept: "image/*", class: "ek-girdi", style: { display: "none" },
-            onchange: (e) => {
-              const f = e.target.files?.[0];
-              if (f) s.ekler.push({ tur: "image", ad: f.name });
-              e.target.value = "";
-              yeniden();
-            },
-          }),
-          ikonDugme(s.ekleAcik ? "x" : "plus", s.ekleAcik ? "Remove" : "Attach",
-            () => { s.ekleAcik = !s.ekleAcik; yeniden(); }, !!s.ekleAcik),
-          h("div", { class: "ekle-grup" },
-            ikonDugme("resim", "Image", () => { s.ekleAcik = false; document.querySelector(".ek-girdi")?.click(); }),
-            ikonDugme("video", "Video", () => ekBagla(s, "video")),
-            ikonDugme("ses", "Audio", () => ekBagla(s, "audio")))),
         h("span", { class: "esnek" }),
         h("button", {
           type: "submit", class: "gonder", title: "Send", "aria-label": "Send",
-          disabled: s.mesgul || (!(s.girdi || "").trim() && !s.ekler.length),
+          disabled: s.mesgul || !(s.girdi || "").trim(),
         }, s.mesgul
           ? h("span", { class: "bekle" }, h("span", { class: "nokta-nabiz" }), h("span", { class: "sure" }, "0s"))
           : ikon("yukari", 16)))));
@@ -690,12 +636,9 @@ function ekBagla(s, tur) {
 }
 
 async function gonder(s) {
-  let metin = (s.girdi || "").trim();
-  if (!metin && s.ekler?.length) metin = s.ekler.map((e) => e.ad).filter(Boolean).join("\n");
+  const metin = (s.girdi || "").trim();
   if (!metin || s.mesgul) return;
   s.girdi = "";
-  s.ekler = [];
-  s.ekleAcik = false;
   s.mesgul = true;
   s.odak = true;
   s.mesajlar.push({ rol: "user", metin }, { rol: "assistant", metin: "" });
@@ -1289,7 +1232,7 @@ function modelGorunen() {
 function modelGruplari() {
   const modeller = durum.havuzlar?.models || [];
   const gorunen = modelGorunen();
-  const duzenle = durum.ayarDuzenle;
+  const duzenle = false;
   const parcalar = [];
   const modality = durum.havuzlar?.modality || {};
   const modKartlar = [
@@ -1312,12 +1255,12 @@ function modelGruplari() {
   for (const [seviye, ad] of [["low", "Low"], ["medium", "Medium"], ["high", "High"]]) {
     const liste = gorunen.filter((m) => m.tier === seviye);
     if (!liste.length) continue;
-    const acik = liste.filter((m) => !modelKapali[m.ref]).length;
+    const acik = liste.length;
     parcalar.push(h("section", { class: "grup" },
       h("div", { class: "grup-ust" }, h("h3", null, ad), h("span", { class: "chip" }, `${acik}/${liste.length}`)),
       h("div", { class: "mizgara" },
         ...liste.map((m) => {
-          const kapali = !!modelKapali[m.ref];
+          const kapali = false;
           const secili = modelSecili.has(m.ref);
           const butce = modelButce[m.ref] || "default";
           const kart = h("div", {
@@ -1346,8 +1289,9 @@ function modelGruplari() {
   return parcalar;
 }
 function modellerView() {
+  const duzenle = false;
   const modeller = durum.havuzlar?.models || [];
-  const acik = modeller.filter((m) => !modelKapali[m.ref]).length;
+  const acik = modeller.length;
   const gorunen = modelGorunen();
   const hepsiSecili = gorunen.length > 0 && gorunen.every((m) => modelSecili.has(m.ref));
   return h("div", { class: "modeller" },
@@ -1357,8 +1301,8 @@ function modellerView() {
         value: modelAra, placeholder: "Search models", spellcheck: "false",
         oninput: (e) => { modelAra = e.target.value; const alan = document.querySelector(".model-alan"); if (alan) alan.replaceChildren(...modelGruplari()); },
       }),
-      h("span", { class: "ara-sayi" }, `${acik}/${modeller.length} enabled`)),
-    durum.ayarDuzenle ? h("div", { class: "model-arac" },
+      h("span", { class: "ara-sayi" }, `${acik} models`)),
+    duzenle ? h("div", { class: "model-arac" },
       h("label", { class: "model-hepsi" },
         h("input", {
           type: "checkbox", checked: hepsiSecili,
@@ -1383,8 +1327,7 @@ let amacAcik = false;
 let amacCfg = null;
 function amaclarInit() {
   if (amacCfg) return;
-  const yer = oku("sakai_amaclar", null);
-  amacCfg = yer && typeof yer === "object" ? yer : (durum.havuzlar?.purposes || {});
+  amacCfg = durum.havuzlar?.purposes || {};
 }
 function amacKaydet(cfg) { amacCfg = cfg; yaz("sakai_amaclar", cfg); yeniden(); }
 function amacSatirlar() {
@@ -1407,7 +1350,7 @@ function amaclarView() {
   const modeller = durum.havuzlar?.models || [];
   const cfg = amacCfg || {};
   const chat = cfg.chat?.models || [];
-  const duzenle = durum.ayarDuzenle;
+  const duzenle = false;
   return h("div", { class: "amac" },
     h("p", { class: "amac-hint" }, "Pick which models the chat may use. Nothing selected means all models."),
     h("div", { class: "amac-kart" },
@@ -1472,10 +1415,8 @@ function bagKaydet() {
   yeniden();
 }
 function baglantilarView() {
-  const duzenle = durum.ayarDuzenle;
-  const harita = new Map((durum.havuzlar?.providers || []).map((p) => [p.id, p]));
-  bagEkstra.forEach((p) => harita.set(p.id, p));
-  const liste = [...harita.values()];
+  const duzenle = false;
+  const liste = durum.havuzlar?.providers || [];
   return h("div", { class: "panel-govde" },
     h("header", { class: "panel-bas" },
       h("h2", null, "Connections"),
@@ -1554,7 +1495,7 @@ let aktifProfilId = localStorage.getItem("sakai_profil") || "default";
 function profillerKaydet() { yaz("sakai_profiller", profiller); }
 function aktifProfil() { return profiller.find((p) => p.id === aktifProfilId) || profiller[0]; }
 function personaView() {
-  const duzenle = durum.ayarDuzenle;
+  const duzenle = false;
   const aktif = aktifProfil();
   const varsayilan = !aktif || aktif.id === "default";
   return h("div", { class: "panel-govde" },
@@ -1577,7 +1518,6 @@ function personaView() {
         ...profiller.map((p) =>
           h("div", {
             class: "persona-satir" + (p.id === aktif?.id ? " aktif" : ""),
-            onclick: () => { aktifProfilId = p.id; localStorage.setItem("sakai_profil", p.id); yeniden(); },
           },
             h("span", { class: "persona-ad" }, p.ad || "Unnamed"),
             p.id === "default" ? h("span", { class: "chip" }, "Base") : null,
@@ -1718,52 +1658,18 @@ function ayarlar() {
         h("header", { class: "ayar-bas" },
           h("h2", null, "General"),
           h("p", null, "Connection, name and display.")),
-        h("div", { class: "ayar-cift" },
-          h("div", { class: "ayar-bolum" },
-            h("h3", null, "Connection"),
-            h("div", { class: "alan" },
-              h("div", { class: "alan-ust" }, h("span", null, "Gateway"), h("em", null, "Embedded local API.")),
-              h("div", { class: "satir-grup" },
-                h("input", {
-                  class: "girdi ay-gecit", value: localStorage.getItem("sakai_url") || "sakai://localhost", spellcheck: "false",
-                  disabled: !durum.ayarDuzenle,
-                }),
-                durum.ayarDuzenle ? h("button", {
-                  type: "button", class: "btn primary",
-                  onclick: () => { const i = document.querySelector(".ay-gecit"); if (i) localStorage.setItem("sakai_url", i.value.trim() || "sakai://localhost"); yeniden(); },
-                }, "Save") : null)),
-            h("div", { class: "alan" },
-              h("div", { class: "alan-ust" }, h("span", null, "Name"), h("em", null, "Shown in the greeting.")),
-              h("input", {
-                class: "girdi", value: localStorage.getItem("sakai_isim") || "", placeholder: "Your name", spellcheck: "false",
-                disabled: !durum.ayarDuzenle,
-                oninput: (e) => localStorage.setItem("sakai_isim", e.target.value),
-              }))),
-          h("div", { class: "ayar-bolum" },
-            h("h3", null, "Behavior"),
-            h("div", { class: "ayar-satir" },
-              h("span", null, "Language"),
-              segDugme([{ value: "en", label: "EN" }, { value: "tr", label: "TR" }], durum.dil,
-                (v) => { durum.dil = v; localStorage.setItem("sakai_lang", v); yeniden(); }, !durum.ayarDuzenle, true)),
-            h("div", { class: "ayar-satir" },
-              h("span", null, "Modality"),
-              switchDugme(durum.medya, (v) => { durum.medya = v; localStorage.setItem("sakai_medya", String(v)); yeniden(); }, !durum.ayarDuzenle)),
-            h("div", { class: "ayar-satir" },
-              h("span", null, "Terminal shell"),
-              h("select", { class: "ayar-sec", disabled: !durum.ayarDuzenle, "aria-label": "Terminal shell" },
-                h("option", { value: "powershell" }, "PowerShell"))),
-            h("div", { class: "ayar-satir" },
-              h("span", null, "AI features"),
-              switchDugme(durum.ai, (v) => { durum.ai = v; localStorage.setItem("sakai_ai", String(v)); yeniden(); }, !durum.ayarDuzenle)),
-            h("p", { class: "ayar-not" }, "Turn off to use sakai as a plain workstation. Browser, terminal and files stay."),
-            h("div", { class: "ayar-satir" },
-              h("span", null, "Start at login"),
-              switchDugme(durum.giris, (v) => { durum.giris = v; localStorage.setItem("sakai_giris", String(v)); yeniden(); }, !durum.ayarDuzenle)),
-            h("p", { class: "ayar-not" }, "Launch sakai when Windows starts."),
-            h("div", { class: "ayar-satir" },
-              h("span", null, "Auto model pick"),
-              switchDugme(durum.bolt, (v) => { durum.bolt = v; localStorage.setItem("sakai_bolts", String(v)); yeniden(); }, !durum.ayarDuzenle)),
-            h("p", { class: "ayar-not" }, "Modality sends media to helper models. Judge picks the model for you.")))),
+        h("div", { class: "ayar-bolum" },
+          h("h3", null, "Connection"),
+          h("div", { class: "alan" },
+            h("div", { class: "alan-ust" }, h("span", null, "Name"), h("em", null, "Shown in the greeting.")),
+            h("input", {
+              class: "girdi", value: localStorage.getItem("sakai_isim") || "", placeholder: "Your name", spellcheck: "false",
+              disabled: !durum.ayarDuzenle,
+              oninput: (e) => localStorage.setItem("sakai_isim", e.target.value),
+            })),
+          ayarSatir("Gateway", "embedded"),
+          ayarSatir("Status", durum.durum),
+          ayarSatir("Selection", "auto"))),
 
       h("section", { class: "ayar-blok", id: "ayar-account" },
         h("header", { class: "ayar-bas" },
@@ -1890,14 +1796,7 @@ function paletKomutlari() {
     { ad: "Connections", ipucu: "Settings", run: () => ayarBolumAc("connections") },
     { ad: "Persona", ipucu: "Settings", run: () => ayarBolumAc("persona") },
     { ad: "API", ipucu: "Settings", run: () => ayarBolumAc("api") },
-    { ad: "Language: English", ipucu: "Language", run: () => { durum.dil = "en"; localStorage.setItem("sakai_lang", "en"); } },
-    { ad: "Language: Türkçe", ipucu: "Language", run: () => { durum.dil = "tr"; localStorage.setItem("sakai_lang", "tr"); } },
     ...tumTemalar().map((t) => ({ ad: `Appearance: ${t.ad}`, ipucu: "Theme", run: () => temaSec(t.id) })),
-    ...SEVIYELER.map((v) => ({
-      ad: `Intelligence: ${seviyeEtiket("intelligence", v)}`, ipucu: "Level",
-      run: () => { durum.seviye.intelligence = v; localStorage.setItem("sakai_tier", v); },
-    })),
-    { ad: `Modality: ${durum.medya ? "On" : "Off"}`, ipucu: "Toggle", run: () => { durum.medya = !durum.medya; localStorage.setItem("sakai_medya", String(durum.medya)); } },
     { ad: "Shortcuts", ipucu: "Info", run: () => { durum.bilgiAcik = true; } },
   ];
 }
