@@ -37,6 +37,9 @@ import {
   Terminal as LTerminal,
   House as LHouse,
   File as LFile,
+  Folder as LFolder,
+  FolderOpen as LFolderOpen,
+  Save as LSave,
 } from "lucide-react";
 
 type P = { size?: number; className?: string };
@@ -210,6 +213,18 @@ export function Copy({ size = 14 }: P) {
 
 export function InfoIcon({ size = 15 }: P) {
   return <LInfo size={size} strokeWidth={s} />;
+}
+
+export function FolderIcon({ size = 14 }: P) {
+  return <LFolder size={size} strokeWidth={s} />;
+}
+
+export function FolderOpenIcon({ size = 14 }: P) {
+  return <LFolderOpen size={size} strokeWidth={s} />;
+}
+
+export function SaveIcon({ size = 14 }: P) {
+  return <LSave size={size} strokeWidth={s} />;
 }
 
 export function FileIcon({ size = 14 }: P) {

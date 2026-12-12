@@ -61,7 +61,7 @@ import { ConfirmDialog, InfoDialog, type Onay } from "./info";
 import { Cycle, IconBtn, Switch } from "./ui";
 import { winApi, type ShellDef } from "./win";
 
-const SURUM = "v1";
+const SURUM = "v1.0";
 
 function oku<T>(anahtar: string, ilk: T): T {
   try {

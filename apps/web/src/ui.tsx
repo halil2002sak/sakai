@@ -55,6 +55,7 @@ export function IconBtn(props: {
   onClick: () => void;
   title: string;
   active?: boolean;
+  disabled?: boolean;
   children: ReactNode;
   className?: string;
 }) {
@@ -65,6 +66,7 @@ export function IconBtn(props: {
       title={props.title}
       aria-label={props.title}
       onClick={props.onClick}
+      disabled={props.disabled}
     >
       {props.children}
     </button>

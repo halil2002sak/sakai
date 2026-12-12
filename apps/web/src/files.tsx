@@ -1,6 +1,7 @@
 // files.tsx - klasor sec, agacta gez, dosyayi ac/duzenle/kaydet
 import { useEffect, useState } from "react";
-import { ChevronDown, FileIcon, Plus } from "./icons";
+import { FileIcon, FolderIcon, FolderOpenIcon, Plus, SaveIcon } from "./icons";
+import { IconBtn } from "./ui";
 import { winApi } from "./win";
 
 type Oge = { ad: string; yol: string; klasor: boolean };
@@ -107,7 +108,7 @@ export function FilesView({ t }: { t: (k: string) => string }) {
             <button
               type="button"
               className={`dosya-satir ${secili === o.yol ? "secili" : ""}`}
-              style={{ paddingLeft: 6 + derinlik * 12 }}
+              style={{ paddingLeft: 8 + derinlik * 12 }}
               title={o.yol}
               onClick={() => {
                 if (o.klasor) {
@@ -120,9 +121,13 @@ export function FilesView({ t }: { t: (k: string) => string }) {
               }}
             >
               {o.klasor ? (
-                <ChevronDown size={11} className={acik[o.yol] ? "acik" : ""} />
+                acik[o.yol] ? (
+                  <FolderOpenIcon size={13} />
+                ) : (
+                  <FolderIcon size={13} />
+                )
               ) : (
-                <FileIcon size={11} />
+                <FileIcon size={13} />
               )}
               <span>{o.ad}</span>
             </button>
@@ -141,15 +146,26 @@ export function FilesView({ t }: { t: (k: string) => string }) {
     <div className="dosya">
       <aside className="dosya-yan">
         <div className="dosya-ust">
+          <FolderOpenIcon size={14} />
           <span className="dosya-kok" title={kok}>
             {kok ? kok.split(/[\\/]/).filter(Boolean).pop() : t("files.none")}
           </span>
-          <button type="button" className="sayfa-btn" onClick={() => void klasorSec()}>
-            {t("files.choose")}
-          </button>
+          <IconBtn title={t("files.choose")} onClick={() => void klasorSec()}>
+            <FolderOpenIcon size={14} />
+          </IconBtn>
         </div>
         <div className="dosya-agac">
-          {kok ? <Dal rel="" derinlik={0} /> : <div className="dosya-bos">{t("files.chooseHint")}</div>}
+          {kok ? (
+            <Dal rel="" derinlik={0} />
+          ) : (
+            <div className="dosya-bos">
+              <FolderOpenIcon size={26} />
+              <p>{t("files.chooseHint")}</p>
+              <button type="button" className="btn primary" onClick={() => void klasorSec()}>
+                {t("files.choose")}
+              </button>
+            </div>
+          )}
         </div>
       </aside>
 
@@ -161,18 +177,13 @@ export function FilesView({ t }: { t: (k: string) => string }) {
                 {secili}
                 {kirli ? " *" : ""}
               </span>
-              <div>
-                <button type="button" className="sayfa-btn" title={t("files.new")} onClick={() => void yeniDosya()}>
-                  <Plus size={12} />
-                </button>
-                <button
-                  type="button"
-                  className="sayfa-btn dolu"
-                  disabled={!kirli}
-                  onClick={() => void kaydet()}
-                >
-                  {t("files.save")}
-                </button>
+              <div className="dosya-eylem">
+                <IconBtn title={t("files.new")} onClick={() => void yeniDosya()}>
+                  <Plus size={14} />
+                </IconBtn>
+                <IconBtn title={t("files.save")} onClick={() => void kaydet()} disabled={!kirli}>
+                  <SaveIcon size={14} />
+                </IconBtn>
               </div>
             </div>
             <textarea
@@ -189,7 +200,19 @@ export function FilesView({ t }: { t: (k: string) => string }) {
             />
           </>
         ) : (
-          <div className="dosya-bos">{kok ? t("files.pick") : t("files.chooseHint")}</div>
+          <div className="dosya-bos">
+            {kok ? (
+              <>
+                <FileIcon size={24} />
+                <p>{t("files.pick")}</p>
+              </>
+            ) : (
+              <>
+                <FolderOpenIcon size={26} />
+                <p>{t("files.chooseHint")}</p>
+              </>
+            )}
+          </div>
         )}
         {hata && <div className="dosya-hata">{hata}</div>}
       </section>
