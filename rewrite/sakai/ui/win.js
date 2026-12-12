@@ -33,6 +33,9 @@
     termInput: (t) => gonder("term-input:" + JSON.stringify(t)),
     termSize: (c, r) => gonder(`term-size:${c},${r}`),
     termRestart: () => gonder("term-restart"),
+    termCtrlC: () => gonder("term-ctrlc"),
+    prefsGet: () => gonder("prefs-get"),
+    prefsSetLogin: (v) => gonder("prefs-login:" + (v ? "1" : "0")),
 
     // ayarlar: henuz Rust tarafi yok
     prefs: {

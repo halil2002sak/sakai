@@ -15,6 +15,7 @@ pub struct Api {
     pub model_durum: Mutex<Value>,
     pub personalar: Mutex<Value>,
     pub medya_bellek: Mutex<HashMap<String, String>>,
+    pub term_cocuk: Mutex<Option<u32>>,
 }
 
 fn izle(satir: &str) {
@@ -218,6 +219,18 @@ impl Api {
             Err(_) => yedek_ac(),
         };
         sema(&db);
+        // 30 gunden eski arsivleri temizle
+        {
+            let sinir = simdi() - 30 * 86400 * 1000;
+            let _ = db.execute(
+                "DELETE FROM events WHERE thread_id IN (SELECT id FROM threads WHERE archived_at IS NOT NULL AND archived_at <= ?1)",
+                params![sinir],
+            );
+            let _ = db.execute(
+                "DELETE FROM threads WHERE archived_at IS NOT NULL AND archived_at <= ?1",
+                params![sinir],
+            );
+        }
 
         let model_durum = dosya_json(&havuz.join("model-state.json"));
         let model_durum = if model_durum.is_object() { model_durum } else { json!({}) };
@@ -237,6 +250,7 @@ impl Api {
             model_durum: Mutex::new(model_durum),
             personalar: Mutex::new(personalar),
             medya_bellek: Mutex::new(HashMap::new()),
+            term_cocuk: Mutex::new(None),
             kok: Mutex::new(
                 std::env::var("USERPROFILE")
                     .map(PathBuf::from)
@@ -886,9 +900,20 @@ impl Api {
         let script = format!(
             "Set-Location -LiteralPath '{cwd_str}'; {temiz}; Write-Output ('__SAKAI_CWD__' + $PWD.Path)"
         );
-        match std::process::Command::new("powershell")
+        let cocuk = std::process::Command::new("powershell")
             .args(["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", &script])
-            .output()
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn();
+        let cocuk = match cocuk {
+            Ok(c) => c,
+            Err(e) => return (format!("error: {e}\n"), cwd.to_path_buf()),
+        };
+        *self.term_cocuk.lock().unwrap() = Some(cocuk.id());
+        let sonuc = cocuk.wait_with_output();
+        *self.term_cocuk.lock().unwrap() = None;
+        match sonuc
         {
             Ok(o) => {
                 let mut s = String::from_utf8_lossy(&o.stdout).to_string();
@@ -909,6 +934,30 @@ impl Api {
                 (cikti, yeni)
             }
             Err(e) => (format!("error: {e}\n"), cwd.to_path_buf()),
+        }
+    }
+
+    pub fn term_durdur(&self) {
+        let pid = self.term_cocuk.lock().unwrap().take();
+        if let Some(pid) = pid {
+            let _ = std::process::Command::new("taskkill")
+                .args(["/PID", &pid.to_string(), "/T", "/F"])
+                .output();
+        }
+    }
+
+    pub fn klasor_sec(&self) -> Option<String> {
+        let script = "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Choose a folder'; if ($d.ShowDialog() -eq 'OK') { Write-Output $d.SelectedPath }";
+        let cikti = std::process::Command::new("powershell")
+            .args(["-NoLogo", "-NoProfile", "-STA", "-Command", script])
+            .output()
+            .ok()?;
+        let metin = String::from_utf8_lossy(&cikti.stdout).to_string();
+        let yol = metin.trim();
+        if yol.is_empty() {
+            None
+        } else {
+            Some(yol.to_string())
         }
     }
 

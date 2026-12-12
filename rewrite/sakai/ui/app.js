@@ -101,10 +101,21 @@ const IKONLAR = {
   gunluk: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
 };
 
-function ikon(ad, boyut = 14) {
-  const svg = `<svg width="${boyut}" height="${boyut}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKONLAR[ad] || ""}</svg>`;
-  return h("span", { class: "ic", html: svg });
+function svgStr(ad, boyut = 14) {
+  return `<svg width="${boyut}" height="${boyut}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKONLAR[ad] || ""}</svg>`;
 }
+function ikon(ad, boyut = 14) {
+  return h("span", { class: "ic", html: svgStr(ad, boyut) });
+}
+window.__sakaiMax = (v) => {
+  const b = document.querySelector("button[data-max]");
+  if (b) b.innerHTML = svgStr("kare", v ? 9 : 11);
+};
+window.__sakaiPrefs = (p) => {
+  durum.giris = !!p?.startAtLogin;
+  localStorage.setItem("sakai_giris", String(durum.giris));
+  yeniden();
+};
 function ikonDugme(ad, baslik, onclick, secili = false, engelli = false) {
   return h("button", {
     type: "button", class: "ikon" + (secili ? " aktif" : ""), title: baslik, "aria-label": baslik,
@@ -321,7 +332,7 @@ function baslik() {
       h("div", { class: "pencere" + (durum.pencereAcik ? " acik" : "") },
         h("div", { class: "pencere-grup" },
           h("button", { type: "button", title: "Minimize", onclick: () => { window.sakaiWin?.minimize(); durum.pencereAcik = false; yeniden(); } }, ikon("minus", 14)),
-          h("button", { type: "button", title: "Maximize", onclick: () => window.sakaiWin?.toggleMax() }, ikon("kare", 11)),
+          h("button", { type: "button", title: "Maximize", "data-max": "", onclick: () => window.sakaiWin?.toggleMax() }, ikon("kare", 11)),
           h("button", { type: "button", class: "kapat", title: "Close", onclick: () => window.sakaiWin?.close() }, ikon("x", 13))
         ),
         h("button", { type: "button", class: "pencere-tek", title: "Window", onclick: () => { durum.pencereAcik = !durum.pencereAcik; yeniden(); } }, ikon("daha", 15))
@@ -978,7 +989,7 @@ function dosyalar(s) {
     agac.appendChild(h("div", { class: "dosya-bos" },
       ikon("klasorAcik", 26),
       h("p", null, "Choose a folder to browse and edit files."),
-      h("button", { type: "button", class: "btn primary", onclick: () => { s.kokDuzenle = true; yeniden(); } }, "Open folder")));
+      h("button", { type: "button", class: "btn primary", onclick: () => dosyaKokSec(s) }, "Open folder")));
   } else {
     agac.append(...dal(s, "", 0));
   }
@@ -1031,7 +1042,7 @@ function dosyalar(s) {
               class: "dosya-kok", title: s.kok || "No folder — click to set",
               onclick: () => { s.kokDuzenle = true; yeniden(); },
             }, s.kok ? (s.kok.split(/[\\/]/).filter(Boolean).pop() || s.kok) : "No folder"),
-        ikonDugme("klasorAcik", "Open folder", () => { s.kokDuzenle = true; yeniden(); })),
+        ikonDugme("klasorAcik", "Open folder", () => dosyaKokSec(s))),
       agac),
     h("section", { class: "dosya-govde" }, ...govdeParcalar));
 }
@@ -1059,6 +1070,16 @@ function dal(s, rel, derinlik) {
     if (o.klasor && s.acik[o.yol]) sar.append(...dal(s, o.yol, derinlik + 1));
     return sar;
   });
+}
+
+async function dosyaKokSec(s) {
+  try {
+    const v = await api("/api/files/choose", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    if (v?.path) dosyaKokCommit(s, v.path);
+  } catch {
+    s.kokDuzenle = true;
+    yeniden();
+  }
 }
 
 function dosyaKokCommit(s, ham) {
@@ -1367,7 +1388,17 @@ function terminal(s) {
         value: termGirdi, spellcheck: "false", "aria-label": "Command",
         oninput: (e) => { termGirdi = e.target.value; },
         onkeydown: (e) => {
-          if (e.key === "ArrowUp") {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
+            e.preventDefault();
+            if (termCalisiyor) {
+              window.sakaiWin?.termCtrlC();
+              termVeriIsle("^C\r\n");
+              termEkraniGuncelle();
+            } else {
+              termGirdi = "";
+              e.target.value = "";
+            }
+          } else if (e.key === "ArrowUp") {
             e.preventDefault();
             if (termGecmis.length) {
               termGecmisIdx = termGecmisIdx < 0 ? termGecmis.length - 1 : Math.max(0, termGecmisIdx - 1);
@@ -2037,7 +2068,15 @@ function ayarlar() {
             })),
           ayarSatir("Gateway", "embedded"),
           ayarSatir("Status", durum.durum),
-          ayarSatir("Selection", "auto"))),
+          ayarSatir("Selection", "auto"),
+          h("div", { class: "ayar-satir" },
+            h("span", null, "Start at login"),
+            switchDugme(durum.giris, (v) => {
+              durum.giris = v;
+              localStorage.setItem("sakai_giris", String(v));
+              window.sakaiWin?.prefsSetLogin(v);
+              yeniden();
+            }, !durum.ayarDuzenle)))),
 
       h("section", { class: "ayar-blok", id: "ayar-account" },
         h("header", { class: "ayar-bas" },
@@ -2337,6 +2376,7 @@ async function baslat() {
     }, 900);
   }
   yeniden();
+  window.sakaiWin?.prefsGet();
   if (OTO) {
     sekmeAc("chat");
     const s = durum.sekmeler[durum.aktif];

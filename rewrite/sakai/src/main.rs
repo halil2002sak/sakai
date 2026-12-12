@@ -94,6 +94,9 @@ enum Komut {
     TermBoyut(String),
     TermBaslat,
     TermIstem(String),
+    TermDurdur,
+    PrefsLogin(bool),
+    PrefsGet,
 }
 
 fn mime(yol: &str) -> &'static str {
@@ -246,6 +249,9 @@ fn api_yanit(
             let yol = b.get("path").and_then(|v| v.as_str()).unwrap_or("");
             serde_json::json!({ "ok": api.kok_ayarla(yol) })
         }
+        ("POST", ["api", "files", "choose"]) => {
+            serde_json::json!({ "path": api.klasor_sec() })
+        }
         ("POST", ["api", "term"]) => {
             let b = api::govde_oku(govde);
             let komut = b.get("cmd").and_then(|v| v.as_str()).unwrap_or("");
@@ -365,6 +371,10 @@ fn komut_coz(govde: &str) -> Option<Komut> {
         "browser-forward" => Some(Komut::TarayiciIleri),
         "browser-reload" => Some(Komut::TarayiciYenile),
         "term-restart" => Some(Komut::TermBaslat),
+        "term-ctrlc" => Some(Komut::TermDurdur),
+        "prefs-login:1" => Some(Komut::PrefsLogin(true)),
+        "prefs-login:0" => Some(Komut::PrefsLogin(false)),
+        "prefs-get" => Some(Komut::PrefsGet),
         _ => s
             .strip_prefix("browser-go:")
             .map(|u| Komut::TarayiciYukle(u.to_string()))
@@ -959,6 +969,29 @@ fn http_baslat(api: Arc<Api>) {
     });
 }
 
+fn baslangic_durumu() -> bool {
+    std::process::Command::new("reg")
+        .args(["query", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "sakai"])
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
+fn baslangic_ayarla(acik: bool) {
+    let anahtar = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+    if acik {
+        if let Ok(exe) = std::env::current_exe() {
+            let _ = std::process::Command::new("reg")
+                .args(["add", anahtar, "/v", "sakai", "/t", "REG_SZ", "/d", &format!("\"{}\"", exe.display()), "/f"])
+                .output();
+        }
+    } else {
+        let _ = std::process::Command::new("reg")
+            .args(["delete", anahtar, "/v", "sakai", "/f"])
+            .output();
+    }
+}
+
 fn term_bas_klasor() -> std::path::PathBuf {
     std::env::var("USERPROFILE")
         .map(std::path::PathBuf::from)
@@ -1036,6 +1069,7 @@ fn main() -> wry::Result<()> {
     let mut tarayici_sayfa = String::new();
     let mut tarayici_gorunur = false;
     let mut term_cwd = term_bas_klasor();
+    let mut buyuk_mu = false;
 
     event_loop.run(move |event, _, kontrol| {
         *kontrol = ControlFlow::Wait;
@@ -1045,15 +1079,24 @@ fn main() -> wry::Result<()> {
                 event: WindowEvent::Resized(_),
                 ..
             } => {
-                if window_id == ana_id && tarayici_gorunur {
-                    let (x, y, w, h) = tarayici_rect;
-                    let (cx, cy, cw, ch) =
-                        sinir_kirpag(pencere.inner_size(), pencere.scale_factor(), x, y, w, h);
-                    tarayici_rect = (cx, cy, cw, ch);
-                    let _ = tarayici_wv.set_bounds(Rect {
-                        position: Position::Logical(LogicalPosition::new(cx, cy)),
-                        size: Size::Logical(LogicalSize::new(cw, ch)),
-                    });
+                if window_id == ana_id {
+                    let m = pencere.is_maximized();
+                    if m != buyuk_mu {
+                        buyuk_mu = m;
+                        let _ = arayuz_wv.evaluate_script(&format!(
+                            "window.__sakaiMax && window.__sakaiMax({m})"
+                        ));
+                    }
+                    if tarayici_gorunur {
+                        let (x, y, w, h) = tarayici_rect;
+                        let (cx, cy, cw, ch) =
+                            sinir_kirpag(pencere.inner_size(), pencere.scale_factor(), x, y, w, h);
+                        tarayici_rect = (cx, cy, cw, ch);
+                        let _ = tarayici_wv.set_bounds(Rect {
+                            position: Position::Logical(LogicalPosition::new(cx, cy)),
+                            size: Size::Logical(LogicalSize::new(cw, ch)),
+                        });
+                    }
                 }
             }
             Event::WindowEvent {
@@ -1250,6 +1293,19 @@ fn main() -> wry::Result<()> {
                 }
                 Komut::TarayiciYenile => {
                     let _ = tarayici_wv.evaluate_script("location.reload()");
+                }
+                Komut::TermDurdur => {
+                    api.term_durdur();
+                }
+                Komut::PrefsLogin(acik) => {
+                    baslangic_ayarla(acik);
+                }
+                Komut::PrefsGet => {
+                    let js = format!(
+                        "window.__sakaiPrefs && window.__sakaiPrefs({{\"startAtLogin\": {}}})",
+                        baslangic_durumu()
+                    );
+                    let _ = arayuz_wv.evaluate_script(&js);
                 }
                 Komut::TarayiciYukle(_)
                 | Komut::TarayiciSinir(_)
