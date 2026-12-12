@@ -157,6 +157,7 @@ fn api_yanit(
             api.threadler(q.get("arsiv").map(|v| v == "1").unwrap_or(false))
         }
         ("GET", ["api", "logs"]) => api.gunlukler(),
+        ("GET", ["api", "pools"]) => api.havuzlar(),
         ("POST", ["api", "threads", id, "archive"]) => {
             serde_json::json!({ "ok": api.thread_arsivle(id) })
         }

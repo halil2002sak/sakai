@@ -175,6 +175,83 @@ impl Api {
         })
     }
 
+    pub fn havuzlar(&self) -> Value {
+        let havuz = havuz_klasoru();
+        let saglayicilar = dizi(&dosya_json(&havuz.join("providers.json")), "providers");
+        let modeller = dizi(&dosya_json(&havuz.join("models.json")), "models");
+        let amaclar = dosya_json(&havuz.join("purposes.json"))
+            .get("purposes")
+            .cloned()
+            .unwrap_or_else(|| json!({}));
+        let tiers_json = dosya_json(&havuz.join("tiers.json"));
+        let modality = tiers_json.get("modality").cloned().unwrap_or_else(|| json!({}));
+
+        // model -> kademe (tiers.json uyeliginden)
+        let mut kademe: HashMap<String, String> = HashMap::new();
+        if let Some(tiers) = tiers_json.get("tiers").and_then(|v| v.as_object()) {
+            for (ad, bilgi) in tiers {
+                if let Some(liste) = bilgi.get("models").and_then(|v| v.as_array()) {
+                    for m in liste {
+                        if let Some(r) = m.as_str() {
+                            kademe.entry(r.to_string()).or_insert_with(|| ad.clone());
+                        }
+                    }
+                }
+            }
+        }
+
+        let mod_cikti: Vec<Value> = modeller
+            .iter()
+            .map(|m| {
+                let r = m.get("ref").and_then(|v| v.as_str()).unwrap_or("");
+                json!({
+                    "ref": r,
+                    "provider": m.get("provider").and_then(|v| v.as_str()).unwrap_or(""),
+                    "tags": m.get("tags").and_then(|v| v.as_array()).cloned().unwrap_or_default(),
+                    "tier": kademe.get(r).cloned().unwrap_or_default(),
+                })
+            })
+            .collect();
+
+        let sag_cikti: Vec<Value> = saglayicilar
+            .iter()
+            .map(|p| {
+                let id = p.get("id").and_then(|v| v.as_str()).unwrap_or("");
+                let key_env = p.get("keyEnv").and_then(|v| v.as_str()).unwrap_or("");
+                json!({
+                    "id": id,
+                    "adapter": p.get("adapter").and_then(|v| v.as_str()).unwrap_or(""),
+                    "baseUrl": p.get("baseUrl").and_then(|v| v.as_str()).unwrap_or(""),
+                    "hasKey": !self.anahtar(key_env).is_empty(),
+                    "builtin": true,
+                    "models": modeller.iter().filter(|m| m.get("provider").and_then(|v| v.as_str()) == Some(id)).count(),
+                })
+            })
+            .collect();
+
+        let say = |dosya: &str, anahtar: &str| -> usize {
+            dosya_json(&havuz.join(dosya))
+                .get(anahtar)
+                .and_then(|v| v.as_array())
+                .map(|a| a.len())
+                .unwrap_or(0)
+        };
+
+        json!({
+            "providers": sag_cikti,
+            "models": mod_cikti,
+            "purposes": amaclar,
+            "modality": modality,
+            "counts": {
+                "tools": say("tools.json", "tools"),
+                "agents": say("agents.json", "agents"),
+                "workflows": say("workflows.json", "workflows"),
+                "swarms": say("swarms.json", "swarms"),
+                "tasks": say("tasks.json", "tasks"),
+            },
+        })
+    }
+
     pub fn threadler(&self, arsiv: bool) -> Value {
         let db = self.db.lock().unwrap();
         let kosul = if arsiv {
