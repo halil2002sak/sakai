@@ -349,13 +349,18 @@ fn main() -> wry::Result<()> {
     }
 
     let arayuz_wv = WebViewBuilder::new()
-        .with_custom_protocol("sakai".into(), move |_id, istek: Request<Vec<u8>>| {
-            let yol = istek.uri().path().to_string();
-            if yol.starts_with("/api/") {
-                let sorgu = istek.uri().query().unwrap_or("").to_string();
-                return api_yanit(&api2, &yol, &sorgu, istek.method().as_str(), istek.body());
-            }
-            yanit(&yol)
+        .with_asynchronous_custom_protocol("sakai".into(), move |_id, istek: Request<Vec<u8>>, responder| {
+            let api3 = api2.clone();
+            std::thread::spawn(move || {
+                let yol = istek.uri().path().to_string();
+                let yanit2 = if yol.starts_with("/api/") {
+                    let sorgu = istek.uri().query().unwrap_or("").to_string();
+                    api_yanit(&api3, &yol, &sorgu, istek.method().as_str(), istek.body())
+                } else {
+                    yanit(&yol)
+                };
+                responder.respond(yanit2.map(|g| g.into_owned()));
+            });
         })
         .with_url(baslangic_url())
         .with_devtools(true)

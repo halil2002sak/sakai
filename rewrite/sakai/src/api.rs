@@ -457,7 +457,7 @@ impl Api {
         let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
         let v: Value = rt.block_on(async {
             let c = reqwest::Client::builder()
-                .timeout(std::time::Duration::from_secs(300))
+                .timeout(std::time::Duration::from_secs(60))
                 .build()
                 .map_err(|e| e.to_string())?;
             let r = c

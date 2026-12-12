@@ -779,7 +779,10 @@ function tarayiciAc(s) {
 function browserSenkr() {
   const aktifSekme = durum.sekmeler[durum.aktif];
   const govde = document.querySelector(".tarayici-govde");
-  if (!govde || aktifSekme?.tur !== "browser" || !aktifSekme.url) {
+  // Acilir ogeler (palet, diyalog, menuler) DOM katmaninda; native gorunum ustte kalip
+  // onlari engellemesin diye onlarin altindayken tarayici gorunumunu gizle.
+  const overlay = durum.paletAcik || durum.onay || durum.bilgiAcik || durum.menuAcik || durum.kisiAcik || durum.pencereAcik;
+  if (!govde || aktifSekme?.tur !== "browser" || !aktifSekme.url || overlay) {
     window.sakaiWin?.browserHide();
     return;
   }
@@ -1103,11 +1106,6 @@ function terminal(s) {
   const kap = h("div", { class: "terminal-kap" }, h("pre", { class: "term-cikti" }, s.cikti));
   setTimeout(() => { kap.scrollTop = kap.scrollHeight; }, 0);
   return h("div", { class: "terminal-govde" },
-    h("div", { class: "terminal-ust" },
-      h("select", { class: "terminal-sec", "aria-label": "Terminal shell" },
-        h("option", { value: "powershell" }, "PowerShell")),
-      h("span", { class: "esnek" }),
-      h("button", { type: "button", title: "Restart", onclick: () => { s.cikti = ""; yeniden(); } }, ikon("yenile", 13))),
     kap,
     h("form", {
       class: "term-komut",
@@ -1115,10 +1113,9 @@ function terminal(s) {
     },
       h("span", { class: "isaret" }, "›"),
       h("input", {
-        value: s.girdi || "", placeholder: "command...", spellcheck: "false",
+        value: s.girdi || "", spellcheck: "false", "aria-label": "Command",
         oninput: (e) => { s.girdi = e.target.value; },
-      }),
-      h("button", { type: "submit", class: "btn ghost mini" }, "Run")));
+      })));
 }
 
 async function termCalistir(s) {
