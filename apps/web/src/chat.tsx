@@ -10,6 +10,7 @@ import {
   VideoIcon,
 } from "./icons";
 import { IconBtn } from "./ui";
+import { Markdown } from "./markdown";
 
 export type ChatAyar = {
   tier: Tier;
@@ -288,7 +289,7 @@ export function ChatPane(props: {
                       {t("status.thinking")} {gecen}s
                     </span>
                   ) : (
-                    yazi
+                    <Markdown text={yazi} t={t} />
                   )}
                 </div>
                 {m.role === "assistant" && m.meta && !bekliyor && (
