@@ -10,6 +10,20 @@ use winapi::um::shellapi::{
 };
 use winapi::um::winuser::*;
 
+fn izle(satir: &str) {
+    use std::io::Write;
+    let yol = std::env::current_dir()
+        .unwrap_or_else(|_| std::path::PathBuf::from("."))
+        .join("data")
+        .join("tray.log");
+    if let Some(ust) = yol.parent() {
+        let _ = std::fs::create_dir_all(ust);
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&yol) {
+        let _ = writeln!(f, "{satir}");
+    }
+}
+
 static ANA: AtomicIsize = AtomicIsize::new(0);
 
 const TRAY_ID: UINT = 1;
@@ -96,11 +110,12 @@ pub fn baslat(ana: isize) {
             0,
             0,
             0,
-            HWND_MESSAGE,
+            0 as HWND,
             std::ptr::null_mut(),
             modul,
             std::ptr::null_mut(),
         );
+        izle(&format!("pencere={:?}", pencere));
         if pencere.is_null() {
             return;
         }
@@ -116,7 +131,8 @@ pub fn baslat(ana: isize) {
         for (i, c) in ipucu.iter().take(127).enumerate() {
             veri.szTip[i] = *c;
         }
-        Shell_NotifyIconW(NIM_ADD, &mut veri);
+        let ok = Shell_NotifyIconW(NIM_ADD, &mut veri);
+        izle(&format!("shell_notify={ok}"));
 
         let mut mesaj: MSG = std::mem::zeroed();
         while GetMessageW(&mut mesaj, 0 as _, 0, 0) > 0 {

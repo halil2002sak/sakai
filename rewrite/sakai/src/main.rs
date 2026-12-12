@@ -285,8 +285,7 @@ fn main() -> wry::Result<()> {
                 ..
             } => {
                 if window_id == ana_id {
-                    // kapatma = tepsiye in
-                    pencere.set_visible(false);
+                    *kontrol = ControlFlow::Exit;
                 } else if window_id == tarayici_id {
                     tarayici_pencere.set_visible(false);
                 }
