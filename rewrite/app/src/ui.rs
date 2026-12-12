@@ -218,6 +218,7 @@ fn tur_discriminant(tur: &Tur) -> std::mem::Discriminant<SekmeTuru> {
         Tur::Browser => SekmeTuru::Browser(Browser {
             url: String::new(),
             mesaj: String::new(),
+            acik: false,
         }),
         Tur::Settings => SekmeTuru::Settings,
     };
@@ -1074,55 +1075,35 @@ fn terminal<'a>(tm: &'a Terminal, app: &'a App) -> Element<'a, Mesaj> {
 // ---------- Browser ----------
 
 fn browser<'a>(b: &'a Browser, app: &'a App) -> Element<'a, Mesaj> {
-    let hizli: Vec<&str> = vec!["github.com", "docs.rs", "crates.io", "news.ycombinator.com"];
-    let mut cipler: Vec<Element<'a, Mesaj>> = Vec::new();
-    for site in hizli {
-        cipler.push(
-            button(text(site).size(10))
-                .on_press(Mesaj::TarayiciUrl(format!("https://{site}")))
-                .padding([4, 8])
-                .style(tema::dugme)
-                .into(),
-        );
-    }
-
-    let govde = column![
-        sayfa_basligi(
-            app,
-            t(app.dil, "browser.title"),
-            Some(t(app.dil, "browser.note"))
-        ),
-        Space::with_height(16),
+    container(
         row![
+            text(t(app.dil, "browser.title")).size(12.5).font(kalin()),
+            Space::with_width(10),
             text_input(t(app.dil, "browser.url"), &b.url)
                 .on_input(Mesaj::TarayiciUrl)
                 .on_submit(Mesaj::TarayiciAc)
-                .padding(9)
+                .padding([7, 10])
                 .style(tema::girdi)
                 .width(Length::Fill),
-            button(text(t(app.dil, "browser.window")).size(10.5))
-                .on_press(Mesaj::TarayiciPencere)
-                .padding([9, 14])
-                .style(tema::birincil),
-            button(text(t(app.dil, "browser.open")).size(10.5))
+            button(text(t(app.dil, "browser.window")).size(10))
                 .on_press(Mesaj::TarayiciAc)
-                .padding([9, 12])
+                .padding([7, 11])
+                .style(tema::birincil),
+            button(text(t(app.dil, "action.close")).size(10))
+                .on_press(Mesaj::TarayiciKapat)
+                .padding([7, 9])
+                .style(tema::dugme),
+            button(text(t(app.dil, "browser.open")).size(10))
+                .on_press(Mesaj::TarayiciPencere)
+                .padding([7, 9])
                 .style(tema::dugme),
         ]
-        .spacing(8)
-        .align_y(Alignment::Center),
-        Space::with_height(10),
-        row(cipler).spacing(6),
-        Space::with_height(10),
-        text(b.mesaj.clone()).size(10).color(tema::MUTED),
-    ]
-    .spacing(0);
-
-    container(orta(govde.into()))
-        .padding([0, GUTTER])
-        .padding([22, 0])
-        .height(Length::Fill)
-        .into()
+        .spacing(6)
+        .align_y(Alignment::Center)
+        .padding([9, 16]),
+    )
+    .width(Length::Fill)
+    .into()
 }
 
 // ---------- Settings ----------

@@ -34,6 +34,9 @@ pub struct App {
     pub talimat_editor: text_editor::Content,
     pub ayar_mesaj: String,
     pub menu_acik: bool,
+    pub boyut: (f32, f32),
+    pub olcek: f32,
+    pub pencere_id: Option<iced::window::Id>,
 }
 
 pub struct Sekme {
@@ -90,6 +93,34 @@ pub struct Pty {
 pub struct Browser {
     pub url: String,
     pub mesaj: String,
+    pub acik: bool,
+}
+
+thread_local! {
+    static TARAYICI: std::cell::RefCell<Option<wry::WebView>> = const { std::cell::RefCell::new(None) };
+}
+
+const TARAYICI_UST: f64 = 100.0;
+const TARAYICI_ALT: f64 = 30.0;
+
+fn tarayici_sinirlar(boyut: (f32, f32), olcek: f32) -> wry::Rect {
+    use wry::dpi::{PhysicalPosition, PhysicalSize};
+    let o = olcek.max(0.5) as f64;
+    let w = (boyut.0 as f64 * o).max(1.0);
+    let h = ((boyut.1 as f64 - TARAYICI_UST - TARAYICI_ALT) * o).max(1.0);
+    wry::Rect {
+        position: wry::dpi::Position::Physical(PhysicalPosition::new(0, (TARAYICI_UST * o) as i32)),
+        size: wry::dpi::Size::Physical(PhysicalSize::new(w as u32, h as u32)),
+    }
+}
+
+fn tarayici_gorunur(goster: bool, boyut: (f32, f32), olcek: f32) {
+    TARAYICI.with(|k| {
+        if let Some(w) = k.borrow().as_ref() {
+            let _ = w.set_bounds(tarayici_sinirlar(boyut, olcek));
+            let _ = w.set_visible(goster);
+        }
+    });
 }
 
 pub struct Form {
@@ -162,6 +193,11 @@ pub enum Mesaj {
     TarayiciUrl(String),
     TarayiciAc,
     TarayiciPencere,
+    TarayiciKapat,
+    TarayiciHazir(Result<(), String>),
+    TarayiciId(Option<iced::window::Id>),
+    PencereBoyutId(iced::window::Id, f32, f32),
+    Olcek(f32),
     // settings
     AyarYuklendi(Vec<Value>, Value, Vec<String>),
     FormAlan(&'static str, String),
@@ -303,6 +339,9 @@ impl App {
             talimat_editor: text_editor::Content::new(),
             ayar_mesaj: String::new(),
             menu_acik: false,
+            boyut: (1180.0, 780.0),
+            olcek: 1.0,
+            pencere_id: None,
         };
         app.ayar_yukle();
         // gelistirme kolayligi: SAKAI_TAB=files|terminal|browser|settings|sessions|logs|chat
@@ -327,6 +366,7 @@ impl App {
                 "browser" => Some(SekmeTuru::Browser(Browser {
                     url: String::new(),
                     mesaj: String::new(),
+                    acik: false,
                 })),
                 "settings" => Some(SekmeTuru::Settings),
                 "chat" => Some(SekmeTuru::Chat(Chat {
@@ -350,6 +390,14 @@ impl App {
             }
         }
         let mut gorev = Task::perform(async {}, |_| Mesaj::Baslat);
+        if let Ok(url) = std::env::var("SAKAI_BROWSER_URL") {
+            app.sekmeler = vec![Sekme {
+                kimlik: 1,
+                tur: SekmeTuru::Browser(Browser { url: url.clone(), mesaj: String::new(), acik: false }),
+            }];
+            app.aktif = 0;
+            gorev = Task::batch([gorev, Task::perform(async {}, |_| Mesaj::TarayiciAc)]);
+        }
         // gelistirme: SAKAI_THREAD=<id> ile sohbeti ac
         if let Ok(tid) = std::env::var("SAKAI_THREAD") {
             app.sekmeler = vec![Sekme {
@@ -515,13 +563,14 @@ impl App {
             }
         });
         let tik = iced::time::every(std::time::Duration::from_millis(140)).map(|_| Mesaj::TermTik);
+        let boyut = iced::window::resize_events().map(|(id, s)| Mesaj::PencereBoyutId(id, s.width, s.height));
         let terminal_mi = matches!(self.sekme().tur, SekmeTuru::Terminal(_));
         let term_tus = if terminal_mi {
             keyboard::on_key_press(|key, mods| Some(Mesaj::TermTus(key, mods)))
         } else {
             Subscription::none()
         };
-        Subscription::batch([tuslar, tik, term_tus])
+        Subscription::batch([tuslar, tik, term_tus, boyut])
     }
 
     fn guncelle(&mut self, mesaj: Mesaj) -> Task<Mesaj> {
@@ -544,6 +593,7 @@ impl App {
             }
             Mesaj::MenuAc(v) => {
                 self.menu_acik = v;
+                self.tarayici_senkron();
                 Task::none()
             }
             Mesaj::SekmeAc(tur) => {
@@ -576,7 +626,7 @@ impl App {
                     },
                     Tur::Browser => Sekme {
                         kimlik,
-                        tur: SekmeTuru::Browser(Browser { url: String::new(), mesaj: String::new() }),
+                        tur: SekmeTuru::Browser(Browser { url: String::new(), mesaj: String::new(), acik: false }),
                     },
                     Tur::Settings => Sekme { kimlik, tur: SekmeTuru::Settings },
                     Tur::Chat => {
@@ -614,12 +664,14 @@ impl App {
                 if dosya {
                     self.dosya_listele();
                 }
+                self.tarayici_senkron();
                 Task::none()
             }
             Mesaj::SekmeSec(i) => {
                 if i < self.sekmeler.len() {
                     self.aktif = i;
                 }
+                self.tarayici_senkron();
                 Task::none()
             }
             Mesaj::SekmeKapat(kimlik) => {
@@ -633,6 +685,7 @@ impl App {
                         self.aktif -= 1;
                     }
                 }
+                self.tarayici_senkron();
                 Task::none()
             }
             Mesaj::ListeYuklendi(a, b) => {
@@ -1141,22 +1194,56 @@ impl App {
                 } else {
                     format!("https://{url}")
                 };
-                if let Some(edge) = edge_yolu() {
-                    let _ = std::process::Command::new(edge)
-                        .args([
-                            format!("--app={tam}"),
-                            "--window-size=1200,820".to_string(),
-                        ])
-                        .spawn();
-                    if let SekmeTuru::Browser(b) = &mut self.sekme_mut().tur {
-                        b.mesaj = format!("app window: {tam}");
+                let _ = std::process::Command::new("cmd")
+                    .args(["/C", "start", "", &tam])
+                    .spawn();
+                if let SekmeTuru::Browser(b) = &mut self.sekme_mut().tur {
+                    b.mesaj = format!("system browser: {tam}");
+                }
+                Task::none()
+            }
+            Mesaj::TarayiciKapat => {
+                tarayici_gorunur(false, self.boyut, self.olcek);
+                if let SekmeTuru::Browser(b) = &mut self.sekme_mut().tur {
+                    b.acik = false;
+                    b.mesaj = "kapali".into();
+                }
+                Task::none()
+            }
+            Mesaj::PencereBoyutId(id, w, h) => {
+                self.pencere_id = Some(id);
+                self.boyut = (w, h);
+                let gorunur = matches!(self.sekme().tur, SekmeTuru::Browser(ref b) if b.acik);
+                tarayici_gorunur(gorunur, self.boyut, self.olcek);
+                Task::none()
+            }
+            Mesaj::Olcek(o) => {
+                self.olcek = o;
+                Task::none()
+            }
+            Mesaj::TarayiciId(id) => {
+                self.pencere_id = id;
+                if let (Some(_), SekmeTuru::Browser(b)) = (id, &self.sekme().tur) {
+                    if !b.acik && !b.url.trim().is_empty() {
+                        return Task::done(Mesaj::TarayiciAc);
                     }
-                } else {
-                    let _ = std::process::Command::new("cmd")
-                        .args(["/C", "start", "", &tam])
-                        .spawn();
-                    if let SekmeTuru::Browser(b) = &mut self.sekme_mut().tur {
-                        b.mesaj = format!("opened in default browser: {tam}");
+                }
+                Task::none()
+            }
+            Mesaj::TarayiciHazir(sonuc) => {
+                match sonuc {
+                    Ok(_) => {
+                        if let SekmeTuru::Browser(b) = &mut self.sekme_mut().tur {
+                            b.acik = true;
+                            b.mesaj = "yuklendi".into();
+                        }
+                        tarayici_gorunur(true, self.boyut, self.olcek);
+                    }
+                    Err(e) => {
+                        if let SekmeTuru::Browser(b) = &mut self.sekme_mut().tur {
+                            b.acik = false;
+                            b.mesaj = format!("hata: {e}");
+                        }
                     }
                 }
                 Task::none()
@@ -1174,13 +1261,46 @@ impl App {
                 } else {
                     format!("https://{url}")
                 };
-                let _ = std::process::Command::new("cmd")
-                    .args(["/C", "start", "", &tam])
-                    .spawn();
+                let boyut = self.boyut;
+                let olcek = self.olcek;
                 if let SekmeTuru::Browser(b) = &mut self.sekme_mut().tur {
-                    b.mesaj = format!("opened in system browser: {tam}");
+                    b.mesaj = "yukleniyor...".into();
                 }
-                Task::none()
+                let mevcut_id = self.pencere_id;
+                let id_gorevi = match mevcut_id {
+                    Some(id) => Task::done(Mesaj::TarayiciId(Some(id))),
+                    None => iced::window::get_oldest().map(Mesaj::TarayiciId),
+                };
+                let _ = id_gorevi;
+                let id = mevcut_id;
+                let gorev = match id {
+                    Some(id) => iced::window::run_with_handle(id, move |handle| {
+                        let sonuc = TARAYICI.with(|k| {
+                            if let Some(w) = k.borrow().as_ref() {
+                                let _ = w.load_url(&tam);
+                                let _ = w.set_bounds(tarayici_sinirlar(boyut, olcek));
+                                let _ = w.set_visible(true);
+                                return Ok(());
+                            }
+                            match wry::WebViewBuilder::new()
+                                .with_url(&tam)
+                                .with_bounds(tarayici_sinirlar(boyut, olcek))
+                                .with_devtools(true)
+                                .build_as_child(&handle)
+                            {
+                                Ok(w) => {
+                                    *k.borrow_mut() = Some(w);
+                                    Ok(())
+                                }
+                                Err(e) => Err(e.to_string()),
+                            }
+                        });
+                        sonuc
+                    })
+                    .map(Mesaj::TarayiciHazir),
+                    None => iced::window::get_oldest().map(Mesaj::TarayiciId),
+                };
+                gorev
             }
             Mesaj::AyarYuklendi(sag, amac, modeller) => {
                 self.saglayicilar = sag;
@@ -1301,6 +1421,12 @@ impl App {
                 Task::none()
             }
         }
+    }
+
+    fn tarayici_senkron(&self) {
+        let gorunur = !self.menu_acik
+            && matches!(self.sekme().tur, SekmeTuru::Browser(ref b) if b.acik);
+        tarayici_gorunur(gorunur, self.boyut, self.olcek);
     }
 
     fn dosya_listele(&mut self) {
