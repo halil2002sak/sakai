@@ -1,3 +1,4 @@
+#![cfg_attr(windows, windows_subsystem = "windows")]
 // sakai-shell: Rust pencere + WebView2.
 // Arayuz: yerel Rust sunucusundan (127.0.0.1:8523) servis edilen HTML/CSS/JS.
 use tao::{
