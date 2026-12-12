@@ -360,7 +360,9 @@ function durumCubugu() {
         : null
     ),
     h("div", { class: "durum-orta" },
-      cycDugme("Intelligence", "intelligence", "sakai_tier")
+      cycDugme("Intelligence", "intelligence", "sakai_tier"),
+      cycDugme("Reasoning", "effort", "sakai_effort"),
+      cycDugme("Passes", "turns", "sakai_rounds")
     ),
     h("div", { class: "durum-sag" },
       h("div", { class: "durum-menu-kap" },
@@ -527,27 +529,62 @@ function sohbet(s) {
     setTimeout(() => { akis.scrollTop = akis.scrollHeight; }, 0);
   }
 
+  s.ekler = s.ekler || [];
   const girdi = h("textarea", {
     class: "girdi-alani", rows: "2", placeholder: "Ask anything. Sakai picks the model.", value: s.girdi || "",
     oninput: (e) => {
       s.girdi = e.target.value;
       const b = document.querySelector(".gonder");
-      if (b) b.disabled = s.mesgul || !s.girdi.trim();
+      if (b) b.disabled = s.mesgul || (!s.girdi.trim() && !s.ekler.length);
     },
     onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); gonder(s); } },
   });
+
+  const eklerKutu = s.ekler.length
+    ? h("div", { class: "ekler" },
+        ...s.ekler.map((ek, i) =>
+          h("span", { class: "ek" },
+            ek.ad || (ek.tur === "image" ? "Image" : ek.tur === "video" ? "Video" : "Audio"),
+            h("button", {
+              type: "button", class: "ek-sil", title: "Remove",
+              onclick: () => { s.ekler.splice(i, 1); yeniden(); },
+            }, ikon("x", 11)))))
+    : null;
 
   const form = h("form", {
     class: "yaz" + (ev ? " buyuk" : ""),
     onsubmit: (e) => { e.preventDefault(); gonder(s); },
   },
     h("div", { class: "yaz-kutu" },
+      eklerKutu,
       girdi,
       h("div", { class: "yaz-alt" },
+        h("div", { class: "ekle" + (s.ekleAcik ? " acik" : "") },
+          h("input", {
+            type: "file", accept: "image/*,video/*,audio/*", multiple: "", class: "ek-girdi", style: { display: "none" },
+            onchange: (e) => {
+              const dosyalar = [...(e.target.files || [])];
+              e.target.value = "";
+              for (const f of dosyalar) {
+                if (f.size > 25 * 1024 * 1024) continue;
+                const tur = f.type.startsWith("image/") ? "image" : f.type.startsWith("video/") ? "video" : f.type.startsWith("audio/") ? "audio" : null;
+                if (!tur) continue;
+                const okuyucu = new FileReader();
+                okuyucu.onload = () => { s.ekler.push({ tur, ad: f.name, url: String(okuyucu.result || "") }); yeniden(); };
+                okuyucu.readAsDataURL(f);
+              }
+            },
+          }),
+          ikonDugme(s.ekleAcik ? "x" : "plus", s.ekleAcik ? "Remove" : "Attach",
+            () => { s.ekleAcik = !s.ekleAcik; yeniden(); }, !!s.ekleAcik),
+          h("div", { class: "ekle-grup" },
+            ikonDugme("resim", "Image", () => { s.ekleAcik = false; document.querySelector(".ek-girdi")?.click(); }),
+            ikonDugme("video", "Video", () => { s.ekleAcik = false; document.querySelector(".ek-girdi")?.click(); }),
+            ikonDugme("ses", "Audio", () => { s.ekleAcik = false; document.querySelector(".ek-girdi")?.click(); }))),
         h("span", { class: "esnek" }),
         h("button", {
           type: "submit", class: "gonder", title: "Send", "aria-label": "Send",
-          disabled: s.mesgul || !(s.girdi || "").trim(),
+          disabled: s.mesgul || (!(s.girdi || "").trim() && !s.ekler.length),
         }, s.mesgul
           ? h("span", { class: "bekle" }, h("span", { class: "nokta-nabiz" }), h("span", { class: "sure" }, "0s"))
           : ikon("yukari", 16)))));
@@ -610,7 +647,7 @@ function sureSayaciDurdur(s) {
   if (s._sureZaman) { clearInterval(s._sureZaman); s._sureZaman = null; }
 }
 
-async function cevabiBaslat(s, metin) {
+async function cevabiBaslat(s, metin, ekler = []) {
   try {
     if (!s.threadId) {
       const t = await api("/api/threads", {
@@ -625,7 +662,10 @@ async function cevabiBaslat(s, metin) {
     return;
   }
   sureSayaciBaslat(s);
-  window.sakaiWin?.chatSend({ cid: s.id, threadId: s.threadId, text: metin, tier: durum.seviye.intelligence });
+  window.sakaiWin?.chatSend({
+    cid: s.id, threadId: s.threadId, text: metin, ekler,
+    tier: durum.seviye.intelligence, effort: durum.seviye.effort, passes: durum.seviye.turns, judge: true,
+  });
 }
 
 window.__sakaiChatParca = (cid, parca) => {
@@ -664,13 +704,17 @@ window.__sakaiChatHata = (cid, msg) => {
 
 async function gonder(s) {
   const metin = (s.girdi || "").trim();
-  if (!metin || s.mesgul) return;
+  const ekler = (s.ekler || []).map((e) => ({ tur: e.tur, url: e.url }));
+  if ((!metin && !ekler.length) || s.mesgul) return;
+  const goster = metin || ekler.map((e) => e.tur).join("\n");
   s.girdi = "";
+  s.ekler = [];
+  s.ekleAcik = false;
   s.mesgul = true;
   s.odak = true;
-  s.mesajlar.push({ rol: "user", metin }, { rol: "assistant", metin: "" });
+  s.mesajlar.push({ rol: "user", metin: goster }, { rol: "assistant", metin: "" });
   yeniden();
-  await cevabiBaslat(s, metin);
+  await cevabiBaslat(s, metin, ekler);
 }
 
 async function yenidenUret(s) {

@@ -558,6 +558,14 @@ fn main() -> wry::Result<()> {
                 let tid = v.get("threadId").and_then(|x| x.as_str()).unwrap_or("").to_string();
                 let metin = v.get("text").and_then(|x| x.as_str()).unwrap_or("").to_string();
                 let kademe = v.get("tier").and_then(|x| x.as_str()).unwrap_or("").to_string();
+                let effort = v.get("effort").and_then(|x| x.as_str()).unwrap_or("").to_string();
+                let passes = v.get("passes").and_then(|x| x.as_str()).unwrap_or("").to_string();
+                let judge_aktif = v.get("judge").and_then(|x| x.as_bool()).unwrap_or(false);
+                let ekler: Vec<serde_json::Value> = v
+                    .get("ekler")
+                    .and_then(|x| x.as_array())
+                    .cloned()
+                    .unwrap_or_default();
                 if tid.is_empty() || metin.is_empty() {
                     let _ = proxy_olay.send_event(Komut::ChatHata(cid, "gecersiz istek".into()));
                 } else {
@@ -569,7 +577,12 @@ fn main() -> wry::Result<()> {
                         let tid2 = tid.clone();
                         let metin2 = metin.clone();
                         let kademe2 = kademe.clone();
-                        let isci = std::thread::spawn(move || api2.sohbet_akis(&tid2, &metin2, &kademe2, &tx));
+                        let effort2 = effort.clone();
+                        let passes2 = passes.clone();
+                        let ekler2 = ekler.clone();
+                        let isci = std::thread::spawn(move || {
+                            api2.sohbet_akis(&tid2, &metin2, &ekler2, &kademe2, &effort2, &passes2, judge_aktif, &tx)
+                        });
                         for parca in rx {
                             if proxy_c.send_event(Komut::ChatParca(cid.clone(), parca)).is_err() {
                                 break;
