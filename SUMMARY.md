@@ -36,7 +36,7 @@ Temel fikir: **karar modeli ile cevap modeli ayrıdır.** Ucuz modeller karar ve
 | `bun run desktop:smoke` | pencereyi açar, ekran görüntüsü alır, kapanır (test) |
 | `sakai.bat` | `bun run app` kısayolu |
 | `bun run connect` | sağlayıcılardan modelleri çeker, `pools/models.json` yazar |
-| `bun test` | 45 test |
+| `bun test` | 50 test |
 | `bun run check` | test + tip kontrolü |
 | `bun run typecheck` | yalnız `tsc --noEmit` |
 
@@ -264,7 +264,9 @@ Yazma kutusu:
 
 Ctrl+K komut paleti (21 komut): yeni sohbet, modeller, bağlantılar, ayarlar, kişilik, profil, tarayıcı, kayıt, zeka/muhakeme/tur seviyeleri, dil, modalite, olay temizleme.
 
-Ayarlar sekmesi: tek sayfa. Bölümler alt alta: General, Models, Connections, Persona profiles, Advanced. Üstte yapışkan çubuk: View / Edit. Görünüm modunda alanlar pasif, düzenleme kontrolleri gizli. Düzenleme modunda formlar, anahtarlar ve toplu model araçları açılır. Sağ kenarda ince nokta şeridi: tıklayınca bölüme kayar, kaydırınca aktif nokta değişir. Komutlar (Open models vb.) doğru bölüme kaydırır.
+Ayarlar sekmesi: tek sayfa. Bölümler alt alta: General, Appearance, Models, Purposes, Connections, Persona profiles, Advanced. Üstte yapışkan çubuk: View / Edit. Görünüm modunda alanlar pasif, düzenleme kontrolleri gizli. Düzenleme modunda formlar, anahtarlar ve toplu model araçları açılır. Sağ kenarda ince nokta şeridi: tıklayınca bölüme kayar, kaydırınca aktif nokta değişir. Komutlar (Open models vb.) doğru bölüme kaydırır.
+
+Tema yöneticisi (Appearance): üç hazır tema — Graphite (siyah), Slate (soğuk gri), Paper (açık). Kart tıklanınca renkler anında değişir. Düzenleme modunda “New theme” aktif temayı kopyalar; ad, koyu/açık ve 23 renk düzenlenebilir. Özel temalar `sakai_temalar`, seçim `sakai_tema` içinde. Tema yalnız CSS değişkenlerini değiştirir, yerleşim aynı kalır. Silme onay ister.
 
 Model paneli: General yerine Models bölümünde. Tüm modeller tek sayfada; siklet grupları; modalite yardımcıları; her model için aç/kapa ve bütçe (`Default / 3k / 5k / 8k`, `sakai_perModel`). Düzenleme modunda seçim kutuları ve toplu araç çubuğu: hepsini seç, aç/kapat, toplu bütçe.
 
@@ -293,12 +295,13 @@ Diğer:
 
 ## 12. Test ve kalite
 
-`bun test` → 6 dosya, 45 test:
+`bun test` → 7 dosya, 50 test:
 - `test/protocol.test.ts` — sözleşme doğrulama.
 - `test/registry.test.ts` — siklet (auto dahil), yetenek, açık/kapalı seçim.
 - `test/pipeline.test.ts` — turlar, bütçe, modele özel bütçe, düşünce etiketi temizliği, durdurucu araç, akış.
 - `test/pools.test.ts` — havuz bağlantıları: siklet ref, ajan araç/model, akış adımı, sürü üyesi, görev bağlantısı.
 - `test/purposes.test.ts` — chat sınırlama, görev modeli çözümü, doğrulama, kısmi güncelleme.
+- `test/theme.test.ts` — hazır temalar, renk doğrulama, bozuk kayıt ayıklama.
 - `test/store.test.ts` — arşiv, geri alma, 30 gün temizleme, otomatik başlık/özet.
 
 `bun run check` = test + `tsc --noEmit`.
@@ -315,7 +318,7 @@ Ek scriptler: `test/offline.ts` (sahte fetch), `test/server-check.ts`.
 - Bağlam kurma, özetleme ve retrieval henüz yok; istek mesaj listesini olduğu gibi gönderir.
 - Fork, artifact görünümü ve geçmiş arama henüz yok. Otomatik artifact sekmesi yok. “Neden?” yalnız son cevabın tarifini gösterir.
 - Terminal, editör ve dosya yöneticisi sekmesi henüz yok.
-- Tema yöneticisi yok; palet sabit (siyah-gri).
+- Tema yöneticisi var: üç hazır tema + özel tema (23 renk). Yerleşim değişmez.
 - Amaç havuzunda seçilen görev modeli, ilgili görev API'sini desteklemek zorunda; uygulama bunu doğrulamaz, hata sağlayıcıdan gelir.
 - Persona profilleri SQLite (`profiles`) tablosunda; aktif profil kimliği tarayıcıda.
 - Profil panosu temel: sayımlar ve yerel bilgiler var; kullanıcı verisi için ayrı tablo yok.
@@ -357,6 +360,8 @@ apps/web/src/win.ts          pencere köprüsü tipleri
 apps/web/src/profile.tsx     profil panosu
 apps/web/src/models.tsx      model paneli
 apps/web/src/purposes.tsx    görev/amaç havuzu paneli
+apps/web/src/themes.tsx      tema kartları + renk düzenleyici
+apps/web/src/theme.ts        tema tanımları, doğrulama, uygulama
 apps/web/src/connections.tsx bağlantı paneli
 apps/web/src/persona.tsx     kişilik profilleri
 apps/web/src/browser.tsx     tarayıcı sekmesi (iframe)
@@ -381,7 +386,7 @@ test/*.test.ts               testler
 
 - Gateway ve web çalışır durumda (8520 / 8522).
 - 46 sohbet modeli, 6 görev modeli.
-- 45 test geçiyor, `tsc --noEmit` temiz.
+- 50 test geçiyor, `tsc --noEmit` temiz.
 - Thread kaydı (SQLite), “Neden?” paneli, persona profilleri (SQLite `profiles`).
 - Oturum arşivi (30 gün) ve otomatik başlık/açıklama.
 - Ana sayfa, sekmeler (Sohbet/Oturumlar/Etkinlik/API/Tarayıcı/Ayarlar/Profil), siyah-gri palet, kelime logu.
@@ -390,7 +395,8 @@ test/*.test.ts               testler
 - Paylaşım ekran görüntüleri: `docs/screenshots/` (7 PNG, 1600×900) — ray düzeninden önce çekildi.
 - Kelime logu `SAKAI`: `apps/web/public/logo.svg`, maskeyle çizilir; başlık çubuğunda (58 px).
 - Pencere çerçevesiz; pencere düğmeleri tek düğmede. Sekmeler çoklu sohbet destekler.
-- Ayarlar tek sekmede; modeller, bağlantılar, kişilik aynı yerin bölümleri.
+- Ayarlar tek sekmede; modeller, görevler, bağlantılar, kişilik aynı yerin bölümleri.
+- Tema yöneticisi: Graphite, Slate, Paper + özel tema; renkler CSS değişkeni.
 - Ayarlarda View/Edit modu: formlar ve model seçimi yalnız düzenlemede; modellerde toplu aç/kapat ve bütçe.
 - Tarayıcı gerçek Chromium (`webview`); Google gibi siteler açılıyor.
 - `bun run dev`: gateway + web + kaydet-yenile döngüsü.

@@ -42,6 +42,8 @@ import { BrowserView } from "./browser";
 import { ConnectionsView } from "./connections";
 import { PersonaView } from "./persona";
 import { PurposesView } from "./purposes";
+import { ThemesView } from "./themes";
+import { HAZIR_TEMALAR, temalariOku, temaUygula, type Tema } from "./theme";
 import { ProfileView } from "./profile";
 import { ilkProfiller, profilTalimat, type Profil } from "./persona";
 import { ChatPane } from "./chat";
@@ -246,6 +248,10 @@ export function App() {
   const [why, setWhy] = useState<{ mesajlar: Mesaj[]; index: number } | null>(null);
 
   const [dil, setDil] = useState<Dil>(() => oku<Dil>("sakai_lang", "en"));
+  const [ozelTemalar, setOzelTemalar] = useState<Tema[]>(() =>
+    temalariOku(oku<unknown>("sakai_temalar", [])),
+  );
+  const [temaId, setTemaId] = useState(() => localStorage.getItem("sakai_tema") ?? "graphite");
   const [tier, setTier] = useState<Tier>(() => oku<Tier>("sakai_tier", "auto"));
   const [effort, setEffort] = useState<Level>(() => oku<Level>("sakai_effort", "low"));
   const [rounds, setRounds] = useState<Level>(() => oku<Level>("sakai_rounds", "low"));
@@ -279,6 +285,12 @@ export function App() {
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   const t = useMemo(() => ceviri(dil), [dil]);
+  const temalar = useMemo(() => [...HAZIR_TEMALAR, ...ozelTemalar], [ozelTemalar]);
+  const aktifTema = temalar.find((x) => x.id === temaId) ?? temalar[0]!;
+
+  useEffect(() => {
+    temaUygula(aktifTema);
+  }, [aktifTema]);
 
   function olay(yazi: string) {
     setOlaylar((o) => [`${saat()} ${yazi}`, ...o].slice(0, 200));
@@ -447,6 +459,31 @@ export function App() {
   function dilSec(d: Dil) {
     setDil(d);
     yaz("sakai_lang", d);
+  }
+
+  function temaSec(id: string) {
+    setTemaId(id);
+    localStorage.setItem("sakai_tema", id);
+  }
+
+  function temaKaydet(tema: Tema) {
+    setOzelTemalar((l) => {
+      const y = l.some((x) => x.id === tema.id)
+        ? l.map((x) => (x.id === tema.id ? tema : x))
+        : [...l, tema];
+      yaz("sakai_temalar", y);
+      return y;
+    });
+    temaSec(tema.id);
+  }
+
+  function temaSil(id: string) {
+    setOzelTemalar((l) => {
+      const y = l.filter((x) => x.id !== id);
+      yaz("sakai_temalar", y);
+      return y;
+    });
+    if (temaId === id) temaSec("graphite");
   }
 
   function kapat(ref: string, kapansin: boolean) {
@@ -643,6 +680,7 @@ export function App() {
       { id: "chat", label: t("cmd.newChat"), run: yeniSohbet },
       { id: "models", label: t("cmd.models"), hint: `${modeller.length}`, run: () => ayarAc("models") },
       { id: "purposes", label: t("purposes.title"), run: () => ayarAc("purposes") },
+      { id: "appearance", label: t("theme.title"), run: () => ayarAc("appearance") },
       { id: "connections", label: t("cmd.connections"), run: () => ayarAc("connections") },
       { id: "settings", label: t("cmd.settings"), run: () => ayarAc("general") },
       { id: "persona", label: t("persona.title"), run: () => ayarAc("persona") },
@@ -895,6 +933,24 @@ export function App() {
                   t={t}
                 />
               }
+              themes={
+                <ThemesView
+                  temalar={temalar}
+                  aktifId={aktifTema.id}
+                  duzenle={ayarMod === "edit"}
+                  onSec={temaSec}
+                  onKaydet={temaKaydet}
+                  onSil={(id) =>
+                    setOnay({
+                      baslik: t("theme.deleteAsk"),
+                      onay: t("theme.delete"),
+                      tehlike: true,
+                      onYes: () => temaSil(id),
+                    })
+                  }
+                  t={t}
+                />
+              }
               connections={
                 <ConnectionsView
                   gateway={gateway}
@@ -1069,4 +1125,9 @@ export function App() {
 }
 
 const kok = document.getElementById("kok");
-if (kok) createRoot(kok).render(<App />);
+if (kok) {
+  const baslangic = [...HAZIR_TEMALAR, ...temalariOku(oku<unknown>("sakai_temalar", []))];
+  const secili = localStorage.getItem("sakai_tema") ?? "graphite";
+  temaUygula(baslangic.find((x) => x.id === secili) ?? HAZIR_TEMALAR[0]!);
+  createRoot(kok).render(<App />);
+}
