@@ -463,6 +463,69 @@ function terminalBaslat(id, cols, rows, shellId) {
 
 ipcMain.handle("term:shells", () => SHELLS);
 
+// --- dosyalar ---
+
+let dosyaKok = null;
+
+function kokIcinde(rel) {
+  if (!dosyaKok) throw new Error("klasor secilmedi");
+  const kok = path.resolve(dosyaKok);
+  const tam = path.resolve(kok, String(rel || ""));
+  if (tam !== kok && !tam.startsWith(kok + path.sep)) throw new Error("yol klasor disinda");
+  return tam;
+}
+
+ipcMain.handle("files:choose", async () => {
+  const sonuc = await dialog.showOpenDialog(winRef, { properties: ["openDirectory"] });
+  if (sonuc.canceled || !sonuc.filePaths[0]) return null;
+  dosyaKok = sonuc.filePaths[0];
+  return dosyaKok;
+});
+
+ipcMain.handle("files:setRoot", (_event, p) => {
+  const tam = path.resolve(String(p || ""));
+  if (!fs.existsSync(tam) || !fs.statSync(tam).isDirectory()) throw new Error("klasor yok");
+  dosyaKok = tam;
+  return tam;
+});
+
+ipcMain.handle("files:list", (_event, rel) => {
+  const tam = kokIcinde(rel);
+  const taban = String(rel || "").replace(/\\/g, "/");
+  return fs
+    .readdirSync(tam, { withFileTypes: true })
+    .filter((d) => d.name !== "node_modules" && d.name !== ".git")
+    .map((d) => ({
+      ad: d.name,
+      yol: taban ? `${taban}/${d.name}` : d.name,
+      klasor: d.isDirectory(),
+    }))
+    .sort((a, b) => Number(b.klasor) - Number(a.klasor) || a.ad.localeCompare(b.ad));
+});
+
+ipcMain.handle("files:read", (_event, rel) => {
+  const tam = kokIcinde(rel);
+  const st = fs.statSync(tam);
+  if (st.size > 2_000_000) throw new Error("dosya 2 MB'tan buyuk");
+  const buf = fs.readFileSync(tam);
+  if (buf.includes(0)) throw new Error("ikili dosya");
+  return buf.toString("utf8");
+});
+
+ipcMain.handle("files:write", (_event, rel, icerik) => {
+  const tam = kokIcinde(rel);
+  fs.writeFileSync(tam, String(icerik ?? ""), "utf8");
+  return true;
+});
+
+ipcMain.handle("files:new", (_event, rel) => {
+  const tam = kokIcinde(rel);
+  if (fs.existsSync(tam)) throw new Error("dosya zaten var");
+  fs.mkdirSync(path.dirname(tam), { recursive: true });
+  fs.writeFileSync(tam, "", "utf8");
+  return true;
+});
+
 ipcMain.on("term:create", (_event, id, cols, rows, shell) =>
   terminalBaslat(String(id), cols, rows, shell),
 );

@@ -332,20 +332,18 @@ button {
 }
 
 .mesaj {
-  margin-bottom: 20px;
+  margin-bottom: 24px;
   display: grid;
-  gap: 4px;
+  gap: 6px;
 }
 
 .mesaj.ben {
   justify-items: end;
+  margin-bottom: 18px;
 }
 
 .mesaj-kim {
-  font-size: 9.5px;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  color: var(--faint);
+  display: none;
 }
 
 .mesaj-govde {
@@ -353,14 +351,15 @@ button {
   word-break: break-word;
   color: var(--text);
   max-width: 100%;
+  line-height: 1.7;
 }
 
 .mesaj.ben .mesaj-govde {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px 12px 3px 12px;
-  padding: 9px 13px;
-  max-width: 84%;
+  max-width: 74%;
+  padding: 10px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 16px 16px 4px 16px;
+  background: var(--panel-2);
   color: var(--text);
 }
 
@@ -395,7 +394,6 @@ button {
 
 .yaz {
   padding: 12px max(24px, calc((100% - 760px) / 2)) 16px;
-  border-top: 1px solid var(--line);
   background: linear-gradient(to bottom, rgba(10, 11, 13, 0), var(--bg) 24%);
 }
 

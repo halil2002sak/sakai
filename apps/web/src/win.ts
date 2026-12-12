@@ -19,6 +19,14 @@ export type WinApi = {
     onData: (cb: (id: string, data: string) => void) => () => void;
     onExit: (cb: (id: string, code: number) => void) => () => void;
   };
+  files: {
+    choose: () => Promise<string | null>;
+    setRoot: (p: string) => Promise<string>;
+    list: (rel: string) => Promise<{ ad: string; yol: string; klasor: boolean }[]>;
+    read: (rel: string) => Promise<string>;
+    write: (rel: string, icerik: string) => Promise<boolean>;
+    yeni: (rel: string) => Promise<boolean>;
+  };
 };
 
 declare global {

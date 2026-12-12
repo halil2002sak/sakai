@@ -29,6 +29,14 @@ contextBridge.exposeInMainWorld("sakaiWin", {
       return () => ipcRenderer.removeListener("term:exit", handler);
     },
   },
+  files: {
+    choose: () => ipcRenderer.invoke("files:choose"),
+    setRoot: (p) => ipcRenderer.invoke("files:setRoot", p),
+    list: (rel) => ipcRenderer.invoke("files:list", rel),
+    read: (rel) => ipcRenderer.invoke("files:read", rel),
+    write: (rel, icerik) => ipcRenderer.invoke("files:write", rel, icerik),
+    yeni: (rel) => ipcRenderer.invoke("files:new", rel),
+  },
   onState: (cb) => {
     const handler = (_event, value) => cb(value);
     ipcRenderer.on("win:state", handler);
