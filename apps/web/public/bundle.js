@@ -12839,6 +12839,10 @@ var en = {
   "home.sites": "Recent sites",
   "settings.ai": "AI features",
   "settings.aiHint": "Turn off to use sakai as a plain workstation. Browser, terminal and files stay.",
+  "settings.tray": "Close to tray",
+  "settings.trayHint": "Closing the window keeps sakai running in the tray. Quit from the tray menu.",
+  "settings.login": "Start at login",
+  "settings.loginHint": "Launch sakai when Windows starts.",
   "tab.api": "API",
   "session.count": "sessions",
   "session.one": "session",
@@ -13144,6 +13148,10 @@ var tr = {
   "home.sites": "Son siteler",
   "settings.ai": "Yapay zeka",
   "settings.aiHint": "Kapalıyken sakai düz bir istasyon olur. Tarayıcı, terminal ve dosyalar kalır.",
+  "settings.tray": "Kapatınca tepsiye in",
+  "settings.trayHint": "Pencere kapanınca sakai tepside çalışmaya devam eder. Çıkış tepsi menüsünden.",
+  "settings.login": "Açılışta başlat",
+  "settings.loginHint": "Windows açılınca sakai kendiliğinden başlar.",
   "tab.api": "API",
   "session.count": "oturum",
   "session.one": "oturum",
@@ -14633,6 +14641,13 @@ function Palette(props) {
 
 // apps/web/src/settings.tsx
 var import_react7 = __toESM(require_react(), 1);
+
+// apps/web/src/win.ts
+function winApi() {
+  return window.sakaiWin ?? null;
+}
+
+// apps/web/src/settings.tsx
 var jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
 var SIRA2 = [
   "general",
@@ -14650,6 +14665,8 @@ function SettingsView(props) {
   const { t } = props;
   const [adres, setAdres] = import_react7.useState(props.gateway);
   const [aktif, setAktif] = import_react7.useState("general");
+  const api = winApi();
+  const [prefs, setPrefs] = import_react7.useState(null);
   const kapRef = import_react7.useRef(null);
   const generalRef = import_react7.useRef(null);
   const accountRef = import_react7.useRef(null);
@@ -14672,6 +14689,22 @@ function SettingsView(props) {
     advanced: advancedRef
   };
   import_react7.useEffect(() => setAdres(props.gateway), [props.gateway]);
+  import_react7.useEffect(() => {
+    if (!api)
+      return;
+    let canli = true;
+    api.prefs.get().then((p) => {
+      if (canli)
+        setPrefs(p);
+    }).catch(() => {});
+    return () => {
+      canli = false;
+    };
+  }, [api]);
+  function ayarlaPrefs(degisim) {
+    setPrefs((p) => p ? { ...p, ...degisim } : p);
+    api?.prefs.set(degisim).then((p) => setPrefs(p));
+  }
   import_react7.useEffect(() => {
     const kap = kapRef.current;
     if (!kap)
@@ -14891,6 +14924,44 @@ function SettingsView(props) {
                           className: "ayar-not",
                           children: t("settings.aiHint")
                         }),
+                        prefs && /* @__PURE__ */ jsx_runtime5.jsxs(jsx_runtime5.Fragment, {
+                          children: [
+                            /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                              className: "ayar-satir",
+                              children: [
+                                /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                                  children: t("settings.tray")
+                                }),
+                                /* @__PURE__ */ jsx_runtime5.jsx(Switch, {
+                                  checked: prefs.closeToTray,
+                                  onChange: (v) => ayarlaPrefs({ closeToTray: v }),
+                                  disabled: props.mod === "view"
+                                })
+                              ]
+                            }),
+                            /* @__PURE__ */ jsx_runtime5.jsx("p", {
+                              className: "ayar-not",
+                              children: t("settings.trayHint")
+                            }),
+                            /* @__PURE__ */ jsx_runtime5.jsxs("div", {
+                              className: "ayar-satir",
+                              children: [
+                                /* @__PURE__ */ jsx_runtime5.jsx("span", {
+                                  children: t("settings.login")
+                                }),
+                                /* @__PURE__ */ jsx_runtime5.jsx(Switch, {
+                                  checked: prefs.startAtLogin,
+                                  onChange: (v) => ayarlaPrefs({ startAtLogin: v }),
+                                  disabled: props.mod === "view"
+                                })
+                              ]
+                            }),
+                            /* @__PURE__ */ jsx_runtime5.jsx("p", {
+                              className: "ayar-not",
+                              children: t("settings.loginHint")
+                            })
+                          ]
+                        }),
                         /* @__PURE__ */ jsx_runtime5.jsxs("div", {
                           className: "ayar-satir",
                           children: [
@@ -15086,13 +15157,6 @@ function SettingsView(props) {
 
 // apps/web/src/browser.tsx
 var import_react8 = __toESM(require_react(), 1);
-
-// apps/web/src/win.ts
-function winApi() {
-  return window.sakaiWin ?? null;
-}
-
-// apps/web/src/browser.tsx
 var jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
 function gez(v) {
   const ham = v.trim();
@@ -31860,20 +31924,23 @@ var SAKAI_BILGI = `# About sakai v1.0
 
 sakai is a local AI studio: a model gateway plus a desktop UI. The only public model name is "auto"; the system picks the model from the pool using tier, capabilities and purpose. Providers are called directly (NVIDIA, OpenCode Go).
 
-Layout: top bar has the SAKAI wordmark (click = Home) and tabs (Home, Sessions, Browser, Terminal, Files, Activity, Settings). Status bar has the connection dot (opens Settings > API), Intelligence/Reasoning/Passes cycles, modality switch, persona menu and the info button.
+Layout: top bar has the SAKAI wordmark (click = Home) and tabs (Home, Chat, Sessions, Browser, Terminal, Files, Logs, Settings). Status bar has the connection dot (opens Settings > API), Intelligence/Reasoning/Passes cycles, modality switch, persona menu and the info button. Tabs can be closed, dragged to reorder, and the list is saved.
 
-- Home: greeting, composer, recent site chips, three scenario links.
+- Home: workstation board. Quick actions (Chat, Browser, Terminal, Files), three recent sessions, recent sites.
+- Chat: composer, streaming answers, markdown, code copy, regenerate.
 - Sessions: search, archive (30 days), session cards.
-- Activity: event log and "Why?" details for answers.
+- Logs: event log and "Why?" details for answers.
 - Browser: real Chromium tab (webview).
 - Terminal: ConPTY. Shells: PowerShell 7, Windows PowerShell, Command Prompt, Git Bash (WSL only if a distro exists). Shell select and restart are in the status bar while a terminal tab is active.
 - Files: choose a folder, browse the tree, open and edit a file, save with Ctrl+S. Access is limited to the chosen folder.
 - Chat: streaming, markdown and code blocks (copy), copy answer, regenerate, "Why?", image/video/audio attachments.
 
-Settings sections: General (gateway, name, language, modality, judge, terminal shell), Account (name and counts), Appearance (themes: Graphite, Slate, Paper, plus custom themes), Models (on/off and reasoning budget per model), Purposes (chat takes several models; embed, rerank, safety, pii, translate, decide take one), Connections (providers, keys, test), Persona profiles, API (base URL, endpoints, curl example), Advanced (version, API, DB).
+Settings sections: General (gateway, name, language, modality, terminal shell, AI on/off, close to tray, start at login), Account (name and counts), Appearance (themes: Graphite, Slate, Paper, plus custom themes), Models (on/off and reasoning budget per model), Purposes (chat takes several models; embed, rerank, safety, pii, translate, decide take one), Connections (providers, keys, test), Persona profiles, API (base URL, endpoints, curl example), Advanced (version, API, DB).
 
 Data: data/sakai.db (SQLite), data/desktop (window, terminal history, logs), pools/*.json, pools/keys.json for UI keys. Commands: bun run app, bun run start, bun run web, bun run dev, bun test.
 
+Tray: closing the window hides sakai to the tray (setting, on by default); quit from the tray menu. The tray icon is a dark rounded square with a light S; it turns red on error and dim when offline. Start at login is a setting (off by default).
+AI can be turned off in Settings > General: Home, Browser, Terminal and Files stay, while Chat, Sessions and Logs are hidden. That is the plain-workstation mode.
 Limits: localhost only and no auth; no installer or auto-update; agents/workflows/swarms are definitions without a runner; no artifact preview; no cost tracking; the whole message list is sent as context; terminal is a real PTY but the app has no PTY session restore.`;
 
 // apps/web/src/info.tsx

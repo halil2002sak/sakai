@@ -7,6 +7,10 @@ contextBridge.exposeInMainWorld("sakaiWin", {
   close: () => ipcRenderer.send("win:close"),
   isMax: () => ipcRenderer.invoke("win:is-max"),
   tray: (state) => ipcRenderer.send("win:tray", state),
+  prefs: {
+    get: () => ipcRenderer.invoke("prefs:get"),
+    set: (next) => ipcRenderer.invoke("prefs:set", next),
+  },
   onNewChat: (cb) => {
     const handler = () => cb();
     ipcRenderer.on("tray:new-chat", handler);

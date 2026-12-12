@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { DILLER, type Dil } from "./i18n";
 import { Field, Segmented, Switch } from "./ui";
+import { winApi, type Prefs } from "./win";
 
 export type AyarBolum =
   | "general"
@@ -60,6 +61,8 @@ export function SettingsView(props: {
   const { t } = props;
   const [adres, setAdres] = useState(props.gateway);
   const [aktif, setAktif] = useState<AyarBolum>("general");
+  const api = winApi();
+  const [prefs, setPrefs] = useState<Prefs | null>(null);
 
   const kapRef = useRef<HTMLDivElement | null>(null);
   const generalRef = useRef<HTMLElement | null>(null);
@@ -85,6 +88,25 @@ export function SettingsView(props: {
   };
 
   useEffect(() => setAdres(props.gateway), [props.gateway]);
+
+  useEffect(() => {
+    if (!api) return;
+    let canli = true;
+    api.prefs
+      .get()
+      .then((p) => {
+        if (canli) setPrefs(p);
+      })
+      .catch(() => {});
+    return () => {
+      canli = false;
+    };
+  }, [api]);
+
+  function ayarlaPrefs(degisim: Partial<Prefs>) {
+    setPrefs((p) => (p ? { ...p, ...degisim } : p));
+    void api?.prefs.set(degisim).then((p) => setPrefs(p));
+  }
 
   useEffect(() => {
     const kap = kapRef.current;
@@ -256,6 +278,30 @@ export function SettingsView(props: {
                 <Switch checked={props.ai} onChange={props.onAi} />
               </div>
               <p className="ayar-not">{t("settings.aiHint")}</p>
+
+              {prefs && (
+                <>
+                  <div className="ayar-satir">
+                    <span>{t("settings.tray")}</span>
+                    <Switch
+                      checked={prefs.closeToTray}
+                      onChange={(v) => ayarlaPrefs({ closeToTray: v })}
+                      disabled={props.mod === "view"}
+                    />
+                  </div>
+                  <p className="ayar-not">{t("settings.trayHint")}</p>
+
+                  <div className="ayar-satir">
+                    <span>{t("settings.login")}</span>
+                    <Switch
+                      checked={prefs.startAtLogin}
+                      onChange={(v) => ayarlaPrefs({ startAtLogin: v })}
+                      disabled={props.mod === "view"}
+                    />
+                  </div>
+                  <p className="ayar-not">{t("settings.loginHint")}</p>
+                </>
+              )}
 
               <div className="ayar-satir">
                 <span>{t("judge")}</span>

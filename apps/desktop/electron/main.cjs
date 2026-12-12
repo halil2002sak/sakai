@@ -118,6 +118,49 @@ function saveBounds(win) {
   } catch {}
 }
 
+// --- prefs (data/desktop/prefs.json) ---
+
+const PREFS_FILE = path.join(DATA, "prefs.json");
+const PREFS_DEFAULT = { closeToTray: true, startAtLogin: false };
+
+function readPrefs() {
+  try {
+    const data = JSON.parse(fs.readFileSync(PREFS_FILE, "utf8"));
+    return { ...PREFS_DEFAULT, ...data };
+  } catch {
+    return { ...PREFS_DEFAULT };
+  }
+}
+
+function writePrefs(next) {
+  const prefs = { ...readPrefs(), ...(next || {}) };
+  try {
+    fs.writeFileSync(PREFS_FILE, JSON.stringify(prefs, null, 2));
+  } catch (err) {
+    log(`prefs write error: ${err.message}`);
+  }
+  return prefs;
+}
+
+function loginArgs() {
+  const args = [path.join(__dirname, "main.cjs")];
+  if (process.env.SAKAI_SANDBOX !== "1") args.push("--no-sandbox");
+  return args;
+}
+
+function applyLogin(prefs) {
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: Boolean(prefs.startAtLogin),
+      path: process.execPath,
+      args: loginArgs(),
+    });
+    log(`login item: ${prefs.startAtLogin ? "on" : "off"}`);
+  } catch (err) {
+    log(`login item error: ${err.message}`);
+  }
+}
+
 function isLocal(url) {
   try {
     const u = new URL(url);
@@ -239,10 +282,17 @@ function createWindow() {
     log(`load failed ${code} ${desc} ${url}`);
   });
 
-  win.on("close", () => saveBounds(win));
+  win.on("close", (event) => {
+    saveBounds(win);
+    if (quitting) return;
+    if (!readPrefs().closeToTray) return;
+    event.preventDefault();
+    win.hide();
+    log("window hidden to tray");
+  });
   win.on("closed", () => {
     log("window closed");
-    app.quit();
+    if (quitting) app.quit();
   });
 
   win.loadURL(WEB_URL);
@@ -256,6 +306,7 @@ function createWindow() {
 let tray = null;
 let winRef = null;
 let trayState = "idle";
+let quitting = false;
 
 function trayImage(state) {
   const s = ["busy", "error", "offline"].includes(state) ? state : "idle";
@@ -299,7 +350,7 @@ function trayMenu() {
         if (winRef && !winRef.isDestroyed()) winRef.webContents.reload();
       },
     },
-    { label: "Quit", click: () => app.quit() },
+    { label: "Quit", click: () => { quitting = true; app.quit(); } },
   ]);
   tray.setContextMenu(menu);
 }
@@ -369,6 +420,15 @@ ipcMain.on("win:close", () => {
 ipcMain.handle("win:is-max", () => BrowserWindow.getFocusedWindow()?.isMaximized() ?? false);
 
 ipcMain.on("win:tray", (_event, state) => setTrayState(state));
+
+ipcMain.handle("prefs:get", () => readPrefs());
+
+ipcMain.handle("prefs:set", (_event, next) => {
+  const prefs = writePrefs(next);
+  if (next && Object.prototype.hasOwnProperty.call(next, "startAtLogin")) applyLogin(prefs);
+  log(`prefs: closeToTray=${prefs.closeToTray} startAtLogin=${prefs.startAtLogin}`);
+  return prefs;
+});
 
 // --- terminal (ConPTY) ---
 
@@ -590,10 +650,10 @@ const gotLock = app.requestSingleInstanceLock();if (!gotLock) {
 } else {
   app.on("second-instance", () => {
     const win = BrowserWindow.getAllWindows()[0];
-    if (win) {
-      if (win.isMinimized()) win.restore();
-      win.focus();
-    }
+    if (!win) return;
+    if (win.isMinimized()) win.restore();
+    if (!win.isVisible()) win.show();
+    win.focus();
   });
 
   app.setAppUserModelId("com.halilsak.sakai");
@@ -604,6 +664,7 @@ const gotLock = app.requestSingleInstanceLock();if (!gotLock) {
 
   app.whenReady().then(() => {
     buildMenu();
+    applyLogin(readPrefs());
     boot().catch((err) => {
       log(`boot error: ${err && err.stack ? err.stack : err}`);
       if (SMOKE) smokeDone(1, `FAIL ${err && err.message}`);
@@ -612,6 +673,9 @@ const gotLock = app.requestSingleInstanceLock();if (!gotLock) {
   });
 
   app.on("window-all-closed", () => app.quit());
-  app.on("before-quit", stopServices);
+  app.on("before-quit", () => {
+    quitting = true;
+    stopServices();
+  });
   process.on("exit", stopServices);
 }
