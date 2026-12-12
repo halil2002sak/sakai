@@ -4532,8 +4532,13 @@ name = "sakai"
 version = "1.0.0"
 dependencies = [
  "include_dir",
+ "reqwest",
+ "rusqlite",
+ "serde",
  "serde_json",
  "tao",
+ "tokio",
+ "uuid",
  "wry",
 ]
 
