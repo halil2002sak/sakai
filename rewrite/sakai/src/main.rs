@@ -6,6 +6,16 @@ mod api;
 #[cfg(windows)]
 mod tray;
 
+#[cfg(windows)]
+fn tepsi_hazir() -> bool {
+    tray::hazir()
+}
+
+#[cfg(not(windows))]
+fn tepsi_hazir() -> bool {
+    false
+}
+
 use include_dir::{include_dir, Dir};
 use std::sync::Arc;
 use api::Api;
@@ -285,7 +295,11 @@ fn main() -> wry::Result<()> {
                 ..
             } => {
                 if window_id == ana_id {
-                    *kontrol = ControlFlow::Exit;
+                    if tepsi_hazir() {
+                        pencere.set_visible(false);
+                    } else {
+                        *kontrol = ControlFlow::Exit;
+                    }
                 } else if window_id == tarayici_id {
                     tarayici_pencere.set_visible(false);
                 }

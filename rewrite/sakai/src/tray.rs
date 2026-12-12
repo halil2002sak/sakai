@@ -1,12 +1,14 @@
 // tray.rs - Windows tepsi ikonu (Shell_NotifyIcon, harici paket yok)
 #![cfg(windows)]
 
-use std::sync::atomic::{AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use winapi::shared::minwindef::{LPARAM, LRESULT, UINT, WPARAM};
 use winapi::shared::windef::{HMENU, HWND, POINT};
 use winapi::um::libloaderapi::GetModuleHandleW;
+use winapi::um::errhandlingapi::GetLastError;
 use winapi::um::shellapi::{
-    Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NOTIFYICONDATAW,
+    Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_SETVERSION,
+    NOTIFYICON_VERSION_4, NOTIFYICONDATAW,
 };
 use winapi::um::winuser::*;
 
@@ -25,6 +27,11 @@ fn izle(satir: &str) {
 }
 
 static ANA: AtomicIsize = AtomicIsize::new(0);
+static HAZIR: AtomicBool = AtomicBool::new(false);
+
+pub fn hazir() -> bool {
+    HAZIR.load(Ordering::Relaxed)
+}
 
 const TRAY_ID: UINT = 1;
 const WM_TRAY: UINT = WM_APP + 1;
@@ -80,6 +87,11 @@ unsafe extern "system" fn pencere_proc(
                         SetForegroundWindow(ana);
                     }
                 } else if secim == 2 {
+                    let mut veri: NOTIFYICONDATAW = std::mem::zeroed();
+                    veri.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
+                    veri.hWnd = hwnd;
+                    veri.uID = TRAY_ID;
+                    Shell_NotifyIconW(NIM_DELETE, &mut veri);
                     std::process::exit(0);
                 }
             }
@@ -88,6 +100,32 @@ unsafe extern "system" fn pencere_proc(
         return 0;
     }
     DefWindowProcW(hwnd, mesaj, wparam, lparam)
+}
+
+fn ikon_yukle() -> winapi::shared::windef::HICON {
+    // ikon exe icine gomulu; gecici dosyaya yazip LoadImageW ile yukle
+    static ICO: &[u8] = include_bytes!("../build/icon.ico");
+    let yol = std::env::temp_dir().join("sakai-tray.ico");
+    if std::fs::write(&yol, ICO).is_ok() {
+        let ad = genis(&yol.to_string_lossy());
+        let ikon = unsafe {
+            LoadImageW(
+                std::ptr::null_mut(),
+                ad.as_ptr(),
+                IMAGE_ICON,
+                16,
+                16,
+                LR_LOADFROMFILE,
+            )
+        };
+        izle(&format!("loadimage={:?} err={}", ikon, unsafe { GetLastError() }));
+        if !ikon.is_null() {
+            return ikon as winapi::shared::windef::HICON;
+        }
+    }
+    let ikon = unsafe { LoadIconW(std::ptr::null_mut(), IDI_APPLICATION) };
+    izle(&format!("loadicon={:?}", ikon));
+    ikon
 }
 
 pub fn baslat(ana: isize) {
@@ -110,7 +148,7 @@ pub fn baslat(ana: isize) {
             0,
             0,
             0,
-            0 as HWND,
+            HWND_MESSAGE,
             std::ptr::null_mut(),
             modul,
             std::ptr::null_mut(),
@@ -126,13 +164,28 @@ pub fn baslat(ana: isize) {
         veri.uID = TRAY_ID;
         veri.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
         veri.uCallbackMessage = WM_TRAY;
-        veri.hIcon = LoadIconW(0 as _, IDI_APPLICATION);
+        veri.hIcon = ikon_yukle();
         let ipucu = genis("sakai");
         for (i, c) in ipucu.iter().take(127).enumerate() {
             veri.szTip[i] = *c;
         }
-        let ok = Shell_NotifyIconW(NIM_ADD, &mut veri);
-        izle(&format!("shell_notify={ok}"));
+        izle(&format!("hIcon={:?} cb={}", veri.hIcon, veri.cbSize));
+        let mut ok = Shell_NotifyIconW(NIM_ADD, &mut veri);
+        izle(&format!("add={ok} err={} cb={}", GetLastError(), veri.cbSize));
+        if ok == 0 {
+            // V2 boyutu ile tekrar dene (guidItem oncesi)
+            veri.cbSize = (&veri.guidItem as *const _ as usize
+                - &veri as *const _ as usize) as u32;
+            ok = Shell_NotifyIconW(NIM_ADD, &mut veri);
+            izle(&format!("add_v2={ok} err={} cb={}", GetLastError(), veri.cbSize));
+        }
+        if ok != 0 {
+            HAZIR.store(true, Ordering::Relaxed);
+            veri.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
+            unsafe { *veri.u.uVersion_mut() = NOTIFYICON_VERSION_4; }
+            let ok2 = Shell_NotifyIconW(NIM_SETVERSION, &mut veri);
+            izle(&format!("ver={ok2} err={}", GetLastError()));
+        }
 
         let mut mesaj: MSG = std::mem::zeroed();
         while GetMessageW(&mut mesaj, 0 as _, 0, 0) > 0 {
