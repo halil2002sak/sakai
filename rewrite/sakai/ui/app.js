@@ -1103,10 +1103,8 @@ async function yeniDosya(s) {
 function terminal(s) {
   s.cikti = s.cikti || "";
   if (s.odak) { s.odak = false; setTimeout(() => document.querySelector(".term-komut input")?.focus(), 0); }
-  const kap = h("div", { class: "terminal-kap" }, h("pre", { class: "term-cikti" }, s.cikti));
-  setTimeout(() => { kap.scrollTop = kap.scrollHeight; }, 0);
-  return h("div", { class: "terminal-govde" },
-    kap,
+  const kap = h("div", { class: "terminal-kap" },
+    h("pre", { class: "term-cikti" }, s.cikti),
     h("form", {
       class: "term-komut",
       onsubmit: (e) => { e.preventDefault(); termCalistir(s); },
@@ -1116,6 +1114,8 @@ function terminal(s) {
         value: s.girdi || "", spellcheck: "false", "aria-label": "Command",
         oninput: (e) => { s.girdi = e.target.value; },
       })));
+  setTimeout(() => { kap.scrollTop = kap.scrollHeight; }, 0);
+  return h("div", { class: "terminal-govde" }, kap);
 }
 
 async function termCalistir(s) {
