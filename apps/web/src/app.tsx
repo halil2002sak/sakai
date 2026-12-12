@@ -212,6 +212,7 @@ function PersonaMenu(props: {
         type="button"
         className="durum-kisi"
         title={props.t("persona.pick")}
+        aria-expanded={acik}
         onClick={() => setAcik((v) => !v)}
       >
         <span className="durum-kisi-ad">{aktif?.ad ?? "Default"}</span>
@@ -316,6 +317,7 @@ export function App() {
   );
 
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<string | null>(null);
 
   const t = useMemo(() => ceviri(dil), [dil]);
   const temalar = useMemo(() => [...HAZIR_TEMALAR, ...ozelTemalar], [ozelTemalar]);
@@ -753,11 +755,11 @@ export function App() {
       { id: "connections", label: t("cmd.connections"), run: () => ayarAc("connections") },
       { id: "settings", label: t("cmd.settings"), run: () => ayarAc("general") },
       { id: "persona", label: t("persona.title"), run: () => ayarAc("persona") },
-      { id: "profile", label: t("profile.title"), run: () => sekmeAc("profile") },
+      { id: "profile", label: t("profile.title"), run: () => ayarAc("account") },
       { id: "browser", label: t("tab.browser"), run: () => sekmeAc("browser") },
       { id: "sessions", label: t("session.list"), run: () => sekmeAc("sessions") },
       { id: "log", label: t("cmd.log"), run: () => sekmeAc("logs") },
-      { id: "api", label: t("tab.api"), run: () => sekmeAc("api") },
+      { id: "api", label: t("tab.api"), run: () => ayarAc("api") },
       { id: "info", label: t("info.shortcuts"), run: () => setInfoAcik(true) },
       { id: "clear", label: t("cmd.clearLog"), run: () => setOlaylar([]) },
     ];
@@ -863,6 +865,28 @@ export function App() {
             <div
               key={s.id}
               className={`sekme ${s.id === aktifSekme ? "aktif" : ""}`}
+              draggable
+              onDragStart={(e) => {
+                dragRef.current = s.id;
+                e.dataTransfer.effectAllowed = "move";
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                const from = dragRef.current;
+                if (!from || from === s.id) return;
+                setSekmeler((l) => {
+                  const i = l.findIndex((x) => x.id === from);
+                  const j = l.findIndex((x) => x.id === s.id);
+                  if (i < 0 || j < 0 || i === j) return l;
+                  const y = [...l];
+                  const [tasan] = y.splice(i, 1);
+                  y.splice(j, 0, tasan!);
+                  return y;
+                });
+              }}
+              onDragEnd={() => {
+                dragRef.current = null;
+              }}
               onClick={() => setAktifSekme(s.id)}
               onMouseDown={(e) => {
                 if (e.button === 1) {
@@ -890,7 +914,7 @@ export function App() {
         <div className="sekme-ekle-kap" ref={menuRef}>
           <button
             type="button"
-            className="sekme-ekle"
+            className={`sekme-ekle ${menuAcik ? "acik" : ""}`}
             title={t("tab.menu")}
             onClick={() => setMenuAcik((v) => !v)}
           >
@@ -904,8 +928,6 @@ export function App() {
                   ["sessions", t("tab.sessions")],
                   ["browser", t("tab.browser")],
                   ["logs", t("tab.logs")],
-                  ["api", t("tab.api")],
-                  ["profile", t("profile.title")],
                   ["settings", t("tab.settings")],
                 ] as const
               ).map(([kind, label]) => (
@@ -994,6 +1016,24 @@ export function App() {
                   t={t}
                 />
               }
+              account={
+                <ProfileView
+                  name={isim}
+                  persona={aktifProfil?.ad ?? "Default"}
+                  lang={dil}
+                  gateway={gateway}
+                  version={SURUM}
+                  sessions={threads.length}
+                  messages={threads.reduce((a, x) => a + x.count, 0)}
+                  models={modeller.length}
+                  tools={sayilar.tools ?? 0}
+                  agents={sayilar.agents ?? 0}
+                  flows={sayilar.workflows ?? 0}
+                  swarms={sayilar.swarms ?? 0}
+                  t={t}
+                />
+              }
+              api={<ApiView gateway={gateway} acik={acik} t={t} />}
               purposes={
                 <PurposesView
                   gateway={gateway}
@@ -1050,22 +1090,23 @@ export function App() {
 
         {aktif.kind === "profile" && (
           <div className="panel panel-kaydir">
-            <ProfileView
-              name={isim}
-              persona={aktifProfil?.ad ?? "Default"}
-              lang={dil}
-              gateway={gateway}
-              version={SURUM}
-              sessions={threads.length}
-              messages={threads.reduce((a, x) => a + x.count, 0)}
-              models={modeller.length}
-              tools={sayilar.tools ?? 0}
-              agents={sayilar.agents ?? 0}
-              flows={sayilar.workflows ?? 0}
-              swarms={sayilar.swarms ?? 0}
-              onSettings={() => ayarAc("general")}
-              t={t}
-            />
+            <div className="sayfa-icerik">
+              <ProfileView
+                name={isim}
+                persona={aktifProfil?.ad ?? "Default"}
+                lang={dil}
+                gateway={gateway}
+                version={SURUM}
+                sessions={threads.length}
+                messages={threads.reduce((a, x) => a + x.count, 0)}
+                models={modeller.length}
+                tools={sayilar.tools ?? 0}
+                agents={sayilar.agents ?? 0}
+                flows={sayilar.workflows ?? 0}
+                swarms={sayilar.swarms ?? 0}
+                t={t}
+              />
+            </div>
           </div>
         )}
 
@@ -1114,8 +1155,10 @@ export function App() {
         )}
 
         {aktif.kind === "api" && (
-          <div className="panel">
-            <ApiView gateway={gateway} acik={acik} t={t} />
+          <div className="panel panel-kaydir">
+            <div className="sayfa-icerik">
+              <ApiView gateway={gateway} acik={acik} t={t} />
+            </div>
           </div>
         )}
       </div>
@@ -1126,7 +1169,7 @@ export function App() {
             type="button"
             className="durum-nokta"
             title={`${acik ? t("status.connected") : t("status.offline")} · ${t("tab.api")}`}
-            onClick={() => sekmeAc("api")}
+            onClick={() => ayarAc("api")}
           >
             <span className={`nokta ${acik ? "iyi" : "kotu"}`} />
           </button>

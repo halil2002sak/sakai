@@ -56,52 +56,44 @@ export function ApiView(props: { gateway: string; acik: boolean; t: (k: string) 
   ].join("\n");
 
   return (
-    <div className="panel-kaydir">
-      <div className="sayfa-icerik">
-        <header className="sayfa-bas">
-          <div className="sayfa-kim">
-            <h2>{t("tab.api")}</h2>
-            <p>{t("api.local")}</p>
-          </div>
-          <div className="sayfa-eylem">
-            <span className={`nokta ${props.acik ? "iyi" : "kotu"}`} />
-            <span className="sayfa-durum">
-              {props.acik ? t("status.connected") : t("status.offline")}
-            </span>
-          </div>
-        </header>
-
-        <section className="api-blok">
-          <div className="api-bas">
-            <span>{t("api.base")}</span>
-            <KopyaBtn metin={base} t={t} />
-          </div>
-          <code className="api-kod">{base}</code>
-        </section>
-
-        <section className="api-blok">
-          <div className="api-bas">
-            <span>{t("api.endpoints")}</span>
-          </div>
-          <div className="api-uclar">
-            {uclar.map(([yol, ad, not]) => (
-              <div key={`${yol}${ad}`} className="api-uc">
-                <span className={`api-yol ${yol.toLowerCase()}`}>{yol}</span>
-                <code>{ad}</code>
-                <span className="api-not">{not}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="api-blok">
-          <div className="api-bas">
-            <span>{t("api.example")}</span>
-            <KopyaBtn metin={ornek} t={t} />
-          </div>
-          <pre className="api-kod cok">{ornek}</pre>
-        </section>
+    <div className="api-gomulu">
+      <div className="api-ust">
+        <span className={`nokta ${props.acik ? "iyi" : "kotu"}`} />
+        <span className="sayfa-durum">
+          {props.acik ? t("status.connected") : t("status.offline")}
+        </span>
       </div>
+
+      <section className="api-blok">
+        <div className="api-bas">
+          <span>{t("api.base")}</span>
+          <KopyaBtn metin={base} t={t} />
+        </div>
+        <code className="api-kod">{base}</code>
+      </section>
+
+      <section className="api-blok">
+        <div className="api-bas">
+          <span>{t("api.endpoints")}</span>
+        </div>
+        <div className="api-uclar">
+          {uclar.map(([yol, ad, not]) => (
+            <div key={`${yol}${ad}`} className="api-uc">
+              <span className={`api-yol ${yol.toLowerCase()}`}>{yol}</span>
+              <code>{ad}</code>
+              <span className="api-not">{not}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="api-blok">
+        <div className="api-bas">
+          <span>{t("api.example")}</span>
+          <KopyaBtn metin={ornek} t={t} />
+        </div>
+        <pre className="api-kod cok">{ornek}</pre>
+      </section>
     </div>
   );
 }

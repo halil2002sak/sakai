@@ -12683,6 +12683,7 @@ var en = {
   "theme.edit": "Edit",
   "theme.delete": "Delete",
   "theme.deleteAsk": "Delete this theme?",
+  "settings.accountHint": "Local account and counts.",
   "models.enabled": "enabled",
   "models.modality": "Modality helpers",
   "models.modalityHint": "The main model never sees media. These helpers turn image, video and audio into text.",
@@ -12961,6 +12962,7 @@ var tr = {
   "theme.edit": "Düzenle",
   "theme.delete": "Sil",
   "theme.deleteAsk": "Bu tema silinsin mi?",
+  "settings.accountHint": "Yerel hesap ve sayımlar.",
   "models.enabled": "açık",
   "models.modality": "Modalite yardımcıları",
   "models.modalityHint": "Asıl model medyayı görmez. Bu yardımcılar görsel, video ve sesi yazıya çevirir.",
@@ -14447,7 +14449,17 @@ function Palette(props) {
 // apps/web/src/settings.tsx
 var import_react7 = __toESM(require_react(), 1);
 var jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
-var SIRA2 = ["general", "appearance", "models", "purposes", "connections", "persona", "advanced"];
+var SIRA2 = [
+  "general",
+  "account",
+  "appearance",
+  "models",
+  "purposes",
+  "connections",
+  "persona",
+  "api",
+  "advanced"
+];
 var UST = 64;
 function SettingsView(props) {
   const { t } = props;
@@ -14455,19 +14467,23 @@ function SettingsView(props) {
   const [aktif, setAktif] = import_react7.useState("general");
   const kapRef = import_react7.useRef(null);
   const generalRef = import_react7.useRef(null);
+  const accountRef = import_react7.useRef(null);
   const appearanceRef = import_react7.useRef(null);
   const modelsRef = import_react7.useRef(null);
   const purposesRef = import_react7.useRef(null);
   const connectionsRef = import_react7.useRef(null);
   const personaRef = import_react7.useRef(null);
+  const apiRef = import_react7.useRef(null);
   const advancedRef = import_react7.useRef(null);
   const refs = {
     general: generalRef,
+    account: accountRef,
     appearance: appearanceRef,
     models: modelsRef,
     purposes: purposesRef,
     connections: connectionsRef,
     persona: personaRef,
+    api: apiRef,
     advanced: advancedRef
   };
   import_react7.useEffect(() => setAdres(props.gateway), [props.gateway]);
@@ -14522,11 +14538,13 @@ function SettingsView(props) {
   }
   const etiket = {
     general: t("settings.general"),
+    account: t("profile.title"),
     appearance: t("theme.title"),
     models: t("models.title"),
     purposes: t("purposes.title"),
     connections: t("connections.title"),
     persona: t("persona.title"),
+    api: t("tab.api"),
     advanced: t("settings.advanced")
   };
   return /* @__PURE__ */ jsx_runtime5.jsxs("div", {
@@ -14679,6 +14697,24 @@ function SettingsView(props) {
             }),
             /* @__PURE__ */ jsx_runtime5.jsxs("section", {
               className: "ayar-blok",
+              ref: accountRef,
+              children: [
+                /* @__PURE__ */ jsx_runtime5.jsxs("header", {
+                  className: "ayar-bas",
+                  children: [
+                    /* @__PURE__ */ jsx_runtime5.jsx("h2", {
+                      children: t("profile.title")
+                    }),
+                    /* @__PURE__ */ jsx_runtime5.jsx("p", {
+                      children: t("settings.accountHint")
+                    })
+                  ]
+                }),
+                props.account
+              ]
+            }),
+            /* @__PURE__ */ jsx_runtime5.jsxs("section", {
+              className: "ayar-blok",
               ref: appearanceRef,
               children: [
                 /* @__PURE__ */ jsx_runtime5.jsxs("header", {
@@ -14740,6 +14776,24 @@ function SettingsView(props) {
               className: "ayar-blok",
               ref: personaRef,
               children: props.persona
+            }),
+            /* @__PURE__ */ jsx_runtime5.jsxs("section", {
+              className: "ayar-blok",
+              ref: apiRef,
+              children: [
+                /* @__PURE__ */ jsx_runtime5.jsxs("header", {
+                  className: "ayar-bas",
+                  children: [
+                    /* @__PURE__ */ jsx_runtime5.jsx("h2", {
+                      children: t("tab.api")
+                    }),
+                    /* @__PURE__ */ jsx_runtime5.jsx("p", {
+                      children: t("api.local")
+                    })
+                  ]
+                }),
+                props.api
+              ]
             }),
             /* @__PURE__ */ jsx_runtime5.jsxs("section", {
               className: "ayar-blok",
@@ -16080,7 +16134,7 @@ function ProfileView(props) {
     { ad: t("pool.swarms"), deger: props.swarms }
   ];
   return /* @__PURE__ */ jsx_runtime11.jsxs("div", {
-    className: "panel-govde profil",
+    className: "profil",
     children: [
       /* @__PURE__ */ jsx_runtime11.jsxs("header", {
         className: "profil-ust",
@@ -16177,12 +16231,6 @@ function ProfileView(props) {
             ]
           })
         ]
-      }),
-      /* @__PURE__ */ jsx_runtime11.jsx("button", {
-        type: "button",
-        className: "genis-btn profil-ayar",
-        onClick: props.onSettings,
-        children: t("profile.settings")
       })
     ]
   });
@@ -17077,113 +17125,94 @@ function ApiView(props) {
     `    ]'`
   ].join(`
 `);
-  return /* @__PURE__ */ jsx_runtime15.jsx("div", {
-    className: "panel-kaydir",
-    children: /* @__PURE__ */ jsx_runtime15.jsxs("div", {
-      className: "sayfa-icerik",
-      children: [
-        /* @__PURE__ */ jsx_runtime15.jsxs("header", {
-          className: "sayfa-bas",
-          children: [
-            /* @__PURE__ */ jsx_runtime15.jsxs("div", {
-              className: "sayfa-kim",
-              children: [
-                /* @__PURE__ */ jsx_runtime15.jsx("h2", {
-                  children: t("tab.api")
-                }),
-                /* @__PURE__ */ jsx_runtime15.jsx("p", {
-                  children: t("api.local")
-                })
-              ]
-            }),
-            /* @__PURE__ */ jsx_runtime15.jsxs("div", {
-              className: "sayfa-eylem",
-              children: [
-                /* @__PURE__ */ jsx_runtime15.jsx("span", {
-                  className: `nokta ${props.acik ? "iyi" : "kotu"}`
-                }),
-                /* @__PURE__ */ jsx_runtime15.jsx("span", {
-                  className: "sayfa-durum",
-                  children: props.acik ? t("status.connected") : t("status.offline")
-                })
-              ]
-            })
-          ]
-        }),
-        /* @__PURE__ */ jsx_runtime15.jsxs("section", {
-          className: "api-blok",
-          children: [
-            /* @__PURE__ */ jsx_runtime15.jsxs("div", {
-              className: "api-bas",
-              children: [
-                /* @__PURE__ */ jsx_runtime15.jsx("span", {
-                  children: t("api.base")
-                }),
-                /* @__PURE__ */ jsx_runtime15.jsx(KopyaBtn, {
-                  metin: base,
-                  t
-                })
-              ]
-            }),
-            /* @__PURE__ */ jsx_runtime15.jsx("code", {
-              className: "api-kod",
-              children: base
-            })
-          ]
-        }),
-        /* @__PURE__ */ jsx_runtime15.jsxs("section", {
-          className: "api-blok",
-          children: [
-            /* @__PURE__ */ jsx_runtime15.jsx("div", {
-              className: "api-bas",
-              children: /* @__PURE__ */ jsx_runtime15.jsx("span", {
-                children: t("api.endpoints")
+  return /* @__PURE__ */ jsx_runtime15.jsxs("div", {
+    className: "api-gomulu",
+    children: [
+      /* @__PURE__ */ jsx_runtime15.jsxs("div", {
+        className: "api-ust",
+        children: [
+          /* @__PURE__ */ jsx_runtime15.jsx("span", {
+            className: `nokta ${props.acik ? "iyi" : "kotu"}`
+          }),
+          /* @__PURE__ */ jsx_runtime15.jsx("span", {
+            className: "sayfa-durum",
+            children: props.acik ? t("status.connected") : t("status.offline")
+          })
+        ]
+      }),
+      /* @__PURE__ */ jsx_runtime15.jsxs("section", {
+        className: "api-blok",
+        children: [
+          /* @__PURE__ */ jsx_runtime15.jsxs("div", {
+            className: "api-bas",
+            children: [
+              /* @__PURE__ */ jsx_runtime15.jsx("span", {
+                children: t("api.base")
+              }),
+              /* @__PURE__ */ jsx_runtime15.jsx(KopyaBtn, {
+                metin: base,
+                t
               })
-            }),
-            /* @__PURE__ */ jsx_runtime15.jsx("div", {
-              className: "api-uclar",
-              children: uclar.map(([yol, ad, not]) => /* @__PURE__ */ jsx_runtime15.jsxs("div", {
-                className: "api-uc",
-                children: [
-                  /* @__PURE__ */ jsx_runtime15.jsx("span", {
-                    className: `api-yol ${yol.toLowerCase()}`,
-                    children: yol
-                  }),
-                  /* @__PURE__ */ jsx_runtime15.jsx("code", {
-                    children: ad
-                  }),
-                  /* @__PURE__ */ jsx_runtime15.jsx("span", {
-                    className: "api-not",
-                    children: not
-                  })
-                ]
-              }, `${yol}${ad}`))
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime15.jsx("code", {
+            className: "api-kod",
+            children: base
+          })
+        ]
+      }),
+      /* @__PURE__ */ jsx_runtime15.jsxs("section", {
+        className: "api-blok",
+        children: [
+          /* @__PURE__ */ jsx_runtime15.jsx("div", {
+            className: "api-bas",
+            children: /* @__PURE__ */ jsx_runtime15.jsx("span", {
+              children: t("api.endpoints")
             })
-          ]
-        }),
-        /* @__PURE__ */ jsx_runtime15.jsxs("section", {
-          className: "api-blok",
-          children: [
-            /* @__PURE__ */ jsx_runtime15.jsxs("div", {
-              className: "api-bas",
+          }),
+          /* @__PURE__ */ jsx_runtime15.jsx("div", {
+            className: "api-uclar",
+            children: uclar.map(([yol, ad, not]) => /* @__PURE__ */ jsx_runtime15.jsxs("div", {
+              className: "api-uc",
               children: [
                 /* @__PURE__ */ jsx_runtime15.jsx("span", {
-                  children: t("api.example")
+                  className: `api-yol ${yol.toLowerCase()}`,
+                  children: yol
                 }),
-                /* @__PURE__ */ jsx_runtime15.jsx(KopyaBtn, {
-                  metin: ornek,
-                  t
+                /* @__PURE__ */ jsx_runtime15.jsx("code", {
+                  children: ad
+                }),
+                /* @__PURE__ */ jsx_runtime15.jsx("span", {
+                  className: "api-not",
+                  children: not
                 })
               ]
-            }),
-            /* @__PURE__ */ jsx_runtime15.jsx("pre", {
-              className: "api-kod cok",
-              children: ornek
-            })
-          ]
-        })
-      ]
-    })
+            }, `${yol}${ad}`))
+          })
+        ]
+      }),
+      /* @__PURE__ */ jsx_runtime15.jsxs("section", {
+        className: "api-blok",
+        children: [
+          /* @__PURE__ */ jsx_runtime15.jsxs("div", {
+            className: "api-bas",
+            children: [
+              /* @__PURE__ */ jsx_runtime15.jsx("span", {
+                children: t("api.example")
+              }),
+              /* @__PURE__ */ jsx_runtime15.jsx(KopyaBtn, {
+                metin: ornek,
+                t
+              })
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime15.jsx("pre", {
+            className: "api-kod cok",
+            children: ornek
+          })
+        ]
+      })
+    ]
   });
 }
 
@@ -17556,6 +17585,7 @@ function PersonaMenu(props) {
         type: "button",
         className: "durum-kisi",
         title: props.t("persona.pick"),
+        "aria-expanded": acik,
         onClick: () => setAcik((v) => !v),
         children: [
           /* @__PURE__ */ jsx_runtime17.jsx("span", {
@@ -17652,6 +17682,7 @@ function App() {
   });
   const [aktifSekme, setAktifSekme] = import_react16.useState(() => localStorage.getItem("sakai_aktif") ?? "chat-0");
   const menuRef = import_react16.useRef(null);
+  const dragRef = import_react16.useRef(null);
   const t = import_react16.useMemo(() => ceviri(dil), [dil]);
   const temalar = import_react16.useMemo(() => [...HAZIR_TEMALAR, ...ozelTemalar], [ozelTemalar]);
   const aktifTema = temalar.find((x) => x.id === temaId) ?? temalar[0];
@@ -18040,11 +18071,11 @@ function App() {
       { id: "connections", label: t("cmd.connections"), run: () => ayarAc("connections") },
       { id: "settings", label: t("cmd.settings"), run: () => ayarAc("general") },
       { id: "persona", label: t("persona.title"), run: () => ayarAc("persona") },
-      { id: "profile", label: t("profile.title"), run: () => sekmeAc("profile") },
+      { id: "profile", label: t("profile.title"), run: () => ayarAc("account") },
       { id: "browser", label: t("tab.browser"), run: () => sekmeAc("browser") },
       { id: "sessions", label: t("session.list"), run: () => sekmeAc("sessions") },
       { id: "log", label: t("cmd.log"), run: () => sekmeAc("logs") },
-      { id: "api", label: t("tab.api"), run: () => sekmeAc("api") },
+      { id: "api", label: t("tab.api"), run: () => ayarAc("api") },
       { id: "info", label: t("info.shortcuts"), run: () => setInfoAcik(true) },
       { id: "clear", label: t("cmd.clearLog"), run: () => setOlaylar([]) }
     ];
@@ -18173,6 +18204,30 @@ function App() {
             className: "baslik-sekmeler",
             children: sekmeler.map((s) => /* @__PURE__ */ jsx_runtime17.jsxs("div", {
               className: `sekme ${s.id === aktifSekme ? "aktif" : ""}`,
+              draggable: true,
+              onDragStart: (e) => {
+                dragRef.current = s.id;
+                e.dataTransfer.effectAllowed = "move";
+              },
+              onDragOver: (e) => {
+                e.preventDefault();
+                const from = dragRef.current;
+                if (!from || from === s.id)
+                  return;
+                setSekmeler((l) => {
+                  const i = l.findIndex((x) => x.id === from);
+                  const j = l.findIndex((x) => x.id === s.id);
+                  if (i < 0 || j < 0 || i === j)
+                    return l;
+                  const y = [...l];
+                  const [tasan] = y.splice(i, 1);
+                  y.splice(j, 0, tasan);
+                  return y;
+                });
+              },
+              onDragEnd: () => {
+                dragRef.current = null;
+              },
               onClick: () => setAktifSekme(s.id),
               onMouseDown: (e) => {
                 if (e.button === 1) {
@@ -18209,7 +18264,7 @@ function App() {
             children: [
               /* @__PURE__ */ jsx_runtime17.jsx("button", {
                 type: "button",
-                className: "sekme-ekle",
+                className: `sekme-ekle ${menuAcik ? "acik" : ""}`,
                 title: t("tab.menu"),
                 onClick: () => setMenuAcik((v) => !v),
                 children: /* @__PURE__ */ jsx_runtime17.jsx(Plus2, {
@@ -18223,8 +18278,6 @@ function App() {
                   ["sessions", t("tab.sessions")],
                   ["browser", t("tab.browser")],
                   ["logs", t("tab.logs")],
-                  ["api", t("tab.api")],
-                  ["profile", t("profile.title")],
                   ["settings", t("tab.settings")]
                 ].map(([kind, label]) => /* @__PURE__ */ jsx_runtime17.jsx("button", {
                   type: "button",
@@ -18309,6 +18362,26 @@ function App() {
                 duzenle: ayarMod === "edit",
                 t
               }),
+              account: /* @__PURE__ */ jsx_runtime17.jsx(ProfileView, {
+                name: isim,
+                persona: aktifProfil?.ad ?? "Default",
+                lang: dil,
+                gateway,
+                version: SURUM,
+                sessions: threads.length,
+                messages: threads.reduce((a, x) => a + x.count, 0),
+                models: modeller.length,
+                tools: sayilar.tools ?? 0,
+                agents: sayilar.agents ?? 0,
+                flows: sayilar.workflows ?? 0,
+                swarms: sayilar.swarms ?? 0,
+                t
+              }),
+              api: /* @__PURE__ */ jsx_runtime17.jsx(ApiView, {
+                gateway,
+                acik,
+                t
+              }),
               purposes: /* @__PURE__ */ jsx_runtime17.jsx(PurposesView, {
                 gateway,
                 models: modeller,
@@ -18353,21 +18426,23 @@ function App() {
           }),
           aktif.kind === "profile" && /* @__PURE__ */ jsx_runtime17.jsx("div", {
             className: "panel panel-kaydir",
-            children: /* @__PURE__ */ jsx_runtime17.jsx(ProfileView, {
-              name: isim,
-              persona: aktifProfil?.ad ?? "Default",
-              lang: dil,
-              gateway,
-              version: SURUM,
-              sessions: threads.length,
-              messages: threads.reduce((a, x) => a + x.count, 0),
-              models: modeller.length,
-              tools: sayilar.tools ?? 0,
-              agents: sayilar.agents ?? 0,
-              flows: sayilar.workflows ?? 0,
-              swarms: sayilar.swarms ?? 0,
-              onSettings: () => ayarAc("general"),
-              t
+            children: /* @__PURE__ */ jsx_runtime17.jsx("div", {
+              className: "sayfa-icerik",
+              children: /* @__PURE__ */ jsx_runtime17.jsx(ProfileView, {
+                name: isim,
+                persona: aktifProfil?.ad ?? "Default",
+                lang: dil,
+                gateway,
+                version: SURUM,
+                sessions: threads.length,
+                messages: threads.reduce((a, x) => a + x.count, 0),
+                models: modeller.length,
+                tools: sayilar.tools ?? 0,
+                agents: sayilar.agents ?? 0,
+                flows: sayilar.workflows ?? 0,
+                swarms: sayilar.swarms ?? 0,
+                t
+              })
             })
           }),
           sekmeler.map((s) => {
@@ -18410,11 +18485,14 @@ function App() {
             })
           }),
           aktif.kind === "api" && /* @__PURE__ */ jsx_runtime17.jsx("div", {
-            className: "panel",
-            children: /* @__PURE__ */ jsx_runtime17.jsx(ApiView, {
-              gateway,
-              acik,
-              t
+            className: "panel panel-kaydir",
+            children: /* @__PURE__ */ jsx_runtime17.jsx("div", {
+              className: "sayfa-icerik",
+              children: /* @__PURE__ */ jsx_runtime17.jsx(ApiView, {
+                gateway,
+                acik,
+                t
+              })
             })
           })
         ]
@@ -18428,7 +18506,7 @@ function App() {
               type: "button",
               className: "durum-nokta",
               title: `${acik ? t("status.connected") : t("status.offline")} · ${t("tab.api")}`,
-              onClick: () => sekmeAc("api"),
+              onClick: () => ayarAc("api"),
               children: /* @__PURE__ */ jsx_runtime17.jsx("span", {
                 className: `nokta ${acik ? "iyi" : "kotu"}`
               })

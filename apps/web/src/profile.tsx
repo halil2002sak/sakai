@@ -14,7 +14,6 @@ export function ProfileView(props: {
   agents: number;
   flows: number;
   swarms: number;
-  onSettings: () => void;
   t: (k: string) => string;
 }) {
   const { t } = props;
@@ -31,7 +30,7 @@ export function ProfileView(props: {
   ];
 
   return (
-    <div className="panel-govde profil">
+    <div className="profil">
       <header className="profil-ust">
         <div className="profil-foto">{harf || <Logo size={22} />}</div>
         <div className="profil-kim">
@@ -71,10 +70,6 @@ export function ProfileView(props: {
           <span className="mono">{props.version}</span>
         </div>
       </div>
-
-      <button type="button" className="genis-btn profil-ayar" onClick={props.onSettings}>
-        {t("profile.settings")}
-      </button>
     </div>
   );
 }

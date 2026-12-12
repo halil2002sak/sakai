@@ -239,17 +239,17 @@ Tek pencere uygulama, sekmeli. İngilizce varsayılan, Türkçe çeviri var (`ap
 
 Yerleşim:
 - Pencere: çerçevesiz. Kendi başlık çubuğu. Sağ üstte tek düğme; tıklayınca küçült / büyüt / kapat çıkar.
-- Başlık çubuğu: solda `SAKAI` kelime logu, sonra sekmeler. `+` menüsü: sohbet, oturumlar, tarayıcı, etkinlik, API, profil, ayarlar. Aktif sekme içerikle birleşir. Sol ray yok.
+- Başlık çubuğu: solda `SAKAI` kelime logu, sonra sekmeler. `+` menüsü: sohbet, oturumlar, tarayıcı, etkinlik, ayarlar. Aktif sekme içerikle birleşir. Sekmeler sürüklenerek sıralanır. Sol ray yok.
 - Oturumlar sekmesi: tam sayfa liste; arama, arşiv aç/kapat, yeni sohbet. Kartlarda başlık, kısa açıklama, mesaj sayısı, tarih ve kısa kimlik. Silinen oturum arşive gider (30 gün), tek tıkla geri alınır.
 - Etkinlik sekmesi: olay kaydı + bilgi; “Neden?” bu sekmeyi açar ve cevabın tarifini gösterir.
-- API sekmesi: yerel taban adresi, kopyalama, uçlar ve örnek `curl`. Durum çubuğundaki renkli nokta bu sekmeyi açar.
+- API (Ayarlar içinde): yerel taban adresi, kopyalama, uçlar ve örnek `curl`. Durum çubuğundaki renkli nokta Ayarlar → API bölümünü açar.
 - Orta: boş oturumda ana sayfa (saate göre selamlama, büyük yazma kutusu, altında widget’lar). Eski öneri düğmeleri kaldırıldı.
 - Widget’lar: son siteler (tarayıcıda gezilen en fazla 8 adres, küçük kartlar; sayfa başlığı gösterilir, aynı alan adı tek kayıt) + üç örnek senaryo. Senaryoya tıklayınca komut metni yazma kutusuna gelir.
 - Alt durum çubuğu: solda bağlantı noktası (yeşil/kırmızı, tıklayınca API), ortada zeka/muhakeme/tur düğmeleri + modalite switch, sağda kişilik menüsü ve info düğmesi. Sürüm ve model adı buradan kaldırıldı.
 - Tarayıcı sekmesi: masaüstünde gerçek Chromium görünümü (`<webview>`); tarayıcıda açılınca iframe yedeği. Geri / ileri / yenile, adres çubuğu (kilit simgesi), dışta aç. Her sekme kendi geçmişini tutar; sekme değişince sayfa korunur. `Ctrl+L` adres çubuğuna odaklanır. Google gibi gömülmeyi engelleyen siteler masaüstünde açılır. Gezilen adresler “son siteler” widget’ına yazılır.
 
 Durum çubuğu:
-- solda bağlantı noktası: yeşil bağlı, kırmızı kapalı. Tıklayınca API sekmesi. Yazı yok.
+- solda bağlantı noktası: yeşil bağlı, kırmızı kapalı. Tıklayınca Ayarlar → API. Yazı yok.
 - Intelligence (`auto/low/medium/high`), Reasoning (`3k/5k/8k`), Passes (`2/4/6`): tek tıkla dönen butonlar
 - modalite switch
 - sağda kişilik menüsü (yukarı açılır; varsayılan + özel profiller, “Edit personas”) ve info düğmesi
@@ -264,7 +264,7 @@ Yazma kutusu:
 
 Ctrl+K komut paleti (21 komut): yeni sohbet, modeller, bağlantılar, ayarlar, kişilik, profil, tarayıcı, kayıt, zeka/muhakeme/tur seviyeleri, dil, modalite, olay temizleme.
 
-Ayarlar sekmesi: tek sayfa. Bölümler alt alta: General, Appearance, Models, Purposes, Connections, Persona profiles, Advanced. Üstte yapışkan çubuk: View / Edit. Görünüm modunda alanlar pasif, düzenleme kontrolleri gizli. Düzenleme modunda formlar, anahtarlar ve toplu model araçları açılır. Sağ kenarda ince nokta şeridi: tıklayınca bölüme kayar, kaydırınca aktif nokta değişir. Komutlar (Open models vb.) doğru bölüme kaydırır.
+Ayarlar sekmesi: tek sayfa. Bölümler alt alta: General, Account, Appearance, Models, Purposes, Connections, Persona profiles, API, Advanced. Üstte yapışkan çubuk: View / Edit. Görünüm modunda alanlar pasif, düzenleme kontrolleri gizli. Düzenleme modunda formlar, anahtarlar ve toplu model araçları açılır. Sağ kenarda ince nokta şeridi: tıklayınca bölüme kayar, kaydırınca aktif nokta değişir. Komutlar (Open models vb.) doğru bölüme kaydırır.
 
 Tema yöneticisi (Appearance): üç hazır tema — Graphite (siyah), Slate (soğuk gri), Paper (açık). Kart tıklanınca renkler anında değişir. Düzenleme modunda “New theme” aktif temayı kopyalar; ad, koyu/açık ve 23 renk düzenlenebilir. Özel temalar `sakai_temalar`, seçim `sakai_tema` içinde. Tema yalnız CSS değişkenlerini değiştirir, yerleşim aynı kalır. Silme onay ister.
 
@@ -276,7 +276,7 @@ Bağlantılar ve kişilik profilleri: aynı sekmenin bölümleri. Bağlantı ekl
 
 Persona: temel talimatlar sabit. Profiller temelden miras alır, üstüne kendi metnini ekler. SQLite’ta saklanır.
 
-Profil: ayrı sekme. Sayfada isim, oturum/mesaj/model/araç/ajan/akış/sürü sayıları, aktif persona, dil, geçit, DB ve sürüm var. “Open settings” ayarlara geçer.
+Profil: artık ayrı sekme değil, Ayarlar → Account bölümü. İsim, oturum/mesaj/model/araç/ajan/akış/sürü sayıları, aktif persona, dil, geçit, DB ve sürüm var.
 Havuz sayıları (araç, ajan, akış, sürü) artık profilde; sol ray kaldırıldı.
 
 Diğer:
@@ -354,7 +354,7 @@ apps/gateway/src/store.ts    SQLite: threads, events, profiles
 apps/web/src/app.tsx         kabuk, sekmeler, durum çubuğu, kişilik menüsü
 apps/web/src/sessions.tsx    oturum listesi (tam sayfa, arama, arşiv)
 apps/web/src/logs.tsx        etkinlik kaydı + “Neden?” detayı
-apps/web/src/api-view.tsx    API sekmesi (adres, uçlar, örnek)
+apps/web/src/api-view.tsx    API bölümü (adres, uçlar, örnek)
 apps/web/src/info.tsx        hakkında penceresi + onay diyalogu
 apps/web/dev.ts              geliştirme döngüsü (izle + yenile)
 apps/web/src/chat.tsx        sohbet paneli (sekme başına bir kopya)
@@ -391,7 +391,7 @@ test/*.test.ts               testler
 - 50 test geçiyor, `tsc --noEmit` temiz.
 - Thread kaydı (SQLite), “Neden?” paneli, persona profilleri (SQLite `profiles`).
 - Oturum arşivi (30 gün) ve otomatik başlık/açıklama.
-- Ana sayfa, sekmeler (Sohbet/Oturumlar/Etkinlik/API/Tarayıcı/Ayarlar/Profil), siyah-gri palet, kelime logu.
+- Ana sayfa, sekmeler (Sohbet/Oturumlar/Etkinlik/Tarayıcı/Ayarlar), tema, kelime logu. Sekmeler sürüklenerek sıralanır.
 - Sol ray kaldırıldı; oturumlar ve olaylar tam sayfa sekmesi. Durum çubuğu yalnız durum + seçim taşır.
 - Masaüstü Electron kabuğu; servisleri kendisi açar, pencere kapanınca kapatır. Tray durum renkleriyle çalışır.
 - Paylaşım ekran görüntüleri: `docs/screenshots/` (7 PNG, 1600×900) — ray düzeninden önce çekildi.
@@ -402,6 +402,6 @@ test/*.test.ts               testler
 - Ayarlarda View/Edit modu: formlar ve model seçimi yalnız düzenlemede; modellerde toplu aç/kapat ve bütçe.
 - Tarayıcı gerçek Chromium (`webview`); Google gibi siteler açılıyor.
 - `bun run dev`: gateway + web + kaydet-yenile döngüsü.
-- Profil sekmesi: kişi, 7 sayım, persona, dil, geçit, DB, sürüm.
+- Account bölümü: kişi, 7 sayım, persona, dil, geçit, DB, sürüm. API bölümü ayarlarda.
 - Son kod commit: `6876304`; bu düzenleme ayrı commit.
 - Çalışma alanı temiz.

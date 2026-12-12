@@ -3,9 +3,28 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 import { DILLER, type Dil } from "./i18n";
 import { Field, Segmented, Switch } from "./ui";
 
-export type AyarBolum = "general" | "appearance" | "models" | "purposes" | "connections" | "persona" | "advanced";
+export type AyarBolum =
+  | "general"
+  | "account"
+  | "appearance"
+  | "models"
+  | "purposes"
+  | "connections"
+  | "persona"
+  | "api"
+  | "advanced";
 
-const SIRA: AyarBolum[] = ["general", "appearance", "models", "purposes", "connections", "persona", "advanced"];
+const SIRA: AyarBolum[] = [
+  "general",
+  "account",
+  "appearance",
+  "models",
+  "purposes",
+  "connections",
+  "persona",
+  "api",
+  "advanced",
+];
 const UST = 64;
 
 export function SettingsView(props: {
@@ -24,7 +43,9 @@ export function SettingsView(props: {
   hedefAnahtar: number;
   mod: "view" | "edit";
   onMod: (v: "view" | "edit") => void;
+  account: ReactNode;
   themes: ReactNode;
+  api: ReactNode;
   models: ReactNode;
   purposes: ReactNode;
   connections: ReactNode;
@@ -37,20 +58,24 @@ export function SettingsView(props: {
 
   const kapRef = useRef<HTMLDivElement | null>(null);
   const generalRef = useRef<HTMLElement | null>(null);
+  const accountRef = useRef<HTMLElement | null>(null);
   const appearanceRef = useRef<HTMLElement | null>(null);
   const modelsRef = useRef<HTMLElement | null>(null);
   const purposesRef = useRef<HTMLElement | null>(null);
   const connectionsRef = useRef<HTMLElement | null>(null);
   const personaRef = useRef<HTMLElement | null>(null);
+  const apiRef = useRef<HTMLElement | null>(null);
   const advancedRef = useRef<HTMLElement | null>(null);
 
   const refs: Record<AyarBolum, RefObject<HTMLElement | null>> = {
     general: generalRef,
+    account: accountRef,
     appearance: appearanceRef,
     models: modelsRef,
     purposes: purposesRef,
     connections: connectionsRef,
     persona: personaRef,
+    api: apiRef,
     advanced: advancedRef,
   };
 
@@ -107,11 +132,13 @@ export function SettingsView(props: {
 
   const etiket: Record<AyarBolum, string> = {
     general: t("settings.general"),
+    account: t("profile.title"),
     appearance: t("theme.title"),
     models: t("models.title"),
     purposes: t("purposes.title"),
     connections: t("connections.title"),
     persona: t("persona.title"),
+    api: t("tab.api"),
     advanced: t("settings.advanced"),
   };
 
@@ -215,6 +242,14 @@ export function SettingsView(props: {
           </div>
         </section>
 
+        <section className="ayar-blok" ref={accountRef}>
+          <header className="ayar-bas">
+            <h2>{t("profile.title")}</h2>
+            <p>{t("settings.accountHint")}</p>
+          </header>
+          {props.account}
+        </section>
+
         <section className="ayar-blok" ref={appearanceRef}>
           <header className="ayar-bas">
             <h2>{t("theme.title")}</h2>
@@ -245,6 +280,14 @@ export function SettingsView(props: {
 
         <section className="ayar-blok" ref={personaRef}>
           {props.persona}
+        </section>
+
+        <section className="ayar-blok" ref={apiRef}>
+          <header className="ayar-bas">
+            <h2>{t("tab.api")}</h2>
+            <p>{t("api.local")}</p>
+          </header>
+          {props.api}
         </section>
 
         <section className="ayar-blok" ref={advancedRef}>

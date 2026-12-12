@@ -105,6 +105,7 @@ const en: Record<string, string> = {
   "theme.edit": "Edit",
   "theme.delete": "Delete",
   "theme.deleteAsk": "Delete this theme?",
+  "settings.accountHint": "Local account and counts.",
   "models.enabled": "enabled",
   "models.modality": "Modality helpers",
   "models.modalityHint":
@@ -379,6 +380,7 @@ const tr: Record<string, string> = {
   "theme.edit": "Düzenle",
   "theme.delete": "Sil",
   "theme.deleteAsk": "Bu tema silinsin mi?",
+  "settings.accountHint": "Yerel hesap ve sayımlar.",
   "models.enabled": "açık",
   "models.modality": "Modalite yardımcıları",
   "models.modalityHint":
