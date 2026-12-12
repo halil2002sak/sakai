@@ -333,7 +333,10 @@ function durumCubugu() {
   const hata = durum.durum === "error";
   return h("footer", { class: "durum" },
     h("div", { class: "durum-sol" },
-      h("button", { type: "button", class: "durum-nokta", title: hata ? "Offline" : "Connected · local", onclick: () => sekmeAc("settings") },
+      h("button", {
+        type: "button", class: "durum-nokta", title: hata ? "Offline" : "Connected · local · API",
+        onclick: () => { sekmeAc("settings"); setTimeout(() => document.getElementById("ayar-api")?.scrollIntoView({ behavior: "smooth" }), 80); },
+      },
         h("span", { class: "nokta " + (hata ? "kotu" : "iyi") })),
       aktif?.tur === "terminal"
         ? h("span", { class: "durum-term" }, h("span", { class: "terminal-sec" }, "PowerShell"))
@@ -464,11 +467,9 @@ function markdownBasit(metin) {
 
 function selamMetni() {
   const saat = new Date().getHours();
-  if (saat < 5) return "Good night";
-  if (saat < 12) return "Good morning";
-  if (saat < 18) return "Good afternoon";
-  if (saat < 23) return "Good evening";
-  return "Good night";
+  const ad = (localStorage.getItem("sakai_isim") || "").trim();
+  const selam = saat < 5 ? "Good night" : saat < 12 ? "Good morning" : saat < 18 ? "Good afternoon" : saat < 23 ? "Good evening" : "Good night";
+  return ad ? `${selam}, ${ad}` : selam;
 }
 
 async function kopyala(metin) {
@@ -885,7 +886,7 @@ function dosyalar(s) {
     agac.appendChild(h("div", { class: "dosya-bos" },
       ikon("klasorAcik", 26),
       h("p", null, "Choose a folder to browse and edit files."),
-      h("button", { type: "button", class: "btn primary", onclick: () => { const i = document.querySelector(".dosya-kok"); if (i) { i.focus(); i.select(); } } }, "Open folder")));
+      h("button", { type: "button", class: "btn primary", onclick: () => { s.kokDuzenle = true; yeniden(); } }, "Open folder")));
   } else {
     agac.append(...dal(s, "", 0));
   }
@@ -923,23 +924,22 @@ function dosyalar(s) {
   }
   if (s.hata) govdeParcalar.push(h("div", { class: "dosya-hata" }, s.hata));
 
+  if (s.kokDuzenle) setTimeout(() => { const i = document.querySelector(".dosya-kok"); if (i && document.activeElement !== i) { i.focus(); i.select(); } }, 0);
   return h("div", { class: "dosya" },
     h("aside", { class: "dosya-yan" },
       h("div", { class: "dosya-ust" },
         ikon("klasorAcik", 14),
-        h("input", {
-          class: "dosya-kok", value: s.kok, placeholder: "No folder", title: s.kok || "Folder path", spellcheck: "false",
-          onchange: (e) => {
-            const v = e.target.value.trim();
-            if (v === s.kok) return;
-            s.kok = v;
-            localStorage.setItem("sakai_kok", v);
-            s.agac = {}; s.acik = {}; s.secili = ""; s.icerik = ""; s.kayitli = ""; s.hata = "";
-            s._kokYuklendi = !!v;
-            dosyaKokGetir(s);
-          },
-        }),
-        ikonDugme("klasorAcik", "Open folder", () => { const i = document.querySelector(".dosya-kok"); if (i) { i.focus(); i.select(); } })),
+        s.kokDuzenle
+          ? h("input", {
+              class: "dosya-kok", value: s.kok, placeholder: "Folder path", title: s.kok || "Folder path", spellcheck: "false",
+              onblur: (e) => dosyaKokCommit(s, e.target.value),
+              onkeydown: (e) => { if (e.key === "Enter") dosyaKokCommit(s, e.target.value); },
+            })
+          : h("span", {
+              class: "dosya-kok", title: s.kok || "No folder — click to set",
+              onclick: () => { s.kokDuzenle = true; yeniden(); },
+            }, s.kok ? (s.kok.split(/[\\/]/).filter(Boolean).pop() || s.kok) : "No folder"),
+        ikonDugme("klasorAcik", "Open folder", () => { s.kokDuzenle = true; yeniden(); })),
       agac),
     h("section", { class: "dosya-govde" }, ...govdeParcalar));
 }
@@ -967,6 +967,18 @@ function dal(s, rel, derinlik) {
     if (o.klasor && s.acik[o.yol]) sar.append(...dal(s, o.yol, derinlik + 1));
     return sar;
   });
+}
+
+function dosyaKokCommit(s, ham) {
+  const v = (ham || "").trim();
+  s.kokDuzenle = false;
+  if (v === s.kok) { yeniden(); return; }
+  s.kok = v;
+  localStorage.setItem("sakai_kok", v);
+  s.agac = {}; s.acik = {}; s.secili = ""; s.icerik = ""; s.kayitli = ""; s.hata = "";
+  s._kokYuklendi = !!v;
+  yeniden();
+  dosyaKokGetir(s);
 }
 
 async function dosyaKokGetir(s) {
@@ -1034,13 +1046,14 @@ async function yeniDosya(s) {
 /* ---- Terminal ---- */
 function terminal(s) {
   s.cikti = s.cikti || "";
+  if (s.odak) { s.odak = false; setTimeout(() => document.querySelector(".term-komut input")?.focus(), 0); }
   const kap = h("div", { class: "terminal-kap" }, h("pre", { class: "term-cikti" }, s.cikti));
   setTimeout(() => { kap.scrollTop = kap.scrollHeight; }, 0);
   return h("div", { class: "terminal-govde" },
     h("div", { class: "terminal-ust" },
       h("span", { class: "terminal-sec" }, "PowerShell"),
       h("span", { class: "esnek" }),
-      h("button", { type: "button", title: "Clear", onclick: () => { s.cikti = ""; yeniden(); } }, ikon("cop", 13))),
+      h("button", { type: "button", title: "Restart", onclick: () => { s.cikti = ""; yeniden(); } }, ikon("yenile", 13))),
     kap,
     h("form", {
       class: "term-komut",
@@ -1102,7 +1115,7 @@ function gunlukler(s) {
 /* ---- Settings ---- */
 function anahtarAd(s) {
   return [
-    ["general", "General"], ["appearance", "Appearance"], ["system", "System"],
+    ["general", "General"], ["account", "Account"], ["appearance", "Appearance"], ["api", "API"], ["advanced", "Advanced"],
   ].find(([id]) => id === s) || ["general", "General"];
 }
 
@@ -1200,10 +1213,82 @@ function temalarView() {
   return h("div", { class: "tema" }, ...izgarA);
 }
 
+function kopyaDugme(metin) {
+  return h("button", {
+    type: "button", class: "sayfa-btn",
+    onclick: async (e) => {
+      await kopyala(metin);
+      const b = e.currentTarget;
+      b.replaceChildren(ikon("isaret", 13), document.createTextNode("Copied"));
+      setTimeout(() => b.replaceChildren(ikon("kopya", 13), document.createTextNode("Copy")), 1400);
+    },
+  }, ikon("kopya", 13), h("span", null, "Copy"));
+}
+
+function profilView() {
+  const m = durum.meta || { modeller: 0, saglayicilar: 0, anahtarli: 0 };
+  const ad = (localStorage.getItem("sakai_isim") || "").trim();
+  const harf = ad ? ad[0].toUpperCase() : "";
+  const mesajSayisi = durum.threadler.reduce((a, t) => a + (Number(t.count) || 0), 0);
+  const kok = localStorage.getItem("sakai_kok") || "";
+  const kartlar = [
+    ["Sessions", durum.threadler.length],
+    ["Messages", mesajSayisi],
+    ["Models", m.modeller],
+    ["Providers", `${m.anahtarli}/${m.saglayicilar}`],
+    ["Tabs", durum.sekmeler.length],
+  ];
+  const bilgi = (ad2, deger) => h("div", null, h("span", null, ad2), h("span", { class: "mono" }, deger));
+  return h("div", { class: "profil" },
+    h("header", { class: "profil-ust" },
+      h("div", { class: "profil-foto" }, harf || logoKelime(30)),
+      h("div", { class: "profil-kim" },
+        h("h2", null, ad || "No name"),
+        h("p", null, "local account"))),
+    h("div", { class: "profil-izgara" },
+      ...kartlar.map(([ad2, deger]) => h("div", { class: "profil-kart" }, h("b", null, String(deger)), h("span", null, ad2)))),
+    h("div", { class: "profil-bilgi" },
+      bilgi("Persona", "Default"),
+      bilgi("Language", "EN"),
+      bilgi("Files folder", kok ? (kok.split(/[\\/]/).filter(Boolean).pop() || kok) : "—"),
+      bilgi("Storage", "Local SQLite"),
+      bilgi("Version", "v1.0")));
+}
+
+function apiView() {
+  const uclar = [
+    ["GET", "/api/meta", "Counts and pools"],
+    ["GET", "/api/threads", "Sessions"],
+    ["POST", "/api/chat", "Send a message"],
+    ["GET", "/api/files/list", "Folder items"],
+    ["POST", "/api/term", "Run one command"],
+    ["GET", "/api/logs", "Local log lines"],
+  ];
+  const ornek = ['{', '  "threadId": "<thread id>",', '  "text": "hello"', '}'].join("\n");
+  return h("div", { class: "api-gomulu" },
+    h("div", { class: "api-ust" },
+      h("span", { class: "nokta iyi" }),
+      h("span", null, "Connected · local")),
+    h("section", { class: "api-blok" },
+      h("div", { class: "api-bas" }, h("span", null, "Base"), kopyaDugme("sakai://localhost")),
+      h("code", { class: "api-kod" }, "sakai://localhost")),
+    h("section", { class: "api-blok" },
+      h("div", { class: "api-bas" }, h("span", null, "Endpoints")),
+      h("div", { class: "api-uclar" },
+        ...uclar.map(([yol, ad, not]) =>
+          h("div", { class: "api-uc" },
+            h("span", { class: `api-yol ${yol.toLowerCase()}` }, yol),
+            h("code", null, ad),
+            h("span", { class: "api-not" }, not))))),
+    h("section", { class: "api-blok" },
+      h("div", { class: "api-bas" }, h("span", null, "Example"), kopyaDugme(ornek)),
+      h("pre", { class: "api-kod cok" }, ornek)));
+}
+
 function ayarlar() {
   const m = durum.meta || { modeller: 0, saglayicilar: 0, anahtarli: 0 };
   const kok = localStorage.getItem("sakai_kok") || "—";
-  const bolumler = ["general", "appearance", "system"];
+  const bolumler = ["general", "account", "appearance", "api", "advanced"];
 
   const icerik = h("div", {
     class: "ayar-icerik",
@@ -1227,22 +1312,41 @@ function ayarlar() {
       h("section", { class: "ayar-blok", id: "ayar-general" },
         h("header", { class: "ayar-bas" },
           h("h2", null, "General"),
-          h("p", null, "Local workspace and model status.")),
-        h("div", { class: "ayar-istat" },
-          h("div", null, h("span", null, "Models"), h("b", null, String(m.modeller))),
-          h("div", null, h("span", null, "Providers"), h("b", null, `${m.anahtarli}/${m.saglayicilar}`)),
-          h("div", null, h("span", null, "Sessions"), h("b", null, String(durum.threadler.length)))),
+          h("p", null, "Connection, name and display.")),
         h("div", { class: "ayar-cift" },
           h("div", { class: "ayar-bolum" },
-            h("h3", null, "Workspace"),
-            ayarSatir("Files folder", kok),
-            ayarSatir("Tabs", String(durum.sekmeler.length)),
-            ayarSatir("Status", durum.durum)),
+            h("h3", null, "Connection"),
+            h("div", { class: "alan" },
+              h("div", { class: "alan-ust" }, h("span", null, "Name"), h("em", null, "Shown in the greeting.")),
+              h("input", {
+                class: "girdi", value: localStorage.getItem("sakai_isim") || "", placeholder: "Your name", spellcheck: "false",
+                disabled: !durum.ayarDuzenle,
+                oninput: (e) => localStorage.setItem("sakai_isim", e.target.value),
+              })),
+            h("div", { class: "alan" },
+              h("div", { class: "alan-ust" }, h("span", null, "Files folder"), h("em", null, "Used by the Files tab.")),
+              h("input", {
+                class: "girdi", value: localStorage.getItem("sakai_kok") || "", placeholder: "C:\\path", spellcheck: "false",
+                disabled: !durum.ayarDuzenle,
+                onchange: (e) => localStorage.setItem("sakai_kok", e.target.value.trim()),
+              }))),
           h("div", { class: "ayar-bolum" },
-            h("h3", null, "Model"),
+            h("h3", null, "Behavior"),
+            h("div", { class: "ayar-satir" },
+              h("span", null, "Modality"),
+              switchDugme(durum.medya, (v) => { durum.medya = v; localStorage.setItem("sakai_medya", String(v)); yeniden(); })),
+            h("div", { class: "ayar-satir" },
+              h("span", null, "Terminal shell"),
+              h("span", { class: "deger" }, "PowerShell")),
+            ayarSatir("Status", durum.durum),
             ayarSatir("Selection", "auto"),
-            ayarSatir("Models", String(m.modeller)),
-            ayarSatir("Providers with key", `${m.anahtarli}/${m.saglayicilar}`)))),
+            h("p", { class: "ayar-not" }, "Model selection is automatic. Runs entirely on this device.")))),
+
+      h("section", { class: "ayar-blok", id: "ayar-account" },
+        h("header", { class: "ayar-bas" },
+          h("h2", null, "Account"),
+          h("p", null, "Your local profile.")),
+        profilView()),
 
       h("section", { class: "ayar-blok", id: "ayar-appearance" },
         h("header", { class: "ayar-bas" },
@@ -1250,16 +1354,25 @@ function ayarlar() {
           h("p", null, "Themes change colors only. Layout stays the same.")),
         temalarView()),
 
-      h("section", { class: "ayar-blok", id: "ayar-system" },
+      h("section", { class: "ayar-blok", id: "ayar-api" },
         h("header", { class: "ayar-bas" },
-          h("h2", null, "System"),
-          h("p", null, "About this build.")),
+          h("h2", null, "API"),
+          h("p", null, "Embedded local API. No server, no port.")),
+        apiView()),
+
+      h("section", { class: "ayar-blok", id: "ayar-advanced" },
+        h("header", { class: "ayar-bas" },
+          h("h2", null, "Advanced"),
+          h("p", null, "Technical details of this install.")),
+        h("div", { class: "ayar-istat" },
+          h("div", null, h("span", null, "Version"), h("b", null, "v1.0")),
+          h("div", null, h("span", null, "API"), h("b", null, "embedded")),
+          h("div", null, h("span", null, "DB"), h("b", null, "Local SQLite"))),
         h("div", { class: "ayar-bolum" },
-          ayarSatir("Version", "v1.0"),
           ayarSatir("Shell", "Rust + WebView2"),
-          ayarSatir("Storage", "Local SQLite"),
-          ayarSatir("Chats", String(durum.threadler.length))),
-        h("p", { class: "ayar-not" }, "Runs entirely on this device. No account, no server."))));
+          ayarSatir("Models", String(m.modeller)),
+          ayarSatir("Providers with key", `${m.anahtarli}/${m.saglayicilar}`),
+          ayarSatir("Sessions", String(durum.threadler.length))))));
 
   return h("div", { class: "ayar-sayfa" },
     icerik,
@@ -1327,6 +1440,11 @@ function paletKomutlari() {
     { ad: "Logs", ipucu: "Tab", run: () => sekmeAc("logs") },
     { ad: "Settings", ipucu: "Tab", run: () => sekmeAc("settings") },
     ...tumTemalar().map((t) => ({ ad: `Appearance: ${t.ad}`, ipucu: "Theme", run: () => temaSec(t.id) })),
+    ...SEVIYELER.map((v) => ({
+      ad: `Intelligence: ${seviyeEtiket(v)}`, ipucu: "Level",
+      run: () => { durum.seviye.intelligence = v; localStorage.setItem("sakai_tier", v); },
+    })),
+    { ad: `Modality: ${durum.medya ? "On" : "Off"}`, ipucu: "Toggle", run: () => { durum.medya = !durum.medya; localStorage.setItem("sakai_medya", String(durum.medya)); } },
     { ad: "Shortcuts", ipucu: "Info", run: () => { durum.bilgiAcik = true; } },
   ];
 }
