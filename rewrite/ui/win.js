@@ -57,32 +57,8 @@
 
   window.sakaiWin = api;
 
-  // sag ust pencere dugmeleri (her zaman gorunur)
-  function dugmeleri_ekle() {
-    if (document.querySelector(".pencere-ozel")) return;
-    const kutu = document.createElement("div");
-    kutu.className = "pencere-ozel";
-    const yap = (sinif, baslik, ikon, komut) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "pencere-ozel-dugme " + sinif;
-      b.title = baslik;
-      b.innerHTML = ikon;
-      b.addEventListener("click", (e) => {
-        e.stopPropagation();
-        gonder(komut);
-      });
-      return b;
-    };
-    kutu.appendChild(yap("", "Minimize", "&#8211;", "minimize"));
-    kutu.appendChild(yap("", "Maximize", "&#9633;", "maximize"));
-    kutu.appendChild(yap("kapat", "Close", "&#215;", "close"));
-    document.body.appendChild(kutu);
-  }
-
   // baslik cubugunu surukle (WebView2 app-region desteklemez)
   const kur = () => {
-    dugmeleri_ekle();
     const baslik = document.querySelector(".baslik");
     if (!baslik) return;
     baslik.addEventListener("mousedown", (e) => {
