@@ -271,6 +271,20 @@ fn kodla(s: &str) -> String {
     out
 }
 
+fn gunle(satir: &str) {
+    use std::io::Write;
+    let yol = std::env::current_dir()
+        .unwrap_or_else(|_| std::path::PathBuf::from("."))
+        .join("data")
+        .join("tray.log");
+    if let Some(ust) = yol.parent() {
+        let _ = std::fs::create_dir_all(ust);
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&yol) {
+        let _ = writeln!(f, "{satir}");
+    }
+}
+
 fn sinir_kirpag(boyut: tao::dpi::PhysicalSize<u32>, olcek: f64, x: f64, y: f64, w: f64, h: f64) -> (f64, f64, f64, f64) {
     let genis = boyut.width as f64 / olcek.max(0.01);
     let yuksek = boyut.height as f64 / olcek.max(0.01);
@@ -366,6 +380,7 @@ fn main() -> wry::Result<()> {
         })
         .build(&pencere)?;
     let _ = tarayici_wv.set_visible(false);
+    gunle(&format!("guest olusturuldu ic={:?} olcek={}", pencere.inner_size(), pencere.scale_factor()));
     let ana_id = pencere.id();
     let mut tarayici_rect: (f64, f64, f64, f64) = (0.0, 0.0, 0.0, 0.0);
     let mut tarayici_sayfa = String::new();
@@ -415,8 +430,10 @@ fn main() -> wry::Result<()> {
                 }
             }
             Event::UserEvent(Komut::TarayiciSinir(sinir)) => {
+                gunle(&format!("sinir geldi: {sinir} ic={:?} olcek={}", pencere.inner_size(), pencere.scale_factor()));
                 if let Some((x, y, w, h)) = sinir_coz(&sinir) {
                     let (cx, cy, cw, ch) = sinir_kirpag(pencere.inner_size(), pencere.scale_factor(), x, y, w, h);
+                    gunle(&format!("sinir kirpildi: {cx},{cy},{cw},{ch}"));
                     tarayici_rect = (cx, cy, cw, ch);
                     let _ = tarayici_wv.set_bounds(Rect {
                         position: Position::Logical(LogicalPosition::new(cx, cy)),
@@ -427,6 +444,7 @@ fn main() -> wry::Result<()> {
                 }
             }
             Event::UserEvent(Komut::TarayiciGizle) => {
+                gunle("gizle geldi");
                 // once sifirla, sonra gizle: tasma/artik goruntu kalmasin
                 let _ = tarayici_wv.set_bounds(Rect {
                     position: Position::Logical(LogicalPosition::new(0.0, 0.0)),

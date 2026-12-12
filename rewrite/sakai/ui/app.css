@@ -663,16 +663,15 @@ span.dosya-kok { cursor: pointer; }
 .term-cikti { margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; color: var(--text); }
 .term-komut {
   display: flex; align-items: center; gap: 8px;
-  padding: 7px 10px; border-top: 1px solid var(--line); background: var(--panel);
+  padding: 7px 10px; border-top: 1px solid var(--line); background: var(--bg);
 }
 .term-komut .isaret { color: var(--faint); font-family: var(--mono); }
 .term-komut input {
-  flex: 1; min-width: 0; height: 28px; padding: 0 8px;
-  border: 1px solid var(--line-2); border-radius: 6px;
-  background: var(--panel-2); color: var(--text); outline: none;
-  font-family: var(--mono); font-size: 11.5px;
+  flex: 1; min-width: 0; height: 28px; padding: 0 2px;
+  border: 0; background: transparent; color: var(--text); outline: none;
+  font-family: var(--mono); font-size: 12px;
 }
-.term-komut input:focus { border-color: var(--line-2); }
+.term-komut input::placeholder { color: var(--faint); }
 
 /* ---- tarayici (ayri pencere) ---- */
 .tarayici { flex: 1; display: flex; flex-direction: column; min-height: 0; background: var(--bg); }

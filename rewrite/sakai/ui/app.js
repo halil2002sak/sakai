@@ -267,7 +267,7 @@ function baslik() {
       draggable: "true",
       "data-id": String(s.id),
       title: sekmeAd(s),
-      onclick: () => { durum.aktif = i; durum.sekmeler[i].odak = true; sekmeleriKaydet(); yeniden(); },
+      onclick: () => { durum.aktif = i; durum.sekmeler[i].odak = true; if (s.tur === "logs") s._gunlukYuklendi = false; sekmeleriKaydet(); yeniden(); },
       onmousedown: (e) => { if (e.button === 1) { e.preventDefault(); sekmeKapat(s.id); } },
       ondragstart: (e) => { surukleId = s.id; try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(s.id)); } catch {} },
       ondragover: (e) => {
@@ -1118,7 +1118,7 @@ function terminal(s) {
         value: s.girdi || "", placeholder: "command...", spellcheck: "false",
         oninput: (e) => { s.girdi = e.target.value; },
       }),
-      h("button", { type: "submit", class: "btn primary mini" }, "Run")));
+      h("button", { type: "submit", class: "btn ghost mini" }, "Run")));
 }
 
 async function termCalistir(s) {
@@ -1156,14 +1156,14 @@ function gunlukler(s) {
     h("div", { class: "sayfa-icerik" },
       h("header", { class: "sayfa-bas" },
         h("div", { class: "sayfa-kim" },
-          h("h2", null, "Logs"),
-          h("p", null, `${s.gunluk.length} events`)),
+          h("h2", null, "Events"),
+          h("p", null, `${s.gunluk.length} ${s.gunluk.length === 1 ? "event" : "events"}`)),
         h("div", { class: "sayfa-eylem" },
-          h("button", { type: "button", class: "sayfa-btn", onclick: () => gunlukYukle(s) }, ikon("yenile", 13), h("span", null, "Refresh")),
-          h("button", { type: "button", class: "sayfa-btn", onclick: () => { s.gunluk = []; yeniden(); } }, "Clear"))),
-      s.gunluk.length
-        ? h("div", { class: "olay-liste" }, ...s.gunluk.map((satir) => h("div", { class: "olay-satir" }, satir)))
-        : h("div", { class: "olay-bilgi" }, "No events yet.")));
+          h("button", { type: "button", class: "sayfa-btn", onclick: () => { s.gunluk = []; yeniden(); } }, ikon("cop", 13), h("span", null, "Clear")))),
+      h("div", { class: "olay-liste" },
+        s.gunluk.length
+          ? s.gunluk.map((satir) => h("div", { class: "olay-satir" }, satir))
+          : h("div", { class: "sayfa-bos" }, "No events yet."))));
 }
 
 /* ---- Settings ---- */
@@ -1656,10 +1656,10 @@ function profilView() {
     h("div", { class: "profil-izgara" },
       ...kartlar.map(([ad2, deger]) => h("div", { class: "profil-kart" }, h("b", null, String(deger)), h("span", null, ad2)))),
     h("div", { class: "profil-bilgi" },
-      bilgi("Persona", "Default"),
-      bilgi("Language", "EN"),
-      bilgi("Files folder", kok ? (kok.split(/[\\/]/).filter(Boolean).pop() || kok) : "—"),
-      bilgi("Storage", "Local SQLite"),
+      bilgi("Persona", aktifProfil()?.ad || "Default"),
+      bilgi("Language", (durum.dil || "en").toUpperCase()),
+      bilgi("Gateway", "localhost"),
+      bilgi("DB", "Local SQLite"),
       bilgi("Version", "v1.0")));
 }
 
@@ -1741,13 +1741,6 @@ function ayarlar() {
                 class: "girdi", value: localStorage.getItem("sakai_isim") || "", placeholder: "Your name", spellcheck: "false",
                 disabled: !durum.ayarDuzenle,
                 oninput: (e) => localStorage.setItem("sakai_isim", e.target.value),
-              })),
-            h("div", { class: "alan" },
-              h("div", { class: "alan-ust" }, h("span", null, "Files folder"), h("em", null, "Used by the Files tab.")),
-              h("input", {
-                class: "girdi", value: localStorage.getItem("sakai_kok") || "", placeholder: "C:\\path", spellcheck: "false",
-                disabled: !durum.ayarDuzenle,
-                onchange: (e) => localStorage.setItem("sakai_kok", e.target.value.trim()),
               }))),
           h("div", { class: "ayar-bolum" },
             h("h3", null, "Behavior"),
@@ -1852,27 +1845,36 @@ function onayDialog() {
 
 function bilgiDialog() {
   const kapat = () => { durum.bilgiAcik = false; yeniden(); };
-  const m = durum.meta || { modeller: 0 };
-  const kisayol = (tus, ad) => h("span", null, h("kbd", null, tus), " " + ad);
+  const kbd = (...tus) => h("span", null, ...tus.map((t) => h("kbd", null, t)), " ");
+  const kisayol = (tusler, ad) => h("span", null, ...tusler.map((t) => h("kbd", null, t)), " " + ad);
+  const satir = (ad, deger) => h("div", null, h("span", null, ad), h("span", { class: "mono" }, deger));
   return h("div", {
     class: "perde",
     onmousedown: (e) => { if (e.target === e.currentTarget) kapat(); },
   },
     h("div", { class: "diyalog hakkinda", role: "dialog", "aria-label": "About sakai" },
-      h("button", { type: "button", class: "diyalog-kapat", title: "Close", onclick: kapat }, ikon("x", 15)),
-      h("div", { class: "hakkinda-logo" }, logoKelime(88)),
+      h("button", { type: "button", class: "diyalog-kapat", title: "Close", onclick: kapat }, ikon("x", 13)),
+      h("div", { class: "hakkinda-logo" }, logoKelime(112)),
       h("p", { class: "hakkinda-not" }, "A local workstation. Chats, files and settings stay on this device."),
       h("div", { class: "hakkinda-tablo" },
-        h("div", null, h("span", null, "Version"), h("span", { class: "mono" }, "v1.0")),
-        h("div", null, h("span", null, "Models"), h("span", { class: "mono" }, `${m.modeller} · auto`)),
-        h("div", null, h("span", null, "Sessions"), h("span", { class: "mono" }, String(durum.threadler.length)))),
+        satir("Version", "v1.0"),
+        satir("Gateway", "localhost"),
+        satir("Database", "Local SQLite"),
+        satir("Data", "local")),
       h("div", { class: "hakkinda-kisa" },
         h("span", { class: "hakkinda-bas" }, "Shortcuts"),
         h("div", { class: "kisa-izgara" },
-          kisayol("Ctrl+K", "Command palette"),
-          kisayol("Esc", "Close dialogs"),
-          kisayol("Enter", "Send message"),
-          kisayol("Ctrl+S", "Save file")))));
+          kisayol(["Ctrl", "K"], "Command palette"),
+          kisayol(["Ctrl", "T"], "New chat"),
+          kisayol(["Ctrl", "W"], "Close tab"),
+          kisayol(["Ctrl", ","], "Settings"),
+          kisayol(["Ctrl", "Shift", "S"], "Sessions"),
+          kisayol(["Ctrl", "Shift", "E"], "Logs")))));
+}
+
+function ayarBolumAc(id) {
+  sekmeAc("settings");
+  setTimeout(() => document.getElementById("ayar-" + id)?.scrollIntoView({ behavior: "smooth" }), 80);
 }
 
 function paletKomutlari() {
@@ -1885,6 +1887,14 @@ function paletKomutlari() {
     { ad: "Files", ipucu: "Tab", run: () => sekmeAc("files") },
     { ad: "Logs", ipucu: "Tab", run: () => sekmeAc("logs") },
     { ad: "Settings", ipucu: "Tab", run: () => sekmeAc("settings") },
+    { ad: "Account", ipucu: "Settings", run: () => ayarBolumAc("account") },
+    { ad: "Models", ipucu: "Settings", run: () => ayarBolumAc("models") },
+    { ad: "Purposes", ipucu: "Settings", run: () => ayarBolumAc("purposes") },
+    { ad: "Connections", ipucu: "Settings", run: () => ayarBolumAc("connections") },
+    { ad: "Persona", ipucu: "Settings", run: () => ayarBolumAc("persona") },
+    { ad: "API", ipucu: "Settings", run: () => ayarBolumAc("api") },
+    { ad: "Language: English", ipucu: "Language", run: () => { durum.dil = "en"; localStorage.setItem("sakai_lang", "en"); } },
+    { ad: "Language: Türkçe", ipucu: "Language", run: () => { durum.dil = "tr"; localStorage.setItem("sakai_lang", "tr"); } },
     ...tumTemalar().map((t) => ({ ad: `Appearance: ${t.ad}`, ipucu: "Theme", run: () => temaSec(t.id) })),
     ...SEVIYELER.map((v) => ({
       ad: `Intelligence: ${seviyeEtiket("intelligence", v)}`, ipucu: "Level",
@@ -1977,6 +1987,32 @@ function genelDinleyiciler() {
       if (durum.paletAcik) { durum.paletQ = ""; durum.paletSec = 0; }
       yeniden();
       if (durum.paletAcik) setTimeout(() => document.querySelector(".palet-ara input")?.focus(), 0);
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      sekmeAc("sessions");
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "e") {
+      e.preventDefault();
+      sekmeAc("logs");
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "t") {
+      e.preventDefault();
+      yeniSohbet();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "w") {
+      e.preventDefault();
+      const aktif = durum.sekmeler[durum.aktif];
+      if (aktif) sekmeKapat(aktif.id);
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === ",") {
+      e.preventDefault();
+      sekmeAc("settings");
       return;
     }
     if (e.key === "Escape") {
