@@ -4394,3 +4394,37 @@ kbd {
 .durum.ai-yok .durum-menu-kap {
   display: none;
 }
+/* Rust shell: her zaman gorunur pencere dugmeleri */
+.pencere-ozel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px;
+  z-index: 9999;
+  -webkit-app-region: no-drag;
+}
+.pencere-ozel-dugme {
+  width: 30px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: 13px/1 "Segoe UI", system-ui, sans-serif;
+  cursor: default;
+}
+.pencere-ozel-dugme:hover {
+  background: var(--panel-3);
+  color: var(--text);
+}
+.pencere-ozel-dugme.kapat:hover {
+  background: #8a2424;
+  color: #fff;
+}
+.baslik { padding-right: 104px; }

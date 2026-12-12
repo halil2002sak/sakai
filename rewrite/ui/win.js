@@ -7,6 +7,14 @@
     } catch {}
   };
 
+  const get = (u) => fetch(u).then((r) => r.json());
+  const post = (u, v) =>
+    fetch(u, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(v || {}),
+    }).then((r) => r.json());
+
   const api = {
     minimize: () => gonder("minimize"),
     toggleMax: () => gonder("maximize"),
@@ -21,14 +29,18 @@
       set: () => Promise.resolve(),
     },
 
-    // dosyalar: Rust uclari eklenince doldurulacak
+    // dosyalar: Rust uclari
     files: {
-      list: () => Promise.reject(new Error("files: not wired yet")),
-      setRoot: () => Promise.resolve(),
-      choose: () => Promise.resolve(null),
-      read: () => Promise.reject(new Error("files: not wired yet")),
-      write: () => Promise.reject(new Error("files: not wired yet")),
-      yeni: () => Promise.reject(new Error("files: not wired yet")),
+      list: (rel) => get("/api/files/list?rel=" + encodeURIComponent(rel || "")),
+      setRoot: (p) => post("/api/files/root", { path: p }),
+      choose: () => post("/api/files/choose", {}).then((v) => (v && v.path) || null),
+      read: (yol) =>
+        fetch("/api/files/read?yol=" + encodeURIComponent(yol)).then((r) => {
+          if (!r.ok) return r.text().then((t) => Promise.reject(new Error(t)));
+          return r.text();
+        }),
+      write: (yol, icerik) => post("/api/files/write", { yol, icerik }),
+      yeni: (yol) => post("/api/files/new", { yol }),
     },
 
     // terminal: Rust ConPTY koprusu eklenince doldurulacak
@@ -45,8 +57,32 @@
 
   window.sakaiWin = api;
 
+  // sag ust pencere dugmeleri (her zaman gorunur)
+  function dugmeleri_ekle() {
+    if (document.querySelector(".pencere-ozel")) return;
+    const kutu = document.createElement("div");
+    kutu.className = "pencere-ozel";
+    const yap = (sinif, baslik, ikon, komut) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "pencere-ozel-dugme " + sinif;
+      b.title = baslik;
+      b.innerHTML = ikon;
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        gonder(komut);
+      });
+      return b;
+    };
+    kutu.appendChild(yap("", "Minimize", "&#8211;", "minimize"));
+    kutu.appendChild(yap("", "Maximize", "&#9633;", "maximize"));
+    kutu.appendChild(yap("kapat", "Close", "&#215;", "close"));
+    document.body.appendChild(kutu);
+  }
+
   // baslik cubugunu surukle (WebView2 app-region desteklemez)
-  window.addEventListener("DOMContentLoaded", () => {
+  const kur = () => {
+    dugmeleri_ekle();
     const baslik = document.querySelector(".baslik");
     if (!baslik) return;
     baslik.addEventListener("mousedown", (e) => {
@@ -54,5 +90,10 @@
       if (e.target.closest("button, input, a, .pencere")) return;
       api.drag();
     });
-  });
+  };
+  if (document.readyState === "loading") {
+    window.addEventListener("DOMContentLoaded", kur);
+  } else {
+    kur();
+  }
 })();
