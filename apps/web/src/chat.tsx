@@ -4,6 +4,7 @@ import { akis, threadApi, type Blok, type CevapMeta, type Level, type Mesaj, typ
 import {
   AudioIcon,
   Close,
+  Globe,
   ImageIcon,
   Plus,
   Send,
@@ -420,50 +421,38 @@ export function ChatPane(props: {
       </form>
 
       {ev && (
-        <div className="ev-widget">
+        <div className="ev-alt">
           {props.gezinti.length > 0 && (
-            <section className="widget">
-              <div className="widget-bas">
-                <span>{t("widget.sites")}</span>
-              </div>
-              <div className="site-izgara">
-                {props.gezinti.map((g) => (
-                  <button
-                    key={g.url}
-                    type="button"
-                    className="site-kart"
-                    onClick={() => props.onOpenSite(g.url)}
-                    title={g.url}
-                  >
-                    <span className="site-ad">{g.ad}</span>
-                    <span className="site-url">{g.url.replace(/^https?:\/\//, "").slice(0, 28)}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-
-          <section className="widget">
-            <div className="widget-bas">
-              <span>{t("widget.scenarios")}</span>
-            </div>
-            <div className="senaryo-izgara">
-              {[1, 2, 3].map((i) => (
+            <div className="ev-siteler">
+              {props.gezinti.map((g) => (
                 <button
-                  key={i}
+                  key={g.url}
                   type="button"
-                  className="senaryo"
-                  onClick={() => {
-                    setGirdi(t(`scenario.${i}.prompt`));
-                    girdiRef.current?.focus();
-                  }}
+                  className="ev-site"
+                  onClick={() => props.onOpenSite(g.url)}
+                  title={g.url}
                 >
-                  <b>{t(`scenario.${i}.ad`)}</b>
-                  <span>{t(`scenario.${i}.not`)}</span>
+                  <Globe size={11} />
+                  <span>{g.ad}</span>
                 </button>
               ))}
             </div>
-          </section>
+          )}
+
+          <div className="ev-kisa">
+            {[1, 2, 3].map((i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => {
+                  setGirdi(t(`scenario.${i}.prompt`));
+                  girdiRef.current?.focus();
+                }}
+              >
+                {t(`scenario.${i}.ad`)}
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </main>

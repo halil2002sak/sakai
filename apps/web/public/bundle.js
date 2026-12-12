@@ -20898,67 +20898,35 @@ function ChatPane(props) {
         })
       }),
       ev && /* @__PURE__ */ jsx_runtime13.jsxs("div", {
-        className: "ev-widget",
+        className: "ev-alt",
         children: [
-          props.gezinti.length > 0 && /* @__PURE__ */ jsx_runtime13.jsxs("section", {
-            className: "widget",
-            children: [
-              /* @__PURE__ */ jsx_runtime13.jsx("div", {
-                className: "widget-bas",
-                children: /* @__PURE__ */ jsx_runtime13.jsx("span", {
-                  children: t("widget.sites")
+          props.gezinti.length > 0 && /* @__PURE__ */ jsx_runtime13.jsx("div", {
+            className: "ev-siteler",
+            children: props.gezinti.map((g) => /* @__PURE__ */ jsx_runtime13.jsxs("button", {
+              type: "button",
+              className: "ev-site",
+              onClick: () => props.onOpenSite(g.url),
+              title: g.url,
+              children: [
+                /* @__PURE__ */ jsx_runtime13.jsx(Globe2, {
+                  size: 11
+                }),
+                /* @__PURE__ */ jsx_runtime13.jsx("span", {
+                  children: g.ad
                 })
-              }),
-              /* @__PURE__ */ jsx_runtime13.jsx("div", {
-                className: "site-izgara",
-                children: props.gezinti.map((g) => /* @__PURE__ */ jsx_runtime13.jsxs("button", {
-                  type: "button",
-                  className: "site-kart",
-                  onClick: () => props.onOpenSite(g.url),
-                  title: g.url,
-                  children: [
-                    /* @__PURE__ */ jsx_runtime13.jsx("span", {
-                      className: "site-ad",
-                      children: g.ad
-                    }),
-                    /* @__PURE__ */ jsx_runtime13.jsx("span", {
-                      className: "site-url",
-                      children: g.url.replace(/^https?:\/\//, "").slice(0, 28)
-                    })
-                  ]
-                }, g.url))
-              })
-            ]
+              ]
+            }, g.url))
           }),
-          /* @__PURE__ */ jsx_runtime13.jsxs("section", {
-            className: "widget",
-            children: [
-              /* @__PURE__ */ jsx_runtime13.jsx("div", {
-                className: "widget-bas",
-                children: /* @__PURE__ */ jsx_runtime13.jsx("span", {
-                  children: t("widget.scenarios")
-                })
-              }),
-              /* @__PURE__ */ jsx_runtime13.jsx("div", {
-                className: "senaryo-izgara",
-                children: [1, 2, 3].map((i) => /* @__PURE__ */ jsx_runtime13.jsxs("button", {
-                  type: "button",
-                  className: "senaryo",
-                  onClick: () => {
-                    setGirdi(t(`scenario.${i}.prompt`));
-                    girdiRef.current?.focus();
-                  },
-                  children: [
-                    /* @__PURE__ */ jsx_runtime13.jsx("b", {
-                      children: t(`scenario.${i}.ad`)
-                    }),
-                    /* @__PURE__ */ jsx_runtime13.jsx("span", {
-                      children: t(`scenario.${i}.not`)
-                    })
-                  ]
-                }, i))
-              })
-            ]
+          /* @__PURE__ */ jsx_runtime13.jsx("div", {
+            className: "ev-kisa",
+            children: [1, 2, 3].map((i) => /* @__PURE__ */ jsx_runtime13.jsx("button", {
+              type: "button",
+              onClick: () => {
+                setGirdi(t(`scenario.${i}.prompt`));
+                girdiRef.current?.focus();
+              },
+              children: t(`scenario.${i}.ad`)
+            }, i))
           })
         ]
       })
