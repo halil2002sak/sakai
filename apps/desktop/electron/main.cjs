@@ -34,9 +34,19 @@ app.commandLine.appendSwitch("disk-cache-dir", path.join(DATA, "cache"));
 
 const services = [];
 
+// Kabuk kapaninca stdout EPIPE verir; uygulama bundan cokmemeli.
+process.stdout.on("error", () => {});
+process.stderr.on("error", () => {});
+
 function log(line) {
   const text = `[${new Date().toISOString()}] ${line}`;
-  if (!SMOKE) console.log(text);
+  if (!SMOKE) {
+    try {
+      console.log(text);
+    } catch {
+      /* kabuk kapandi */
+    }
+  }
   try {
     const st = fs.statSync(LOG_FILE, { throwIfNoEntry: false });
     if (st && st.size > 512 * 1024) fs.writeFileSync(LOG_FILE, "");
