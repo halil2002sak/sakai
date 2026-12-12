@@ -76,6 +76,12 @@ export function InfoDialog(props: {
             <span>
               <kbd>Ctrl</kbd> <kbd>,</kbd> {t("tab.settings")}
             </span>
+            <span>
+              <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd> {t("tab.sessions")}
+            </span>
+            <span>
+              <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd> {t("tab.logs")}
+            </span>
           </div>
         </div>
       </div>

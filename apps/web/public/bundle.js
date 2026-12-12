@@ -12835,6 +12835,7 @@ var en = {
 
 `,
   "persona.pick": "Persona",
+  "persona.manage": "Edit personas",
   "info.version": "Version",
   "info.gateway": "Gateway",
   "info.database": "Database",
@@ -13112,6 +13113,7 @@ var tr = {
 
 `,
   "persona.pick": "Kişilik",
+  "persona.manage": "Kişilikleri düzenle",
   "info.version": "Sürüm",
   "info.gateway": "Geçit",
   "info.database": "Veritabanı",
@@ -14870,7 +14872,12 @@ function BrowserView(props) {
       if (!u)
         return;
       setAdres(u);
-      props.onUrl(u);
+      props.onUrl(u, el.getTitle());
+    };
+    const baslik = () => {
+      const u = el.getURL();
+      if (u)
+        props.onUrl(u, el.getTitle());
     };
     const basla = () => setYukleniyor(true);
     const bitir = () => {
@@ -14882,12 +14889,14 @@ function BrowserView(props) {
     el.addEventListener("did-stop-loading", bitir);
     el.addEventListener("did-navigate", urlDegisti);
     el.addEventListener("did-navigate-in-page", urlDegisti);
+    el.addEventListener("page-title-updated", baslik);
     el.addEventListener("dom-ready", bitir);
     return () => {
       el.removeEventListener("did-start-loading", basla);
       el.removeEventListener("did-stop-loading", bitir);
       el.removeEventListener("did-navigate", urlDegisti);
       el.removeEventListener("did-navigate-in-page", urlDegisti);
+      el.removeEventListener("page-title-updated", baslik);
       el.removeEventListener("dom-ready", bitir);
     };
   }, [props.url, chromium, anahtar]);
@@ -17306,6 +17315,40 @@ function InfoDialog(props) {
                     " ",
                     t("tab.settings")
                   ]
+                }),
+                /* @__PURE__ */ jsx_runtime16.jsxs("span", {
+                  children: [
+                    /* @__PURE__ */ jsx_runtime16.jsx("kbd", {
+                      children: "Ctrl"
+                    }),
+                    " ",
+                    /* @__PURE__ */ jsx_runtime16.jsx("kbd", {
+                      children: "Shift"
+                    }),
+                    " ",
+                    /* @__PURE__ */ jsx_runtime16.jsx("kbd", {
+                      children: "S"
+                    }),
+                    " ",
+                    t("tab.sessions")
+                  ]
+                }),
+                /* @__PURE__ */ jsx_runtime16.jsxs("span", {
+                  children: [
+                    /* @__PURE__ */ jsx_runtime16.jsx("kbd", {
+                      children: "Ctrl"
+                    }),
+                    " ",
+                    /* @__PURE__ */ jsx_runtime16.jsx("kbd", {
+                      children: "Shift"
+                    }),
+                    " ",
+                    /* @__PURE__ */ jsx_runtime16.jsx("kbd", {
+                      children: "E"
+                    }),
+                    " ",
+                    t("tab.logs")
+                  ]
                 })
               ]
             })
@@ -17396,6 +17439,23 @@ function adOf(mesajlar) {
       return t.length > 34 ? `${t.slice(0, 34)}…` : t;
   }
   return "";
+}
+var SEKME_TURLERI = ["chat", "settings", "profile", "browser", "sessions", "logs", "api"];
+function sekmeGecerli(x) {
+  if (typeof x !== "object" || x === null)
+    return false;
+  const v = x;
+  if (typeof v.id !== "string" || !v.id)
+    return false;
+  if (typeof v.kind !== "string" || !SEKME_TURLERI.includes(v.kind))
+    return false;
+  if (v.kind === "chat" && typeof v.threadId !== "string")
+    return false;
+  if (v.kind === "browser" && typeof v.url !== "string")
+    return false;
+  if (v.taslak !== undefined && typeof v.taslak !== "string")
+    return false;
+  return true;
 }
 function kimlik() {
   return crypto.randomUUID().slice(0, 8);
@@ -17529,7 +17589,20 @@ function PersonaMenu(props) {
                 size: 12
               })
             ]
-          }, p.id))
+          }, p.id)),
+          /* @__PURE__ */ jsx_runtime17.jsx("div", {
+            className: "durum-menu-ayrac"
+          }),
+          /* @__PURE__ */ jsx_runtime17.jsx("button", {
+            type: "button",
+            onClick: () => {
+              setAcik(false);
+              props.onEdit();
+            },
+            children: /* @__PURE__ */ jsx_runtime17.jsx("span", {
+              children: props.t("persona.manage")
+            })
+          })
         ]
       })
     ]
@@ -17545,7 +17618,10 @@ function App() {
   const [isim, setIsim] = import_react16.useState(() => localStorage.getItem("sakai_isim") ?? "");
   const [profiller, setProfiller] = import_react16.useState(() => oku("sakai_profiller", ilkProfiller()));
   const [profilId, setProfilId] = import_react16.useState(() => localStorage.getItem("sakai_profil") ?? "default");
-  const [olaylar, setOlaylar] = import_react16.useState([]);
+  const [olaylar, setOlaylar] = import_react16.useState(() => {
+    const kayit = oku("sakai_olaylar", []);
+    return Array.isArray(kayit) ? kayit.filter((x) => typeof x === "string").slice(0, 200) : [];
+  });
   const [bilgi, setBilgi] = import_react16.useState("");
   const [secilenModel, setSecilenModel] = import_react16.useState("");
   const [why, setWhy] = import_react16.useState(null);
@@ -17569,10 +17645,12 @@ function App() {
   const [ayarHedef, setAyarHedef] = import_react16.useState(null);
   const [ayarMod, setAyarMod] = import_react16.useState(() => oku("sakai_ayar_mod", "view"));
   const [yenile, setYenile] = import_react16.useState(0);
-  const [sekmeler, setSekmeler] = import_react16.useState(() => [
-    { id: "chat-0", kind: "chat", threadId: "" }
-  ]);
-  const [aktifSekme, setAktifSekme] = import_react16.useState("chat-0");
+  const [sekmeler, setSekmeler] = import_react16.useState(() => {
+    const kayit = oku("sakai_sekmeler", []);
+    const liste = Array.isArray(kayit) ? kayit.filter(sekmeGecerli) : [];
+    return liste.length ? liste : [{ id: "chat-0", kind: "chat", threadId: "" }];
+  });
+  const [aktifSekme, setAktifSekme] = import_react16.useState(() => localStorage.getItem("sakai_aktif") ?? "chat-0");
   const menuRef = import_react16.useRef(null);
   const t = import_react16.useMemo(() => ceviri(dil), [dil]);
   const temalar = import_react16.useMemo(() => [...HAZIR_TEMALAR, ...ozelTemalar], [ozelTemalar]);
@@ -17580,6 +17658,17 @@ function App() {
   import_react16.useEffect(() => {
     temaUygula(aktifTema);
   }, [aktifTema]);
+  import_react16.useEffect(() => {
+    yaz2("sakai_sekmeler", sekmeler);
+    localStorage.setItem("sakai_aktif", aktifSekme);
+  }, [sekmeler, aktifSekme]);
+  import_react16.useEffect(() => {
+    yaz2("sakai_olaylar", olaylar);
+  }, [olaylar]);
+  import_react16.useEffect(() => {
+    if (!sekmeler.some((s) => s.id === aktifSekme))
+      setAktifSekme(sekmeler[0].id);
+  }, []);
   function olay(yazi) {
     setOlaylar((o) => [`${saat()} ${yazi}`, ...o].slice(0, 200));
   }
@@ -17600,6 +17689,7 @@ function App() {
   import_react16.useEffect(() => {
     winApi()?.tray(acik ? trayDurum : "offline");
   }, [acik, trayDurum]);
+  import_react16.useEffect(() => winApi()?.onNewChat(yeniSohbet), [sekmeler, aktifSekme]);
   async function threadlerYukle() {
     try {
       const r = await threadApi.liste(gateway, arsiv);
@@ -17708,6 +17798,18 @@ function App() {
       if ((e.ctrlKey || e.metaKey) && k === "w") {
         e.preventDefault();
         sekmeKapat(aktifSekme);
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey) {
+        if (k === "s") {
+          e.preventDefault();
+          sekmeAc("sessions");
+        } else if (k === "e") {
+          e.preventDefault();
+          sekmeAc("logs");
+        } else if (k === "a") {
+          e.preventDefault();
+          sekmeAc("api");
+        }
       }
     };
     window.addEventListener("keydown", dinle);
@@ -17887,15 +17989,23 @@ function App() {
     setSekmeler((l) => [...l, { id, kind: "browser", url }]);
     setAktifSekme(id);
   }
-  function gezintiEkle(url) {
+  function gezintiEkle(url, ad) {
     if (!url)
       return;
-    let ad = url;
+    let host = url;
     try {
-      ad = new URL(url).host.replace(/^www\./, "");
+      host = new URL(url).host.replace(/^www\./, "");
     } catch {}
+    const etiket = (ad ?? "").trim().slice(0, 48) || host;
+    const hostOf = (u) => {
+      try {
+        return new URL(u).host.replace(/^www\./, "");
+      } catch {
+        return u;
+      }
+    };
     setGezinti((l) => {
-      const y = [{ url, ad }, ...l.filter((x) => x.url !== url)].slice(0, 8);
+      const y = [{ url, ad: etiket }, ...l.filter((x) => hostOf(x.url) !== host)].slice(0, 8);
       yaz2("sakai_gezinti", y);
       return y;
     });
@@ -18267,9 +18377,9 @@ function App() {
               className: `panel ${s.id === aktifSekme ? "" : "gizli"}`,
               children: /* @__PURE__ */ jsx_runtime17.jsx(BrowserView, {
                 url: s.url,
-                onUrl: (u) => {
+                onUrl: (u, ad) => {
                   setSekmeler((l) => l.map((x) => x.id === s.id ? { ...x, url: u } : x));
-                  gezintiEkle(u);
+                  gezintiEkle(u, ad);
                 },
                 t
               })
@@ -18376,6 +18486,7 @@ function App() {
                 profiller,
                 aktifId: profilId,
                 onSec: profilSec,
+                onEdit: () => ayarAc("persona"),
                 t
               }),
               /* @__PURE__ */ jsx_runtime17.jsx(IconBtn, {

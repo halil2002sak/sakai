@@ -270,6 +270,15 @@ function trayMenu() {
   if (!tray) return;
   const menu = Menu.buildFromTemplate([
     { label: windowVisible() ? "Hide" : "Show", click: toggleWindow },
+    {
+      label: "New chat",
+      click: () => {
+        if (!winRef || winRef.isDestroyed()) return;
+        winRef.show();
+        winRef.focus();
+        winRef.webContents.send("tray:new-chat");
+      },
+    },
     { type: "separator" },
     { label: `sakai · ${trayState}`, enabled: false },
     { type: "separator" },

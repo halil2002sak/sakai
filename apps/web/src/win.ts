@@ -7,6 +7,7 @@ export type WinApi = {
   isMax: () => Promise<boolean>;
   onState: (cb: (max: boolean) => void) => () => void;
   tray: (state: "idle" | "busy" | "error" | "offline") => void;
+  onNewChat: (cb: () => void) => () => void;
 };
 
 declare global {

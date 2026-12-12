@@ -103,6 +103,19 @@ type Sekme =
 
 type Gezinti = { url: string; ad: string };
 
+const SEKME_TURLERI = ["chat", "settings", "profile", "browser", "sessions", "logs", "api"];
+
+function sekmeGecerli(x: unknown): x is Sekme {
+  if (typeof x !== "object" || x === null) return false;
+  const v = x as Record<string, unknown>;
+  if (typeof v.id !== "string" || !v.id) return false;
+  if (typeof v.kind !== "string" || !SEKME_TURLERI.includes(v.kind)) return false;
+  if (v.kind === "chat" && typeof v.threadId !== "string") return false;
+  if (v.kind === "browser" && typeof v.url !== "string") return false;
+  if (v.taslak !== undefined && typeof v.taslak !== "string") return false;
+  return true;
+}
+
 function kimlik(): string {
   return crypto.randomUUID().slice(0, 8);
 }
@@ -169,6 +182,7 @@ function PersonaMenu(props: {
   profiller: Profil[];
   aktifId: string;
   onSec: (id: string) => void;
+  onEdit: () => void;
   t: (k: string) => string;
 }) {
   const [acik, setAcik] = useState(false);
@@ -220,6 +234,16 @@ function PersonaMenu(props: {
               {p.id === props.aktifId && <Check size={12} />}
             </button>
           ))}
+          <div className="durum-menu-ayrac" />
+          <button
+            type="button"
+            onClick={() => {
+              setAcik(false);
+              props.onEdit();
+            }}
+          >
+            <span>{props.t("persona.manage")}</span>
+          </button>
         </div>
       )}
     </div>
@@ -242,7 +266,12 @@ export function App() {
     () => localStorage.getItem("sakai_profil") ?? "default",
   );
 
-  const [olaylar, setOlaylar] = useState<string[]>([]);
+  const [olaylar, setOlaylar] = useState<string[]>(() => {
+    const kayit = oku<unknown>("sakai_olaylar", []);
+    return Array.isArray(kayit)
+      ? kayit.filter((x): x is string => typeof x === "string").slice(0, 200)
+      : [];
+  });
   const [bilgi, setBilgi] = useState("");
   const [secilenModel, setSecilenModel] = useState("");
   const [why, setWhy] = useState<{ mesajlar: Mesaj[]; index: number } | null>(null);
@@ -277,10 +306,14 @@ export function App() {
   );
   const [yenile, setYenile] = useState(0);
 
-  const [sekmeler, setSekmeler] = useState<Sekme[]>(() => [
-    { id: "chat-0", kind: "chat", threadId: "" },
-  ]);
-  const [aktifSekme, setAktifSekme] = useState("chat-0");
+  const [sekmeler, setSekmeler] = useState<Sekme[]>(() => {
+    const kayit = oku<unknown>("sakai_sekmeler", []);
+    const liste = Array.isArray(kayit) ? kayit.filter(sekmeGecerli) : [];
+    return liste.length ? liste : [{ id: "chat-0", kind: "chat", threadId: "" }];
+  });
+  const [aktifSekme, setAktifSekme] = useState(
+    () => localStorage.getItem("sakai_aktif") ?? "chat-0",
+  );
 
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -291,6 +324,20 @@ export function App() {
   useEffect(() => {
     temaUygula(aktifTema);
   }, [aktifTema]);
+
+  useEffect(() => {
+    yaz("sakai_sekmeler", sekmeler);
+    localStorage.setItem("sakai_aktif", aktifSekme);
+  }, [sekmeler, aktifSekme]);
+
+  useEffect(() => {
+    yaz("sakai_olaylar", olaylar);
+  }, [olaylar]);
+
+  useEffect(() => {
+    if (!sekmeler.some((s) => s.id === aktifSekme)) setAktifSekme(sekmeler[0]!.id);
+    // yalniz acilista bir kez
+  }, []);
 
   function olay(yazi: string) {
     setOlaylar((o) => [`${saat()} ${yazi}`, ...o].slice(0, 200));
@@ -313,6 +360,8 @@ export function App() {
   useEffect(() => {
     winApi()?.tray(acik ? trayDurum : "offline");
   }, [acik, trayDurum]);
+
+  useEffect(() => winApi()?.onNewChat(yeniSohbet), [sekmeler, aktifSekme]);
 
   async function threadlerYukle() {
     try {
@@ -433,6 +482,18 @@ export function App() {
       if ((e.ctrlKey || e.metaKey) && k === "w") {
         e.preventDefault();
         sekmeKapat(aktifSekme);
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey) {
+        if (k === "s") {
+          e.preventDefault();
+          sekmeAc("sessions");
+        } else if (k === "e") {
+          e.preventDefault();
+          sekmeAc("logs");
+        } else if (k === "a") {
+          e.preventDefault();
+          sekmeAc("api");
+        }
       }
     };
     window.addEventListener("keydown", dinle);
@@ -635,16 +696,24 @@ export function App() {
     setAktifSekme(id);
   }
 
-  function gezintiEkle(url: string) {
+  function gezintiEkle(url: string, ad?: string) {
     if (!url) return;
-    let ad = url;
+    let host = url;
     try {
-      ad = new URL(url).host.replace(/^www\./, "");
+      host = new URL(url).host.replace(/^www\./, "");
     } catch {
       /* adres degil */
     }
+    const etiket = (ad ?? "").trim().slice(0, 48) || host;
+    const hostOf = (u: string) => {
+      try {
+        return new URL(u).host.replace(/^www\./, "");
+      } catch {
+        return u;
+      }
+    };
     setGezinti((l) => {
-      const y = [{ url, ad }, ...l.filter((x) => x.url !== url)].slice(0, 8);
+      const y = [{ url, ad: etiket }, ...l.filter((x) => hostOf(x.url) !== host)].slice(0, 8);
       yaz("sakai_gezinti", y);
       return y;
     });
@@ -1006,9 +1075,9 @@ export function App() {
             <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
               <BrowserView
                 url={s.url}
-                onUrl={(u) => {
+                onUrl={(u, ad) => {
                   setSekmeler((l) => l.map((x) => (x.id === s.id ? { ...x, url: u } : x)));
-                  gezintiEkle(u);
+                  gezintiEkle(u, ad);
                 }}
                 t={t}
               />
@@ -1103,7 +1172,13 @@ export function App() {
           </span>
         </div>
         <div className="durum-sag">
-          <PersonaMenu profiller={profiller} aktifId={profilId} onSec={profilSec} t={t} />
+          <PersonaMenu
+            profiller={profiller}
+            aktifId={profilId}
+            onSec={profilSec}
+            onEdit={() => ayarAc("persona")}
+            t={t}
+          />
           <IconBtn title={t("info.shortcuts")} onClick={() => setInfoAcik(true)}>
             <InfoIcon />
           </IconBtn>

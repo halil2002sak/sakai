@@ -11,6 +11,7 @@ type WebviewEl = HTMLElement & {
   canGoBack: () => boolean;
   canGoForward: () => boolean;
   getURL: () => string;
+  getTitle: () => string;
 };
 
 function gez(v: string): string {
@@ -27,7 +28,7 @@ function goster(u: string): string {
 
 export function BrowserView(props: {
   url: string;
-  onUrl: (v: string) => void;
+  onUrl: (v: string, ad?: string) => void;
   t: (k: string) => string;
 }) {
   const { t } = props;
@@ -70,7 +71,11 @@ export function BrowserView(props: {
       const u = (e as Event & { url?: string }).url ?? el.getURL();
       if (!u) return;
       setAdres(u);
-      props.onUrl(u);
+      props.onUrl(u, el.getTitle());
+    };
+    const baslik = () => {
+      const u = el.getURL();
+      if (u) props.onUrl(u, el.getTitle());
     };
     const basla = () => setYukleniyor(true);
     const bitir = () => {
@@ -83,6 +88,7 @@ export function BrowserView(props: {
     el.addEventListener("did-stop-loading", bitir);
     el.addEventListener("did-navigate", urlDegisti);
     el.addEventListener("did-navigate-in-page", urlDegisti);
+    el.addEventListener("page-title-updated", baslik);
     el.addEventListener("dom-ready", bitir);
 
     return () => {
@@ -90,6 +96,7 @@ export function BrowserView(props: {
       el.removeEventListener("did-stop-loading", bitir);
       el.removeEventListener("did-navigate", urlDegisti);
       el.removeEventListener("did-navigate-in-page", urlDegisti);
+      el.removeEventListener("page-title-updated", baslik);
       el.removeEventListener("dom-ready", bitir);
     };
   }, [props.url, chromium, anahtar]);

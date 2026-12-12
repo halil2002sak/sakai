@@ -244,7 +244,7 @@ Yerleşim:
 - Etkinlik sekmesi: olay kaydı + bilgi; “Neden?” bu sekmeyi açar ve cevabın tarifini gösterir.
 - API sekmesi: yerel taban adresi, kopyalama, uçlar ve örnek `curl`. Durum çubuğundaki renkli nokta bu sekmeyi açar.
 - Orta: boş oturumda ana sayfa (saate göre selamlama, büyük yazma kutusu, altında widget’lar). Eski öneri düğmeleri kaldırıldı.
-- Widget’lar: son siteler (tarayıcıda gezilen en fazla 8 adres, küçük kartlar) + üç örnek senaryo. Senaryoya tıklayınca komut metni yazma kutusuna gelir.
+- Widget’lar: son siteler (tarayıcıda gezilen en fazla 8 adres, küçük kartlar; sayfa başlığı gösterilir, aynı alan adı tek kayıt) + üç örnek senaryo. Senaryoya tıklayınca komut metni yazma kutusuna gelir.
 - Alt durum çubuğu: solda bağlantı noktası (yeşil/kırmızı, tıklayınca API), ortada zeka/muhakeme/tur düğmeleri + modalite switch, sağda kişilik menüsü ve info düğmesi. Sürüm ve model adı buradan kaldırıldı.
 - Tarayıcı sekmesi: masaüstünde gerçek Chromium görünümü (`<webview>`); tarayıcıda açılınca iframe yedeği. Geri / ileri / yenile, adres çubuğu (kilit simgesi), dışta aç. Her sekme kendi geçmişini tutar; sekme değişince sayfa korunur. `Ctrl+L` adres çubuğuna odaklanır. Google gibi gömülmeyi engelleyen siteler masaüstünde açılır. Gezilen adresler “son siteler” widget’ına yazılır.
 
@@ -252,7 +252,7 @@ Durum çubuğu:
 - solda bağlantı noktası: yeşil bağlı, kırmızı kapalı. Tıklayınca API sekmesi. Yazı yok.
 - Intelligence (`auto/low/medium/high`), Reasoning (`3k/5k/8k`), Passes (`2/4/6`): tek tıkla dönen butonlar
 - modalite switch
-- sağda kişilik menüsü (yukarı açılır; varsayılan + özel profiller) ve info düğmesi
+- sağda kişilik menüsü (yukarı açılır; varsayılan + özel profiller, “Edit personas”) ve info düğmesi
 
 Bilgi penceresi: kelime logu, sürüm, geçit, DB yolu, kısayollar. Sürüm yalnız burada.
 Onay: silme gibi işlemlerde `window.confirm` yok; ekranı karartan uygulama içi diyalog var.
@@ -285,11 +285,13 @@ Diğer:
 - Yazma kutusunun yanında ipucu metni yok.
 - Palet siyah-gri. 12 ana renk × 4 varyant CSS değişkeni olarak tanımlı (`--h-*`, `--accent-1..4`).
 - Bekleme göstergesi: `Thinking Ns`.
-- `Ctrl+K` komut paleti, `Ctrl+,` ayarlar, `Ctrl+T` yeni sohbet, `Ctrl+W` sekme kapat.
+- `Ctrl+K` komut paleti, `Ctrl+,` ayarlar, `Ctrl+T` yeni sohbet, `Ctrl+W` sekme kapat, `Ctrl+Shift+S` oturumlar, `Ctrl+Shift+E` etkinlik, `Ctrl+Shift+A` API.
+- Açık sekmeler ve olay kaydı kalıcı (`sakai_sekmeler`, `sakai_aktif`, `sakai_olaylar`); açılışta geri yüklenir.
 - Başlık çubuğu sürüklenebilir; çift tık büyütür.
 - PWA manifest + SVG ikon. Kelime logu başlık çubuğunda; torii yalnız profil avatarında.
 - Masaüstü: `apps/desktop/electron/main.cjs` Electron kabuğu. Gateway/web kapalıysa kendisi açar, pencere kapanınca kapatır. Pencere boyutu `data/desktop/window.json` içinde. Kabuk `--no-sandbox` ile çalışır (bu Windows sürümünde sandbox çöküyor).
-- Tray: durum rengi taşıyan torii ikonu (`apps/desktop/electron/tray/`): boşta gri, çalışırken beyaz, hatada kırmızı, bağlantı yoksa koyu. Menüde Göster/Gizle, durum, Reload, Quit. İkon tıklaması pencereyi gizler/gösterir.
+- Son siteler widget’ı sayfa başlığını gösterir.
+- Tray: durum rengi taşıyan torii ikonu (`apps/desktop/electron/tray/`): boşta gri, çalışırken beyaz, hatada kırmızı, bağlantı yoksa koyu. Menüde Göster/Gizle, New chat, durum, Reload, Quit. İkon tıklaması pencereyi gizler/gösterir.
 
 ---
 

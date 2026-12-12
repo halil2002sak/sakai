@@ -2825,6 +2825,12 @@ button:focus-visible {
   color: var(--text);
 }
 
+.durum-menu-ayrac {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--line);
+}
+
 /* --- sayfalar --- */
 
 .sayfa-icerik {
