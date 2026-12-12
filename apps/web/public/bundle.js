@@ -27044,6 +27044,15 @@ PS> `);
         if (ch === "\r") {
           term.write(`\r
 `);
+          const komut = tampon.metin.trim().toLowerCase();
+          if (komut === "clear" || komut === "cls" || komut === "clear-host") {
+            term.write("\x1B[2J\x1B[3J\x1B[H");
+            tampon.metin = "";
+            son = `
+`;
+            istem();
+            continue;
+          }
           api.term.input(props.id, `${tampon.metin}\r
 `);
           tampon.metin = "";

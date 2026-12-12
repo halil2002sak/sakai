@@ -76,6 +76,14 @@ export function TerminalView(props: { id: string; aktif: boolean; t: (k: string)
       for (const ch of data) {
         if (ch === "\r") {
           term.write("\r\n");
+          const komut = tampon.metin.trim().toLowerCase();
+          if (komut === "clear" || komut === "cls" || komut === "clear-host") {
+            term.write("\x1b[2J\x1b[3J\x1b[H");
+            tampon.metin = "";
+            son = "\n";
+            istem();
+            continue;
+          }
           api.term.input(props.id, `${tampon.metin}\r\n`);
           tampon.metin = "";
           son = "\n";
