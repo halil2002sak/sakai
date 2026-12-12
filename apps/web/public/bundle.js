@@ -12605,6 +12605,8 @@ var en = {
   "tab.browser": "Browser",
   "tab.terminal": "Terminal",
   "terminal.desktopOnly": "The terminal runs in the desktop app.",
+  "terminal.exited": "Terminal closed",
+  "terminal.restart": "Restart",
   "tab.newBrowser": "New browser tab",
   "browser.go": "Go",
   "browser.back": "Back",
@@ -12886,6 +12888,8 @@ var tr = {
   "tab.browser": "Tarayıcı",
   "tab.terminal": "Terminal",
   "terminal.desktopOnly": "Terminal masaüstü uygulamasında çalışır.",
+  "terminal.exited": "Terminal kapandı",
+  "terminal.restart": "Yeniden başlat",
   "tab.newBrowser": "Yeni tarayıcı sekmesi",
   "browser.go": "Git",
   "browser.back": "Geri",
@@ -26977,6 +26981,8 @@ function TerminalView(props) {
   const kapRef = import_react15.useRef(null);
   const termRef = import_react15.useRef(null);
   const fitRef = import_react15.useRef(null);
+  const [nesil, setNesil] = import_react15.useState(0);
+  const [cikti, setCikti] = import_react15.useState(null);
   import_react15.useEffect(() => {
     const kap = kapRef.current;
     if (!kap)
@@ -26986,6 +26992,7 @@ function TerminalView(props) {
       kap.textContent = props.t("terminal.desktopOnly");
       return;
     }
+    setCikti(null);
     const term = new Dl({
       fontFamily: 'Cascadia Code, Consolas, "Courier New", monospace',
       fontSize: 12.5,
@@ -27011,10 +27018,12 @@ function TerminalView(props) {
         term.write(data);
     });
     const offExit = api.term.onExit((id, code) => {
-      if (id === props.id)
-        term.write(`\r
-[exit ${code}]\r
+      if (id !== props.id)
+        return;
+      term.write(`\r
+${code >= 0 ? `[exit ${code}]` : "[closed]"}\r
 `);
+      setCikti(code);
     });
     const yaz = term.onData((data) => api.term.input(props.id, data));
     const boyut = term.onResize(({ cols, rows }) => api.term.resize(props.id, cols, rows));
@@ -27034,7 +27043,7 @@ function TerminalView(props) {
       api.term.kill(props.id);
       term.dispose();
     };
-  }, [props.id]);
+  }, [props.id, nesil]);
   import_react15.useEffect(() => {
     if (!props.aktif)
       return;
@@ -27043,9 +27052,28 @@ function TerminalView(props) {
     } catch {}
     termRef.current?.focus();
   }, [props.aktif]);
-  return /* @__PURE__ */ jsx_runtime16.jsx("div", {
-    className: "terminal-kap",
-    ref: kapRef
+  return /* @__PURE__ */ jsx_runtime16.jsxs("div", {
+    className: "terminal-govde",
+    children: [
+      /* @__PURE__ */ jsx_runtime16.jsx("div", {
+        className: "terminal-kap",
+        ref: kapRef
+      }),
+      cikti !== null && /* @__PURE__ */ jsx_runtime16.jsxs("div", {
+        className: "terminal-alt",
+        children: [
+          /* @__PURE__ */ jsx_runtime16.jsx("span", {
+            children: props.t("terminal.exited")
+          }),
+          /* @__PURE__ */ jsx_runtime16.jsx("button", {
+            type: "button",
+            className: "sayfa-btn",
+            onClick: () => setNesil((n) => n + 1),
+            children: props.t("terminal.restart")
+          })
+        ]
+      })
+    ]
   });
 }
 

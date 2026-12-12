@@ -3802,3 +3802,26 @@ kbd {
 .terminal-kap .xterm {
   height: 100%;
 }
+.terminal-govde {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.terminal-alt {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--panel-2);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  color: var(--muted);
+  font-size: 11.5px;
+  transform: translateX(-50%);
+}

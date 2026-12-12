@@ -1,5 +1,5 @@
 // terminal.tsx - ConPTY uzerinden gercek kabuk + xterm gorunumu
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { winApi } from "./win";
@@ -13,6 +13,8 @@ export function TerminalView(props: { id: string; aktif: boolean; t: (k: string)
   const kapRef = useRef<HTMLDivElement | null>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
+  const [nesil, setNesil] = useState(0);
+  const [cikti, setCikti] = useState<number | null>(null);
 
   useEffect(() => {
     const kap = kapRef.current;
@@ -23,6 +25,7 @@ export function TerminalView(props: { id: string; aktif: boolean; t: (k: string)
       return;
     }
 
+    setCikti(null);
     const term = new Terminal({
       fontFamily: 'Cascadia Code, Consolas, "Courier New", monospace',
       fontSize: 12.5,
@@ -48,7 +51,9 @@ export function TerminalView(props: { id: string; aktif: boolean; t: (k: string)
       if (id === props.id) term.write(data);
     });
     const offExit = api.term.onExit((id, code) => {
-      if (id === props.id) term.write(`\r\n[exit ${code}]\r\n`);
+      if (id !== props.id) return;
+      term.write(`\r\n${code >= 0 ? `[exit ${code}]` : "[closed]"}\r\n`);
+      setCikti(code);
     });
     const yaz = term.onData((data) => api.term.input(props.id, data));
     const boyut = term.onResize(({ cols, rows }) => api.term.resize(props.id, cols, rows));
@@ -72,7 +77,8 @@ export function TerminalView(props: { id: string; aktif: boolean; t: (k: string)
       api.term.kill(props.id);
       term.dispose();
     };
-  }, [props.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.id, nesil]);
 
   useEffect(() => {
     if (!props.aktif) return;
@@ -84,5 +90,17 @@ export function TerminalView(props: { id: string; aktif: boolean; t: (k: string)
     termRef.current?.focus();
   }, [props.aktif]);
 
-  return <div className="terminal-kap" ref={kapRef} />;
+  return (
+    <div className="terminal-govde">
+      <div className="terminal-kap" ref={kapRef} />
+      {cikti !== null && (
+        <div className="terminal-alt">
+          <span>{props.t("terminal.exited")}</span>
+          <button type="button" className="sayfa-btn" onClick={() => setNesil((n) => n + 1)}>
+            {props.t("terminal.restart")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }
