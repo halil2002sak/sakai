@@ -29,6 +29,10 @@
     browserBack: () => gonder("browser-back"),
     browserForward: () => gonder("browser-forward"),
     browserReload: () => gonder("browser-reload"),
+    chatSend: (v) => gonder("chat-send:" + JSON.stringify(v)),
+    termInput: (t) => gonder("term-input:" + JSON.stringify(t)),
+    termSize: (c, r) => gonder(`term-size:${c},${r}`),
+    termRestart: () => gonder("term-restart"),
 
     // ayarlar: henuz Rust tarafi yok
     prefs: {

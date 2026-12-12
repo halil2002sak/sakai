@@ -673,6 +673,7 @@ span.dosya-kok { cursor: pointer; }
   padding: 1px 0 0; margin-top: 2px; background: transparent;
 }
 .term-komut .isaret { color: var(--faint); font-family: var(--mono); }
+.term-isaret { white-space: nowrap; max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
 .term-komut input {
   flex: 1; min-width: 0; height: 24px; padding: 0 2px;
   border: 0; background: transparent; color: var(--text); outline: none;
@@ -1004,7 +1005,8 @@ kbd {
 .persona { display: grid; grid-template-columns: 220px 1fr; gap: 14px; min-height: 340px; }
 .persona-liste { display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--line); padding-right: 12px; }
 .persona-bas { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--faint); }
-.persona-satir { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; font-size: 12px; color: var(--muted); }
+.persona-satir { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; font-size: 12px; color: var(--muted); cursor: pointer; }
+.terminal-kap:focus { outline: none; }
 .persona-satir:hover { background: var(--panel-2); color: var(--text); }
 .persona-satir.aktif { background: var(--panel-3); color: var(--text); }
 .persona-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

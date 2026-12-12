@@ -7,11 +7,13 @@ use std::sync::Mutex;
 
 pub struct Api {
     pub db: Mutex<Connection>,
-    pub saglayicilar: Vec<Value>,
-    pub modeller: Vec<Value>,
-    pub amaclar: Value,
-    pub anahtarlar: HashMap<String, String>,
+    pub saglayicilar: Mutex<Vec<Value>>,
+    pub modeller: Mutex<Vec<Value>>,
+    pub amaclar: Mutex<Value>,
+    pub anahtarlar: Mutex<HashMap<String, String>>,
     pub kok: Mutex<PathBuf>,
+    pub model_durum: Mutex<Value>,
+    pub personalar: Mutex<Value>,
 }
 
 fn izle(satir: &str) {
@@ -148,12 +150,23 @@ impl Api {
         };
         sema(&db);
 
+        let model_durum = dosya_json(&havuz.join("model-state.json"));
+        let model_durum = if model_durum.is_object() { model_durum } else { json!({}) };
+        let personalar = dosya_json(&havuz.join("personas.json"));
+        let personalar = if personalar.is_object() && personalar.get("items").is_some() {
+            personalar
+        } else {
+            json!({"items": [{"id": "default", "ad": "Default", "not": ""}], "aktif": "default"})
+        };
+
         Api {
             db: Mutex::new(db),
-            saglayicilar,
-            modeller,
-            amaclar,
-            anahtarlar,
+            saglayicilar: Mutex::new(saglayicilar),
+            modeller: Mutex::new(modeller),
+            amaclar: Mutex::new(amaclar),
+            anahtarlar: Mutex::new(anahtarlar),
+            model_durum: Mutex::new(model_durum),
+            personalar: Mutex::new(personalar),
             kok: Mutex::new(
                 std::env::var("USERPROFILE")
                     .map(PathBuf::from)
@@ -168,12 +181,12 @@ impl Api {
                 return v;
             }
         }
-        self.anahtarlar.get(env).cloned().unwrap_or_default()
+        self.anahtarlar.lock().unwrap().get(env).cloned().unwrap_or_default()
     }
 
     pub fn meta(&self) -> Value {
-        let anahtarli = self
-            .saglayicilar
+        let sag = self.saglayicilar.lock().unwrap().clone();
+        let anahtarli = sag
             .iter()
             .filter(|p| {
                 let k = p.get("keyEnv").and_then(|v| v.as_str()).unwrap_or("");
@@ -181,10 +194,10 @@ impl Api {
             })
             .count();
         json!({
-            "modeller": self.modeller.len(),
-            "saglayicilar": self.saglayicilar.len(),
+            "modeller": self.modeller.lock().unwrap().len(),
+            "saglayicilar": sag.len(),
             "anahtarli": anahtarli,
-            "amaclar": self.amaclar,
+            "amaclar": self.amaclar.lock().unwrap().clone(),
         })
     }
 
@@ -255,6 +268,8 @@ impl Api {
             "models": mod_cikti,
             "purposes": amaclar,
             "modality": modality,
+            "modelDurum": self.model_durum.lock().unwrap().clone(),
+            "personas": self.personalar.lock().unwrap().clone(),
             "counts": {
                 "tools": say("tools.json", "tools"),
                 "agents": say("agents.json", "agents"),
@@ -371,31 +386,60 @@ impl Api {
         );
     }
 
-    /// ilk anahtarli saglayicidan model sec
-    fn model_sec(&self) -> Option<(Value, Value)> {
-        for m in &self.modeller {
-            let pid = m.get("provider").and_then(|v| v.as_str()).unwrap_or("");
-            let Some(p) = self
-                .saglayicilar
-                .iter()
-                .find(|p| p.get("id").and_then(|v| v.as_str()) == Some(pid))
-            else {
-                continue;
-            };
-            let env = p.get("keyEnv").and_then(|v| v.as_str()).unwrap_or("");
-            if !self.anahtar(env).is_empty() {
-                return Some((p.clone(), m.clone()));
-            }
-        }
-        None
+    fn saglayicilar_kopya(&self) -> Vec<Value> {
+        self.saglayicilar.lock().unwrap().clone()
     }
 
-    fn adaylar(&self) -> Vec<(Value, Value)> {
+    fn modeller_kopya(&self) -> Vec<Value> {
+        self.modeller.lock().unwrap().clone()
+    }
+
+    fn model_kademesi(&self, model_ref: &str) -> String {
+        let tiers_json = dosya_json(&havuz_klasoru().join("tiers.json"));
+        if let Some(tiers) = tiers_json.get("tiers").and_then(|v| v.as_object()) {
+            for (ad, bilgi) in tiers {
+                if let Some(liste) = bilgi.get("models").and_then(|v| v.as_array()) {
+                    if liste.iter().any(|m| m.as_str() == Some(model_ref)) {
+                        return ad.clone();
+                    }
+                }
+            }
+        }
+        String::new()
+    }
+
+    fn adaylar(&self, kademe_onceligi: &str) -> Vec<(Value, Value)> {
+        let saglayicilar = self.saglayicilar_kopya();
+        let modeller = self.modeller_kopya();
+        let kapali = self
+            .model_durum
+            .lock()
+            .unwrap()
+            .get("kapali")
+            .and_then(|v| v.as_object())
+            .cloned()
+            .unwrap_or_default();
+        let amaclar = self.amaclar.lock().unwrap().clone();
+        let chat_secim: Vec<String> = amaclar
+            .get("purposes")
+            .and_then(|p| p.get("chat"))
+            .and_then(|c| c.get("models"))
+            .and_then(|m| m.as_array())
+            .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
+            .unwrap_or_default();
+        let chat_var = |r: &str| chat_secim.is_empty() || chat_secim.iter().any(|x| x == r);
+
         let mut out = Vec::new();
-        for m in &self.modeller {
+        for m in &modeller {
+            let r = m.get("ref").and_then(|v| v.as_str()).unwrap_or("");
+            if kapali.get(r).and_then(|v| v.as_bool()).unwrap_or(false) {
+                continue;
+            }
+            if !chat_var(r) {
+                continue;
+            }
             let pid = m.get("provider").and_then(|v| v.as_str()).unwrap_or("");
-            let Some(p) = self
-                .saglayicilar
+            let Some(p) = saglayicilar
                 .iter()
                 .find(|p| p.get("id").and_then(|v| v.as_str()) == Some(pid))
             else {
@@ -406,7 +450,64 @@ impl Api {
                 out.push((p.clone(), m.clone()));
             }
         }
+        if out.is_empty() && (!chat_secim.is_empty() || !kapali.is_empty()) {
+            // secim hicbir aday birakmadiysa tum havuza don
+            return self.adaylar_hepsi(kademe_onceligi);
+        }
+        if !kademe_onceligi.is_empty() && kademe_onceligi != "auto" {
+            let pref = kademe_onceligi.to_string();
+            out.sort_by_key(|(_, m)| {
+                let r = m.get("ref").and_then(|v| v.as_str()).unwrap_or("");
+                if self.model_kademesi(r) == pref { 0 } else { 1 }
+            });
+        }
         out
+    }
+
+    fn adaylar_hepsi(&self, kademe_onceligi: &str) -> Vec<(Value, Value)> {
+        let saglayicilar = self.saglayicilar_kopya();
+        let modeller = self.modeller_kopya();
+        let mut out = Vec::new();
+        for m in &modeller {
+            let pid = m.get("provider").and_then(|v| v.as_str()).unwrap_or("");
+            let Some(p) = saglayicilar
+                .iter()
+                .find(|p| p.get("id").and_then(|v| v.as_str()) == Some(pid))
+            else {
+                continue;
+            };
+            let env = p.get("keyEnv").and_then(|v| v.as_str()).unwrap_or("");
+            if !self.anahtar(env).is_empty() {
+                out.push((p.clone(), m.clone()));
+            }
+        }
+        if !kademe_onceligi.is_empty() && kademe_onceligi != "auto" {
+            let pref = kademe_onceligi.to_string();
+            out.sort_by_key(|(_, m)| {
+                let r = m.get("ref").and_then(|v| v.as_str()).unwrap_or("");
+                if self.model_kademesi(r) == pref { 0 } else { 1 }
+            });
+        }
+        out
+    }
+
+    fn sistem_metni(&self) -> String {
+        let temel = "You are sakai, a local AI assistant. Be direct and accurate. Answer in the user's language. Do not invent facts; say when you are unsure. Use tools when they help.";
+        let pers = self.personalar.lock().unwrap().clone();
+        let aktif_id = pers.get("aktif").and_then(|v| v.as_str()).unwrap_or("default");
+        let not = pers
+            .get("items")
+            .and_then(|v| v.as_array())
+            .and_then(|a| a.iter().find(|p| p.get("id").and_then(|x| x.as_str()) == Some(aktif_id)))
+            .and_then(|p| p.get("not"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim();
+        if not.is_empty() {
+            format!("{temel}\n\n{not}")
+        } else {
+            temel.to_string()
+        }
     }
 
     fn gecmis(&self, thread_id: &str) -> Vec<Value> {
@@ -630,6 +731,38 @@ impl Api {
             > 0
     }
 
+    pub fn kabuk_oturum(&self, cwd: &std::path::Path, komut: &str) -> (String, PathBuf) {
+        let temiz = komut.trim_end_matches(['\r', '\n']);
+        let cwd_str = cwd.to_string_lossy().replace('\'', "''");
+        let script = format!(
+            "Set-Location -LiteralPath '{cwd_str}'; {temiz}; Write-Output ('__SAKAI_CWD__' + $PWD.Path)"
+        );
+        match std::process::Command::new("powershell")
+            .args(["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", &script])
+            .output()
+        {
+            Ok(o) => {
+                let mut s = String::from_utf8_lossy(&o.stdout).to_string();
+                s.push_str(&String::from_utf8_lossy(&o.stderr));
+                let mut yeni = cwd.to_path_buf();
+                let mut satirlar: Vec<&str> = s.lines().collect();
+                if let Some(i) = satirlar.iter().rposition(|l| l.starts_with("__SAKAI_CWD__")) {
+                    let yol = satirlar[i].trim_start_matches("__SAKAI_CWD__").trim();
+                    if !yol.is_empty() {
+                        yeni = PathBuf::from(yol);
+                    }
+                    satirlar.remove(i);
+                }
+                let mut cikti = satirlar.join("\n");
+                if !cikti.is_empty() {
+                    cikti.push('\n');
+                }
+                (cikti, yeni)
+            }
+            Err(e) => (format!("error: {e}\n"), cwd.to_path_buf()),
+        }
+    }
+
     pub fn kabuk(&self, komut: &str) -> String {
         match std::process::Command::new("powershell")
             .args(["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", komut])
@@ -647,11 +780,226 @@ impl Api {
         }
     }
 
+    fn havuz_yaz(&self, dosya: &str, anahtar: &str, deger: Value) -> Result<(), String> {
+        let yol = havuz_klasoru().join(dosya);
+        let mut mevcut = dosya_json(&yol);
+        if !mevcut.is_object() {
+            mevcut = json!({});
+        }
+        mevcut[anahtar] = deger;
+        let metin = serde_json::to_string_pretty(&mevcut).map_err(|e| e.to_string())?;
+        std::fs::write(&yol, metin).map_err(|e| e.to_string())
+    }
+
+    fn saglayici_liste_test(&self, base: &str, anahtar: &str) -> Result<usize, String> {
+        let base = base.trim().trim_end_matches('/');
+        if base.is_empty() {
+            return Err("baseUrl bos".into());
+        }
+        let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+        rt.block_on(async {
+            let c = reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(15))
+                .build()
+                .map_err(|e| e.to_string())?;
+            let mut istek = c.get(format!("{base}/models"));
+            if !anahtar.is_empty() {
+                istek = istek.header("Authorization", format!("Bearer {anahtar}"));
+            }
+            let r = istek.send().await.map_err(|e| e.to_string())?;
+            let durum = r.status();
+            let metin = r.text().await.unwrap_or_default();
+            if !durum.is_success() {
+                let v: Value = serde_json::from_str(&metin).unwrap_or(json!({}));
+                let m = v
+                    .get("error")
+                    .and_then(|e| e.get("message"))
+                    .and_then(|x| x.as_str())
+                    .or_else(|| v.get("detail").and_then(|x| x.as_str()))
+                    .unwrap_or("upstream error");
+                return Err(m.to_string());
+            }
+            let v: Value = serde_json::from_str(&metin).unwrap_or(json!({}));
+            let sayi = v
+                .get("data")
+                .and_then(|d| d.as_array())
+                .map(|a| a.len())
+                .unwrap_or(0);
+            Ok(sayi)
+        })
+    }
+
+    pub fn saglayici_test(&self, govde: &Map<String, Value>) -> Value {
+        let id = govde.get("id").and_then(|v| v.as_str()).unwrap_or("");
+        let (mut base, mut anahtar) = (String::new(), String::new());
+        if let Some(p) = self.saglayicilar_kopya().iter().find(|p| p.get("id").and_then(|v| v.as_str()) == Some(id)) {
+            base = p.get("baseUrl").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let env = p.get("keyEnv").and_then(|v| v.as_str()).unwrap_or("");
+            anahtar = self.anahtar(env);
+        }
+        if let Some(b) = govde.get("baseUrl").and_then(|v| v.as_str()) {
+            if !b.trim().is_empty() {
+                base = b.to_string();
+            }
+        }
+        if let Some(k) = govde.get("key").and_then(|v| v.as_str()) {
+            if !k.trim().is_empty() {
+                anahtar = k.to_string();
+            }
+        }
+        match self.saglayici_liste_test(&base, &anahtar) {
+            Ok(sayi) => json!({"ok": true, "count": sayi, "message": format!("{sayi} models found")}),
+            Err(e) => json!({"ok": false, "count": 0, "message": e}),
+        }
+    }
+
+    pub fn saglayici_kaydet(&self, govde: &Map<String, Value>) -> Result<Value, String> {
+        let id = govde
+            .get("id")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .to_lowercase();
+        let adapter = govde.get("adapter").and_then(|v| v.as_str()).unwrap_or("openai").to_string();
+        let base_url = govde
+            .get("baseUrl")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        if id.is_empty() || base_url.is_empty() {
+            return Err("id ve baseUrl gerekli".into());
+        }
+        let verilen_key = govde.get("key").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+
+        let mut saglayicilar = self.saglayicilar_kopya();
+        let mevcut = saglayicilar.iter().find(|p| p.get("id").and_then(|v| v.as_str()) == Some(id.as_str()));
+        let key_env = mevcut
+            .and_then(|p| p.get("keyEnv").and_then(|v| v.as_str()).map(|s| s.to_string()))
+            .unwrap_or_else(|| {
+                let ad: String = id.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_uppercase() } else { '_' }).collect();
+                format!("{ad}_API_KEY")
+            });
+        let anahtar = if !verilen_key.is_empty() {
+            verilen_key.clone()
+        } else {
+            self.anahtar(&key_env)
+        };
+
+        let yeni = json!({"id": id, "adapter": adapter, "baseUrl": base_url, "keyEnv": key_env});
+        if let Some(i) = saglayicilar.iter().position(|p| p.get("id").and_then(|v| v.as_str()) == Some(id.as_str())) {
+            saglayicilar[i] = yeni;
+        } else {
+            saglayicilar.push(yeni);
+        }
+        self.havuz_yaz("providers.json", "providers", json!(saglayicilar))?;
+        *self.saglayicilar.lock().unwrap() = saglayicilar;
+
+        if !verilen_key.is_empty() {
+            let mut anahtarlar = self.anahtarlar.lock().unwrap().clone();
+            anahtarlar.insert(key_env.clone(), verilen_key.clone());
+            let harita: Map<String, Value> = anahtarlar.iter().map(|(k, v)| (k.clone(), json!(v))).collect();
+            self.havuz_yaz("keys.json", "keys", Value::Object(harita))?;
+            *self.anahtarlar.lock().unwrap() = anahtarlar;
+        }
+
+        // modelleri tara
+        let tarama = self.saglayici_liste_test(&base_url, &anahtar);
+        let (bulunan, tarama_hatasi) = match &tarama {
+            Ok(sayi) => (*sayi, None),
+            Err(e) => (0, Some(e.clone())),
+        };
+        if tarama.is_ok() {
+            if let Ok(liste) = self.provider_modelleri(&base_url, &anahtar) {
+                let mut modeller = self.modeller_kopya();
+                for mid in liste {
+                    let r = format!("{id}/{mid}");
+                    if !modeller.iter().any(|m| m.get("ref").and_then(|v| v.as_str()) == Some(r.as_str())) {
+                        modeller.push(json!({"ref": r, "provider": id, "native": mid, "caps": ["text"], "tags": []}));
+                    }
+                }
+                let _ = self.havuz_yaz("models.json", "models", json!(modeller));
+                *self.modeller.lock().unwrap() = modeller;
+            }
+        }
+        Ok(json!({"ok": true, "models": bulunan, "scanError": tarama_hatasi}))
+    }
+
+    fn provider_modelleri(&self, base: &str, anahtar: &str) -> Result<Vec<String>, String> {
+        let base = base.trim().trim_end_matches('/');
+        let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+        rt.block_on(async {
+            let c = reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(15))
+                .build()
+                .map_err(|e| e.to_string())?;
+            let mut istek = c.get(format!("{base}/models"));
+            if !anahtar.is_empty() {
+                istek = istek.header("Authorization", format!("Bearer {anahtar}"));
+            }
+            let r = istek.send().await.map_err(|e| e.to_string())?;
+            if !r.status().is_success() {
+                return Err("upstream error".into());
+            }
+            let v: Value = serde_json::from_str(&r.text().await.unwrap_or_default()).unwrap_or(json!({}));
+            let out = v
+                .get("data")
+                .and_then(|d| d.as_array())
+                .map(|a| a.iter().filter_map(|x| x.get("id").and_then(|i| i.as_str()).map(|s| s.to_string())).collect::<Vec<_>>())
+                .unwrap_or_default();
+            Ok(out)
+        })
+    }
+
+    pub fn saglayici_sil(&self, id: &str) -> bool {
+        let mut saglayicilar = self.saglayicilar_kopya();
+        let once = saglayicilar.len();
+        saglayicilar.retain(|p| p.get("id").and_then(|v| v.as_str()) != Some(id));
+        if saglayicilar.len() == once {
+            return false;
+        }
+        let _ = self.havuz_yaz("providers.json", "providers", json!(saglayicilar));
+        *self.saglayicilar.lock().unwrap() = saglayicilar;
+        let mut modeller = self.modeller_kopya();
+        modeller.retain(|m| m.get("provider").and_then(|v| v.as_str()) != Some(id));
+        let _ = self.havuz_yaz("models.json", "models", json!(modeller));
+        *self.modeller.lock().unwrap() = modeller;
+        true
+    }
+
+    pub fn amaclar_kaydet(&self, deger: Value) -> Result<(), String> {
+        let yol = havuz_klasoru().join("purposes.json");
+        let mut mevcut = dosya_json(&yol);
+        if !mevcut.is_object() {
+            mevcut = json!({"format": "sakai/pools/purposes/1"});
+        }
+        mevcut["purposes"] = deger;
+        let metin = serde_json::to_string_pretty(&mevcut).map_err(|e| e.to_string())?;
+        std::fs::write(&yol, metin).map_err(|e| e.to_string())?;
+        *self.amaclar.lock().unwrap() = mevcut;
+        Ok(())
+    }
+
+    pub fn model_durum_kaydet(&self, deger: Value) -> Result<(), String> {
+        let metin = serde_json::to_string_pretty(&deger).map_err(|e| e.to_string())?;
+        std::fs::write(havuz_klasoru().join("model-state.json"), metin).map_err(|e| e.to_string())?;
+        *self.model_durum.lock().unwrap() = deger;
+        Ok(())
+    }
+
+    pub fn personalari_kaydet(&self, deger: Value) -> Result<(), String> {
+        let metin = serde_json::to_string_pretty(&deger).map_err(|e| e.to_string())?;
+        std::fs::write(havuz_klasoru().join("personas.json"), metin).map_err(|e| e.to_string())?;
+        *self.personalar.lock().unwrap() = deger;
+        Ok(())
+    }
+
     pub fn sohbet(&self, thread_id: &str, metin: &str) -> Result<Value, String> {
-        let mut mesajlar = self.gecmis(thread_id);
+        let mut mesajlar = vec![json!({"role": "system", "content": self.sistem_metni()})];
+        mesajlar.extend(self.gecmis(thread_id));
         mesajlar.push(json!({"role": "user", "content": metin}));
 
-        let adaylar = self.adaylar();
+        let adaylar = self.adaylar("");
         if adaylar.is_empty() {
             return Err("anahtarli saglayici yok".into());
         }
@@ -676,6 +1024,143 @@ impl Api {
                 ham.get("model").and_then(|v| v.as_str()).unwrap_or("")
             ),
             "usage": ham.get("usage").cloned().unwrap_or(json!({})),
+        });
+        self.olay_ekle(
+            thread_id,
+            "assistant",
+            &json!([{"type":"text","text": icerik}]),
+            Some(&meta),
+        );
+        Ok(json!({ "metin": icerik, "meta": meta }))
+    }
+
+    fn dene_akis(
+        &self,
+        sag: &Value,
+        model: &Value,
+        mesajlar: &[Value],
+        kanal: &std::sync::mpsc::Sender<String>,
+    ) -> Result<(String, String, Value), String> {
+        let env = sag.get("keyEnv").and_then(|v| v.as_str()).unwrap_or("");
+        let anahtar = self.anahtar(env);
+        let base = sag
+            .get("baseUrl")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim_end_matches('/');
+        let native = model.get("native").and_then(|v| v.as_str()).unwrap_or("");
+        let govde = json!({ "model": native, "messages": mesajlar, "stream": true });
+        let kanal2 = kanal.clone();
+        let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+        let sonuc = rt.block_on(async move {
+            let c = reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(120))
+                .build()
+                .map_err(|e| e.to_string())?;
+            let mut resp = c
+                .post(format!("{base}/chat/completions"))
+                .header("Content-Type", "application/json")
+                .header("Authorization", format!("Bearer {anahtar}"))
+                .json(&govde)
+                .send()
+                .await
+                .map_err(|e| e.to_string())?;
+            let durum = resp.status();
+            if !durum.is_success() {
+                let metin = resp.text().await.unwrap_or_default();
+                let v: Value = serde_json::from_str(&metin).unwrap_or(json!({}));
+                let m = v
+                    .get("error")
+                    .and_then(|e| e.get("message"))
+                    .and_then(|x| x.as_str())
+                    .or_else(|| v.get("detail").and_then(|x| x.as_str()))
+                    .unwrap_or("upstream error");
+                return Err(m.to_string());
+            }
+            let mut tam = String::new();
+            let mut buf = String::new();
+            let mut model_adi = String::new();
+            let mut usage = json!({});
+            while let Some(chunk) = resp.chunk().await.map_err(|e| e.to_string())? {
+                buf.push_str(&String::from_utf8_lossy(&chunk));
+                while let Some(idx) = buf.find('\n') {
+                    let satir: String = buf.drain(..=idx).collect();
+                    let satir = satir.trim();
+                    if let Some(data) = satir.strip_prefix("data:") {
+                        let data = data.trim();
+                        if data == "[DONE]" {
+                            continue;
+                        }
+                        if let Ok(v) = serde_json::from_str::<Value>(data) {
+                            if let Some(m) = v.get("model").and_then(|x| x.as_str()) {
+                                model_adi = m.to_string();
+                            }
+                            if let Some(u) = v.get("usage") {
+                                if !u.is_null() {
+                                    usage = u.clone();
+                                }
+                            }
+                            if let Some(p) = v
+                                .get("choices")
+                                .and_then(|c| c.as_array())
+                                .and_then(|a| a.first())
+                                .and_then(|c| c.get("delta"))
+                                .and_then(|d| d.get("content"))
+                                .and_then(|x| x.as_str())
+                            {
+                                if !p.is_empty() {
+                                    tam.push_str(p);
+                                    let _ = kanal2.send(p.to_string());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Ok((tam, model_adi, usage))
+        })?;
+        if sonuc.0.trim().is_empty() {
+            return Err("bos cevap".into());
+        }
+        Ok(sonuc)
+    }
+
+    pub fn sohbet_akis(
+        &self,
+        thread_id: &str,
+        metin: &str,
+        kademe: &str,
+        kanal: &std::sync::mpsc::Sender<String>,
+    ) -> Result<Value, String> {
+        let mut mesajlar = vec![json!({"role": "system", "content": self.sistem_metni()})];
+        mesajlar.extend(self.gecmis(thread_id));
+        mesajlar.push(json!({"role": "user", "content": metin}));
+
+        let adaylar = self.adaylar(kademe);
+        if adaylar.is_empty() {
+            return Err("anahtarli saglayici yok".into());
+        }
+        let mut son_hata = String::from("model bulunamadi");
+        let mut secilen: Option<(Value, String, String, Value)> = None;
+        for (sag, model) in adaylar.iter().take(6) {
+            match self.dene_akis(sag, model, &mesajlar, kanal) {
+                Ok((icerik, model_adi, usage)) => {
+                    secilen = Some((sag.clone(), icerik, model_adi, usage));
+                    break;
+                }
+                Err(e) => son_hata = e,
+            }
+        }
+        let (sag, icerik, model_adi, usage) = secilen.ok_or(son_hata)?;
+
+        self.olay_ekle(thread_id, "user", &json!([{"type":"text","text": metin}]), None);
+        let meta = json!({
+            "model": format!(
+                "{}/{}",
+                sag.get("id").and_then(|v| v.as_str()).unwrap_or(""),
+                model_adi
+            ),
+            "usage": usage,
         });
         self.olay_ekle(
             thread_id,

@@ -84,6 +84,16 @@ enum Komut {
     TarayiciIleri,
     TarayiciYenile,
     TarayiciAdres(String),
+    SohbetBasla(String),
+    ChatParca(String, String),
+    ChatBitti(String),
+    ChatHata(String, String),
+    TermVeri(String),
+    TermKapat,
+    TermYazi(String),
+    TermBoyut(String),
+    TermBaslat,
+    TermIstem(String),
 }
 
 fn mime(yol: &str) -> &'static str {
@@ -164,6 +174,42 @@ fn api_yanit(
         }
         ("GET", ["api", "logs"]) => api.gunlukler(),
         ("GET", ["api", "pools"]) => api.havuzlar(),
+        ("POST", ["api", "providers"]) => {
+            let g = api::govde_oku(govde);
+            match api.saglayici_kaydet(&g) {
+                Ok(v) => v,
+                Err(e) => json_error(400, &e),
+            }
+        }
+        ("POST", ["api", "providers", "test"]) => api.saglayici_test(&api::govde_oku(govde)),
+        ("POST", ["api", "providers", id, "test"]) => {
+            let mut g = api::govde_oku(govde);
+            g.insert("id".to_string(), serde_json::json!(id));
+            api.saglayici_test(&g)
+        }
+        ("DELETE", ["api", "providers", id]) => serde_json::json!({ "ok": api.saglayici_sil(id) }),
+        ("POST", ["api", "pools", "purposes"]) => {
+            let g = api::govde_oku(govde);
+            let v = g.get("purposes").cloned().unwrap_or(serde_json::json!({}));
+            match api.amaclar_kaydet(v) {
+                Ok(()) => serde_json::json!({ "ok": true }),
+                Err(e) => json_error(400, &e),
+            }
+        }
+        ("POST", ["api", "pools", "model-state"]) => {
+            let g = api::govde_oku(govde);
+            match api.model_durum_kaydet(serde_json::Value::Object(g)) {
+                Ok(()) => serde_json::json!({ "ok": true }),
+                Err(e) => json_error(400, &e),
+            }
+        }
+        ("POST", ["api", "pools", "personas"]) => {
+            let g = api::govde_oku(govde);
+            match api.personalari_kaydet(serde_json::Value::Object(g)) {
+                Ok(()) => serde_json::json!({ "ok": true }),
+                Err(e) => json_error(400, &e),
+            }
+        }
         ("POST", ["api", "threads", id, "archive"]) => {
             serde_json::json!({ "ok": api.thread_arsivle(id) })
         }
@@ -249,6 +295,9 @@ fn baslangic_url() -> String {
     if let Ok(u) = std::env::var("SAKAI_BROWSER_URL") {
         q.push(format!("browser={}", kodla(&u)));
     }
+    if let Ok(t) = std::env::var("SAKAI_TERM_CMD") {
+        q.push(format!("term={}", kodla(&t)));
+    }
     if let Ok(qs) = std::env::var("SAKAI_QS") {
         q.push(qs);
     }
@@ -315,11 +364,21 @@ fn komut_coz(govde: &str) -> Option<Komut> {
         "browser-back" => Some(Komut::TarayiciGeri),
         "browser-forward" => Some(Komut::TarayiciIleri),
         "browser-reload" => Some(Komut::TarayiciYenile),
+        "term-restart" => Some(Komut::TermBaslat),
         _ => s
             .strip_prefix("browser-go:")
             .map(|u| Komut::TarayiciYukle(u.to_string()))
-            .or_else(|| s.strip_prefix("browser-bounds:").map(|u| Komut::TarayiciSinir(u.to_string()))),
+            .or_else(|| s.strip_prefix("browser-bounds:").map(|u| Komut::TarayiciSinir(u.to_string())))
+            .or_else(|| s.strip_prefix("chat-send:").map(|u| Komut::SohbetBasla(u.to_string())))
+            .or_else(|| s.strip_prefix("term-input:").map(|u| Komut::TermYazi(u.to_string())))
+            .or_else(|| s.strip_prefix("term-size:").map(|u| Komut::TermBoyut(u.to_string()))),
     }
+}
+
+fn term_bas_klasor() -> std::path::PathBuf {
+    std::env::var("USERPROFILE")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|_| std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from(".")))
 }
 
 fn main() -> wry::Result<()> {
@@ -327,6 +386,7 @@ fn main() -> wry::Result<()> {
     let event_loop = EventLoopBuilder::<Komut>::with_user_event().build();
     let proxy: EventLoopProxy<Komut> = event_loop.create_proxy();
     let proxy_guest = proxy.clone();
+    let proxy_olay = proxy.clone();
 
     let pencere = WindowBuilder::new()
         .with_title("sakai")
@@ -390,6 +450,7 @@ fn main() -> wry::Result<()> {
     let mut tarayici_rect: (f64, f64, f64, f64) = (0.0, 0.0, 0.0, 0.0);
     let mut tarayici_sayfa = String::new();
     let mut tarayici_gorunur = false;
+    let mut term_cwd = term_bas_klasor();
 
     event_loop.run(move |event, _, kontrol| {
         *kontrol = ControlFlow::Wait;
@@ -468,6 +529,108 @@ fn main() -> wry::Result<()> {
                     let _ = arayuz_wv.evaluate_script(&js);
                 }
             }
+            Event::UserEvent(Komut::ChatParca(cid, parca)) => {
+                let js = format!(
+                    "window.__sakaiChatParca && window.__sakaiChatParca({}, {})",
+                    serde_json::to_string(&cid).unwrap_or_else(|_| "\"\"".into()),
+                    serde_json::to_string(&parca).unwrap_or_else(|_| "\"\"".into())
+                );
+                let _ = arayuz_wv.evaluate_script(&js);
+            }
+            Event::UserEvent(Komut::ChatBitti(cid)) => {
+                let js = format!(
+                    "window.__sakaiChatBitti && window.__sakaiChatBitti({})",
+                    serde_json::to_string(&cid).unwrap_or_else(|_| "\"\"".into())
+                );
+                let _ = arayuz_wv.evaluate_script(&js);
+            }
+            Event::UserEvent(Komut::ChatHata(cid, msg)) => {
+                let js = format!(
+                    "window.__sakaiChatHata && window.__sakaiChatHata({}, {})",
+                    serde_json::to_string(&cid).unwrap_or_else(|_| "\"\"".into()),
+                    serde_json::to_string(&msg).unwrap_or_else(|_| "\"\"".into())
+                );
+                let _ = arayuz_wv.evaluate_script(&js);
+            }
+            Event::UserEvent(Komut::SohbetBasla(ham)) => {
+                let v: serde_json::Value = serde_json::from_str(&ham).unwrap_or(serde_json::json!({}));
+                let cid = v.get("cid").and_then(|x| x.as_str()).unwrap_or("").to_string();
+                let tid = v.get("threadId").and_then(|x| x.as_str()).unwrap_or("").to_string();
+                let metin = v.get("text").and_then(|x| x.as_str()).unwrap_or("").to_string();
+                let kademe = v.get("tier").and_then(|x| x.as_str()).unwrap_or("").to_string();
+                if tid.is_empty() || metin.is_empty() {
+                    let _ = proxy_olay.send_event(Komut::ChatHata(cid, "gecersiz istek".into()));
+                } else {
+                    let api_c = api.clone();
+                    let proxy_c = proxy_olay.clone();
+                    std::thread::spawn(move || {
+                        let (tx, rx) = std::sync::mpsc::channel::<String>();
+                        let api2 = api_c.clone();
+                        let tid2 = tid.clone();
+                        let metin2 = metin.clone();
+                        let kademe2 = kademe.clone();
+                        let isci = std::thread::spawn(move || api2.sohbet_akis(&tid2, &metin2, &kademe2, &tx));
+                        for parca in rx {
+                            if proxy_c.send_event(Komut::ChatParca(cid.clone(), parca)).is_err() {
+                                break;
+                            }
+                        }
+                        match isci.join() {
+                            Ok(Ok(_)) => {
+                                let _ = proxy_c.send_event(Komut::ChatBitti(cid.clone()));
+                            }
+                            Ok(Err(e)) => {
+                                let _ = proxy_c.send_event(Komut::ChatHata(cid.clone(), e));
+                            }
+                            Err(_) => {
+                                let _ = proxy_c.send_event(Komut::ChatHata(cid.clone(), "thread hatasi".into()));
+                            }
+                        }
+                    });
+                }
+            }
+            Event::UserEvent(Komut::TermVeri(veri)) => {
+                let js = format!(
+                    "window.__sakaiTermVeri && window.__sakaiTermVeri({})",
+                    serde_json::to_string(&veri).unwrap_or_else(|_| "\"\"".into())
+                );
+                let _ = arayuz_wv.evaluate_script(&js);
+            }
+            Event::UserEvent(Komut::TermKapat) => {
+                let _ = arayuz_wv.evaluate_script("window.__sakaiTermKapat && window.__sakaiTermKapat()");
+            }
+            Event::UserEvent(Komut::TermIstem(cwd)) => {
+                term_cwd = std::path::PathBuf::from(&cwd);
+                let js = format!(
+                    "window.__sakaiTermIstem && window.__sakaiTermIstem({})",
+                    serde_json::to_string(&cwd).unwrap_or_else(|_| "\"\"".into())
+                );
+                let _ = arayuz_wv.evaluate_script(&js);
+            }
+            Event::UserEvent(Komut::TermYazi(ham)) => {
+                let metin: String = serde_json::from_str(&ham).unwrap_or_default();
+                let komut = metin.trim_end_matches(['\r', '\n']).to_string();
+                let cwd = term_cwd.clone();
+                let api_c = api.clone();
+                let proxy_c = proxy_olay.clone();
+                std::thread::spawn(move || {
+                    let (cikti, yeni) = api_c.kabuk_oturum(&cwd, &komut);
+                    if !cikti.is_empty() {
+                        let _ = proxy_c.send_event(Komut::TermVeri(cikti));
+                    }
+                    let _ = proxy_c.send_event(Komut::TermIstem(yeni.to_string_lossy().to_string()));
+                });
+            }
+            Event::UserEvent(Komut::TermBoyut(_ham)) => {}
+            Event::UserEvent(Komut::TermBaslat) => {
+                term_cwd = term_bas_klasor();
+                let _ = arayuz_wv.evaluate_script("window.__sakaiTermTemizle && window.__sakaiTermTemizle()");
+                let js = format!(
+                    "window.__sakaiTermIstem && window.__sakaiTermIstem({})",
+                    serde_json::to_string(&term_cwd.to_string_lossy().to_string()).unwrap_or_else(|_| "\"\"".into())
+                );
+                let _ = arayuz_wv.evaluate_script(&js);
+            }
             Event::UserEvent(komut) => match komut {
                 Komut::Kucult => pencere.set_minimized(true),
                 Komut::Buyut => {
@@ -493,7 +656,17 @@ fn main() -> wry::Result<()> {
                 Komut::TarayiciYukle(_)
                 | Komut::TarayiciSinir(_)
                 | Komut::TarayiciGizle
-                | Komut::TarayiciAdres(_) => {}
+                | Komut::TarayiciAdres(_)
+                | Komut::SohbetBasla(_)
+                | Komut::ChatParca(_, _)
+                | Komut::ChatBitti(_)
+                | Komut::ChatHata(_, _)
+                | Komut::TermVeri(_)
+                | Komut::TermKapat
+                | Komut::TermYazi(_)
+                | Komut::TermBoyut(_)
+                | Komut::TermBaslat
+                | Komut::TermIstem(_) => {}
             },
             _ => {}
         }

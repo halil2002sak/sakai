@@ -353,11 +353,33 @@ function durumCubugu() {
         h("span", { class: "nokta " + (hata ? "kotu" : "iyi") })),
       aktif?.tur === "terminal"
         ? h("span", { class: "durum-term" },
-            h("button", { type: "button", class: "durum-term-btn", title: "Restart", onclick: () => { aktif.cikti = ""; yeniden(); } }, ikon("yenile", 12)))
+            h("button", {
+              type: "button", class: "durum-term-btn", title: "Restart",
+              onclick: () => { window.__sakaiTermTemizle?.(); window.sakaiWin?.termRestart(); },
+            }, ikon("yenile", 12)))
         : null
     ),
-    h("div", { class: "durum-orta" }),
+    h("div", { class: "durum-orta" },
+      cycDugme("Intelligence", "intelligence", "sakai_tier")
+    ),
     h("div", { class: "durum-sag" },
+      h("div", { class: "durum-menu-kap" },
+        h("button", {
+          type: "button", class: "durum-kisi", title: "Persona", "aria-expanded": String(durum.kisiAcik),
+          onclick: () => { durum.kisiAcik = !durum.kisiAcik; yeniden(); },
+        }, h("span", { class: "durum-kisi-ad" }, aktifProfil()?.ad || "Default"), ikon("asagi", 12)),
+        durum.kisiAcik ? h("div", { class: "durum-menu" },
+          h("span", { class: "durum-menu-bas" }, "Persona"),
+          ...profiller.map((p) =>
+            h("button", {
+              type: "button", class: p.id === aktifProfilId ? "secili" : "",
+              onclick: () => { aktifProfilId = p.id; localStorage.setItem("sakai_profil", p.id); profillerKaydet(); durum.kisiAcik = false; yeniden(); },
+            }, h("span", null, p.ad || "Unnamed"), p.id === aktifProfilId ? ikon("isaret", 12) : null)),
+          h("div", { class: "durum-menu-ayrac" }),
+          h("button", {
+            type: "button",
+            onclick: () => { durum.kisiAcik = false; sekmeAc("settings"); setTimeout(() => document.getElementById("ayar-persona")?.scrollIntoView({ behavior: "smooth" }), 80); },
+          }, h("span", null, "Manage personas"))) : null),
       ikonDugme("bilgi", "Shortcuts", () => { durum.bilgiAcik = true; yeniden(); })
     )
   );
@@ -475,7 +497,7 @@ async function kopyala(metin) {
 function sohbet(s) {
   s.mesajlar = s.mesajlar || [];
   if (s.threadId && !s.yuklendi) { s.yuklendi = true; sohbetYukle(s); }
-  const ev = !s.threadId || !s.mesajlar.length;
+  const ev = !s.mesajlar.length;
 
   const parcalar = [];
   if (ev) {
@@ -576,30 +598,19 @@ async function sohbetYukle(s) {
   yeniden();
 }
 
-async function akit(s, tam) {
-  const mesaj = s.mesajlar[s.mesajlar.length - 1];
-  await new Promise((bitir) => {
-    let i = 0;
-    const adim = Math.max(2, Math.ceil(tam.length / 220));
-    const zaman = setInterval(() => {
-      i = Math.min(tam.length, i + adim);
-      mesaj.metin = tam.slice(0, i);
-      const govde = document.querySelector(".mesaj.model:last-of-type .mesaj-govde");
-      if (govde) govde.textContent = mesaj.metin;
-      const akis = document.querySelector(".mesajlar");
-      if (akis) akis.scrollTop = akis.scrollHeight;
-      if (i >= tam.length) { clearInterval(zaman); bitir(); }
-    }, 16);
-  });
-  mesaj.metin = tam;
-}
-
-async function cevabiAl(s, metin) {
+function sureSayaciBaslat(s) {
+  if (s._sureZaman) clearInterval(s._sureZaman);
   const baslangic = Date.now();
-  const zaman = setInterval(() => {
+  s._sureZaman = setInterval(() => {
     const sure = Math.floor((Date.now() - baslangic) / 1000) + "s";
     document.querySelectorAll(".sure").forEach((el) => { el.textContent = sure; });
   }, 250);
+}
+function sureSayaciDurdur(s) {
+  if (s._sureZaman) { clearInterval(s._sureZaman); s._sureZaman = null; }
+}
+
+async function cevabiBaslat(s, metin) {
   try {
     if (!s.threadId) {
       const t = await api("/api/threads", {
@@ -609,31 +620,47 @@ async function cevabiAl(s, metin) {
       s.threadId = t.id;
       s.yuklendi = true;
     }
-    const v = await api("/api/chat", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ threadId: s.threadId, text: metin }),
-    });
-    clearInterval(zaman);
-    await akit(s, v.metin || "");
-    durum.durum = "ready";
   } catch (e) {
-    clearInterval(zaman);
-    const son = s.mesajlar[s.mesajlar.length - 1];
-    if (son) son.metin = e.message || String(e);
-    durum.durum = "error";
+    window.__sakaiChatHata(s.id, e.message || String(e));
+    return;
   }
-  s.mesgul = false;
-  await veriYukle();
-  sekmeleriKaydet();
-  yeniden();
+  sureSayaciBaslat(s);
+  window.sakaiWin?.chatSend({ cid: s.id, threadId: s.threadId, text: metin, tier: durum.seviye.intelligence });
 }
 
-function ekBagla(s, tur) {
-  const ad = window.prompt(tur === "video" ? "Video link" : "Audio link", "");
-  if (ad?.trim()) s.ekler.push({ tur, ad: ad.trim() });
-  s.ekleAcik = false;
-  yeniden();
-}
+window.__sakaiChatParca = (cid, parca) => {
+  const s = durum.sekmeler.find((x) => x.id === cid);
+  if (!s) return;
+  const son = s.mesajlar[s.mesajlar.length - 1];
+  if (!son || son.rol !== "assistant") return;
+  son.metin += parca;
+  if (durum.sekmeler[durum.aktif] === s) {
+    const govde = document.querySelector(".mesaj.model:last-of-type .mesaj-govde");
+    if (govde) govde.textContent = son.metin;
+    const akis = document.querySelector(".mesajlar");
+    if (akis) akis.scrollTop = akis.scrollHeight;
+  }
+};
+
+window.__sakaiChatBitti = (cid) => {
+  const s = durum.sekmeler.find((x) => x.id === cid);
+  if (!s) return;
+  sureSayaciDurdur(s);
+  s.mesgul = false;
+  durum.durum = "ready";
+  veriYukle().then(() => { sekmeleriKaydet(); yeniden(); });
+};
+
+window.__sakaiChatHata = (cid, msg) => {
+  const s = durum.sekmeler.find((x) => x.id === cid);
+  if (!s) return;
+  sureSayaciDurdur(s);
+  const son = s.mesajlar[s.mesajlar.length - 1];
+  if (son && son.rol === "assistant") son.metin = msg || "error";
+  s.mesgul = false;
+  durum.durum = "error";
+  veriYukle().then(() => { sekmeleriKaydet(); yeniden(); });
+};
 
 async function gonder(s) {
   const metin = (s.girdi || "").trim();
@@ -643,7 +670,7 @@ async function gonder(s) {
   s.odak = true;
   s.mesajlar.push({ rol: "user", metin }, { rol: "assistant", metin: "" });
   yeniden();
-  await cevabiAl(s, metin);
+  await cevabiBaslat(s, metin);
 }
 
 async function yenidenUret(s) {
@@ -655,8 +682,9 @@ async function yenidenUret(s) {
   while (s.mesajlar.length > i + 1) s.mesajlar.pop();
   s.mesajlar.push({ rol: "assistant", metin: "" });
   s.mesgul = true;
+  s.odak = true;
   yeniden();
-  await cevabiAl(s, metin);
+  await cevabiBaslat(s, metin);
 }
 
 /* ---- Browser (ayri WebView2 penceresi) ---- */
@@ -1042,39 +1070,261 @@ async function yeniDosya(s) {
   }
 }
 
-/* ---- Terminal ---- */
-function terminal(s) {
-  s.cikti = s.cikti || "";
-  if (s.odak) { s.odak = false; setTimeout(() => document.querySelector(".term-komut input")?.focus(), 0); }
-  const kap = h("div", { class: "terminal-kap" },
-    h("pre", { class: "term-cikti" }, s.cikti),
-    h("form", {
-      class: "term-komut",
-      onsubmit: (e) => { e.preventDefault(); termCalistir(s); },
-    },
-      h("span", { class: "isaret" }, "›"),
-      h("input", {
-        value: s.girdi || "", spellcheck: "false", "aria-label": "Command",
-        oninput: (e) => { s.girdi = e.target.value; },
-      })));
-  setTimeout(() => { kap.scrollTop = kap.scrollHeight; }, 0);
-  return h("div", { class: "terminal-govde" }, kap);
+/* ---- Terminal (gercek kabuk + VT cikti yorumlayici) ---- */
+let termSatirlar = [];
+let termRow = 0;
+let termCol = 0;
+let termStil = { fg: "", bg: "", b: false, u: false };
+let termGirdi = "";
+let termGecmis = [];
+let termGecmisIdx = -1;
+let termBoyutSon = "";
+
+const TERM_RENKLER = ["#2e3436", "#cc0000", "#4e9a06", "#c4a000", "#3465a4", "#75507b", "#06989a", "#d3d7cf", "#555753", "#ef2929", "#8ae234", "#fce94f", "#729fcf", "#ad7fa8", "#34e2e2", "#eeeeec"];
+function term256(n) {
+  if (n < 16) return TERM_RENKLER[n];
+  if (n >= 232) { const g = 8 + (n - 232) * 10; return `rgb(${g},${g},${g})`; }
+  const v = n - 16;
+  const c = (x) => (x === 0 ? 0 : 55 + x * 40);
+  return `rgb(${c(Math.floor(v / 36))},${c(Math.floor(v / 6) % 6)},${c(v % 6)})`;
+}
+function termStilStr() {
+  const p = [];
+  if (termStil.fg) p.push("color:" + termStil.fg);
+  if (termStil.bg) p.push("background:" + termStil.bg);
+  if (termStil.b) p.push("font-weight:bold");
+  if (termStil.u) p.push("text-decoration:underline");
+  return p.join(";");
+}
+function termSatirGetir(i) {
+  while (termSatirlar.length <= i) termSatirlar.push([]);
+  return termSatirlar[i];
+}
+function termCSI(fin, ps) {
+  switch (fin) {
+    case "m": {
+      if (!ps.length) ps = [0];
+      for (let k = 0; k < ps.length; k++) {
+        const c = ps[k];
+        if (c === 0) termStil = { fg: "", bg: "", b: false, u: false };
+        else if (c === 1) termStil.b = true;
+        else if (c === 4) termStil.u = true;
+        else if (c === 22) termStil.b = false;
+        else if (c === 24) termStil.u = false;
+        else if (c >= 30 && c <= 37) termStil.fg = TERM_RENKLER[c - 30];
+        else if (c >= 40 && c <= 47) termStil.bg = TERM_RENKLER[c - 40];
+        else if (c >= 90 && c <= 97) termStil.fg = TERM_RENKLER[c - 90 + 8];
+        else if (c >= 100 && c <= 107) termStil.bg = TERM_RENKLER[c - 100 + 8];
+        else if (c === 39) termStil.fg = "";
+        else if (c === 49) termStil.bg = "";
+        else if (c === 38 || c === 48) {
+          const hedef = c === 38 ? "fg" : "bg";
+          if (ps[k + 1] === 5 && k + 2 < ps.length) { termStil[hedef] = term256(ps[k + 2]); k += 2; }
+          else if (ps[k + 1] === 2 && k + 4 < ps.length) { termStil[hedef] = `rgb(${ps[k + 2]},${ps[k + 3]},${ps[k + 4]})`; k += 4; }
+        }
+      }
+      break;
+    }
+    case "A": termRow = Math.max(0, termRow - (ps[0] || 1)); break;
+    case "B": termRow += ps[0] || 1; termSatirGetir(termRow); break;
+    case "C": termCol += ps[0] || 1; break;
+    case "D": termCol = Math.max(0, termCol - (ps[0] || 1)); break;
+    case "G": termCol = Math.max(0, (ps[0] || 1) - 1); break;
+    case "H": case "f":
+      termRow = Math.max(0, (ps[0] || 1) - 1);
+      termCol = Math.max(0, (ps[1] || 1) - 1);
+      termSatirGetir(termRow);
+      break;
+    case "J": {
+      const mod = ps[0] || 0;
+      if (mod === 2) { termSatirlar[termRow] = []; termSatirlar.length = termRow + 1; }
+      else if (mod === 0) { termSatirGetir(termRow).length = termCol; termSatirlar.length = termRow + 1; }
+      else if (mod === 1) { for (let r2 = 0; r2 < termRow; r2++) termSatirlar[r2] = []; termSatirGetir(termRow).length = 0; }
+      break;
+    }
+    case "K": {
+      const mod = ps[0] || 0;
+      const satir = termSatirGetir(termRow);
+      if (mod === 0) satir.length = termCol;
+      else if (mod === 1) { for (let cc = 0; cc <= termCol && cc < satir.length; cc++) satir[cc] = { ch: " ", st: termStilStr() }; }
+      else if (mod === 2) satir.length = 0;
+      break;
+    }
+    default: break;
+  }
+}
+function termVeriIsle(veri) {
+  let i = 0;
+  const n = veri.length;
+  while (i < n) {
+    const ch = veri[i];
+    if (ch === "\x1b") {
+      if (veri[i + 1] === "[") {
+        let j = i + 2;
+        let params = "";
+        while (j < n && !/[A-Za-z@~]/.test(veri[j])) { params += veri[j]; j++; }
+        const fin = veri[j] || "";
+        const ps = params.split(";").map((x) => (x === "" ? 0 : parseInt(x, 10) || 0));
+        termCSI(fin, ps);
+        i = j + 1;
+        continue;
+      } else if (veri[i + 1] === "]") {
+        let j = i + 2;
+        while (j < n && veri[j] !== "\x07" && !(veri[j] === "\x1b" && veri[j + 1] === "\\")) j++;
+        i = veri[j] === "\x1b" ? j + 2 : j + 1;
+        continue;
+      } else if (veri[i + 1] === "(" || veri[i + 1] === ")") {
+        i += 3;
+        continue;
+      } else {
+        i += 2;
+        continue;
+      }
+    }
+    if (ch === "\r") { termCol = 0; i++; continue; }
+    if (ch === "\n") { termRow++; termCol = 0; termSatirGetir(termRow); i++; continue; }
+    if (ch === "\b") { termCol = Math.max(0, termCol - 1); i++; continue; }
+    if (ch === "\t") {
+      const satir = termSatirGetir(termRow);
+      const nxt = (Math.floor(termCol / 8) + 1) * 8;
+      while (termCol < nxt) { satir[termCol] = { ch: " ", st: termStilStr() }; termCol++; }
+      i++;
+      continue;
+    }
+    if (ch >= " ") {
+      termSatirGetir(termRow)[termCol] = { ch, st: termStilStr() };
+      termCol++;
+    }
+    i++;
+  }
+  if (termSatirlar.length > 2000) {
+    const fark = termSatirlar.length - 2000;
+    termSatirlar.splice(0, fark);
+    termRow = Math.max(0, termRow - fark);
+  }
+}
+function termHtml() {
+  return termSatirlar.map((satir) => {
+    let html = "";
+    let acikKey = null;
+    let buf = "";
+    const kapat = () => {
+      if (buf) {
+        html += acikKey ? `<span style="${acikKey}">${esc(buf)}</span>` : esc(buf);
+        buf = "";
+      }
+    };
+    for (let cc = 0; cc < satir.length; cc++) {
+      const hucre = satir[cc] || { ch: " ", st: "" };
+      if (hucre.st !== acikKey) { kapat(); acikKey = hucre.st; }
+      buf += hucre.ch;
+    }
+    kapat();
+    return html;
+  }).join("\n");
+}
+function termEkraniGuncelle() {
+  const pre = document.querySelector(".term-cikti");
+  if (pre) {
+    pre.innerHTML = termHtml();
+    const kap = pre.closest(".terminal-kap");
+    if (kap) kap.scrollTop = kap.scrollHeight;
+  }
+}
+let termIstemCwd = "";
+let termCalisiyor = false;
+let termBaslatildi = false;
+window.__sakaiTermIstem = (cwd) => {
+  termIstemCwd = cwd || "";
+  termCalisiyor = false;
+  const el = document.querySelector(".term-isaret");
+  if (el) el.textContent = cwd ? `PS ${cwd}>` : "›";
+};
+window.__sakaiTermVeri = (veri) => { termVeriIsle(veri); termEkraniGuncelle(); };
+window.__sakaiTermKapat = () => { termVeriIsle("\r\n[closed]\r\n"); termEkraniGuncelle(); };
+window.__sakaiTermTemizle = () => {
+  termSatirlar = [];
+  termRow = 0;
+  termCol = 0;
+  termStil = { fg: "", bg: "", b: false, u: false };
+  termEkraniGuncelle();
+};
+function termBoyutGonder(kapEl) {
+  const kap = kapEl || document.querySelector(".terminal-kap");
+  if (!kap) return;
+  const olcu = document.createElement("span");
+  olcu.style.fontFamily = "var(--mono)";
+  olcu.style.fontSize = "12px";
+  olcu.style.visibility = "hidden";
+  olcu.style.position = "absolute";
+  olcu.style.whiteSpace = "pre";
+  olcu.textContent = "MMMMMMMMMM";
+  kap.appendChild(olcu);
+  const genis = olcu.getBoundingClientRect().width / 10;
+  olcu.remove();
+  const satirYuk = 12 * 1.55;
+  const cols = Math.max(10, Math.floor(kap.clientWidth / Math.max(genis, 1)));
+  const rows = Math.max(5, Math.floor(kap.clientHeight / satirYuk));
+  const anahtar = cols + "," + rows;
+  if (anahtar !== termBoyutSon) {
+    termBoyutSon = anahtar;
+    window.sakaiWin?.termSize(cols, rows);
+  }
+}
+function termGonder() {
+  if (termCalisiyor) return;
+  const komut = termGirdi;
+  if (komut.trim()) termGecmis.push(komut);
+  termGecmisIdx = -1;
+  const istem = termIstemCwd ? `PS ${termIstemCwd}>` : "›";
+  termVeriIsle(`${istem} ${komut}\r\n`);
+  termEkraniGuncelle();
+  termGirdi = "";
+  termCalisiyor = true;
+  const inp = document.querySelector(".term-komut input");
+  if (inp) inp.value = "";
+  window.sakaiWin?.termInput(komut + "\r");
 }
 
-async function termCalistir(s) {
-  const komut = (s.girdi || "").trim();
-  if (!komut) return;
-  s.girdi = "";
-  s.cikti += `> ${komut}\n`;
-  yeniden();
-  try {
-    const v = await api("/api/term", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: komut }) });
-    s.cikti += (v.cikti || "") + "\n";
-  } catch (e) {
-    s.cikti += `error: ${e.message}\n`;
+function terminal(s) {
+  if (s.odak) { s.odak = false; setTimeout(() => document.querySelector(".term-komut input")?.focus(), 0); }
+  const kap = h("div", {
+    class: "terminal-kap", tabindex: "0",
+    onclick: () => document.querySelector(".term-komut input")?.focus(),
+  },
+    h("pre", { class: "term-cikti", html: termHtml() }),
+    h("form", {
+      class: "term-komut",
+      onsubmit: (e) => { e.preventDefault(); termGonder(); },
+    },
+      h("span", { class: "isaret term-isaret" }, termIstemCwd ? `PS ${termIstemCwd}>` : "›"),
+      h("input", {
+        value: termGirdi, spellcheck: "false", "aria-label": "Command",
+        oninput: (e) => { termGirdi = e.target.value; },
+        onkeydown: (e) => {
+          if (e.key === "ArrowUp") {
+            e.preventDefault();
+            if (termGecmis.length) {
+              termGecmisIdx = termGecmisIdx < 0 ? termGecmis.length - 1 : Math.max(0, termGecmisIdx - 1);
+              termGirdi = termGecmis[termGecmisIdx] || "";
+              e.target.value = termGirdi;
+            }
+          } else if (e.key === "ArrowDown") {
+            e.preventDefault();
+            if (termGecmisIdx >= 0) {
+              termGecmisIdx++;
+              termGirdi = termGecmisIdx >= termGecmis.length ? "" : (termGecmis[termGecmisIdx] || "");
+              e.target.value = termGirdi;
+            }
+          }
+        },
+      })));
+  setTimeout(() => { kap.scrollTop = kap.scrollHeight; termBoyutGonder(kap); }, 0);
+  if (!termBaslatildi) {
+    termBaslatildi = true;
+    setTimeout(() => window.sakaiWin?.termInput(""), 300);
   }
-  yeniden();
-  setTimeout(() => document.querySelector(".term-komut input")?.focus(), 0);
+  return h("div", { class: "terminal-govde" }, kap);
 }
 
 /* ---- Logs ---- */
@@ -1222,7 +1472,14 @@ let modelAra = "";
 let modelKapali = oku("sakai_modeller_kapali", {}) || {};
 let modelButce = oku("sakai_model_butce", {}) || {};
 let modelSecili = new Set();
-function modelKaydet() { yaz("sakai_modeller_kapali", modelKapali); yaz("sakai_model_butce", modelButce); }
+function modelKaydet() {
+  yaz("sakai_modeller_kapali", modelKapali);
+  yaz("sakai_model_butce", modelButce);
+  fetch("/api/pools/model-state", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ kapali: modelKapali, butce: modelButce }),
+  }).catch(() => {});
+}
 function refKisa(ref) { return String(ref || "").replace(/^[^/]+\//, ""); }
 function modelGorunen() {
   const modeller = durum.havuzlar?.models || [];
@@ -1232,7 +1489,7 @@ function modelGorunen() {
 function modelGruplari() {
   const modeller = durum.havuzlar?.models || [];
   const gorunen = modelGorunen();
-  const duzenle = false;
+  const duzenle = durum.ayarDuzenle;
   const parcalar = [];
   const modality = durum.havuzlar?.modality || {};
   const modKartlar = [
@@ -1255,12 +1512,12 @@ function modelGruplari() {
   for (const [seviye, ad] of [["low", "Low"], ["medium", "Medium"], ["high", "High"]]) {
     const liste = gorunen.filter((m) => m.tier === seviye);
     if (!liste.length) continue;
-    const acik = liste.length;
+    const acik = liste.filter((m) => !modelKapali[m.ref]).length;
     parcalar.push(h("section", { class: "grup" },
       h("div", { class: "grup-ust" }, h("h3", null, ad), h("span", { class: "chip" }, `${acik}/${liste.length}`)),
       h("div", { class: "mizgara" },
         ...liste.map((m) => {
-          const kapali = false;
+          const kapali = !!modelKapali[m.ref];
           const secili = modelSecili.has(m.ref);
           const butce = modelButce[m.ref] || "default";
           const kart = h("div", {
@@ -1289,9 +1546,9 @@ function modelGruplari() {
   return parcalar;
 }
 function modellerView() {
-  const duzenle = false;
+  const duzenle = durum.ayarDuzenle;
   const modeller = durum.havuzlar?.models || [];
-  const acik = modeller.length;
+  const acik = modeller.filter((m) => !modelKapali[m.ref]).length;
   const gorunen = modelGorunen();
   const hepsiSecili = gorunen.length > 0 && gorunen.every((m) => modelSecili.has(m.ref));
   return h("div", { class: "modeller" },
@@ -1301,7 +1558,7 @@ function modellerView() {
         value: modelAra, placeholder: "Search models", spellcheck: "false",
         oninput: (e) => { modelAra = e.target.value; const alan = document.querySelector(".model-alan"); if (alan) alan.replaceChildren(...modelGruplari()); },
       }),
-      h("span", { class: "ara-sayi" }, `${acik} models`)),
+      h("span", { class: "ara-sayi" }, `${acik}/${modeller.length} enabled`)),
     duzenle ? h("div", { class: "model-arac" },
       h("label", { class: "model-hepsi" },
         h("input", {
@@ -1329,7 +1586,14 @@ function amaclarInit() {
   if (amacCfg) return;
   amacCfg = durum.havuzlar?.purposes || {};
 }
-function amacKaydet(cfg) { amacCfg = cfg; yaz("sakai_amaclar", cfg); yeniden(); }
+function amacKaydet(cfg) {
+  amacCfg = cfg;
+  fetch("/api/pools/purposes", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ purposes: cfg }),
+  }).catch(() => {});
+  yeniden();
+}
 function amacSatirlar() {
   const modeller = durum.havuzlar?.models || [];
   const chat = amacCfg?.chat?.models || [];
@@ -1350,7 +1614,7 @@ function amaclarView() {
   const modeller = durum.havuzlar?.models || [];
   const cfg = amacCfg || {};
   const chat = cfg.chat?.models || [];
-  const duzenle = false;
+  const duzenle = durum.ayarDuzenle;
   return h("div", { class: "amac" },
     h("p", { class: "amac-hint" }, "Pick which models the chat may use. Nothing selected means all models."),
     h("div", { class: "amac-kart" },
@@ -1401,21 +1665,43 @@ function bagKaydetDur() {
   const b = document.querySelector(".bag-kaydet");
   if (b) b.disabled = !bagForm.id.trim() || !bagForm.baseUrl.trim();
 }
-function bagKaydet() {
+async function bagTestEt(govde, anahtar) {
+  bagTestler[anahtar] = { ok: false, message: "Testing…" };
+  yeniden();
+  try {
+    const r = await api("/api/providers/test", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify(govde),
+    });
+    bagTestler[anahtar] = r.ok
+      ? { ok: true, message: `${r.count ?? 0} models found` }
+      : { ok: false, message: `Failed: ${r.message ?? ""}`.slice(0, 70) };
+  } catch (e) {
+    bagTestler[anahtar] = { ok: false, message: `Failed: ${e.message}`.slice(0, 70) };
+  }
+  yeniden();
+}
+async function bagKaydet() {
   const id = bagForm.id.trim().toLowerCase();
   const baseUrl = bagForm.baseUrl.trim();
   if (!id || !baseUrl) return;
-  const kayit = { id, adapter: bagForm.adapter, baseUrl, hasKey: !!bagForm.key.trim(), builtin: false, models: 0 };
-  if (bagDuzenlenen) {
-    const i = bagEkstra.findIndex((x) => x.id === bagDuzenlenen);
-    if (i >= 0) bagEkstra[i] = kayit; else bagEkstra.push(kayit);
-  } else if (!bagEkstra.some((x) => x.id === id)) bagEkstra.push(kayit);
-  yaz("sakai_baglantilar", bagEkstra);
+  try {
+    const r = await api("/api/providers", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id, adapter: bagForm.adapter, baseUrl, key: bagForm.key.trim() }),
+    });
+    bagTestler[id] = r.scanError
+      ? { ok: false, message: `Failed: ${r.scanError}`.slice(0, 70) }
+      : { ok: true, message: `${r.models ?? 0} models found` };
+  } catch (e) {
+    bagTestler[id] = { ok: false, message: `Failed: ${e.message}`.slice(0, 70) };
+  }
   bagFormAcik = false; bagDuzenlenen = null; bagForm = { id: "", adapter: "openai", baseUrl: "", key: "" };
+  await veriYukle();
   yeniden();
 }
 function baglantilarView() {
-  const duzenle = false;
+  const duzenle = durum.ayarDuzenle;
   const liste = durum.havuzlar?.providers || [];
   return h("div", { class: "panel-govde" },
     h("header", { class: "panel-bas" },
@@ -1441,14 +1727,24 @@ function baglantilarView() {
             h("span", { class: "chip" }, `${p.models || 0} models`),
             bagTestler[p.id] ? h("span", { class: `test-not ${bagTestler[p.id].ok ? "iyi" : "kotu"}` }, bagTestler[p.id].message) : null,
             h("span", { class: "esnek" }),
-            duzenle ? h("button", { type: "button", class: "btn mini ghost", onclick: () => { bagTestler[p.id] = { ok: false, message: "Not connected yet" }; yeniden(); } }, "Test") : null,
+            duzenle ? h("button", { type: "button", class: "btn mini ghost", onclick: () => bagTestEt({ id: p.id }, p.id) }, "Test") : null,
             duzenle ? h("button", {
               type: "button", class: "btn mini ghost",
               onclick: () => { bagDuzenlenen = p.id; bagForm = { id: p.id, adapter: p.adapter || "openai", baseUrl: p.baseUrl || "", key: "" }; bagFormAcik = true; yeniden(); },
             }, "Edit") : null,
             duzenle && !p.builtin ? h("button", {
               type: "button", class: "btn mini danger", title: "Delete",
-              onclick: () => { bagEkstra = bagEkstra.filter((x) => x.id !== p.id); yaz("sakai_baglantilar", bagEkstra); yeniden(); },
+              onclick: () => {
+              durum.onay = {
+                baslik: "Delete provider?", metin: `"${p.id}" and its models will be removed.`, onay: "Delete", tehlike: true,
+                islem: async () => {
+                  try { await api(`/api/providers/${encodeURIComponent(p.id)}`, { method: "DELETE" }); } catch {}
+                  await veriYukle();
+                  yeniden();
+                },
+              };
+              yeniden();
+            },
             }, ikon("cop", 13)) : null)))),
     duzenle && bagFormAcik ? h("div", { class: "baglanti-ekle" },
       h("div", { class: "baglanti-ekle-ust" }, ikon("plus", 13), h("span", null, bagDuzenlenen ? "Edit provider" : "Add provider")),
@@ -1476,7 +1772,7 @@ function baglantilarView() {
           h("em", { class: "alan-not" }, "Stored locally. Never shown again."))),
       bagTestler.__form ? h("div", { class: `test-not ${bagTestler.__form.ok ? "iyi" : "kotu"}` }, bagTestler.__form.message) : null,
       h("div", { class: "form-alt" },
-        h("button", { type: "button", class: "btn ghost", onclick: () => { bagTestler.__form = { ok: false, message: "Not connected yet" }; yeniden(); } }, "Test"),
+        h("button", { type: "button", class: "btn ghost", onclick: () => bagTestEt({ id: bagForm.id.trim().toLowerCase(), adapter: bagForm.adapter, baseUrl: bagForm.baseUrl.trim(), key: bagForm.key.trim() }, "__form") }, "Test"),
         h("button", {
           type: "button", class: "btn primary bag-kaydet",
           disabled: !bagForm.id.trim() || !bagForm.baseUrl.trim(), onclick: bagKaydet,
@@ -1492,10 +1788,16 @@ let profiller = (() => {
   return liste;
 })();
 let aktifProfilId = localStorage.getItem("sakai_profil") || "default";
-function profillerKaydet() { yaz("sakai_profiller", profiller); }
+function profillerKaydet() {
+  yaz("sakai_profiller", profiller);
+  fetch("/api/pools/personas", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ items: profiller, aktif: aktifProfilId }),
+  }).catch(() => {});
+}
 function aktifProfil() { return profiller.find((p) => p.id === aktifProfilId) || profiller[0]; }
 function personaView() {
-  const duzenle = false;
+  const duzenle = durum.ayarDuzenle;
   const aktif = aktifProfil();
   const varsayilan = !aktif || aktif.id === "default";
   return h("div", { class: "panel-govde" },
@@ -1518,6 +1820,7 @@ function personaView() {
         ...profiller.map((p) =>
           h("div", {
             class: "persona-satir" + (p.id === aktif?.id ? " aktif" : ""),
+            onclick: () => { aktifProfilId = p.id; localStorage.setItem("sakai_profil", p.id); profillerKaydet(); yeniden(); },
           },
             h("span", { class: "persona-ad" }, p.ad || "Unnamed"),
             p.id === "default" ? h("span", { class: "chip" }, "Base") : null,
@@ -1797,6 +2100,10 @@ function paletKomutlari() {
     { ad: "Persona", ipucu: "Settings", run: () => ayarBolumAc("persona") },
     { ad: "API", ipucu: "Settings", run: () => ayarBolumAc("api") },
     ...tumTemalar().map((t) => ({ ad: `Appearance: ${t.ad}`, ipucu: "Theme", run: () => temaSec(t.id) })),
+    ...SEVIYELER.map((v) => ({
+      ad: `Intelligence: ${seviyeEtiket("intelligence", v)}`, ipucu: "Level",
+      run: () => { durum.seviye.intelligence = v; localStorage.setItem("sakai_tier", v); },
+    })),
     { ad: "Shortcuts", ipucu: "Info", run: () => { durum.bilgiAcik = true; } },
   ];
 }
@@ -1871,11 +2178,24 @@ async function veriYukle() {
   } catch (e) {
     durum.durum = "error";
   }
-  try { durum.havuzlar = await api("/api/pools"); } catch { /* havuzlar arka planda kalir */ }
+  try {
+    durum.havuzlar = await api("/api/pools");
+    const md = durum.havuzlar?.modelDurum;
+    if (md && typeof md === "object") {
+      if (md.kapali && typeof md.kapali === "object") modelKapali = md.kapali;
+      if (md.butce && typeof md.butce === "object") modelButce = md.butce;
+    }
+    const pers = durum.havuzlar?.personas;
+    if (pers && Array.isArray(pers.items) && pers.items.length) {
+      profiller = pers.items;
+      if (typeof pers.aktif === "string" && pers.aktif) aktifProfilId = pers.aktif;
+      if (!profiller.some((p) => p.id === "default")) profiller.unshift({ id: "default", ad: "Default", not: "" });
+    }
+  } catch { /* havuzlar arka planda kalir */ }
 }
 
 function genelDinleyiciler() {
-  window.addEventListener("resize", () => setTimeout(browserSenkr, 0));
+  window.addEventListener("resize", () => setTimeout(() => { browserSenkr(); termBoyutGonder(); }, 0));
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
@@ -1943,6 +2263,14 @@ async function baslat() {
   if (tab && ADLAR[tab]) sekmeAc(tab);
   const br = SORGU.get("browser");
   if (br) sekmeAc("browser", { url: br });
+  const tc = SORGU.get("term");
+  if (tc) {
+    sekmeAc("terminal");
+    setTimeout(() => {
+      termGirdi = tc;
+      termGonder();
+    }, 900);
+  }
   yeniden();
   if (OTO) {
     sekmeAc("chat");
