@@ -38,6 +38,8 @@ export function SettingsView(props: {
   onModality: (v: boolean) => void;
   judge: boolean;
   onJudge: (v: boolean) => void;
+  ai: boolean;
+  onAi: (v: boolean) => void;
   shell: string;
   shells: { id: string; ad: string }[];
   onShell: (v: string) => void;
@@ -248,6 +250,12 @@ export function SettingsView(props: {
                   </select>
                 )}
               </div>
+
+              <div className="ayar-satir">
+                <span>{t("settings.ai")}</span>
+                <Switch checked={props.ai} onChange={props.onAi} />
+              </div>
+              <p className="ayar-not">{t("settings.aiHint")}</p>
 
               <div className="ayar-satir">
                 <span>{t("judge")}</span>

@@ -57,6 +57,8 @@ import { LogsView } from "./logs";
 import { ApiView } from "./api-view";
 import { TerminalView } from "./terminal";
 import { FilesView } from "./files";
+import { HomeView } from "./home";
+import { SAKAI_BILGI } from "./knowledge";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
 import { Cycle, IconBtn, Switch } from "./ui";
 import { winApi, type ShellDef } from "./win";
@@ -108,11 +110,12 @@ type Sekme =
   | { id: string; kind: "logs" }
   | { id: string; kind: "api" }
   | { id: string; kind: "terminal"; shell?: string; nesil?: number }
-  | { id: string; kind: "files" };
+  | { id: string; kind: "files" }
+  | { id: string; kind: "home" };
 
 type Gezinti = { url: string; ad: string };
 
-const SEKME_TURLERI = ["chat", "settings", "profile", "browser", "sessions", "logs", "api", "terminal", "files"];
+const SEKME_TURLERI = ["chat", "settings", "profile", "browser", "sessions", "logs", "api", "terminal", "files", "home"];
 
 function sekmeGecerli(x: unknown): x is Sekme {
   if (typeof x !== "object" || x === null) return false;
@@ -288,6 +291,7 @@ export function App() {
 
   const [dil, setDil] = useState<Dil>(() => oku<Dil>("sakai_lang", "en"));
   const [shell, setShell] = useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
+  const [ai, setAi] = useState(() => oku<boolean>("sakai_ai", true));
   const [shells, setShells] = useState<ShellDef[]>([]);
   const [ozelTemalar, setOzelTemalar] = useState<Tema[]>(() =>
     temalariOku(oku<unknown>("sakai_temalar", [])),
@@ -321,7 +325,12 @@ export function App() {
   const [sekmeler, setSekmeler] = useState<Sekme[]>(() => {
     const kayit = oku<unknown>("sakai_sekmeler", []);
     const liste = Array.isArray(kayit) ? kayit.filter(sekmeGecerli) : [];
-    return liste.length ? liste : [{ id: "chat-0", kind: "chat", threadId: "" }];
+    const aiAcik = oku<boolean>("sakai_ai", true);
+    const temiz = aiAcik
+      ? liste
+      : liste.filter((s) => s.kind !== "chat" && s.kind !== "sessions" && s.kind !== "logs");
+    if (temiz.length) return temiz;
+    return [{ id: "home", kind: "home" }];
   });
   const [aktifSekme, setAktifSekme] = useState(
     () => localStorage.getItem("sakai_aktif") ?? "chat-0",
@@ -557,6 +566,18 @@ export function App() {
     yaz("sakai_lang", d);
   }
 
+  function aiAyarla(v: boolean) {
+    setAi(v);
+    yaz("sakai_ai", v);
+    if (v) return;
+    setSekmeler((l) => {
+      const y = l.filter((s) => s.kind !== "chat" && s.kind !== "sessions" && s.kind !== "logs");
+      const son: Sekme[] = y.length ? y : [{ id: "home", kind: "home" }];
+      setAktifSekme(son[0]!.id);
+      return son;
+    });
+  }
+
   function temaSec(id: string) {
     setTemaId(id);
     localStorage.setItem("sakai_tema", id);
@@ -601,10 +622,11 @@ export function App() {
   }
 
   function sekmeAc(
-    kind: "chat" | "settings" | "profile" | "browser" | "sessions" | "logs" | "api" | "terminal" | "files",
+    kind: "chat" | "settings" | "profile" | "browser" | "sessions" | "logs" | "api" | "terminal" | "files" | "home",
     ek = "",
   ) {
     setMenuAcik(false);
+    if (!ai && (kind === "chat" || kind === "sessions" || kind === "logs")) return;
     if (kind === "chat") {
       const id = `chat-${kimlik()}`;
       setSekmeler((l) => [
@@ -618,6 +640,11 @@ export function App() {
       const id = `br-${kimlik()}`;
       setSekmeler((l) => [...l, { id, kind: "browser", url: ek }]);
       setAktifSekme(id);
+      return;
+    }
+    if (kind === "home") {
+      setSekmeler((l) => (l.some((s) => s.kind === "home") ? l : [...l, { id: "home", kind: "home" }]));
+      setAktifSekme("home");
       return;
     }
     if (kind === "files") {
@@ -683,6 +710,7 @@ export function App() {
   }
 
   function yeniSohbet() {
+    if (!ai) return;
     const aktif = sekmeler.find((s) => s.id === aktifSekme);
     if (aktif?.kind === "chat" && !aktif.threadId) return;
     const varBos = sekmeler.find((s) => s.kind === "chat" && !s.threadId);
@@ -856,15 +884,26 @@ export function App() {
         yaz("sakai_medya", y);
       },
     });
+    if (!ai) {
+      const gizli = ["chat", "models", "connections", "persona", "sessions", "log", "mod"];
+      return liste.filter(
+        (c) =>
+          !gizli.includes(c.id) &&
+          !c.id.startsWith("int-") &&
+          !c.id.startsWith("eff-") &&
+          !c.id.startsWith("turn-"),
+      );
+    }
     return liste;
-  }, [t, tier, effort, rounds, dil, medya, modeller.length, sekmeler, aktifSekme]);
+  }, [t, tier, effort, rounds, dil, medya, modeller.length, sekmeler, aktifSekme, ai]);
 
   const aktif = sekmeler.find((s) => s.id === aktifSekme) ?? sekmeler[0]!;
   const aktifThreadId = aktif.kind === "chat" ? aktif.threadId : "";
 
   function sekmeAd(s: Sekme): string {
+    if (s.kind === "home") return t("home.title");
     if (s.kind === "chat") {
-      if (!s.threadId) return t("tab.home");
+      if (!s.threadId) return t("tab.chat");
       const th = threads.find((x) => x.id === s.threadId);
       return th?.title || t("session.untitled");
     }
@@ -886,7 +925,8 @@ export function App() {
   }
 
   function sekmeIkon(s: Sekme) {
-    if (s.kind === "chat") return s.threadId ? <ChatIcon size={12} /> : <HomeIcon size={12} />;
+    if (s.kind === "home") return <HomeIcon size={12} />;
+    if (s.kind === "chat") return <ChatIcon size={12} />;
     if (s.kind === "browser") return <Globe size={12} />;
     if (s.kind === "profile") return <UserIcon size={12} />;
     if (s.kind === "sessions") return <ChatIcon size={12} />;
@@ -907,7 +947,7 @@ export function App() {
     ...(acikModeller.length && acikModeller.length < modeller.length
       ? { enabled: acikModeller.map((m) => m.ref) }
       : {}),
-    instructions: profilTalimat(aktifProfil),
+    instructions: `${profilTalimat(aktifProfil)}\n\n${SAKAI_BILGI}`, 
     isim,
   };
 
@@ -918,7 +958,7 @@ export function App() {
           type="button"
           className="baslik-marka"
           title={t("tab.home")}
-          onClick={yeniSohbet}
+          onClick={() => sekmeAc("home")}
         >
           <Wordmark width={58} />
         </button>
@@ -986,7 +1026,8 @@ export function App() {
             <div className="sekme-menu">
               {(
                 [
-                  ["chat", t("tab.home")],
+                  ["home", t("home.title")],
+                  ["chat", t("tab.chat")],
                   ["sessions", t("tab.sessions")],
                   ["browser", t("tab.browser")],
                   ["terminal", t("tab.terminal")],
@@ -994,7 +1035,9 @@ export function App() {
                   ["logs", t("tab.logs")],
                   ["settings", t("tab.settings")],
                 ] as const
-              ).map(([kind, label]) => (
+              )
+                .filter(([k]) => ai || !(["chat", "sessions", "logs"] as readonly string[]).includes(k))
+                .map(([kind, label]) => (
                 <button
                   key={kind}
                   type="button"
@@ -1063,6 +1106,8 @@ export function App() {
                 setBoltSec(v);
                 yaz("sakai_bolts", v);
               }}
+              ai={ai}
+              onAi={aiAyarla}
               shell={shell}
               shells={shells}
               onShell={(v) => {
@@ -1259,9 +1304,23 @@ export function App() {
             <FilesView t={t} />
           </div>
         )}
+
+        {aktif.kind === "home" && (
+          <div className="panel">
+            <HomeView
+              ai={ai}
+              threads={threads}
+              gezinti={gezinti}
+              onOpen={(k) => sekmeAc(k)}
+              onOpenSite={siteAc}
+              onOpenThread={sohbetAc}
+              t={t}
+            />
+          </div>
+        )}
       </div>
 
-      <footer className="durum">
+      <footer className={`durum ${ai ? "" : "ai-yok"}`}>
         <div className="durum-sol">
           <button
             type="button"

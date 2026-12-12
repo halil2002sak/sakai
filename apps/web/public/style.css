@@ -4281,3 +4281,112 @@ kbd {
   color: var(--bad);
   font-size: 11px;
 }
+/* --- home panosu --- */
+
+.ev-sayfa {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 0 60px;
+}
+
+.ev-bas2 h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+.ev-bas2 p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.ev-hizli {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.ev-hizli button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  height: 86px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 12px;
+  text-align: left;
+}
+
+.ev-hizli button:hover {
+  border-color: var(--line-2);
+  background: var(--panel-3);
+  color: var(--text);
+}
+
+.ev-hizli button svg {
+  color: var(--faint);
+}
+
+.ev-hizli button:hover svg {
+  color: var(--text);
+}
+
+.ev-bolum {
+  margin-top: 32px;
+}
+
+.ev-bolum h2 {
+  margin: 0 0 10px;
+  color: var(--faint);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ev-oturumlar {
+  display: grid;
+  gap: 6px;
+}
+
+.ev-oturumlar button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: left;
+}
+
+.ev-oturumlar button:hover {
+  border-color: var(--line-2);
+  color: var(--text);
+}
+
+.ev-oturumlar button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ev-oturumlar small {
+  flex: none;
+  color: var(--faint);
+  font-size: 10px;
+}
+.durum.ai-yok .durum-orta,
+.durum.ai-yok .durum-menu-kap {
+  display: none;
+}
