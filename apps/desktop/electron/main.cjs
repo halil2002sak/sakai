@@ -259,7 +259,7 @@ let trayState = "idle";
 
 function trayImage(state) {
   const s = ["busy", "error", "offline"].includes(state) ? state : "idle";
-  return nativeImage.createFromPath(path.join(__dirname, "tray", `tray-${s}-32.png`));
+  return nativeImage.createFromPath(path.join(__dirname, "tray", `tray-${s}.ico`));
 }
 
 function windowVisible() {
@@ -309,8 +309,10 @@ function ensureTray() {
     trayMenu();
     return;
   }
-  tray = new Tray(trayImage(trayState));
+  const ikon = trayImage(trayState);
+  tray = new Tray(ikon);
   tray.setToolTip("sakai");
+  log(`tray icon: ${ikon.isEmpty() ? "bos" : ikon.getSize().width + "px"}`);
   tray.on("click", toggleWindow);
   tray.on("double-click", toggleWindow);
   trayMenu();
