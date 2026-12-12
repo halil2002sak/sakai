@@ -27005,79 +27005,19 @@ function TerminalView(props) {
     fit.fit();
     termRef.current = term;
     fitRef.current = fit;
-    api.term.create(props.id);
-    let son = `
-`;
-    let sayac = 0;
-    const istem = () => {
-      term.write(son === `
-` ? "PS> " : `\r
-PS> `);
-      son = " ";
-    };
-    const istemZamanla = () => {
-      if (sayac)
-        window.clearTimeout(sayac);
-      sayac = window.setTimeout(istem, 320);
-    };
+    api.term.create(props.id, term.cols, term.rows);
     const offData = api.term.onData((id, data) => {
-      if (id !== props.id)
-        return;
-      term.write(data);
-      son = data.slice(-1);
-      istemZamanla();
+      if (id === props.id)
+        term.write(data);
     });
     const offExit = api.term.onExit((id, code) => {
-      if (id === props.id) {
-        if (sayac)
-          window.clearTimeout(sayac);
+      if (id === props.id)
         term.write(`\r
 [exit ${code}]\r
 `);
-      }
     });
-    const tampon = { metin: "" };
-    const yaz = term.onData((data) => {
-      if (data.startsWith("\x1B"))
-        return;
-      for (const ch of data) {
-        if (ch === "\r") {
-          term.write(`\r
-`);
-          const komut = tampon.metin.trim().toLowerCase();
-          if (komut === "clear" || komut === "cls" || komut === "clear-host") {
-            term.write("\x1B[2J\x1B[3J\x1B[H");
-            tampon.metin = "";
-            son = `
-`;
-            istem();
-            continue;
-          }
-          api.term.input(props.id, `${tampon.metin}\r
-`);
-          tampon.metin = "";
-          son = `
-`;
-        } else if (ch === "") {
-          if (tampon.metin.length) {
-            tampon.metin = tampon.metin.slice(0, -1);
-            term.write("\b \b");
-          }
-        } else if (ch === "\x03") {
-          term.write(`^C\r
-`);
-          api.term.input(props.id, "\x03");
-          tampon.metin = "";
-          son = `
-`;
-          istemZamanla();
-        } else if (ch >= " ") {
-          tampon.metin += ch;
-          term.write(ch);
-        }
-      }
-    });
-    istem();
+    const yaz = term.onData((data) => api.term.input(props.id, data));
+    const boyut = term.onResize(({ cols, rows }) => api.term.resize(props.id, cols, rows));
     const ro = new ResizeObserver(() => {
       try {
         fit.fit();
@@ -27086,9 +27026,8 @@ PS> `);
     ro.observe(kap);
     term.focus();
     return () => {
-      if (sayac)
-        window.clearTimeout(sayac);
       ro.disconnect();
+      boyut.dispose();
       yaz.dispose();
       offData();
       offExit();

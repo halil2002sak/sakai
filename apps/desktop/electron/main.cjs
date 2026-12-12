@@ -357,39 +357,66 @@ ipcMain.handle("win:is-max", () => BrowserWindow.getFocusedWindow()?.isMaximized
 
 ipcMain.on("win:tray", (_event, state) => setTrayState(state));
 
-// --- terminal ---
+// --- terminal (ConPTY) ---
 
+const pty = require("@homebridge/node-pty-prebuilt-multiarch");
 const terminaller = new Map();
 
-function terminalBaslat(id) {
+function terminalBaslat(id, cols, rows) {
   if (terminaller.has(id)) return;
+
   const pwshVar = spawnSync("where", ["pwsh"], { windowsHide: true }).status === 0;
   const exe = pwshVar ? "pwsh.exe" : "powershell.exe";
-  const proc = spawn(exe, ["-NoLogo", "-NoProfile", "-Command", "-"], {
-    cwd: process.cwd(),
-    env: { ...process.env, TERM: "xterm-256color" },
-    windowsHide: true,
-    stdio: ["pipe", "pipe", "pipe"],
-  });
-  terminaller.set(id, proc);
+  const gecmis = path.join(ROOT, "data", "desktop", "pshistory.txt");
+  const args = [
+    "-NoLogo",
+    "-NoProfile",
+    "-NoExit",
+    "-Command",
+    `Set-PSReadLineOption -HistorySavePath '${gecmis.replace(/'/g, "''")}'`,
+  ];
 
-  const gonder = (data) => {
-    if (winRef && !winRef.isDestroyed()) winRef.webContents.send("term:data", id, data.toString());
-  };
-  proc.stdout.on("data", gonder);
-  proc.stderr.on("data", gonder);
-  proc.on("error", (err) => gonder(`\r\n[terminal] ${err.message}\r\n`));
-  proc.on("exit", (code) => {
+  let proc;
+  try {
+    proc = pty.spawn(exe, args, {
+      name: "xterm-256color",
+      cols: Math.max(20, Number(cols) || 100),
+      rows: Math.max(5, Number(rows) || 30),
+      cwd: process.cwd(),
+      env: process.env,
+    });
+  } catch (err) {
+    if (winRef && !winRef.isDestroyed()) {
+      winRef.webContents.send("term:data", id, `\r\n[terminal] ${err.message}\r\n`);
+    }
+    return;
+  }
+
+  terminaller.set(id, proc);
+  proc.onData((data) => {
+    if (winRef && !winRef.isDestroyed()) winRef.webContents.send("term:data", id, data);
+  });
+  proc.onExit(({ exitCode }) => {
     terminaller.delete(id);
-    if (winRef && !winRef.isDestroyed()) winRef.webContents.send("term:exit", id, code ?? 0);
+    if (winRef && !winRef.isDestroyed()) winRef.webContents.send("term:exit", id, exitCode ?? 0);
   });
 }
 
-ipcMain.on("term:create", (_event, id) => terminalBaslat(String(id)));
+ipcMain.on("term:create", (_event, id, cols, rows) => terminalBaslat(String(id), cols, rows));
 
 ipcMain.on("term:input", (_event, id, data) => {
   const proc = terminaller.get(String(id));
-  if (proc && proc.stdin.writable) proc.stdin.write(String(data));
+  if (proc) proc.write(String(data));
+});
+
+ipcMain.on("term:resize", (_event, id, cols, rows) => {
+  const proc = terminaller.get(String(id));
+  if (!proc) return;
+  try {
+    proc.resize(Math.max(20, Number(cols) || 100), Math.max(5, Number(rows) || 30));
+  } catch {
+    /* kapanmis olabilir */
+  }
 });
 
 ipcMain.on("term:kill", (_event, id) => {

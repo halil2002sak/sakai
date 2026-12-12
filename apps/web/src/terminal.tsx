@@ -1,4 +1,4 @@
-// terminal.tsx - gercek kabuk (Electron) + xterm gorunumu
+// terminal.tsx - ConPTY uzerinden gercek kabuk + xterm gorunumu
 import { useEffect, useRef } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
@@ -43,69 +43,15 @@ export function TerminalView(props: { id: string; aktif: boolean; t: (k: string)
     termRef.current = term;
     fitRef.current = fit;
 
-    api.term.create(props.id);
-
-    // pwsh -Command -: istem yok. Istemi yerelde ciz, yazimi yerelde goster.
-    let son = "\n";
-    let sayac = 0;
-    const istem = () => {
-      term.write(son === "\n" ? "PS> " : "\r\nPS> ");
-      son = " ";
-    };
-    const istemZamanla = () => {
-      if (sayac) window.clearTimeout(sayac);
-      sayac = window.setTimeout(istem, 320);
-    };
-
+    api.term.create(props.id, term.cols, term.rows);
     const offData = api.term.onData((id, data) => {
-      if (id !== props.id) return;
-      term.write(data);
-      son = data.slice(-1);
-      istemZamanla();
+      if (id === props.id) term.write(data);
     });
     const offExit = api.term.onExit((id, code) => {
-      if (id === props.id) {
-        if (sayac) window.clearTimeout(sayac);
-        term.write(`\r\n[exit ${code}]\r\n`);
-      }
+      if (id === props.id) term.write(`\r\n[exit ${code}]\r\n`);
     });
-
-    const tampon = { metin: "" };
-    const yaz = term.onData((data) => {
-      if (data.startsWith("\x1b")) return; // ok tuslari, kisa yol
-      for (const ch of data) {
-        if (ch === "\r") {
-          term.write("\r\n");
-          const komut = tampon.metin.trim().toLowerCase();
-          if (komut === "clear" || komut === "cls" || komut === "clear-host") {
-            term.write("\x1b[2J\x1b[3J\x1b[H");
-            tampon.metin = "";
-            son = "\n";
-            istem();
-            continue;
-          }
-          api.term.input(props.id, `${tampon.metin}\r\n`);
-          tampon.metin = "";
-          son = "\n";
-        } else if (ch === "\x7f") {
-          if (tampon.metin.length) {
-            tampon.metin = tampon.metin.slice(0, -1);
-            term.write("\b \b");
-          }
-        } else if (ch === "\x03") {
-          term.write("^C\r\n");
-          api.term.input(props.id, "\x03");
-          tampon.metin = "";
-          son = "\n";
-          istemZamanla();
-        } else if (ch >= " ") {
-          tampon.metin += ch;
-          term.write(ch);
-        }
-      }
-    });
-
-    istem();
+    const yaz = term.onData((data) => api.term.input(props.id, data));
+    const boyut = term.onResize(({ cols, rows }) => api.term.resize(props.id, cols, rows));
 
     const ro = new ResizeObserver(() => {
       try {
@@ -118,8 +64,8 @@ export function TerminalView(props: { id: string; aktif: boolean; t: (k: string)
     term.focus();
 
     return () => {
-      if (sayac) window.clearTimeout(sayac);
       ro.disconnect();
+      boyut.dispose();
       yaz.dispose();
       offData();
       offExit();

@@ -13,8 +13,9 @@ contextBridge.exposeInMainWorld("sakaiWin", {
     return () => ipcRenderer.removeListener("tray:new-chat", handler);
   },
   term: {
-    create: (id) => ipcRenderer.send("term:create", id),
+    create: (id, cols, rows) => ipcRenderer.send("term:create", id, cols, rows),
     input: (id, data) => ipcRenderer.send("term:input", id, data),
+    resize: (id, cols, rows) => ipcRenderer.send("term:resize", id, cols, rows),
     kill: (id) => ipcRenderer.send("term:kill", id),
     onData: (cb) => {
       const handler = (_event, id, data) => cb(id, data);
