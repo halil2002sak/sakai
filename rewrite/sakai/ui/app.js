@@ -1380,6 +1380,14 @@ function termCSI(fin, ps) {
       else if (mod === 2) satir.length = 0;
       break;
     }
+    case "n":
+      // aygit durumu raporu: kabuk imlec konumunu sorar, cevaplamak gerekir
+      if (ps[0] === 6) window.sakaiWin?.termInput(`\x1b[${termRow + 1};${termCol + 1}R`);
+      break;
+    case "c":
+      // birincil aygit nitelikleri sorgusu
+      window.sakaiWin?.termInput("\x1b[?62c");
+      break;
     default: break;
   }
 }
@@ -1464,6 +1472,16 @@ function termEkraniGuncelle() {
 let termIstemCwd = "";
 let termCalisiyor = false;
 let termBaslatildi = false;
+let termPty = false;
+window.__sakaiTermModu = (mod) => {
+  termPty = mod === "pty";
+  if (termPty) {
+    document.querySelector(".term-komut")?.remove();
+    document.querySelector(".terminal-kap")?.focus();
+  } else {
+    yeniden();
+  }
+};
 window.__sakaiTermIstem = (cwd) => {
   termIstemCwd = cwd || "";
   termCalisiyor = false;
@@ -1506,9 +1524,11 @@ function termGonder() {
   const komut = termGirdi;
   if (komut.trim()) termGecmis.push(komut);
   termGecmisIdx = -1;
-  const istem = termIstemCwd ? `PS ${termIstemCwd}>` : "›";
-  termVeriIsle(`${istem} ${komut}\r\n`);
-  termEkraniGuncelle();
+  if (!termPty) {
+    const istem = termIstemCwd ? `PS ${termIstemCwd}>` : "›";
+    termVeriIsle(`${istem} ${komut}\r\n`);
+    termEkraniGuncelle();
+  }
   termGirdi = "";
   termCalisiyor = true;
   const inp = document.querySelector(".term-komut input");
@@ -1517,13 +1537,34 @@ function termGonder() {
 }
 
 function terminal(s) {
-  if (s.odak) { s.odak = false; setTimeout(() => document.querySelector(".term-komut input")?.focus(), 0); }
+  if (s.odak) {
+    s.odak = false;
+    setTimeout(() => {
+      if (termPty) document.querySelector(".terminal-kap")?.focus();
+      else document.querySelector(".term-komut input")?.focus();
+    }, 0);
+  }
   const kap = h("div", {
     class: "terminal-kap", tabindex: "0",
-    onclick: () => document.querySelector(".term-komut input")?.focus(),
+    onclick: () => {
+      if (termPty) document.querySelector(".terminal-kap")?.focus();
+      else document.querySelector(".term-komut input")?.focus();
+    },
+    onkeydown: (e) => {
+      if (!termPty) return;
+      if (e.key === "Enter") { e.preventDefault(); window.sakaiWin?.termInput("\r"); }
+      else if (e.key === "Backspace") { e.preventDefault(); window.sakaiWin?.termInput("\x7f"); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); window.sakaiWin?.termInput("\x1b[A"); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); window.sakaiWin?.termInput("\x1b[B"); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); window.sakaiWin?.termInput("\x1b[C"); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); window.sakaiWin?.termInput("\x1b[D"); }
+      else if (e.key === "Tab") { e.preventDefault(); window.sakaiWin?.termInput("\t"); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { e.preventDefault(); window.sakaiWin?.termInput("\x03"); }
+      else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) { e.preventDefault(); window.sakaiWin?.termInput(e.key); }
+    },
   },
     h("pre", { class: "term-cikti", html: termHtml() }),
-    h("form", {
+    termPty ? null : h("form", {
       class: "term-komut",
       onsubmit: (e) => { e.preventDefault(); termGonder(); },
     },

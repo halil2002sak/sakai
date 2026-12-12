@@ -4532,6 +4532,7 @@ name = "sakai"
 version = "1.0.0"
 dependencies = [
  "include_dir",
+ "portable-pty",
  "raw-window-handle",
  "reqwest",
  "rusqlite",

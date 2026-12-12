@@ -1006,6 +1006,98 @@ fn baslangic_ayarla(acik: bool) {
     }
 }
 
+struct TermOturum {
+    master: Box<dyn portable_pty::MasterPty + Send>,
+    yazici: Box<dyn std::io::Write + Send>,
+    cocuk: Box<dyn portable_pty::Child + Send>,
+}
+
+fn term_ac(proxy: EventLoopProxy<Komut>, cols: u16, rows: u16, kabuk: &str) -> Option<TermOturum> {
+    use portable_pty::{CommandBuilder, PtySize};
+    use std::io::Read;
+    let sistem = portable_pty::native_pty_system();
+    let es = match sistem.openpty(PtySize { rows, cols, pixel_width: cols * 8, pixel_height: rows * 16 }) {
+        Ok(es) => es,
+        Err(e) => {
+            gunle(&format!("term openpty hata: {e}"));
+            return None;
+        }
+    };
+    let mut komut = match kabuk {
+        "pwsh" => {
+            let mut c = CommandBuilder::new("pwsh");
+            c.args(["-NoLogo"]);
+            c.env("TERM", "xterm-256color");
+            c
+        }
+        "cmd" => {
+            let mut c = CommandBuilder::new("cmd");
+            c.args(["/Q"]);
+            c
+        }
+        "gitbash" => {
+            let mut c = CommandBuilder::new(r"C:\Program Files\Git\bin\bash.exe");
+            c.args(["--login", "-i"]);
+            c.env("TERM", "xterm-256color");
+            c
+        }
+        "wsl" => {
+            let mut c = CommandBuilder::new("wsl");
+            c.args(["-e", "bash", "-l"]);
+            c.env("TERM", "xterm-256color");
+            c
+        }
+        _ => {
+            let mut c = CommandBuilder::new("powershell");
+            c.args(["-NoLogo"]);
+            c.env("TERM", "xterm-256color");
+            c
+        }
+    };
+    let mut cocuk = match es.slave.spawn_command(komut) {
+        Ok(c) => c,
+        Err(e) => {
+            gunle(&format!("term spawn hata: {e}"));
+            return None;
+        }
+    };
+    let _ = es.master.resize(PtySize { rows, cols, pixel_width: cols * 8, pixel_height: rows * 16 });
+    drop(es.slave);
+    let yazici = match es.master.take_writer() {
+        Ok(w) => w,
+        Err(e) => {
+            gunle(&format!("term writer hata: {e}"));
+            return None;
+        }
+    };
+    let mut okuyucu = match es.master.try_clone_reader() {
+        Ok(r) => r,
+        Err(e) => {
+            gunle(&format!("term reader hata: {e}"));
+            return None;
+        }
+    };
+    gunle("term baslatildi (pty)");
+    let _ = cocuk.try_wait();
+    std::thread::spawn(move || {
+        let mut buf = [0u8; 4096];
+        loop {
+            match okuyucu.read(&mut buf) {
+                Ok(0) => break,
+                Ok(n) => {
+                    let s = String::from_utf8_lossy(&buf[..n]).to_string();
+                    if proxy.send_event(Komut::TermVeri(s)).is_err() {
+                        break;
+                    }
+                }
+                Err(_) => break,
+            }
+        }
+        let _ = proxy.send_event(Komut::TermKapat);
+    });
+    Some(TermOturum { master: es.master, yazici, cocuk })
+}
+
 fn term_bas_klasor() -> std::path::PathBuf {
     std::env::var("USERPROFILE")
         .map(std::path::PathBuf::from)
@@ -1084,6 +1176,9 @@ fn main() -> wry::Result<()> {
     let mut tarayici_gorunur = false;
     let mut term_cwd = term_bas_klasor();
     let mut term_kabuk = "powershell".to_string();
+    let mut term: Option<TermOturum> = None;
+    let mut term_cols: u16 = 80;
+    let mut term_rows: u16 = 24;
     let mut buyuk_mu = false;
 
     event_loop.run(move |event, _, kontrol| {
@@ -1258,6 +1353,7 @@ fn main() -> wry::Result<()> {
                 let _ = arayuz_wv.evaluate_script(&js);
             }
             Event::UserEvent(Komut::TermKapat) => {
+                term = None;
                 let _ = arayuz_wv.evaluate_script("window.__sakaiTermKapat && window.__sakaiTermKapat()");
             }
             Event::UserEvent(Komut::TermIstem(cwd)) => {
@@ -1269,29 +1365,71 @@ fn main() -> wry::Result<()> {
                 let _ = arayuz_wv.evaluate_script(&js);
             }
             Event::UserEvent(Komut::TermYazi(ham)) => {
+                use std::io::Write;
                 let metin: String = serde_json::from_str(&ham).unwrap_or_default();
-                let komut = metin.trim_end_matches(['\r', '\n']).to_string();
-                let cwd = term_cwd.clone();
-                let kabuk = term_kabuk.clone();
-                let api_c = api.clone();
-                let proxy_c = proxy_olay.clone();
-                std::thread::spawn(move || {
-                    let (cikti, yeni) = api_c.kabuk_oturum(&cwd, &komut, &kabuk);
-                    if !cikti.is_empty() {
-                        let _ = proxy_c.send_event(Komut::TermVeri(cikti));
+                if term.is_none() {
+                    term = term_ac(proxy_olay.clone(), term_cols, term_rows, &term_kabuk);
+                    if term.is_some() {
+                        let _ = arayuz_wv.evaluate_script("window.__sakaiTermModu && window.__sakaiTermModu('pty')");
                     }
-                    let _ = proxy_c.send_event(Komut::TermIstem(yeni.to_string_lossy().to_string()));
-                });
+                }
+                if let Some(t) = term.as_mut() {
+                    let _ = t.yazici.write_all(metin.as_bytes());
+                    let _ = t.yazici.flush();
+                } else {
+                    let komut = metin.trim_end_matches(['\r', '\n']).to_string();
+                    let cwd = term_cwd.clone();
+                    let kabuk = term_kabuk.clone();
+                    let api_c = api.clone();
+                    let proxy_c = proxy_olay.clone();
+                    std::thread::spawn(move || {
+                        let (cikti, yeni) = api_c.kabuk_oturum(&cwd, &komut, &kabuk);
+                        if !cikti.is_empty() {
+                            let _ = proxy_c.send_event(Komut::TermVeri(cikti));
+                        }
+                        let _ = proxy_c.send_event(Komut::TermIstem(yeni.to_string_lossy().to_string()));
+                    });
+                }
             }
-            Event::UserEvent(Komut::TermBoyut(_ham)) => {}
+            Event::UserEvent(Komut::TermBoyut(ham)) => {
+                let parcalar: Vec<&str> = ham.split(',').collect();
+                if parcalar.len() == 2 {
+                    if let (Ok(c), Ok(r)) = (parcalar[0].trim().parse::<u16>(), parcalar[1].trim().parse::<u16>()) {
+                        term_cols = c.max(10);
+                        term_rows = r.max(5);
+                        if term.is_none() {
+                            term = term_ac(proxy_olay.clone(), term_cols, term_rows, &term_kabuk);
+                            if term.is_some() {
+                                let _ = arayuz_wv.evaluate_script("window.__sakaiTermModu && window.__sakaiTermModu('pty')");
+                            }
+                        }
+                        if let Some(t) = term.as_mut() {
+                            let _ = t.master.resize(portable_pty::PtySize {
+                                rows: term_rows,
+                                cols: term_cols,
+                                pixel_width: term_cols * 8,
+                                pixel_height: term_rows * 16,
+                            });
+                        }
+                    }
+                }
+            }
             Event::UserEvent(Komut::TermBaslat) => {
+                if let Some(mut eski) = term.take() {
+                    let _ = eski.cocuk.kill();
+                }
                 term_cwd = term_bas_klasor();
                 let _ = arayuz_wv.evaluate_script("window.__sakaiTermTemizle && window.__sakaiTermTemizle()");
-                let js = format!(
-                    "window.__sakaiTermIstem && window.__sakaiTermIstem({})",
-                    serde_json::to_string(&term_cwd.to_string_lossy().to_string()).unwrap_or_else(|_| "\"\"".into())
-                );
-                let _ = arayuz_wv.evaluate_script(&js);
+                term = term_ac(proxy_olay.clone(), term_cols, term_rows, &term_kabuk);
+                if term.is_some() {
+                    let _ = arayuz_wv.evaluate_script("window.__sakaiTermModu && window.__sakaiTermModu('pty')");
+                } else {
+                    let js = format!(
+                        "window.__sakaiTermIstem && window.__sakaiTermIstem({})",
+                        serde_json::to_string(&term_cwd.to_string_lossy().to_string()).unwrap_or_else(|_| "\"\"".into())
+                    );
+                    let _ = arayuz_wv.evaluate_script(&js);
+                }
             }
             Event::UserEvent(komut) => match komut {
                 Komut::Kucult => pencere.set_minimized(true),
@@ -1316,7 +1454,13 @@ fn main() -> wry::Result<()> {
                     let _ = tarayici_wv.evaluate_script("location.reload()");
                 }
                 Komut::TermDurdur => {
-                    api.term_durdur();
+                    use std::io::Write;
+                    if let Some(t) = term.as_mut() {
+                        let _ = t.yazici.write_all(b"\x03");
+                        let _ = t.yazici.flush();
+                    } else {
+                        api.term_durdur();
+                    }
                 }
                 Komut::TermKabuk(kabuk) => {
                     term_kabuk = kabuk;
