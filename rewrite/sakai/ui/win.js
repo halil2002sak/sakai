@@ -59,18 +59,11 @@
   window.sakaiWin = api;
 
   // baslik cubugunu surukle (WebView2 app-region desteklemez)
-  const kur = () => {
-    const baslik = document.querySelector(".baslik");
-    if (!baslik) return;
-    baslik.addEventListener("mousedown", (e) => {
-      if (e.button !== 0) return;
-      if (e.target.closest("button, input, a, .pencere")) return;
-      api.drag();
-    });
-  };
-  if (document.readyState === "loading") {
-    window.addEventListener("DOMContentLoaded", kur);
-  } else {
-    kur();
-  }
+  // olay delegasyonu: arayuz yeniden cizilse de calisir
+  document.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    if (!e.target.closest(".baslik")) return;
+    if (e.target.closest("button, input, a, .pencere, .sekme-menu, .sekme")) return;
+    api.drag();
+  });
 })();

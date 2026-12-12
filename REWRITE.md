@@ -39,3 +39,10 @@ Eksikler: streaming (harf harf), tepsi + mini sohbet, temalar, paketli kurulum.
 - Tray ikonu + mini sohbet: `tray-icon` paketi bu projede gdk-sys cakismasi nedeniyle cozulmuyor;
   Win32 Shell_NotifyIcon ile elle yazilacak.
 - Gercek token akisi: simdilik UI tarafinda yazma efekti; SSE ile sunucudan akitma sonraki adim.
+
+## Tasarim tasindi (12.12.2026)
+
+Eski Bun/React surumunun son kabuk tasarimi (apps/web) saf HTML/CSS/JS ile yeniden yazildi:
+wordmark baslik + eklenmis sekmeler + tek dugmeli pencere kontrolleri, ortali sohbet/ev ekrani,
+kartli oturumlar, agacli dosyalar, tema kartlari/editoru, nokta-rayli ayarlar, durum cubugu.
+Derlenmis dosyalar kullanilmadi; ikonlar ve ekranlar rewrite/sakai/ui altinda el yazisi.
