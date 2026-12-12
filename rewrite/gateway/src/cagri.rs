@@ -1819,6 +1819,190 @@ fn chat_sinirla(u: &Uygulama, mevcut_enabled: Option<Vec<String>>) -> Option<Vec
     }
 }
 
+
+// ---------- modalite: gorme/duyma yardimcilari ----------
+
+const MEDYA_ISTEM: &str = "You are a modality reader. Describe the attached media in plain text for another AI that cannot see or hear it. Give facts only: objects, people, actions, visible or spoken words, numbers, tone. No opinions. No markdown. Turkish.";
+
+async fn medya_responses(u: &Uygulama, refs: &str, kind: &str, url: &str) -> Result<String, String> {
+    let (pid, native) = ref_ayir(refs).ok_or_else(|| format!("gecersiz ref: {refs}"))?;
+    let sag = saglayicilar(u).into_iter().find(|p| s(p.get("id").unwrap_or(&Value::Null)) == pid)
+        .ok_or_else(|| format!("saglayici yok: {pid}"))?;
+    let anahtar = anahtar_bul(u, &s(sag.get("keyEnv").unwrap_or(&Value::Null)));
+    if anahtar.is_empty() { return Err("anahtar yok".into()); }
+    let mut icerik: Vec<Value> = if kind == "image" {
+        vec![json!({"type": "input_image", "image_url": url})]
+    } else {
+        vec![json!({"type": "input_file", "file_url": url})]
+    };
+    icerik.push(json!({"type": "input_text", "text": MEDYA_ISTEM}));
+    let base = s(sag.get("baseUrl").unwrap_or(&Value::Null)).trim_end_matches('/').to_string();
+    let mut r = istemci_sure(180).post(format!("{base}/responses"))
+        .header("Content-Type", "application/json")
+        .header("Authorization", format!("Bearer {anahtar}"))
+        .json(&json!({"model": native, "input": [{"role": "user", "content": icerik}]}));
+    if let Some(hs) = sag.get("headers").and_then(|v| v.as_object()) {
+        for (k, v) in hs { if let Some(vs) = v.as_str() { r = r.header(k, vs); } }
+    }
+    let session_header = sag.get("options").and_then(|o| o.get("sessionHeader")).and_then(|v| v.as_str()).unwrap_or("");
+    if !session_header.is_empty() {
+        r = r.header(session_header, "medya");
+    }
+    let resp = r.send().await.map_err(|e| e.to_string())?;
+    let status = resp.status().as_u16();
+    let j: Value = resp.json().await.unwrap_or(json!({}));
+    if !(200..300).contains(&status) {
+        let hata = j.get("error").cloned().unwrap_or(Value::Null).to_string();
+        return Err(format!("HTTP {status}: {}", hata.chars().take(160).collect::<String>()));
+    }
+    let mut parca: Vec<String> = Vec::new();
+    for o in arr(j.get("output").unwrap_or(&Value::Null)) {
+        for c in arr(o.get("content").unwrap_or(&Value::Null)) {
+            if let Some(tx) = c.get("text").and_then(|v| v.as_str()) { parca.push(tx.to_string()); }
+        }
+    }
+    Ok(parca.join(" ").trim().to_string())
+}
+
+async fn medya_anlat(u: &Uygulama, kind: &str, url: &str, level: &str) -> String {
+    let anahtar = format!("{kind}:{url}");
+    if let Some(hazir) = u.medya_bellek.lock().unwrap().get(&anahtar).cloned() {
+        return hazir;
+    }
+    let tiers_klon = u.tiers.lock().unwrap().clone();
+    let oku = tiers_klon.get("modality").and_then(|m| m.get("read")).and_then(|r| r.get(kind)).cloned().unwrap_or(Value::Null);
+    let refs = {
+        let dusuk = oku.get("low").and_then(|v| v.as_str());
+        let yuksek = oku.get("high").and_then(|v| v.as_str());
+        if level == "high" { yuksek.or(dusuk).or(yuksek) } else { dusuk.or(yuksek) }
+            .map(|x| x.to_string())
+    };
+    let Some(refs) = refs else {
+        return format!("[{kind}: {url}]");
+    };
+    let sonuc: Result<String, String> = async {
+        let pid = refs.split('/').next().unwrap_or("");
+        let sag = saglayicilar(u).into_iter().find(|p| s(p.get("id").unwrap_or(&Value::Null)) == pid);
+        let responses_mu = sag.as_ref()
+            .and_then(|x| x.get("options"))
+            .and_then(|o| o.get("responses"))
+            .and_then(|v| v.as_bool()) == Some(true);
+        if responses_mu {
+            let t = medya_responses(u, &refs, kind, url).await?;
+            if t.is_empty() { Ok(format!("[{kind}: bos]")) } else { Ok(t) }
+        } else {
+            let istek = json!({
+                "version": "v1",
+                "target": refs,
+                "stream": false,
+                "reasoning": {"modality": false},
+                "instructions": MEDYA_ISTEM,
+                "messages": [{"role": "user", "content": [
+                    {"type": kind, "url": url},
+                    {"type": "text", "text": "Describe this media."},
+                ]}],
+            });
+            let out = run_once(u, &istek, None, None).await.map_err(|e| e.message)?;
+            let t = metin_birlestir(&arr(out.get("content").unwrap_or(&Value::Null)));
+            if t.is_empty() { Ok(format!("[{kind}: bos]")) } else { Ok(t) }
+        }
+    }.await;
+    match sonuc {
+        Ok(t) => {
+            let mut bellek = u.medya_bellek.lock().unwrap();
+            if bellek.len() >= 80 { bellek.clear(); }
+            bellek.insert(anahtar, t.clone());
+            t
+        }
+        Err(e) => format!("[{kind}: okunamadi ({e})]"),
+    }
+}
+
+async fn medya_brifi(u: &Uygulama, metin: &str) -> String {
+    let tiers_klon = u.tiers.lock().unwrap().clone();
+    let Some(refs) = tiers_klon.get("modality").and_then(|m| m.get("write")).and_then(|v| v.as_str()).map(|x| x.to_string()) else {
+        return metin.to_string();
+    };
+    let istek = json!({
+        "version": "v1",
+        "target": refs,
+        "stream": false,
+        "reasoning": {"modality": false},
+        "instructions": "Compress the raw media description into a tight factual brief for another AI. Keep every fact and number. No opinions. Plain text. Turkish.",
+        "messages": [{"role": "user", "content": [{"type": "text", "text": metin}]}],
+    });
+    match run_once(u, &istek, None, None).await {
+        Ok(out) => {
+            let t = metin_birlestir(&arr(out.get("content").unwrap_or(&Value::Null)));
+            if t.is_empty() { metin.to_string() } else { t }
+        }
+        Err(_) => metin.to_string(),
+    }
+}
+
+async fn modalite(u: &Uygulama, istek: &mut Value) {
+    if istek.get("reasoning").and_then(|r| r.get("modality")).and_then(|v| v.as_bool()) == Some(false) {
+        return;
+    }
+    let secilen_tier = istek.get("reasoning").and_then(|r| r.get("tier")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let level = if ["low", "medium", "high"].contains(&secilen_tier.as_str()) { secilen_tier.as_str() } else { "medium" }.to_string();
+    let mut degisti = false;
+    let mut parcalar: Vec<String> = Vec::new();
+    let Some(msjlar) = istek.get_mut("messages").and_then(|v| v.as_array_mut()) else { return; };
+    // once tum medya bloklarini topla (bellek kilidi tutmadan await)
+    let mut isler: Vec<(usize, String, String)> = Vec::new(); // (mesaj idx, kind, url)
+    for (i, m) in msjlar.iter().enumerate() {
+        if s(m.get("role").unwrap_or(&Value::Null)) != "user" { continue; }
+        for b in arr(m.get("content").unwrap_or(&Value::Null)) {
+            let t = s(b.get("type").unwrap_or(&Value::Null));
+            if ["image", "audio", "video"].contains(&t.as_str()) {
+                isler.push((i, t, s(b.get("url").unwrap_or(&Value::Null))));
+            }
+        }
+    }
+    if isler.is_empty() { return; }
+    let mut anlatilanlar: HashMap<String, String> = HashMap::new();
+    for (_i, kind, url) in &isler {
+        let key = format!("{kind}:{url}");
+        if !anlatilanlar.contains_key(&key) {
+            let d = medya_anlat(u, kind, url, &level).await;
+            anlatilanlar.insert(key, d);
+        }
+    }
+    // mesajlari yeniden kur: medya bloklarini cikar
+    for m in msjlar.iter_mut() {
+        if s(m.get("role").unwrap_or(&Value::Null)) != "user" { continue; }
+        if let Some(content) = m.get_mut("content").and_then(|v| v.as_array_mut()) {
+            let onceki_boy = content.len();
+            content.retain(|b| {
+                let t = s(b.get("type").unwrap_or(&Value::Null));
+                !["image", "audio", "video"].contains(&t.as_str())
+            });
+            if content.len() != onceki_boy { degisti = true; }
+        }
+    }
+    if !degisti { return; }
+    for (_i, kind, url) in &isler {
+        let d = anlatilanlar.get(&format!("{kind}:{url}")).cloned().unwrap_or_default();
+        parcalar.push(format!("{kind}: {d}"));
+    }
+    let mut metin = parcalar.join("\n");
+    if level == "high" {
+        metin = medya_brifi(u, &metin).await;
+    }
+    let not = format!("[medya]\n{metin}");
+    if let Some(msjlar2) = istek.get_mut("messages").and_then(|v| v.as_array_mut()) {
+        for m in msjlar2.iter_mut().rev() {
+            if s(m.get("role").unwrap_or(&Value::Null)) == "user" {
+                if let Some(content) = m.get_mut("content").and_then(|v| v.as_array_mut()) {
+                    content.push(json!({"type": "text", "text": not}));
+                }
+                break;
+            }
+        }
+    }
+}
+
 // ---------- HTTP handler'lari ----------
 
 fn json_yanit(body: Value, status: StatusCode) -> Response {
@@ -1850,6 +2034,8 @@ pub async fn cagri(State(u): State<Ortak>, Json(body): Json<Value>) -> Response 
             r.as_object_mut().unwrap().insert("enabled".into(), Value::Array(sinir.iter().map(|x| json!(x)).collect()));
         }
     }
+
+    modalite(&u, &mut istek).await;
 
     // judge secimi (TS'de medya ile paralel; burada sirayla, sonuc ayni)
     let hedef_auto = { let t = s(istek.get("target").unwrap_or(&Value::Null)); t.is_empty() || t == "auto" };

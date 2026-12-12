@@ -54,6 +54,7 @@ struct Uygulama {
     tiers: Mutex<Value>,
     amaclar: Mutex<Value>,
     anahtarlar: Mutex<HashMap<String, String>>,
+    medya_bellek: Mutex<HashMap<String, String>>,
     db: Mutex<Connection>,
 }
 
@@ -531,6 +532,7 @@ async fn main() {
         }),
         tiers: Mutex::new(tiers),
         anahtarlar: Mutex::new(anahtarlar),
+        medya_bellek: Mutex::new(HashMap::new()),
         db: Mutex::new(db),
     };
     let ortak: Ortak = Arc::new(uygulama);
