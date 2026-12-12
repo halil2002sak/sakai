@@ -153,7 +153,16 @@ fn api_yanit(
     // /api/<...>
     let v = match (metot, parcalar.as_slice()) {
         ("GET", ["api", "meta"]) => api.meta(),
-        ("GET", ["api", "threads"]) => api.threadler(),
+        ("GET", ["api", "threads"]) => {
+            api.threadler(q.get("arsiv").map(|v| v == "1").unwrap_or(false))
+        }
+        ("GET", ["api", "logs"]) => api.gunlukler(),
+        ("POST", ["api", "threads", id, "archive"]) => {
+            serde_json::json!({ "ok": api.thread_arsivle(id) })
+        }
+        ("POST", ["api", "threads", id, "restore"]) => {
+            serde_json::json!({ "ok": api.thread_geri(id) })
+        }
         ("POST", ["api", "threads"]) => {
             let b = api::govde_oku(govde);
             let baslik = b.get("title").and_then(|v| v.as_str()).unwrap_or("");

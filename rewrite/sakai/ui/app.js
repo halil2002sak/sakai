@@ -7,6 +7,13 @@ const KOK = document.getElementById("kok");
 const SORGU = new URLSearchParams(location.search);
 const OTO = SORGU.get("prompt") || "";
 
+const SEVIYELER = ["auto", "low", "medium", "high"];
+function seviyeOku(anahtar) {
+  const v = localStorage.getItem(anahtar);
+  return SEVIYELER.includes(v) ? v : "auto";
+}
+function seviyeEtiket(v) { return v === "auto" ? "Auto" : v === "low" ? "Low" : v === "medium" ? "Medium" : "High"; }
+
 const durum = {
   sekmeler: [{ id: 1, tur: "home" }],
   aktif: 0,
@@ -21,13 +28,21 @@ const durum = {
   paletSec: 0,
   bilgiAcik: false,
   onay: null,
+  kisiAcik: false,
+  ayarDuzenle: false,
+  medya: localStorage.getItem("sakai_medya") === "true",
+  seviye: {
+    intelligence: seviyeOku("sakai_tier"),
+    effort: seviyeOku("sakai_effort"),
+    turns: seviyeOku("sakai_rounds"),
+  },
   gezinti: oku("sakai_gezinti", []),
 };
 if (!Array.isArray(durum.gezinti)) durum.gezinti = [];
 
 const ADLAR = {
   home: "Home", chat: "Chat", sessions: "Sessions", files: "Files",
-  terminal: "Terminal", browser: "Browser", settings: "Settings",
+  terminal: "Terminal", browser: "Browser", settings: "Settings", logs: "Logs",
 };
 
 function oku(anahtar, ilk) {
@@ -69,6 +84,11 @@ const IKONLAR = {
   isaret: '<path d="M20 6 9 17l-5-5"/>',
   asagi: '<path d="m6 9 6 6 6-6"/>',
   kopya: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  arsiv: '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+  resim: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+  video: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+  ses: '<path d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2"/>',
+  gunluk: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
 };
 
 function ikon(ad, boyut = 14) {
@@ -209,7 +229,7 @@ function sekmeAd(s) {
   return ADLAR[s.tur] || s.tur;
 }
 function sekmeIkonAd(s) {
-  return { home: "ev", chat: "sohbet", sessions: "sohbet", browser: "globe", terminal: "terminal", files: "dosya", settings: "ayar" }[s.tur] || "sohbet";
+  return { home: "ev", chat: "sohbet", sessions: "sohbet", browser: "globe", terminal: "terminal", files: "dosya", settings: "ayar", logs: "gunluk" }[s.tur] || "sohbet";
 }
 
 let surukleId = null;
@@ -272,7 +292,7 @@ function baslik() {
     )
   );
 
-  const menuTurler = [["home", "Home"], ["chat", "Chat"], ["sessions", "Sessions"], ["browser", "Browser"], ["terminal", "Terminal"], ["files", "Files"], ["settings", "Settings"]];
+  const menuTurler = [["home", "Home"], ["chat", "Chat"], ["sessions", "Sessions"], ["browser", "Browser"], ["terminal", "Terminal"], ["files", "Files"], ["logs", "Logs"], ["settings", "Settings"]];
 
   return h("header", { class: "baslik" },
     h("button", { type: "button", class: "baslik-marka", title: "Home", onclick: () => sekmeAc("home") }, logoKelime(58)),
@@ -297,6 +317,16 @@ function baslik() {
   );
 }
 
+function cycDugme(etiket, alan, anahtar) {
+  const deger = durum.seviye[alan];
+  const sonraki = SEVIYELER[(SEVIYELER.indexOf(deger) + 1) % SEVIYELER.length];
+  return h("button", {
+    type: "button", class: `cyc v-${deger}`,
+    title: `${etiket}: ${seviyeEtiket(deger)} → ${seviyeEtiket(sonraki)}`,
+    onclick: () => { durum.seviye[alan] = sonraki; localStorage.setItem(anahtar, sonraki); yeniden(); },
+  }, h("span", { class: "cyc-ad" }, etiket), h("span", { class: "cyc-deger" }, seviyeEtiket(deger)));
+}
+
 function durumCubugu() {
   const m = durum.meta;
   const aktif = durum.sekmeler[durum.aktif];
@@ -310,12 +340,25 @@ function durumCubugu() {
         : h("span", { style: { fontSize: "10.5px" } }, hata ? "error" : "local")
     ),
     h("div", { class: "durum-orta" },
-      h("span", { class: "cyc v-auto", title: "Model selection is automatic" },
-        h("span", { class: "cyc-ad" }, "Intelligence"),
-        h("span", { class: "cyc-deger" }, "auto"))
+      cycDugme("Intelligence", "intelligence", "sakai_tier"),
+      cycDugme("Effort", "effort", "sakai_effort"),
+      cycDugme("Turns", "turns", "sakai_rounds"),
+      h("span", { class: "durum-mod", title: "Modality" },
+        switchDugme(durum.medya, (v) => { durum.medya = v; localStorage.setItem("sakai_medya", String(v)); yeniden(); }))
     ),
     h("div", { class: "durum-sag" },
-      h("span", null, m ? `${m.modeller} models` : ""),
+      h("div", { class: "durum-menu-kap" },
+        h("button", {
+          type: "button", class: "durum-kisi", title: "Persona", "aria-expanded": String(durum.kisiAcik),
+          onclick: () => { durum.kisiAcik = !durum.kisiAcik; yeniden(); },
+        }, h("span", { class: "durum-kisi-ad" }, "Default"), ikon("asagi", 12)),
+        durum.kisiAcik ? h("div", { class: "durum-menu" },
+          h("span", { class: "durum-menu-bas" }, "Persona"),
+          h("button", { type: "button", class: "secili", onclick: () => { durum.kisiAcik = false; yeniden(); } },
+            h("span", null, "Default"), ikon("isaret", 12)),
+          h("div", { class: "durum-menu-ayrac" }),
+          h("button", { type: "button", onclick: () => { durum.kisiAcik = false; sekmeAc("settings"); } },
+            h("span", null, "Manage personas"))) : null),
       ikonDugme("bilgi", "Shortcuts", () => { durum.bilgiAcik = true; yeniden(); })
     )
   );
@@ -329,6 +372,7 @@ function ekran(s) {
     case "files": return dosyalar(s);
     case "terminal": return terminal(s);
     case "settings": return ayarlar(s);
+    case "logs": return gunlukler(s);
     case "browser": return tarayici(s);
     default: return h("div", { class: "panel-kaydir" }, h("div", { class: "sayfa-icerik" }, h("div", { class: "sayfa-bos" }, "yakinda")));
   }
@@ -464,28 +508,57 @@ function sohbet(s) {
     setTimeout(() => { akis.scrollTop = akis.scrollHeight; }, 0);
   }
 
+  s.ekler = s.ekler || [];
   const girdi = h("textarea", {
     class: "girdi-alani", rows: "2", placeholder: "Ask anything. Sakai picks the model.", value: s.girdi || "",
     oninput: (e) => {
       s.girdi = e.target.value;
       const b = document.querySelector(".gonder");
-      if (b) b.disabled = s.mesgul || !s.girdi.trim();
+      if (b) b.disabled = s.mesgul || (!s.girdi.trim() && !s.ekler.length);
     },
     onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); gonder(s); } },
   });
+
+  const eklerKutu = s.ekler.length
+    ? h("div", { class: "ekler" },
+        ...s.ekler.map((ek, i) =>
+          h("span", { class: "ek" },
+            ek.ad || (ek.tur === "image" ? "Image" : ek.tur === "video" ? "Video" : "Audio"),
+            h("button", {
+              type: "button", class: "ek-sil", title: "Remove",
+              onclick: () => { s.ekler.splice(i, 1); yeniden(); },
+            }, ikon("x", 11)))))
+    : null;
 
   const form = h("form", {
     class: "yaz" + (ev ? " buyuk" : ""),
     onsubmit: (e) => { e.preventDefault(); gonder(s); },
   },
     h("div", { class: "yaz-kutu" },
+      eklerKutu,
       girdi,
       h("div", { class: "yaz-alt" },
+        h("div", { class: "ekle" + (s.ekleAcik ? " acik" : "") },
+          h("input", {
+            type: "file", accept: "image/*", class: "ek-girdi", style: { display: "none" },
+            onchange: (e) => {
+              const f = e.target.files?.[0];
+              if (f) s.ekler.push({ tur: "image", ad: f.name });
+              e.target.value = "";
+              yeniden();
+            },
+          }),
+          ikonDugme(s.ekleAcik ? "x" : "plus", s.ekleAcik ? "Remove" : "Attach",
+            () => { s.ekleAcik = !s.ekleAcik; yeniden(); }, !!s.ekleAcik),
+          h("div", { class: "ekle-grup" },
+            ikonDugme("resim", "Image", () => { s.ekleAcik = false; document.querySelector(".ek-girdi")?.click(); }),
+            ikonDugme("video", "Video", () => ekBagla(s, "video")),
+            ikonDugme("ses", "Audio", () => ekBagla(s, "audio")))),
         h("span", { class: "ipucu" }, "Enter to send · Shift+Enter for a new line"),
         h("span", { class: "esnek" }),
         h("button", {
           type: "submit", class: "gonder", title: "Send", "aria-label": "Send",
-          disabled: s.mesgul || !(s.girdi || "").trim(),
+          disabled: s.mesgul || (!(s.girdi || "").trim() && !s.ekler.length),
         }, s.mesgul
           ? h("span", { class: "bekle" }, h("span", { class: "nokta-nabiz" }), h("span", { class: "sure" }, "0s"))
           : ikon("yukari", 16)))));
@@ -588,10 +661,20 @@ async function cevabiAl(s, metin) {
   yeniden();
 }
 
+function ekBagla(s, tur) {
+  const ad = window.prompt(tur === "video" ? "Video link" : "Audio link", "");
+  if (ad?.trim()) s.ekler.push({ tur, ad: ad.trim() });
+  s.ekleAcik = false;
+  yeniden();
+}
+
 async function gonder(s) {
-  const metin = (s.girdi || "").trim();
+  let metin = (s.girdi || "").trim();
+  if (!metin && s.ekler?.length) metin = s.ekler.map((e) => e.ad).filter(Boolean).join("\n");
   if (!metin || s.mesgul) return;
   s.girdi = "";
+  s.ekler = [];
+  s.ekleAcik = false;
   s.mesgul = true;
   s.odak = true;
   s.mesajlar.push({ rol: "user", metin }, { rol: "assistant", metin: "" });
@@ -668,22 +751,34 @@ function tarayiciAc(s) {
 }
 
 /* ---- Sessions ---- */
+async function arsivYukle(s) {
+  try {
+    const v = await api("/api/threads?arsiv=1");
+    s.arsivListe = v.items || [];
+  } catch { s.arsivListe = []; }
+  yeniden();
+}
+
 function oturumKartlari(s) {
+  const kaynak = s.arsiv ? (s.arsivListe || []) : durum.threadler;
   const q = (s.q || "").trim().toLowerCase();
   const liste = q
-    ? durum.threadler.filter((t) => `${t.title || ""} ${t.summary || ""}`.toLowerCase().includes(q))
-    : durum.threadler;
-  if (!liste.length) return [h("div", { class: "sayfa-bos" }, "No sessions yet.")];
+    ? kaynak.filter((t) => `${t.title || ""} ${t.summary || ""}`.toLowerCase().includes(q))
+    : kaynak;
+  if (!liste.length) return [h("div", { class: "sayfa-bos" }, s.arsiv ? "Archive is empty." : "No sessions yet.")];
   return [h("div", { class: "oturum-izgara" },
     ...liste.map((t) =>
-      h("article", { class: "oturum-kart", title: t.title || "Untitled", onclick: () => sohbetAc(t.id) },
+      h("article", {
+        class: "oturum-kart" + (s.arsiv ? " arsivde" : ""), title: t.title || "Untitled",
+        onclick: s.arsiv ? null : () => sohbetAc(t.id),
+      },
         h("div", { class: "oturum-ust" },
           h("span", { class: "oturum-ikon" }, ikon("sohbet", 13)),
           h("span", { class: "oturum-sayi" }, `${t.count} messages`),
           h("button", {
-            type: "button", class: "oturum-eylem", title: "Delete session",
-            onclick: (e) => { e.stopPropagation(); oturumSilIste(t); },
-          }, ikon("cop", 13))),
+            type: "button", class: "oturum-eylem", title: s.arsiv ? "Restore" : "Delete session",
+            onclick: (e) => { e.stopPropagation(); if (s.arsiv) oturumGeriAl(s, t); else oturumArsivIste(t); },
+          }, ikon(s.arsiv ? "geriYukle" : "cop", 13))),
         h("h3", null, t.title || "Untitled"),
         t.summary ? h("p", null, t.summary) : null,
         h("div", { class: "oturum-alt" },
@@ -691,17 +786,22 @@ function oturumKartlari(s) {
           h("span", { class: "mono" }, "#" + String(t.id).slice(0, 6))))))];
 }
 
-function oturumSilIste(t) {
+function acikSohbetKapat(threadId) {
+  durum.sekmeler = durum.sekmeler.filter((x) => !(x.tur === "chat" && x.threadId === threadId));
+  if (!durum.sekmeler.length) durum.sekmeler.push(yeniSekme("home"));
+  durum.aktif = Math.min(durum.aktif, durum.sekmeler.length - 1);
+}
+
+function oturumArsivIste(t) {
   durum.onay = {
     baslik: "Delete session?",
-    metin: "This chat will be deleted permanently.",
-    onay: "Delete",
-    tehlike: true,
+    metin: "Move to archive? It stays for 30 days.",
+    onay: "Archive",
+    tehlike: false,
     islem: async () => {
-      await api(`/api/threads/${encodeURIComponent(t.id)}`, { method: "DELETE" });
-      durum.sekmeler = durum.sekmeler.filter((x) => !(x.tur === "chat" && x.threadId === t.id));
-      if (!durum.sekmeler.length) durum.sekmeler.push(yeniSekme("home"));
-      durum.aktif = Math.min(durum.aktif, durum.sekmeler.length - 1);
+      await api(`/api/threads/${encodeURIComponent(t.id)}/archive`, { method: "POST" });
+      durum.threadler = durum.threadler.filter((x) => x.id !== t.id);
+      acikSohbetKapat(t.id);
       await veriYukle();
       sekmeleriKaydet();
       yeniden();
@@ -710,15 +810,40 @@ function oturumSilIste(t) {
   yeniden();
 }
 
+function oturumKaliciSilIste(s, t) {
+  durum.onay = {
+    baslik: "Delete permanently?",
+    metin: "This chat will be deleted permanently.",
+    onay: "Delete",
+    tehlike: true,
+    islem: async () => {
+      await api(`/api/threads/${encodeURIComponent(t.id)}`, { method: "DELETE" });
+      s.arsivListe = (s.arsivListe || []).filter((x) => x.id !== t.id);
+      await veriYukle();
+      yeniden();
+    },
+  };
+  yeniden();
+}
+
+async function oturumGeriAl(s, t) {
+  try {
+    await api(`/api/threads/${encodeURIComponent(t.id)}/restore`, { method: "POST" });
+    s.arsivListe = (s.arsivListe || []).filter((x) => x.id !== t.id);
+    await veriYukle();
+  } catch {}
+  yeniden();
+}
+
 function oturumlar(s) {
   s.q = s.q || "";
-  const n = durum.threadler.length;
+  const n = s.arsiv ? (s.arsivListe || []).length : durum.threadler.length;
   return h("div", { class: "panel-kaydir" },
     h("div", { class: "sayfa-icerik" },
       h("header", { class: "sayfa-bas" },
         h("div", { class: "sayfa-kim" },
           h("h2", null, "Sessions"),
-          h("p", null, `${n} ${n === 1 ? "session" : "sessions"}`)),
+          h("p", null, `${n} ${n === 1 ? "session" : "sessions"}${s.arsiv ? " · Archive" : ""}`)),
         h("div", { class: "sayfa-eylem" },
           h("label", { class: "sayfa-ara" },
             ikon("ara", 13),
@@ -730,6 +855,14 @@ function oturumlar(s) {
                 if (alan) alan.replaceChildren(...oturumKartlari(s));
               },
             })),
+          h("button", {
+            type: "button", class: "sayfa-btn" + (s.arsiv ? " acik" : ""), title: "Archive",
+            onclick: () => {
+              s.arsiv = !s.arsiv;
+              yeniden();
+              if (s.arsiv && !s._arsivYuklendi) { s._arsivYuklendi = true; arsivYukle(s); }
+            },
+          }, ikon("arsiv", 14), h("span", null, "Archive")),
           h("button", { type: "button", class: "sayfa-btn dolu", onclick: () => yeniSohbet() },
             ikon("plus", 14), h("span", null, "New chat")))),
       h("div", { class: "oturum-alan" }, ...oturumKartlari(s))));
@@ -937,6 +1070,35 @@ async function termCalistir(s) {
   setTimeout(() => document.querySelector(".term-komut input")?.focus(), 0);
 }
 
+/* ---- Logs ---- */
+async function gunlukYukle(s) {
+  try {
+    const v = await api("/api/logs");
+    s.gunluk = v.items || [];
+  } catch { s.gunluk = []; }
+  yeniden();
+}
+
+function gunlukler(s) {
+  s.gunluk = s.gunluk || [];
+  if (!s._gunlukYuklendi) {
+    s._gunlukYuklendi = true;
+    setTimeout(() => gunlukYukle(s), 0);
+  }
+  return h("div", { class: "panel-kaydir" },
+    h("div", { class: "sayfa-icerik" },
+      h("header", { class: "sayfa-bas" },
+        h("div", { class: "sayfa-kim" },
+          h("h2", null, "Logs"),
+          h("p", null, `${s.gunluk.length} events`)),
+        h("div", { class: "sayfa-eylem" },
+          h("button", { type: "button", class: "sayfa-btn", onclick: () => gunlukYukle(s) }, ikon("yenile", 13), h("span", null, "Refresh")),
+          h("button", { type: "button", class: "sayfa-btn", onclick: () => { s.gunluk = []; yeniden(); } }, "Clear"))),
+      s.gunluk.length
+        ? h("div", { class: "olay-liste" }, ...s.gunluk.map((satir) => h("div", { class: "olay-satir" }, satir)))
+        : h("div", { class: "olay-bilgi" }, "No events yet.")));
+}
+
 /* ---- Settings ---- */
 function anahtarAd(s) {
   return [
@@ -986,7 +1148,7 @@ function temalarView() {
         temaOnizleme(t),
         h("span", { class: "tema-ad" }, t.ad),
         h("span", { class: "tema-tur" }, t.dark ? "Dark" : "Light")));
-    if (t.id.startsWith("t-")) {
+    if (t.id.startsWith("t-") && durum.ayarDuzenle) {
       kart.appendChild(h("div", { class: "tema-eylem" },
         h("button", { type: "button", onclick: () => { temaDuzenle = t.id; yeniden(); } }, "Edit"),
         h("button", { type: "button", class: "tehlike", onclick: () => temaSilIste(t) }, "Delete")));
@@ -996,7 +1158,7 @@ function temalarView() {
 
   const izgarA = [h("div", { class: "tema-izgara" },
     ...kartlar,
-    h("button", {
+    durum.ayarDuzenle ? h("button", {
       type: "button", class: "tema-yeni",
       onclick: () => {
         const kaynak = aktifTema();
@@ -1007,10 +1169,10 @@ function temalarView() {
         temaDuzenle = yeni.id;
         yeniden();
       },
-    }, "+ New theme"))];
+    }, "+ New theme") : null)];
 
   const duzenlenen = temaDuzenle ? tumTemalar().find((t) => t.id === temaDuzenle) : null;
-  if (duzenlenen) {
+  if (duzenlenen && durum.ayarDuzenle) {
     izgarA.push(h("div", { class: "tema-editor" },
       h("div", { class: "tema-editor-ust" },
         h("input", {
@@ -1058,7 +1220,9 @@ function ayarlar() {
     h("div", { class: "ayar-kolon" },
       h("div", { class: "ayar-ustbar" },
         h("span", { class: "ayar-ustbar-ad" }, "Settings"),
-        h("span", { class: "mono", style: { color: "var(--faint)" } }, "v1.0")),
+        h("div", { class: "seg" },
+          h("button", { type: "button", class: !durum.ayarDuzenle ? "on" : "", onclick: () => { durum.ayarDuzenle = false; yeniden(); } }, "View"),
+          h("button", { type: "button", class: durum.ayarDuzenle ? "on" : "", onclick: () => { durum.ayarDuzenle = true; yeniden(); } }, "Edit"))),
 
       h("section", { class: "ayar-blok", id: "ayar-general" },
         h("header", { class: "ayar-bas" },
@@ -1160,6 +1324,7 @@ function paletKomutlari() {
     { ad: "Browser", ipucu: "Tab", run: () => sekmeAc("browser") },
     { ad: "Terminal", ipucu: "Tab", run: () => sekmeAc("terminal") },
     { ad: "Files", ipucu: "Tab", run: () => sekmeAc("files") },
+    { ad: "Logs", ipucu: "Tab", run: () => sekmeAc("logs") },
     { ad: "Settings", ipucu: "Tab", run: () => sekmeAc("settings") },
     ...tumTemalar().map((t) => ({ ad: `Appearance: ${t.ad}`, ipucu: "Theme", run: () => temaSec(t.id) })),
     { ad: "Shortcuts", ipucu: "Info", run: () => { durum.bilgiAcik = true; } },
@@ -1253,6 +1418,7 @@ function genelDinleyiciler() {
       if (durum.paletAcik) { durum.paletAcik = false; degisti = true; }
       if (durum.bilgiAcik) { durum.bilgiAcik = false; degisti = true; }
       if (durum.onay) { durum.onay = null; degisti = true; }
+      if (durum.kisiAcik) { durum.kisiAcik = false; degisti = true; }
       if (durum.menuAcik) { durum.menuAcik = false; degisti = true; }
       if (durum.pencereAcik) { durum.pencereAcik = false; degisti = true; }
       if (degisti) yeniden();
@@ -1261,6 +1427,7 @@ function genelDinleyiciler() {
   document.addEventListener("mousedown", (e) => {
     let degisti = false;
     if (durum.menuAcik && !e.target.closest(".sekme-ekle-kap")) { durum.menuAcik = false; degisti = true; }
+    if (durum.kisiAcik && !e.target.closest(".durum-menu-kap")) { durum.kisiAcik = false; degisti = true; }
     if (durum.pencereAcik && !e.target.closest(".pencere")) { durum.pencereAcik = false; degisti = true; }
     if (degisti) yeniden();
   });

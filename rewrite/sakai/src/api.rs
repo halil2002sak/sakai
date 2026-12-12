@@ -175,14 +175,19 @@ impl Api {
         })
     }
 
-    pub fn threadler(&self) -> Value {
+    pub fn threadler(&self, arsiv: bool) -> Value {
         let db = self.db.lock().unwrap();
+        let kosul = if arsiv {
+            "archived_at IS NOT NULL"
+        } else {
+            "archived_at IS NULL"
+        };
         let mut stmt = db
-            .prepare(
+            .prepare(&format!(
                 "SELECT id,title,summary,created_at,updated_at,
                    (SELECT COUNT(*) FROM events e WHERE e.thread_id=t.id)
-                 FROM threads t WHERE archived_at IS NULL ORDER BY updated_at DESC",
-            )
+                 FROM threads t WHERE {kosul} ORDER BY updated_at DESC"
+            ))
             .unwrap();
         let satirlar: Vec<Value> = stmt
             .query_map([], |r| {
@@ -487,6 +492,44 @@ impl Api {
             let _ = std::fs::create_dir_all(ust);
         }
         std::fs::write(&p, icerik).map_err(|e| e.to_string())
+    }
+
+    pub fn thread_arsivle(&self, id: &str) -> bool {
+        let db = self.db.lock().unwrap();
+        db.execute(
+            "UPDATE threads SET archived_at=?1 WHERE id=?2 AND archived_at IS NULL",
+            params![simdi(), id],
+        )
+        .unwrap_or(0)
+            > 0
+    }
+
+    pub fn thread_geri(&self, id: &str) -> bool {
+        let db = self.db.lock().unwrap();
+        db.execute(
+            "UPDATE threads SET archived_at=NULL WHERE id=?1 AND archived_at IS NOT NULL",
+            params![id],
+        )
+        .unwrap_or(0)
+            > 0
+    }
+
+    pub fn gunlukler(&self) -> Value {
+        let yol = std::env::current_dir()
+            .unwrap_or_else(|_| PathBuf::from("."))
+            .join("data")
+            .join("api.log");
+        let metin = std::fs::read_to_string(&yol).unwrap_or_default();
+        let satirlar: Vec<Value> = metin
+            .lines()
+            .rev()
+            .take(300)
+            .collect::<Vec<_>>()
+            .iter()
+            .rev()
+            .map(|s| json!(s))
+            .collect();
+        json!({ "items": satirlar })
     }
 
     pub fn thread_sil(&self, id: &str) -> bool {
