@@ -1,8 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["gateway", "app"]
+members = ["gateway", "app", "installer", "shell"]
 
 [workspace.package]
 edition = "2021"
 version = "1.0.0"
 license = "MIT"
+

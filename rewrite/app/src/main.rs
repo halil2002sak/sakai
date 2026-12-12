@@ -1041,7 +1041,6 @@ impl App {
                     if tm.pty.is_none() {
                         match pty_ac() {
                             Ok(p) => {
-                                log_yaz("pty acildi");
                                 tm.pty = Some(p);
                             }
                             Err(e) => {
@@ -1052,10 +1051,9 @@ impl App {
                         }
                     }
                     if let Some(p) = tm.pty.as_mut() {
-                        let s1 = p.yazici.write_all(komut.as_bytes());
-                        let s2 = p.yazici.write_all(b"\r\n");
-                        let s3 = p.yazici.flush();
-                        log_yaz(&format!("pty yaz: {:?} {:?} {:?} komut={}", s1.is_ok(), s2.is_ok(), s3.is_ok(), komut));
+                        let _ = p.yazici.write_all(komut.as_bytes());
+                        let _ = p.yazici.write_all(b"\r\n");
+                        let _ = p.yazici.flush();
                     }
                     tm.girdi.clear();
                 }
@@ -1097,9 +1095,6 @@ impl App {
                             }
                             if !parca.is_empty() {
                                 let temiz = ansi_temizle(&parca);
-                                if !temiz.trim().is_empty() {
-                                    log_yaz(&format!("pty cikti: {:?}", temiz.chars().take(120).collect::<String>()));
-                                }
                                 tm.cikti.push_str(&temiz);
                                 if tm.cikti.len() > 200_000 {
                                     let kes = tm.cikti.len() - 120_000;
