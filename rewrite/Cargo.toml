@@ -1,9 +1,10 @@
 [workspace]
 resolver = "2"
-members = ["gateway", "app", "installer", "shell"]
+members = ["gateway", "app", "installer", "shell", "browser-proto"]
 
 [workspace.package]
 edition = "2021"
 version = "1.0.0"
 license = "MIT"
+
 

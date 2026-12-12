@@ -49,6 +49,66 @@ fn guvenli_yol(kok: &std::path::Path, rel: &str) -> Option<PathBuf> {
     Some(kok.join(rel))
 }
 
+async fn term_calistir(Json(govde): Json<Value>) -> Json<Value> {
+    let komut = govde.get("cmd").and_then(|v| v.as_str()).unwrap_or("");
+    if komut.trim().is_empty() {
+        return Json(json!({"ok": false, "cikti": ""}));
+    }
+    let cikti = std::process::Command::new("powershell")
+        .args(["-NoLogo", "-NoProfile", "-Command", komut])
+        .output();
+    match cikti {
+        Ok(o) => {
+            let mut s = String::from_utf8_lossy(&o.stdout).to_string();
+            s.push_str(&String::from_utf8_lossy(&o.stderr));
+            if s.trim().is_empty() {
+                s = format!("(exit {})\n", o.status.code().unwrap_or(-1));
+            }
+            Json(json!({"ok": true, "cikti": s}))
+        }
+        Err(e) => Json(json!({"ok": false, "cikti": format!("error: {e}\n")})),
+    }
+}
+
+fn edge_yolu() -> Option<PathBuf> {
+    for a in [
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    ] {
+        let p = PathBuf::from(a);
+        if p.exists() {
+            return Some(p);
+        }
+    }
+    None
+}
+
+async fn tarayici_ac(Json(govde): Json<Value>) -> Json<Value> {
+    let url = govde.get("url").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    if url.is_empty() {
+        return Json(json!({"ok": false, "message": "empty url"}));
+    }
+    let tam = if url.starts_with("http://") || url.starts_with("https://") {
+        url
+    } else {
+        format!("https://{url}")
+    };
+    match edge_yolu() {
+        Some(edge) => {
+            let _ = std::process::Command::new(edge)
+                .args([format!("--app={tam}"), "--window-size=1200,820".to_string()])
+                .spawn();
+            Json(json!({"ok": true}))
+        }
+        None => {
+            let _ = std::process::Command::new("cmd")
+                .args(["/C", "start", "", &tam])
+                .spawn();
+            Json(json!({"ok": true}))
+        }
+    }
+}
+
 async fn prefs_get(State(d): State<SunucuDurum>) -> Json<Value> {
     let v = std::fs::read_to_string(&d.prefs)
         .ok()
@@ -220,6 +280,8 @@ fn sunucu_baslat(kok: std::path::PathBuf) {
             let servis = tower_http::services::ServeDir::new(&kok).append_index_html_on_directories(true);
             let app = Router::new()
                 .route("/api/prefs", get(prefs_get).post(prefs_set))
+                .route("/api/term/run", post(term_calistir))
+                .route("/api/open", post(tarayici_ac))
                 .route("/api/files/root", post(dosya_kok))
                 .route("/api/files/choose", post(dosya_sec))
                 .route("/api/files/list", get(dosya_liste))
