@@ -9,4 +9,7 @@ Thumbs.db
 build/
 
 *.lnk
+sakai-broken/
+rewrite/target/
+rewrite/tmp-build/
 
