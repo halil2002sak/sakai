@@ -27,10 +27,26 @@ fn izle(satir: &str) {
 }
 
 static ANA: AtomicIsize = AtomicIsize::new(0);
+static TRAY_PENCERE: AtomicIsize = AtomicIsize::new(0);
 static HAZIR: AtomicBool = AtomicBool::new(false);
 
 pub fn hazir() -> bool {
     HAZIR.load(Ordering::Relaxed)
+}
+
+pub fn temizle() {
+    let pencere = TRAY_PENCERE.load(Ordering::Relaxed) as HWND;
+    if pencere.is_null() || !HAZIR.load(Ordering::Relaxed) {
+        return;
+    }
+    unsafe {
+        let mut veri: NOTIFYICONDATAW = std::mem::zeroed();
+        veri.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
+        veri.hWnd = pencere;
+        veri.uID = TRAY_ID;
+        Shell_NotifyIconW(NIM_DELETE, &mut veri);
+    }
+    HAZIR.store(false, Ordering::Relaxed);
 }
 
 const TRAY_ID: UINT = 1;
@@ -157,6 +173,7 @@ pub fn baslat(ana: isize) {
         if pencere.is_null() {
             return;
         }
+        TRAY_PENCERE.store(pencere as isize, Ordering::Relaxed);
 
         let mut veri: NOTIFYICONDATAW = std::mem::zeroed();
         veri.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;

@@ -16,6 +16,44 @@ fn tepsi_hazir() -> bool {
     false
 }
 
+#[cfg(windows)]
+fn tepsi_temizle() {
+    tray::temizle();
+}
+
+#[cfg(not(windows))]
+fn tepsi_temizle() {}
+
+#[cfg(windows)]
+fn tekil_kilidi() -> Option<isize> {
+    use winapi::um::errhandlingapi::GetLastError;
+    use winapi::um::synchapi::CreateMutexW;
+    use winapi::um::winuser::{FindWindowW, SetForegroundWindow, ShowWindow, SW_SHOW};
+    let ad: Vec<u16> = "Local\\sakai-tekil\0".encode_utf16().collect();
+    let h = unsafe { CreateMutexW(std::ptr::null_mut(), 0, ad.as_ptr()) };
+    if h.is_null() {
+        return None;
+    }
+    if unsafe { GetLastError() } == 183 {
+        // zaten acik: mevcut pencereyi one getirip cik
+        let baslik: Vec<u16> = "sakai\0".encode_utf16().collect();
+        let mevcut = unsafe { FindWindowW(std::ptr::null(), baslik.as_ptr()) };
+        if !mevcut.is_null() {
+            unsafe {
+                ShowWindow(mevcut, SW_SHOW);
+                SetForegroundWindow(mevcut);
+            }
+        }
+        std::process::exit(0);
+    }
+    Some(h as isize)
+}
+
+#[cfg(not(windows))]
+fn tekil_kilidi() -> Option<()> {
+    None
+}
+
 use include_dir::{include_dir, Dir};
 use std::sync::Arc;
 use api::Api;
@@ -226,6 +264,7 @@ fn komut_coz(govde: &str) -> Option<Komut> {
 }
 
 fn main() -> wry::Result<()> {
+    let _tekil_kilit = tekil_kilidi();
     let event_loop = EventLoopBuilder::<Komut>::with_user_event().build();
     let proxy: EventLoopProxy<Komut> = event_loop.create_proxy();
     let proxy_dev = proxy.clone();
@@ -298,6 +337,7 @@ fn main() -> wry::Result<()> {
                     if tepsi_hazir() {
                         pencere.set_visible(false);
                     } else {
+                        tepsi_temizle();
                         *kontrol = ControlFlow::Exit;
                     }
                 } else if window_id == tarayici_id {
@@ -317,7 +357,10 @@ fn main() -> wry::Result<()> {
                     let max = pencere.is_maximized();
                     pencere.set_maximized(!max);
                 }
-                Komut::Kapat => *kontrol = ControlFlow::Exit,
+                Komut::Kapat => {
+                    tepsi_temizle();
+                    *kontrol = ControlFlow::Exit;
+                }
                 Komut::Surukle => {
                     let _ = pencere.drag_window();
                 }
