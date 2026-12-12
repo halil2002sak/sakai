@@ -13,3 +13,5 @@ sakai-broken/
 rewrite/target/
 rewrite/tmp-build/
 
+
+rewrite/dist/pools/keys.json
