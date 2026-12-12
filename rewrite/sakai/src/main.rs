@@ -378,7 +378,7 @@ fn main() -> wry::Result<()> {
             let _ = proxy_guest.send_event(Komut::TarayiciAdres(url));
             true
         })
-        .build(&pencere)?;
+        .build_as_child(&pencere)?;
     let _ = tarayici_wv.set_visible(false);
     gunle(&format!("guest olusturuldu ic={:?} olcek={}", pencere.inner_size(), pencere.scale_factor()));
     let ana_id = pencere.id();
