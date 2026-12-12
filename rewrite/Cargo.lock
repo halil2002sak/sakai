@@ -3337,6 +3337,7 @@ name = "sakai-gateway"
 version = "1.0.0"
 dependencies = [
  "axum",
+ "bytes",
  "futures-util",
  "reqwest",
  "rusqlite",

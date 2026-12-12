@@ -13,6 +13,9 @@ Durum: Faz 1 iskeleti calisiyor (12.12.2026).
     health, models(auto), pools, tiers, purposes(oku), providers(guvenli),
     threads + profiles (SQLite, ayni sema).
   - `app/`: iced GUI spike (Home+Chat iskeleti).
-- Kalan: /sakai/v1/calls (SSE akis), /decide, /tasks; sonra GUI parca parca.
+- Faz 1b: `/sakai/v1/calls` (SSE + tek seferlik), `/decide`, `/tasks`, saglayici ekle/sil/test,
+  amaclar/profiller/import yazildi. Gercek model cevabi test edildi (go/claude-haiku-5-5, "Merhaba!").
+  .env yukleme eklendi (anahtarlar). Eksik: anthropic/google adaptorleri, medya modalite yardimcilari.
+- Kalan: GUI'yi parca parca (Home, Chat, Ayarlar, Dosyalar, Terminal); sonra MSI paketleme.
 - Derleyici: stable-x86_64-pc-windows-gnu (varsayilan yapildi, hello-world dogrulandi).
 - Eski surum kokte calisir halde durur; Rust surumu hazir olunca gecilecek.

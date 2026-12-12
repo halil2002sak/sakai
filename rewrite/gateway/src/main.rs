@@ -19,6 +19,8 @@ use std::{
 };
 use tower_http::cors::CorsLayer;
 
+mod cagri;
+
 fn simdi_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -42,16 +44,16 @@ fn dizi(v: &Value, anahtar: &str) -> Vec<Value> {
 
 struct Uygulama {
     havuzlar: PathBuf,
-    saglayicilar: Vec<Value>,
-    modeller: Vec<Value>,
+    saglayicilar: Mutex<Vec<Value>>,
+    modeller: Mutex<Vec<Value>>,
     araclar: Vec<Value>,
     gorevler: Vec<Value>,
     workflows: Vec<Value>,
     agents: Vec<Value>,
     swarms: Vec<Value>,
-    tiers: Value,
+    tiers: Mutex<Value>,
     amaclar: Mutex<Value>,
-    anahtarlar: HashMap<String, String>,
+    anahtarlar: Mutex<HashMap<String, String>>,
     db: Mutex<Connection>,
 }
 
@@ -128,8 +130,8 @@ async fn modeller_handler() -> Json<Value> {
 
 async fn havuz_liste(State(u): State<Ortak>, Path(tur): Path<String>) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
     let v = match tur.as_str() {
-        "providers" => u.saglayicilar.clone(),
-        "models" => u.modeller.clone(),
+        "providers" => u.saglayicilar.lock().unwrap().clone(),
+        "models" => u.modeller.lock().unwrap().clone(),
         "tools" => u.araclar.clone(),
         "tasks" => u.gorevler.clone(),
         "workflows" => u.workflows.clone(),
@@ -145,16 +147,17 @@ async fn havuz_tek(
     State(u): State<Ortak>,
     Path((tur, id)): Path<(String, String)>,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    let liste = match tur.as_str() {
-        "providers" => &u.saglayicilar,
-        "models" => &u.modeller,
-        "tools" => &u.araclar,
-        "tasks" => &u.gorevler,
-        "workflows" => &u.workflows,
-        "agents" => &u.agents,
-        "swarms" => &u.swarms,
+    let liste_owned: Vec<Value> = match tur.as_str() {
+        "providers" => u.saglayicilar.lock().unwrap().clone(),
+        "models" => u.modeller.lock().unwrap().clone(),
+        "tools" => u.araclar.clone(),
+        "tasks" => u.gorevler.clone(),
+        "workflows" => u.workflows.clone(),
+        "agents" => u.agents.clone(),
+        "swarms" => u.swarms.clone(),
         _ => return Err(hata("not_found", &format!("havuz yok: {tur}"), StatusCode::NOT_FOUND)),
     };
+    let liste = &liste_owned;
     let id = urldecode(&id);
     for x in liste {
         if x.get("id").and_then(|v| v.as_str()) == Some(id.as_str())
@@ -193,19 +196,20 @@ fn urldecode(s: &str) -> String {
 }
 
 async fn tierlar(State(u): State<Ortak>) -> Json<Value> {
+    let modeller_kilit = u.modeller.lock().unwrap();
     let mut sayi = Map::new();
     for lv in ["low", "medium", "high"] {
-        let n = u
-            .modeller
+        let n = modeller_kilit
             .iter()
             .filter(|m| m.get("tier").and_then(|v| v.as_str()) == Some(lv))
             .count();
         sayi.insert(lv.to_string(), json!(n));
     }
-    let mut temel = if u.tiers.is_null() {
+    let tiers_klon = u.tiers.lock().unwrap().clone();
+    let mut temel = if tiers_klon.is_null() {
         json!({"tiers": {}})
     } else {
-        u.tiers.clone()
+        tiers_klon
     };
     if let Some(o) = temel.as_object_mut() {
         o.insert("counts".to_string(), Value::Object(sayi));
@@ -219,8 +223,7 @@ async fn amaclar_oku(State(u): State<Ortak>) -> Json<Value> {
     o.insert(
         "available".to_string(),
         Value::Array(
-            u.modeller
-                .iter()
+            u.modeller.lock().unwrap().iter()
                 .filter_map(|m| m.get("ref").and_then(|v| v.as_str()).map(|s| json!(s)))
                 .collect(),
         ),
@@ -229,15 +232,16 @@ async fn amaclar_oku(State(u): State<Ortak>) -> Json<Value> {
 }
 
 async fn saglayicilar_handler(State(u): State<Ortak>) -> Json<Value> {
-    let items: Vec<Value> = u
-        .saglayicilar
+    let sag_kilit = u.saglayicilar.lock().unwrap();
+    let mod_kilit = u.modeller.lock().unwrap();
+    let ana_kilit = u.anahtarlar.lock().unwrap();
+    let items: Vec<Value> = sag_kilit
         .iter()
         .map(|p| {
             let id = p.get("id").and_then(|v| v.as_str()).unwrap_or("");
             let key_env = p.get("keyEnv").and_then(|v| v.as_str()).unwrap_or("");
-            let has_key = std::env::var(key_env).is_ok() || u.anahtarlar.contains_key(key_env);
-            let n = u
-                .modeller
+            let has_key = std::env::var(key_env).is_ok() || ana_kilit.contains_key(key_env);
+            let n = mod_kilit
                 .iter()
                 .filter(|m| m.get("provider").and_then(|v| v.as_str()) == Some(id))
                 .count();
@@ -284,7 +288,7 @@ async fn thread_olustur(
     State(u): State<Ortak>,
     Json(govde): Json<Value>,
 ) -> Json<Value> {
-    let title = govde.get("title").and_then(|v| v.as_str()).unwrap_or("");
+    let title: String = govde.get("title").and_then(|v| v.as_str()).unwrap_or("").chars().take(80).collect();
     let project = govde.get("project").and_then(|v| v.as_str()).unwrap_or("default");
     let id = uuid::Uuid::new_v4().to_string();
     let now = simdi_ms();
@@ -375,8 +379,8 @@ async fn thread_adlandir(
     State(u): State<Ortak>,
     Path(id): Path<String>,
     Json(govde): Json<Value>,
-) -> Json<Value> {
-    let title = govde.get("title").and_then(|v| v.as_str()).unwrap_or("");
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let title: String = govde.get("title").and_then(|v| v.as_str()).unwrap_or("").chars().take(80).collect();
     let db = u.db.lock().unwrap();
     let ok = db
         .execute(
@@ -385,7 +389,11 @@ async fn thread_adlandir(
         )
         .unwrap_or(0)
         > 0;
-    Json(json!({"ok": ok}))
+    if ok {
+        Ok(Json(json!({"ok": true})))
+    } else {
+        Err(hata("not_found", "thread yok", StatusCode::NOT_FOUND))
+    }
 }
 
 async fn profiller(State(u): State<Ortak>) -> Json<Value> {
@@ -459,6 +467,41 @@ async fn main() {
         })
         .collect();
 
+    // .env yukle (Bun otomatik yuklerdi): cwd + havuzun ustu + exe'nin ustleri
+    {
+        let mut adaylar: Vec<PathBuf> = vec![
+            PathBuf::from(".env"),
+            havuzlar.parent().map(|p| p.join(".env")).unwrap_or_else(|| PathBuf::from(".env")),
+        ];
+        if let Ok(exe) = std::env::current_exe() {
+            let mut ust = exe.parent().map(|p| p.to_path_buf());
+            for _ in 0..4 {
+                if let Some(d) = ust {
+                    adaylar.push(d.join(".env"));
+                    ust = d.parent().map(|p| p.to_path_buf());
+                }
+            }
+        }
+        for yol in adaylar {
+            if let Ok(icerik) = std::fs::read_to_string(&yol) {
+                for satir in icerik.lines() {
+                    let satir = satir.trim();
+                    if satir.is_empty() || satir.starts_with('#') { continue; }
+                    if let Some((k, v)) = satir.split_once('=') {
+                        let k = k.trim().trim_start_matches("export ").trim();
+                        let mut v = v.trim().to_string();
+                        if v.len() >= 2 && ((v.starts_with('"') && v.ends_with('"')) || (v.starts_with('\'') && v.ends_with('\''))) {
+                            v = v[1..v.len() - 1].to_string();
+                        }
+                        if !k.is_empty() && std::env::var(k).is_err() {
+                            std::env::set_var(k, v);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     let anahtarlar: HashMap<String, String> = json_dosya_oku(&havuzlar.join("keys.json"))
         .get("keys")
         .and_then(|v| v.as_object())
@@ -480,14 +523,14 @@ async fn main() {
         swarms: dizi(&json_dosya_oku(&havuzlar.join("swarms.json")), "swarms"),
         amaclar: Mutex::new(json_dosya_oku(&havuzlar.join("purposes.json"))),
         havuzlar: havuzlar.clone(),
-        saglayicilar,
-        modeller: {
+        saglayicilar: Mutex::new(saglayicilar),
+        modeller: Mutex::new({
             let n = modeller.len();
             println!("havuz: {} | model: {n}", havuzlar.display());
             modeller
-        },
-        tiers,
-        anahtarlar,
+        }),
+        tiers: Mutex::new(tiers),
+        anahtarlar: Mutex::new(anahtarlar),
         db: Mutex::new(db),
     };
     let ortak: Ortak = Arc::new(uygulama);
@@ -495,20 +538,23 @@ async fn main() {
     let app = Router::new()
         .route("/health", get(health))
         .route("/sakai/v1/models", get(modeller_handler))
-        .route("/sakai/v1/calls", post(henuz_yok))
-        .route("/sakai/v1/decide", post(henuz_yok))
+        .route("/sakai/v1/calls", post(cagri::cagri))
+        .route("/sakai/v1/decide", post(cagri::karar_handler))
         .route("/sakai/v1/tiers", get(tierlar))
-        .route("/sakai/v1/purposes", get(amaclar_oku).post(henuz_yok))
-        .route("/sakai/v1/providers", get(saglayicilar_handler).post(henuz_yok))
-        .route("/sakai/v1/providers/{id}", axum::routing::delete(henuz_yok))
+        .route("/sakai/v1/purposes", get(amaclar_oku).post(cagri::amaclar_kaydet))
+        .route("/sakai/v1/providers", get(saglayicilar_handler).post(cagri::saglayici_kaydet))
+        .route("/sakai/v1/providers/test", post(cagri::saglayici_test))
+        .route("/sakai/v1/providers/{id}/test", post(cagri::saglayici_test_id))
+        .route("/sakai/v1/providers/{id}", axum::routing::delete(cagri::saglayici_sil))
         .route("/sakai/v1/pools/{tur}", get(havuz_liste))
         .route("/sakai/v1/pools/{tur}/{id}", get(havuz_tek))
-        .route("/sakai/v1/profiles", get(profiller).post(henuz_yok))
-        .route("/sakai/v1/profiles/{id}", axum::routing::delete(henuz_yok))
+        .route("/sakai/v1/profiles", get(profiller).post(cagri::profil_kaydet))
+        .route("/sakai/v1/profiles/{id}", axum::routing::delete(cagri::profil_sil))
         .route("/sakai/v1/threads", get(thread_liste).post(thread_olustur))
+        .route("/sakai/v1/threads/import", post(cagri::thread_ice_aktar))
         .route("/sakai/v1/threads/{id}", get(thread_get).patch(thread_adlandir).delete(thread_sil))
         .route("/sakai/v1/threads/{id}/restore", post(thread_geri_al))
-        .route("/sakai/v1/tasks/{ad}", post(henuz_yok))
+        .route("/sakai/v1/tasks/{ad}", post(cagri::gorev_handler))
         .layer(CorsLayer::permissive())
         .with_state(ortak);
 
