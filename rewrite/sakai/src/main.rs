@@ -59,8 +59,46 @@ fn yanit(yol: &str) -> Response<Cow<'static, [u8]>> {
     }
 }
 
-fn api_yanit(api: &Api, yol: &str, metot: &str, govde: &[u8]) -> Response<Cow<'static, [u8]>> {
+fn sorgu_coz(sorgu: &str) -> std::collections::HashMap<String, String> {
+    let mut m = std::collections::HashMap::new();
+    for parca in sorgu.split('&').filter(|p| !p.is_empty()) {
+        let (k, v) = parca.split_once('=').unwrap_or((parca, ""));
+        m.insert(k.to_string(), yuzde_coz(v));
+    }
+    m
+}
+
+fn yuzde_coz(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out: Vec<u8> = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let Ok(n) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+                out.push(n);
+                i += 3;
+                continue;
+            }
+        }
+        if b[i] == b'+' {
+            out.push(b' ');
+        } else {
+            out.push(b[i]);
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
+fn api_yanit(
+    api: &Api,
+    yol: &str,
+    sorgu: &str,
+    metot: &str,
+    govde: &[u8],
+) -> Response<Cow<'static, [u8]>> {
     let parcalar: Vec<&str> = yol.trim_matches('/').split('/').collect();
+    let q = sorgu_coz(sorgu);
     // /api/<...>
     let v = match (metot, parcalar.as_slice()) {
         ("GET", ["api", "meta"]) => api.meta(),
@@ -71,6 +109,40 @@ fn api_yanit(api: &Api, yol: &str, metot: &str, govde: &[u8]) -> Response<Cow<'s
             api.thread_olustur(baslik)
         }
         ("GET", ["api", "threads", id]) => api.thread_detay(id),
+        ("GET", ["api", "files", "list"]) => {
+            api.dosya_liste(q.get("rel").map(|s| s.as_str()).unwrap_or(""))
+        }
+        ("GET", ["api", "files", "read"]) => {
+            let yol = q.get("yol").cloned().unwrap_or_default();
+            match api.dosya_oku(&yol) {
+                Ok(s) => serde_json::json!({ "icerik": s }),
+                Err(e) => json_error(400, &e),
+            }
+        }
+        ("POST", ["api", "files", "write"]) => {
+            let b = api::govde_oku(govde);
+            let yol = b.get("yol").and_then(|v| v.as_str()).unwrap_or("");
+            let icerik = b.get("icerik").and_then(|v| v.as_str()).unwrap_or("");
+            match api.dosya_yaz(yol, icerik) {
+                Ok(_) => serde_json::json!({ "ok": true }),
+                Err(e) => json_error(400, &e),
+            }
+        }
+        ("POST", ["api", "files", "root"]) => {
+            let b = api::govde_oku(govde);
+            let yol = b.get("path").and_then(|v| v.as_str()).unwrap_or("");
+            serde_json::json!({ "ok": api.kok_ayarla(yol) })
+        }
+        ("POST", ["api", "term"]) => {
+            let b = api::govde_oku(govde);
+            let komut = b.get("cmd").and_then(|v| v.as_str()).unwrap_or("");
+            if komut.trim().is_empty() {
+                json_error(400, "komut bos")
+            } else {
+                serde_json::json!({ "cikti": api.kabuk(komut) })
+            }
+        }
+        ("DELETE", ["api", "threads", id]) => serde_json::json!({ "ok": api.thread_sil(id) }),
         ("POST", ["api", "chat"]) => {
             let b = api::govde_oku(govde);
             let tid = b.get("threadId").and_then(|v| v.as_str()).unwrap_or("");
@@ -96,6 +168,37 @@ fn api_yanit(api: &Api, yol: &str, metot: &str, govde: &[u8]) -> Response<Cow<'s
 
 fn json_error(kod: u16, mesaj: &str) -> serde_json::Value {
     serde_json::json!({ "code": kod, "message": mesaj })
+}
+
+fn baslangic_url() -> String {
+    let mut url = String::from("sakai://localhost/");
+    let mut q: Vec<String> = Vec::new();
+    if let Ok(tab) = std::env::var("SAKAI_TAB") {
+        q.push(format!("tab={}", kodla(&tab)));
+    }
+    if let Ok(p) = std::env::var("SAKAI_PROMPT") {
+        q.push(format!("prompt={}", kodla(&p)));
+    }
+    if let Ok(qs) = std::env::var("SAKAI_QS") {
+        q.push(qs);
+    }
+    if !q.is_empty() {
+        url.push('?');
+        url.push_str(&q.join("&"));
+    }
+    url
+}
+
+fn kodla(s: &str) -> String {
+    let mut out = String::new();
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
 }
 
 fn komut_coz(govde: &str) -> Option<Komut> {
@@ -126,27 +229,12 @@ fn main() -> wry::Result<()> {
         .with_custom_protocol("sakai".into(), move |_id, istek: Request<Vec<u8>>| {
             let yol = istek.uri().path().to_string();
             if yol.starts_with("/api/") {
-                return api_yanit(&api2, &yol, istek.method().as_str(), istek.body());
+                let sorgu = istek.uri().query().unwrap_or("").to_string();
+                return api_yanit(&api2, &yol, &sorgu, istek.method().as_str(), istek.body());
             }
             yanit(&yol)
         })
-        .with_url({
-            let mut url = String::from("sakai://localhost/");
-            if let Ok(p) = std::env::var("SAKAI_PROMPT") {
-                let kodlu: String = p
-                    .bytes()
-                    .map(|b| {
-                        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~' | b' ') {
-                            (b as char).to_string()
-                        } else {
-                            format!("%{b:02X}")
-                        }
-                    })
-                    .collect();
-                url.push_str(&format!("?prompt={}", kodlu.replace(' ', "%20")));
-            }
-            url
-        })
+        .with_url(baslangic_url())
         .with_devtools(true)
         .with_ipc_handler(move |istek| {
             if let Some(k) = komut_coz(istek.body()) {

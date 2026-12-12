@@ -11,6 +11,7 @@ pub struct Api {
     pub modeller: Vec<Value>,
     pub amaclar: Value,
     pub anahtarlar: HashMap<String, String>,
+    pub kok: Mutex<PathBuf>,
 }
 
 fn izle(satir: &str) {
@@ -140,6 +141,11 @@ impl Api {
             modeller,
             amaclar,
             anahtarlar,
+            kok: Mutex::new(
+                std::env::var("USERPROFILE")
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|_| PathBuf::from(".")),
+            ),
         }
     }
 
@@ -403,6 +409,109 @@ impl Api {
             return Err("bos cevap".into());
         }
         Ok((icerik, v))
+    }
+
+    pub fn kok_ayarla(&self, yol: &str) -> bool {
+        let p = PathBuf::from(yol);
+        if p.is_dir() {
+            *self.kok.lock().unwrap() = p;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn guvenli(&self, rel: &str) -> Option<PathBuf> {
+        let rel = rel.replace('\\', "/");
+        if rel.starts_with('/') || rel.contains(':') {
+            return None;
+        }
+        if rel.split('/').any(|p| p == "..") {
+            return None;
+        }
+        let kok = self.kok.lock().unwrap().clone();
+        Some(kok.join(rel))
+    }
+
+    pub fn dosya_liste(&self, rel: &str) -> Value {
+        let kok = self.kok.lock().unwrap().clone();
+        let hedef = if rel.is_empty() {
+            kok
+        } else {
+            match self.guvenli(rel) {
+                Some(p) => p,
+                None => return json!([]),
+            }
+        };
+        let mut liste: Vec<Value> = Vec::new();
+        if let Ok(rd) = std::fs::read_dir(&hedef) {
+            for g in rd.filter_map(|e| e.ok()) {
+                let ad = g.file_name().to_string_lossy().to_string();
+                if ad.starts_with('.') {
+                    continue;
+                }
+                let klasor = g.file_type().map(|t| t.is_dir()).unwrap_or(false);
+                let yol = if rel.is_empty() {
+                    ad.clone()
+                } else {
+                    format!("{}/{}", rel.trim_end_matches('/'), ad)
+                };
+                liste.push(json!({"ad": ad, "yol": yol, "klasor": klasor}));
+            }
+        }
+        liste.sort_by(|a, b| {
+            let ak = a.get("klasor").and_then(|v| v.as_bool()).unwrap_or(false);
+            let bk = b.get("klasor").and_then(|v| v.as_bool()).unwrap_or(false);
+            match (ak, bk) {
+                (true, false) => std::cmp::Ordering::Less,
+                (false, true) => std::cmp::Ordering::Greater,
+                _ => a
+                    .get("ad")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_lowercase()
+                    .cmp(&b.get("ad").and_then(|v| v.as_str()).unwrap_or("").to_lowercase()),
+            }
+        });
+        Value::Array(liste)
+    }
+
+    pub fn dosya_oku(&self, yol: &str) -> Result<String, String> {
+        let p = self.guvenli(yol).ok_or("yol disarda")?;
+        std::fs::read_to_string(&p).map_err(|e| e.to_string())
+    }
+
+    pub fn dosya_yaz(&self, yol: &str, icerik: &str) -> Result<(), String> {
+        let p = self.guvenli(yol).ok_or("yol disarda")?;
+        if let Some(ust) = p.parent() {
+            let _ = std::fs::create_dir_all(ust);
+        }
+        std::fs::write(&p, icerik).map_err(|e| e.to_string())
+    }
+
+    pub fn thread_sil(&self, id: &str) -> bool {
+        let db = self.db.lock().unwrap();
+        let _ = db.execute("DELETE FROM events WHERE thread_id=?1", params![id]);
+        db.execute("DELETE FROM threads WHERE id=?1", params![id])
+            .unwrap_or(0)
+            > 0
+    }
+
+    pub fn kabuk(&self, komut: &str) -> String {
+        match std::process::Command::new("powershell")
+            .args(["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", komut])
+            .output()
+        {
+            Ok(o) => {
+                let mut s = String::from_utf8_lossy(&o.stdout).to_string();
+                s.push_str(&String::from_utf8_lossy(&o.stderr));
+                if s.trim().is_empty() {
+                    s = format!("(exit {})\n", o.status.code().unwrap_or(-1));
+                }
+                s
+            }
+            Err(e) => format!("error: {e}\n"),
+        }
     }
 
     pub fn sohbet(&self, thread_id: &str, metin: &str) -> Result<Value, String> {

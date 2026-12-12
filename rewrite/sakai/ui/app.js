@@ -42,6 +42,8 @@ function sekmeAc(tur) {
     durum.aktif = durum.sekmeler.length - 1;
   }
   yeniden();
+  const s = durum.sekmeler[durum.aktif];
+  if (tur === "files") dosyaListele(s);
 }
 
 function sekmeKapat(id) {
@@ -102,6 +104,11 @@ function ekran(s) {
   switch (s.tur) {
     case "home": return home();
     case "chat": return sohbet(s);
+    case "sessions": return oturumlar();
+    case "files": return dosyalar(s);
+    case "terminal": return terminal(s);
+    case "settings": return ayarlar();
+    case "browser": return yer("Browser");
     default: return yer(ADLAR[s.tur] || s.tur);
   }
 }
@@ -270,6 +277,159 @@ async function gonder(s) {
   yeniden();
 }
 
+// ---------- Sessions ----------
+function oturumlar() {
+  const satirlar = durum.threadler.length
+    ? durum.threadler.map((t) =>
+        h("div", { class: "liste-satir" },
+          h("button", { class: "liste-satir", style: { flex: "1" }, onclick: () => sohbetAc(t.id) },
+            h("div", null,
+              h("div", { class: "liste-ad" }, t.title || "Chat"),
+              h("div", { class: "liste-alt" }, t.summary || `${t.count} messages`)
+            )
+          ),
+          h("button", { class: "mini tehlike", onclick: async () => {
+            await api(`/api/threads/${encodeURIComponent(t.id)}`, { method: "DELETE" });
+            await veriYukle();
+            yeniden();
+          } }, "delete")
+        )
+      )
+    : [h("div", { class: "bos" }, "No sessions yet.")];
+
+  return h("div", { class: "kaydir" },
+    h("div", { class: "orta" },
+      h("h1", { class: "sayfa-baslik" }, "Sessions"),
+      h("div", { class: "bolum" }, "All"),
+      h("div", { class: "kart" }, h("div", { class: "liste" }, ...satirlar))
+    )
+  );
+}
+
+// ---------- Files ----------
+function dosyalar(s) {
+  s.kok = s.kok ?? (localStorage.getItem("sakai_kok") || "");
+  s.liste = s.liste || [];
+  s.secili = s.secili || "";
+  s.icerik = s.icerik || "";
+
+  const yol = h("input", { class: "girdi", value: s.kok, placeholder: "C:\\yol",
+    onchange: (e) => { s.kok = e.target.value; localStorage.setItem("sakai_kok", s.kok); dosyaListele(s); } });
+
+  const liste = h("div", { class: "liste" });
+  for (const g of s.liste) {
+    liste.appendChild(h("button", { class: "liste-satir", onclick: () => g.klasor ? (s.kok = (s.kok.replace(/[\\/]$/, "") + "/" + g.ad), localStorage.setItem("sakai_kok", s.kok), dosyaListele(s)) : dosyaAc(s, g.yol) },
+      h("span", null, g.klasor ? "› " + g.ad : "  " + g.ad)
+    ));
+  }
+
+  const editor = h("textarea", { class: "metin-alan kod-alan", oninput: (e) => { s.icerik = e.target.value; s.kirli = true; } }, s.icerik);
+
+  return h("div", { class: "dosya-ekran" },
+    h("div", { class: "satir" }, yol,
+      h("button", { class: "mini", onclick: () => { const p = s.kok.split(/[\\/]/); p.pop(); s.kok = p.join("/"); localStorage.setItem("sakai_kok", s.kok); dosyaListele(s); } }, "up"),
+      h("button", { class: "mini", onclick: () => dosyaKaydet(s) }, "save")
+    ),
+    h("div", { class: "dosya-govde" },
+      h("div", { class: "kart dosya-agac" }, liste),
+      h("div", { class: "kart dosya-editor" },
+        h("div", { class: "satir" },
+          h("span", { class: "soluk" }, s.secili || "Pick a file"),
+          h("div", { class: "ara" }),
+          s.kirli ? h("span", { class: "uyari" }, "unsaved") : null
+        ),
+        editor
+      )
+    )
+  );
+}
+
+async function dosyaListele(s) {
+  try {
+    await api("/api/files/root", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: s.kok }) });
+    s.liste = await api(`/api/files/list?rel=`);
+  } catch (e) {
+    s.liste = [];
+  }
+  yeniden();
+}
+
+async function dosyaAc(s, yol) {
+  try {
+    const v = await api(`/api/files/read?yol=${encodeURIComponent(yol)}`);
+    s.icerik = v.icerik || "";
+    s.secili = yol;
+    s.kirli = false;
+  } catch (e) {
+    s.icerik = `hata: ${e.message}`;
+  }
+  yeniden();
+}
+
+async function dosyaKaydet(s) {
+  if (!s.secili) return;
+  const alan = document.querySelector(".dosya-editor textarea");
+  const icerik = alan ? alan.value : s.icerik;
+  try {
+    await api("/api/files/write", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ yol: s.secili, icerik }) });
+    s.kirli = false;
+  } catch (e) {
+    alert(e.message);
+  }
+  yeniden();
+}
+
+// ---------- Terminal ----------
+function terminal(s) {
+  s.cikti = s.cikti || "";
+  const cikti = h("pre", { class: "term-cikti" }, s.cikti);
+  const girdi = h("input", { class: "girdi term-girdi", placeholder: "command...", value: s.girdi || "",
+    oninput: (e) => { s.girdi = e.target.value; },
+    onkeydown: (e) => { if (e.key === "Enter") termCalistir(s); } });
+
+  return h("div", { class: "term" },
+    h("div", { class: "satir" },
+      h("h1", { class: "sayfa-baslik" }, "Terminal"),
+      h("div", { class: "ara" }),
+      h("button", { class: "mini", onclick: () => { s.cikti = ""; yeniden(); } }, "clear")
+    ),
+    h("div", { class: "kart term-kutu" }, cikti),
+    h("div", { class: "satir" }, h("span", { class: "soluk" }, "›"), girdi,
+      h("button", { class: "mini", onclick: () => termCalistir(s) }, "run"))
+  );
+}
+
+async function termCalistir(s) {
+  const komut = (s.girdi || "").trim();
+  if (!komut) return;
+  s.girdi = "";
+  s.cikti += `> ${komut}\n`;
+  yeniden();
+  try {
+    const v = await api("/api/term", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: komut }) });
+    s.cikti += (v.cikti || "") + "\n";
+  } catch (e) {
+    s.cikti += `error: ${e.message}\n`;
+  }
+  yeniden();
+}
+
+// ---------- Settings ----------
+function ayarlar() {
+  const m = durum.meta || { modeller: 0, saglayicilar: 0, anahtarli: 0 };
+  return h("div", { class: "kaydir" },
+    h("div", { class: "orta" },
+      h("h1", { class: "sayfa-baslik" }, "Settings"),
+      h("div", { class: "bolum" }, "System"),
+      h("div", { class: "kart" },
+        kv("Models", String(m.modeller)),
+        kv("Providers", `${m.anahtarli}/${m.saglayicilar}`),
+        kv("Chats", String(durum.threadler.length))
+      )
+    )
+  );
+}
+
 function yer(ad) {
   return h("div", { class: "kaydir" },
     h("div", { class: "orta" },
@@ -292,6 +452,8 @@ async function veriYukle() {
 
 async function baslat() {
   await veriYukle();
+  const tab = SORGU.get("tab");
+  if (tab) sekmeAc(tab);
   yeniden();
   if (OTO) {
     const s = durum.sekmeler[0];
