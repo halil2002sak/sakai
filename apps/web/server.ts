@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 const PORT = Number(process.env.WEB_PORT ?? 8522);
 const HOST = "127.0.0.1";
-const KOK = join(import.meta.dir, "public");
+const KOK = process.env.SAKAI_PUBLIC ?? join(import.meta.dir, "public");
 const DEV = process.env.SAKAI_DEV === "1";
 
 const TURLER: Record<string, string> = {

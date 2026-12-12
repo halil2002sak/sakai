@@ -44,7 +44,6 @@ export function ChatPane(props: {
   t: (k: string) => string;
   gezinti: { url: string; ad: string }[];
   onOpenSite: (url: string) => void;
-  onTray: (s: "busy" | "idle" | "error") => void;
   onThread: (id: string) => void;
   onThreads: () => void;
   onPick: (ref: string) => void;
@@ -160,7 +159,6 @@ export function ChatPane(props: {
     }
 
     setMesgul(true);
-    props.onTray("busy");
 
     setMesajlar([...gecmis, kullanici, { role: "assistant", content: [] }]);
 
@@ -225,7 +223,6 @@ export function ChatPane(props: {
         }
       }
 
-      props.onTray("idle");
       if (!toplam) {
         setMesajlar((g) => {
           const k = [...g];
@@ -244,7 +241,6 @@ export function ChatPane(props: {
         return k;
       });
       props.onEvent(m);
-      props.onTray("error");
     } finally {
       setMesgul(false);
     }

@@ -313,7 +313,6 @@ export function App() {
   const [infoAcik, setInfoAcik] = useState(false);
   const [onay, setOnay] = useState<Onay | null>(null);
   const [gezinti, setGezinti] = useState<Gezinti[]>(() => oku<Gezinti[]>("sakai_gezinti", []));
-  const [trayDurum, setTrayDurum] = useState<"idle" | "busy" | "error">("idle");
   const [paletAcik, setPaletAcik] = useState(false);
   const [menuAcik, setMenuAcik] = useState(false);
   const [ayarHedef, setAyarHedef] = useState<{ bolum: AyarBolum; n: number } | null>(null);
@@ -400,12 +399,6 @@ export function App() {
       clearInterval(z);
     };
   }, [gateway]);
-
-  useEffect(() => {
-    winApi()?.tray(acik ? trayDurum : "offline");
-  }, [acik, trayDurum]);
-
-  useEffect(() => winApi()?.onNewChat(yeniSohbet), [sekmeler, aktifSekme]);
 
   async function threadlerYukle() {
     try {
@@ -1072,7 +1065,6 @@ export function App() {
                 t={t}
                 gezinti={gezinti}
                 onOpenSite={siteAc}
-                onTray={setTrayDurum}
                 onThread={(id) => {
                   sekmeThread(s.id, id);
                   threadlerYukle();

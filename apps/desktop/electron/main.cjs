@@ -2,19 +2,21 @@
 // Starts the local gateway and web server if they are not running,
 // then shows the app in a native window.
 
-const { app, BrowserWindow, Menu, Tray, nativeImage, shell, dialog, nativeTheme, ipcMain } = require("electron");
+const { app, BrowserWindow, Menu, shell, dialog, nativeTheme, ipcMain } = require("electron");
 const { spawn, spawnSync } = require("node:child_process");
 const net = require("node:net");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const ROOT = path.resolve(__dirname, "..", "..", "..");
+const PAKET = app.isPackaged;
+const KAYNAK = PAKET ? process.resourcesPath : path.resolve(__dirname, "..", "..", "..");
+const ROOT = PAKET ? app.getPath("home") : KAYNAK;
 const WEB_URL = "http://127.0.0.1:8522";
 const GATEWAY_URL = "http://127.0.0.1:8520";
 const SMOKE = process.argv.includes("--smoke");
 
-// Keep chrome storage next to the project. AppData writes are blocked here.
-const DATA = path.join(ROOT, "data", "desktop");
+// Dev: data/desktop in the repo. Packaged: the per-user AppData folder.
+const DATA = PAKET ? app.getPath("userData") : path.join(KAYNAK, "data", "desktop");
 fs.mkdirSync(DATA, { recursive: true });
 const LOG_FILE = path.join(DATA, "electron.log");
 const SMOKE_FILE = path.join(DATA, "smoke.txt");
@@ -80,10 +82,34 @@ async function waitForPort(port, timeoutMs) {
   return false;
 }
 
+function servisEnv() {
+  const env = { ...process.env };
+  env.SAKAI_DATA = path.join(DATA, "sakai.db");
+  env.SAKAI_POOLS = PAKET ? path.join(process.resourcesPath, "pools") : path.join(KAYNAK, "pools");
+  if (PAKET) env.SAKAI_PUBLIC = path.join(process.resourcesPath, "web");
+  return env;
+}
+
 function startService(name, args) {
+  if (PAKET) {
+    const exe = path.join(process.resourcesPath, "runtime", `${name}.exe`);
+    log(`start ${name}: ${exe}`);
+    const child = spawn(exe, [], {
+      cwd: DATA,
+      env: servisEnv(),
+      windowsHide: true,
+      stdio: "ignore",
+    });
+    child.on("error", (err) => log(`${name} spawn error: ${err.message}`));
+    child.on("exit", (code) => log(`${name} exited: ${code}`));
+    services.push({ name, pid: child.pid });
+    return child;
+  }
+
   log(`start ${name}: bun ${args.join(" ")}`);
   const child = spawn("cmd.exe", ["/d", "/s", "/c", `bun ${args.join(" ")}`], {
-    cwd: ROOT,
+    cwd: KAYNAK,
+    env: servisEnv(),
     windowsHide: true,
     stdio: "ignore",
   });
@@ -121,7 +147,7 @@ function saveBounds(win) {
 // --- prefs (data/desktop/prefs.json) ---
 
 const PREFS_FILE = path.join(DATA, "prefs.json");
-const PREFS_DEFAULT = { closeToTray: true, startAtLogin: false };
+const PREFS_DEFAULT = { startAtLogin: false };
 
 function readPrefs() {
   try {
@@ -237,8 +263,6 @@ function createWindow() {
   };
   win.on("maximize", tell);
   win.on("unmaximize", tell);
-  win.on("show", () => trayMenu());
-  win.on("hide", () => trayMenu());
 
   if (bounds.maximized) win.maximize();
 
@@ -282,112 +306,19 @@ function createWindow() {
     log(`load failed ${code} ${desc} ${url}`);
   });
 
-  win.on("close", (event) => {
-    saveBounds(win);
-    if (quitting) return;
-    if (!readPrefs().closeToTray) return;
-    event.preventDefault();
-    win.hide();
-    log("window hidden to tray");
-  });
+  win.on("close", () => saveBounds(win));
   win.on("closed", () => {
     log("window closed");
-    if (quitting) app.quit();
+    app.quit();
   });
 
   win.loadURL(WEB_URL);
-  winRef = win;
-  ensureTray();
   return win;
 }
 
-// --- tray ---
+// --- window ref (terminal/dosya IPC icin) ---
 
-let tray = null;
 let winRef = null;
-let trayState = "idle";
-let quitting = false;
-
-function trayImage(state) {
-  const s = ["busy", "error", "offline"].includes(state) ? state : "idle";
-  return nativeImage.createFromPath(path.join(__dirname, "tray", `tray-${s}.ico`));
-}
-
-function windowVisible() {
-  return Boolean(winRef && !winRef.isDestroyed() && winRef.isVisible() && !winRef.isMinimized());
-}
-
-function toggleWindow() {
-  if (!winRef || winRef.isDestroyed()) return;
-  if (windowVisible()) {
-    winRef.hide();
-  } else {
-    winRef.show();
-    winRef.focus();
-  }
-  trayMenu();
-}
-
-function trayMenu() {
-  if (!tray) return;
-  const menu = Menu.buildFromTemplate([
-    { label: windowVisible() ? "Hide" : "Show", click: toggleWindow },
-    {
-      label: "New chat",
-      click: () => {
-        if (!winRef || winRef.isDestroyed()) return;
-        winRef.show();
-        winRef.focus();
-        winRef.webContents.send("tray:new-chat");
-      },
-    },
-    { type: "separator" },
-    { label: `sakai · ${trayState}`, enabled: false },
-    { type: "separator" },
-    {
-      label: "Reload",
-      click: () => {
-        if (winRef && !winRef.isDestroyed()) winRef.webContents.reload();
-      },
-    },
-    { label: "Quit", click: () => { quitting = true; app.quit(); } },
-  ]);
-  tray.setContextMenu(menu);
-}
-
-function ensureTray() {
-  if (tray) {
-    trayMenu();
-    return;
-  }
-  const ikon = trayImage(trayState);
-  tray = new Tray(ikon);
-  tray.setToolTip("sakai");
-  log(`tray icon: ${ikon.isEmpty() ? "bos" : ikon.getSize().width + "px"}`);
-  setTimeout(() => {
-    try {
-      log(`tray durum: destroyed=${tray.isDestroyed()} bounds=${JSON.stringify(tray.getBounds())}`);
-    } catch (err) {
-      log(`tray durum hatasi: ${err && err.message}`);
-    }
-  }, 3000);
-  tray.on("click", toggleWindow);
-  tray.on("double-click", toggleWindow);
-  trayMenu();
-  log("tray ready");
-}
-
-function setTrayState(next) {
-  trayState = ["idle", "busy", "error", "offline"].includes(next) ? next : "idle";
-  if (!tray) return;
-  try {
-    tray.setImage(trayImage(trayState));
-    tray.setToolTip(`sakai · ${trayState}`);
-    trayMenu();
-  } catch (err) {
-    log(`tray: ${err && err.message}`);
-  }
-}
 
 function buildMenu() {
   const template = [
@@ -426,14 +357,12 @@ ipcMain.on("win:close", () => {
 
 ipcMain.handle("win:is-max", () => BrowserWindow.getFocusedWindow()?.isMaximized() ?? false);
 
-ipcMain.on("win:tray", (_event, state) => setTrayState(state));
-
 ipcMain.handle("prefs:get", () => readPrefs());
 
 ipcMain.handle("prefs:set", (_event, next) => {
   const prefs = writePrefs(next);
   if (next && Object.prototype.hasOwnProperty.call(next, "startAtLogin")) applyLogin(prefs);
-  log(`prefs: closeToTray=${prefs.closeToTray} startAtLogin=${prefs.startAtLogin}`);
+  log(`prefs: startAtLogin=${prefs.startAtLogin}`);
   return prefs;
 });
 
@@ -468,7 +397,7 @@ function shellListesi() {
 const SHELLS = shellListesi();
 
 function shellTanim(id) {
-  const gecmis = path.join(ROOT, "data", "desktop", "pshistory.txt");
+  const gecmis = path.join(DATA, "pshistory.txt");
   const psArgs = [
     "-NoLogo",
     "-NoProfile",

@@ -14,10 +14,10 @@ Layout: top bar has the SAKAI wordmark (click = Home) and tabs (Home, Chat, Sess
 - Files: choose a folder, browse the tree, open and edit a file, save with Ctrl+S. Access is limited to the chosen folder.
 - Chat: streaming, markdown and code blocks (copy), copy answer, regenerate, "Why?", image/video/audio attachments.
 
-Settings sections: General (gateway, name, language, modality, terminal shell, AI on/off, close to tray, start at login), Account (name and counts), Appearance (themes: Graphite, Slate, Paper, plus custom themes), Models (on/off and reasoning budget per model), Purposes (chat takes several models; embed, rerank, safety, pii, translate, decide take one), Connections (providers, keys, test), Persona profiles, API (base URL, endpoints, curl example), Advanced (version, API, DB).
+Settings sections: General (gateway, name, language, modality, terminal shell, AI on/off, start at login), Account (name and counts), Appearance (themes: Graphite, Slate, Paper, plus custom themes), Models (on/off and reasoning budget per model), Purposes (chat takes several models; embed, rerank, safety, pii, translate, decide take one), Connections (providers, keys, test), Persona profiles, API (base URL, endpoints, curl example), Advanced (version, API, DB).
 
 Data: data/sakai.db (SQLite), data/desktop (window, terminal history, logs), pools/*.json, pools/keys.json for UI keys. Commands: bun run app, bun run start, bun run web, bun run dev, bun test.
 
-Tray: closing the window hides sakai to the tray (setting, on by default); quit from the tray menu. The tray icon is a dark rounded square with a light S; it turns red on error and dim when offline. Start at login is a setting (off by default).
+Closing the window quits sakai. Start at login is a setting (off by default). There is no tray icon in v1.0.
 AI can be turned off in Settings > General: Home, Browser, Terminal and Files stay, while Chat, Sessions and Logs are hidden. That is the plain-workstation mode.
 Limits: localhost only and no auth; no installer or auto-update; agents/workflows/swarms are definitions without a runner; no artifact preview; no cost tracking; the whole message list is sent as context; terminal is a real PTY but the app has no PTY session restore.`;

@@ -2,7 +2,7 @@
 
 export type ShellDef = { id: string; ad: string };
 
-export type Prefs = { closeToTray: boolean; startAtLogin: boolean };
+export type Prefs = { startAtLogin: boolean };
 
 export type WinApi = {
   minimize: () => void;
@@ -10,12 +10,10 @@ export type WinApi = {
   close: () => void;
   isMax: () => Promise<boolean>;
   onState: (cb: (max: boolean) => void) => () => void;
-  tray: (state: "idle" | "busy" | "error" | "offline") => void;
   prefs: {
     get: () => Promise<Prefs>;
     set: (next: Partial<Prefs>) => Promise<Prefs>;
   };
-  onNewChat: (cb: () => void) => () => void;
   term: {
     shells: () => Promise<ShellDef[]>;
     create: (id: string, cols: number, rows: number, shell: string) => void;

@@ -282,16 +282,6 @@ export function SettingsView(props: {
               {prefs && (
                 <>
                   <div className="ayar-satir">
-                    <span>{t("settings.tray")}</span>
-                    <Switch
-                      checked={prefs.closeToTray}
-                      onChange={(v) => ayarlaPrefs({ closeToTray: v })}
-                      disabled={props.mod === "view"}
-                    />
-                  </div>
-                  <p className="ayar-not">{t("settings.trayHint")}</p>
-
-                  <div className="ayar-satir">
                     <span>{t("settings.login")}</span>
                     <Switch
                       checked={prefs.startAtLogin}

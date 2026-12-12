@@ -12839,8 +12839,6 @@ var en = {
   "home.sites": "Recent sites",
   "settings.ai": "AI features",
   "settings.aiHint": "Turn off to use sakai as a plain workstation. Browser, terminal and files stay.",
-  "settings.tray": "Close to tray",
-  "settings.trayHint": "Closing the window keeps sakai running in the tray. Quit from the tray menu.",
   "settings.login": "Start at login",
   "settings.loginHint": "Launch sakai when Windows starts.",
   "tab.api": "API",
@@ -13148,8 +13146,6 @@ var tr = {
   "home.sites": "Son siteler",
   "settings.ai": "Yapay zeka",
   "settings.aiHint": "Kapalıyken sakai düz bir istasyon olur. Tarayıcı, terminal ve dosyalar kalır.",
-  "settings.tray": "Kapatınca tepsiye in",
-  "settings.trayHint": "Pencere kapanınca sakai tepside çalışmaya devam eder. Çıkış tepsi menüsünden.",
   "settings.login": "Açılışta başlat",
   "settings.loginHint": "Windows açılınca sakai kendiliğinden başlar.",
   "tab.api": "API",
@@ -14927,23 +14923,6 @@ function SettingsView(props) {
                         }),
                         prefs && /* @__PURE__ */ jsx_runtime5.jsxs(jsx_runtime5.Fragment, {
                           children: [
-                            /* @__PURE__ */ jsx_runtime5.jsxs("div", {
-                              className: "ayar-satir",
-                              children: [
-                                /* @__PURE__ */ jsx_runtime5.jsx("span", {
-                                  children: t("settings.tray")
-                                }),
-                                /* @__PURE__ */ jsx_runtime5.jsx(Switch, {
-                                  checked: prefs.closeToTray,
-                                  onChange: (v) => ayarlaPrefs({ closeToTray: v }),
-                                  disabled: props.mod === "view"
-                                })
-                              ]
-                            }),
-                            /* @__PURE__ */ jsx_runtime5.jsx("p", {
-                              className: "ayar-not",
-                              children: t("settings.trayHint")
-                            }),
                             /* @__PURE__ */ jsx_runtime5.jsxs("div", {
                               className: "ayar-satir",
                               children: [
@@ -20822,7 +20801,6 @@ function ChatPane(props) {
       props.onThread(yeni.id);
     }
     setMesgul(true);
-    props.onTray("busy");
     setMesajlar([...gecmis, kullanici, { role: "assistant", content: [] }]);
     let toplam = "";
     try {
@@ -20883,7 +20861,6 @@ function ChatPane(props) {
           throw new Error(ev.error.message);
         }
       }
-      props.onTray("idle");
       if (!toplam) {
         setMesajlar((g) => {
           const k = [...g];
@@ -20902,7 +20879,6 @@ function ChatPane(props) {
         return k;
       });
       props.onEvent(m);
-      props.onTray("error");
     } finally {
       setMesgul(false);
     }
@@ -31936,11 +31912,11 @@ Layout: top bar has the SAKAI wordmark (click = Home) and tabs (Home, Chat, Sess
 - Files: choose a folder, browse the tree, open and edit a file, save with Ctrl+S. Access is limited to the chosen folder.
 - Chat: streaming, markdown and code blocks (copy), copy answer, regenerate, "Why?", image/video/audio attachments.
 
-Settings sections: General (gateway, name, language, modality, terminal shell, AI on/off, close to tray, start at login), Account (name and counts), Appearance (themes: Graphite, Slate, Paper, plus custom themes), Models (on/off and reasoning budget per model), Purposes (chat takes several models; embed, rerank, safety, pii, translate, decide take one), Connections (providers, keys, test), Persona profiles, API (base URL, endpoints, curl example), Advanced (version, API, DB).
+Settings sections: General (gateway, name, language, modality, terminal shell, AI on/off, start at login), Account (name and counts), Appearance (themes: Graphite, Slate, Paper, plus custom themes), Models (on/off and reasoning budget per model), Purposes (chat takes several models; embed, rerank, safety, pii, translate, decide take one), Connections (providers, keys, test), Persona profiles, API (base URL, endpoints, curl example), Advanced (version, API, DB).
 
 Data: data/sakai.db (SQLite), data/desktop (window, terminal history, logs), pools/*.json, pools/keys.json for UI keys. Commands: bun run app, bun run start, bun run web, bun run dev, bun test.
 
-Tray: closing the window hides sakai to the tray (setting, on by default); quit from the tray menu. The tray icon is a dark rounded square with a light S; it turns red on error and dim when offline. Start at login is a setting (off by default).
+Closing the window quits sakai. Start at login is a setting (off by default). There is no tray icon in v1.0.
 AI can be turned off in Settings > General: Home, Browser, Terminal and Files stay, while Chat, Sessions and Logs are hidden. That is the plain-workstation mode.
 Limits: localhost only and no auth; no installer or auto-update; agents/workflows/swarms are definitions without a runner; no artifact preview; no cost tracking; the whole message list is sent as context; terminal is a real PTY but the app has no PTY session restore.`;
 
@@ -32400,7 +32376,6 @@ function App() {
   const [infoAcik, setInfoAcik] = import_react19.useState(false);
   const [onay, setOnay] = import_react19.useState(null);
   const [gezinti, setGezinti] = import_react19.useState(() => oku("sakai_gezinti", []));
-  const [trayDurum, setTrayDurum] = import_react19.useState("idle");
   const [paletAcik, setPaletAcik] = import_react19.useState(false);
   const [menuAcik, setMenuAcik] = import_react19.useState(false);
   const [ayarHedef, setAyarHedef] = import_react19.useState(null);
@@ -32471,10 +32446,6 @@ function App() {
       clearInterval(z);
     };
   }, [gateway]);
-  import_react19.useEffect(() => {
-    winApi()?.tray(acik ? trayDurum : "offline");
-  }, [acik, trayDurum]);
-  import_react19.useEffect(() => winApi()?.onNewChat(yeniSohbet), [sekmeler, aktifSekme]);
   async function threadlerYukle() {
     try {
       const r = await threadApi.liste(gateway, arsiv);
@@ -33138,7 +33109,6 @@ ${SAKAI_BILGI}`,
                 t,
                 gezinti,
                 onOpenSite: siteAc,
-                onTray: setTrayDurum,
                 onThread: (id) => {
                   sekmeThread(s.id, id);
                   threadlerYukle();

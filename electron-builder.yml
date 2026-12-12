@@ -1,0 +1,53 @@
+appId: com.halilsak.sakai
+productName: sakai
+copyright: Halil Sak
+
+directories:
+  output: build/dist
+  buildResources: build
+
+# Uygulama dosyalari: kabuk + gerekli calisma zamani
+files:
+  - "apps/desktop/electron/**/*"
+  - "package.json"
+  - "!**/*.map"
+  - "!apps/web/**"
+  - "!apps/gateway/**"
+  - "!packages/**"
+  - "!data/**"
+  - "!build/**"
+  - "!docs/**"
+  - "!test/**"
+  - "!pools/**"
+  - "!**/node_modules/.cache/**"
+
+# Servisler, havuzlar ve arayuz dosyalari asar disinda
+extraResources:
+  - from: build/runtime
+    to: runtime
+  - from: pools
+    to: pools
+  - from: apps/web/public
+    to: web
+
+asar: true
+asarUnpack:
+  - "**/node_modules/@homebridge/node-pty-prebuilt-multiarch/**"
+
+# Visual Studio yok; node-pty prebuilt ikili zaten Electron ile calisiyor.
+npmRebuild: false
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+  artifactName: sakai-${version}-setup.${ext}
+
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: sakai
+  deleteAppDataOnUninstall: false
