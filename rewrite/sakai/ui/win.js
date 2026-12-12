@@ -34,6 +34,7 @@
     termSize: (c, r) => gonder(`term-size:${c},${r}`),
     termRestart: () => gonder("term-restart"),
     termCtrlC: () => gonder("term-ctrlc"),
+    termKabuk: (id) => gonder("term-shell:" + id),
     prefsGet: () => gonder("prefs-get"),
     prefsSetLogin: (v) => gonder("prefs-login:" + (v ? "1" : "0")),
 

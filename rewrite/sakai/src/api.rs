@@ -894,14 +894,82 @@ impl Api {
             > 0
     }
 
-    pub fn kabuk_oturum(&self, cwd: &std::path::Path, komut: &str) -> (String, PathBuf) {
+    pub fn kabuklar(&self) -> Vec<Value> {
+        let mut out: Vec<Value> = Vec::new();
+        let varmi = |exe: &str| {
+            std::process::Command::new("where")
+                .arg(exe)
+                .output()
+                .map(|o| o.status.success())
+                .unwrap_or(false)
+        };
+        if varmi("pwsh") {
+            out.push(json!({"id": "pwsh", "ad": "PowerShell 7"}));
+        }
+        out.push(json!({"id": "powershell", "ad": "Windows PowerShell"}));
+        out.push(json!({"id": "cmd", "ad": "Command Prompt"}));
+        if std::path::Path::new(r"C:\Program Files\Git\bin\bash.exe").exists() {
+            out.push(json!({"id": "gitbash", "ad": "Git Bash"}));
+        }
+        if let Ok(o) = std::process::Command::new("wsl").args(["-l", "-q"]).output() {
+            if o.status.success() && !String::from_utf8_lossy(&o.stdout).trim().is_empty() {
+                out.push(json!({"id": "wsl", "ad": "WSL"}));
+            }
+        }
+        out
+    }
+
+    pub fn kabuk_oturum(&self, cwd: &std::path::Path, komut: &str, kabuk: &str) -> (String, PathBuf) {
         let temiz = komut.trim_end_matches(['\r', '\n']);
         let cwd_str = cwd.to_string_lossy().replace('\'', "''");
-        let script = format!(
-            "Set-Location -LiteralPath '{cwd_str}'; {temiz}; Write-Output ('__SAKAI_CWD__' + $PWD.Path)"
-        );
-        let cocuk = std::process::Command::new("powershell")
-            .args(["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", &script])
+        let (exe, arglar): (String, Vec<String>) = match kabuk {
+            "cmd" => (
+                "cmd".to_string(),
+                vec![
+                    "/Q".to_string(),
+                    "/C".to_string(),
+                    format!("cd /d \"{}\" & {} & echo __SAKAI_CWD__%CD%", cwd.to_string_lossy(), temiz),
+                ],
+            ),
+            "gitbash" => {
+                let unix = cwd.to_string_lossy().replace('\\', "/").replace('\'', "'\\''");
+                (
+                    r"C:\Program Files\Git\bin\bash.exe".to_string(),
+                    vec!["-c".to_string(), format!("cd '{unix}' && {temiz}; printf '__SAKAI_CWD__%s\\n' \"$PWD\"")],
+                )
+            }
+            "wsl" => (
+                "wsl".to_string(),
+                vec![
+                    "-e".to_string(),
+                    "bash".to_string(),
+                    "-c".to_string(),
+                    format!("{temiz}; printf '__SAKAI_CWD__%s\\n' \"$PWD\""),
+                ],
+            ),
+            "pwsh" => (
+                "pwsh".to_string(),
+                vec![
+                    "-NoLogo".to_string(),
+                    "-NoProfile".to_string(),
+                    "-NonInteractive".to_string(),
+                    "-Command".to_string(),
+                    format!("Set-Location -LiteralPath '{cwd_str}'; {temiz}; Write-Output ('__SAKAI_CWD__' + $PWD.Path)"),
+                ],
+            ),
+            _ => (
+                "powershell".to_string(),
+                vec![
+                    "-NoLogo".to_string(),
+                    "-NoProfile".to_string(),
+                    "-NonInteractive".to_string(),
+                    "-Command".to_string(),
+                    format!("Set-Location -LiteralPath '{cwd_str}'; {temiz}; Write-Output ('__SAKAI_CWD__' + $PWD.Path)"),
+                ],
+            ),
+        };
+        let cocuk = std::process::Command::new(&exe)
+            .args(&arglar)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped())
@@ -922,7 +990,7 @@ impl Api {
                 let mut satirlar: Vec<&str> = s.lines().collect();
                 if let Some(i) = satirlar.iter().rposition(|l| l.starts_with("__SAKAI_CWD__")) {
                     let yol = satirlar[i].trim_start_matches("__SAKAI_CWD__").trim();
-                    if !yol.is_empty() {
+                    if !yol.is_empty() && kabuk != "wsl" {
                         yeni = PathBuf::from(yol);
                     }
                     satirlar.remove(i);
@@ -2289,15 +2357,6 @@ impl Api {
     ) -> (Vec<Value>, Vec<(Value, Value)>) {
         let baslangic = std::time::Instant::now();
         let mut sistem = self.sistem_metni();
-        let butce = match effort {
-            "low" => 3000,
-            "medium" => 5000,
-            "high" => 8000,
-            _ => 0,
-        };
-        if butce > 0 {
-            sistem += &format!("\n\nReasoning budget: keep your internal reasoning within {butce} tokens. Be dense, not long.");
-        }
         if !ek_talimat.trim().is_empty() {
             sistem += "\n\n";
             sistem += ek_talimat.trim();
@@ -2341,6 +2400,39 @@ impl Api {
                 adaylar.sort_by_key(|(_, m)| {
                     if m.get("ref").and_then(|v| v.as_str()) == Some(secilen.as_str()) { 0 } else { 1 }
                 });
+            }
+        }
+
+        // model basina butce (perModel) genel effortu ezer
+        {
+            let eff = {
+                let md = self.model_durum.lock().unwrap().clone();
+                let ilk_ref = adaylar
+                    .first()
+                    .and_then(|(_, m)| m.get("ref"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                md.get("butce")
+                    .and_then(|b| b.get(&ilk_ref))
+                    .and_then(|v| v.as_str())
+                    .filter(|s| *s != "default")
+                    .map(|s| s.to_string())
+                    .unwrap_or_else(|| effort.to_string())
+            };
+            let n = match eff.as_str() {
+                "low" => 3000,
+                "medium" => 5000,
+                "high" => 8000,
+                _ => 0,
+            };
+            if n > 0 {
+                if let Some(s0) = mesajlar.first_mut() {
+                    let mevcut = s0.get("content").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                    s0["content"] = json!(format!(
+                        "{mevcut}\n\nReasoning budget: keep your internal reasoning within {n} tokens. Be dense, not long."
+                    ));
+                }
             }
         }
 

@@ -9,6 +9,8 @@ Thumbs.db
 build/
 !rewrite/sakai/build/
 !rewrite/sakai/build/icon.ico
+!rewrite/sakai/build/icon-busy.ico
+!rewrite/sakai/build/icon-error.ico
 
 *.lnk
 sakai-broken/

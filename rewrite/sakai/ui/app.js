@@ -46,6 +46,8 @@ const durum = {
   giris: localStorage.getItem("sakai_giris") === "true",
   bolt: localStorage.getItem("sakai_bolts") !== "false",
   havuzlar: null,
+  kabuklar: [],
+  kabuk: localStorage.getItem("sakai_kabuk") || "",
   gezinti: oku("sakai_gezinti", []),
 };
 if (!Array.isArray(durum.gezinti)) durum.gezinti = [];
@@ -184,8 +186,133 @@ async function api(yol, secenek) {
   return v;
 }
 
+const TR_SOZLUK = {
+  "Home": "Ana sayfa", "Chat": "Sohbet", "Sessions": "Oturumlar", "Files": "Dosyalar",
+  "Terminal": "Terminal", "Browser": "Tarayıcı", "Settings": "Ayarlar", "Logs": "Günlükler",
+  "New tab": "Yeni sekme", "Close tab": "Sekmeyi kapat", "Close": "Kapat", "Minimize": "Küçült",
+  "Maximize": "Büyüt", "Restore": "Geri yükle", "Window": "Pencere",
+  "Connected · local · API": "Bağlı · yerel · API", "Offline": "Çevrimdışı", "Restart": "Yeniden başlat",
+  "Terminal shell": "Terminal kabuğu", "Persona": "Persona", "Default": "Varsayılan",
+  "Manage personas": "Personaları yönet", "Shortcuts": "Kısayollar",
+  "Command palette": "Komut paleti", "Search commands": "Komut ara", "No commands.": "Komut yok.",
+  "Enter to open · Esc to close": "Açmak için Enter · Kapatmak için Esc",
+  "Tab": "Sekme", "Theme": "Tema", "Info": "Bilgi", "Level": "Seviye",
+  "New chat": "Yeni sohbet", "Search sessions": "Oturumlarda ara", "Archive": "Arşiv",
+  "Delete session?": "Oturum silinsin mi?", "Move to archive? It stays for 30 days.": "Arşive taşınsın mı? 30 gün saklanır.",
+  "Delete permanently?": "Kalıcı olarak silinsin mi?", "This chat will be deleted permanently.": "Bu sohbet kalıcı olarak silinecek.",
+  "Delete": "Sil", "Cancel": "Vazgeç", "Restore": "Geri al", "Untitled": "Başlıksız",
+  "No sessions yet.": "Henüz oturum yok.", "Archive is empty.": "Arşiv boş.",
+  "Delete session": "Oturumu sil", "Delete permanently": "Kalıcı sil",
+  "What are we working on?": "Neyin üzerinde çalışıyoruz?",
+  "Explain an error": "Bir hatayı açıkla", "Summarize a document": "Bir belgeyi özetle", "Plan a small task": "Küçük bir görev planla",
+  "Ask anything. Sakai picks the model.": "Bir şey sor. Sakai modeli seçer.",
+  "Thinking": "Düşünüyor", "copy": "kopyala", "regenerate": "yeniden üret", "why?": "neden?",
+  "Send": "Gönder", "Attach": "Ekle", "Remove": "Kaldır", "Image": "Resim", "Video": "Video", "Audio": "Ses",
+  "Open a page": "Bir sayfa aç", "Enter an address above.": "Yukarıya bir adres girin.",
+  "Address": "Adres", "Back": "Geri", "Forward": "İleri", "Reload": "Yenile",
+  "Open in a new tab": "Yeni sekmede aç", "Open": "Aç",
+  "Your local workstation.": "Yerel çalışma alanınız.",
+  "Recent sessions": "Son oturumlar", "Recent sites": "Son siteler",
+  "No folder": "Klasör yok", "Folder path": "Klasör yolu", "Open folder": "Klasör aç",
+  "Choose a folder to browse and edit files.": "Dosyaları göz atıp düzenlemek için bir klasör seçin.",
+  "Pick a file from the tree.": "Ağaçtan bir dosya seçin.",
+  "Save": "Kaydet", "New file": "Yeni dosya", "New file path": "Yeni dosya yolu",
+  "Settings": "Ayarlar", "View": "Görünüm", "Edit": "Düzenle",
+  "General": "Genel", "Connection, name and display.": "Bağlantı, isim ve görünüm.",
+  "Connection": "Bağlantı", "Name": "İsim", "Shown in the greeting.": "Selamlaba gösterilir.",
+  "Your name": "İsminiz", "Gateway": "Geçit", "embedded": "gömülü", "Status": "Durum",
+  "Selection": "Seçim", "auto": "otomatik", "Start at login": "Başlangıçta başlat",
+  "Account": "Hesap", "Your local profile.": "Yerel profiliniz.", "No name": "İsimsiz",
+  "local account": "yerel hesap", "Sessions": "Oturumlar", "Messages": "Mesajlar", "Models": "Modeller",
+  "Tools": "Araçlar", "Agents": "Ajanlar", "Flows": "Akışlar", "Swarms": "Sürüler",
+  "Language": "Dil", "DB": "DB", "Version": "Sürüm", "Local SQLite": "Yerel SQLite",
+  "Appearance": "Görünüm", "Themes change colors only. Layout stays the same.": "Temalar yalnızca renkleri değiştirir; düzen aynı kalır.",
+  "Dark": "Koyu", "Light": "Açık", "New theme": "Yeni tema", "Custom": "Özel",
+  "All models in one panel.": "Tüm modeller tek panelde.", "Search models": "Model ara",
+  "Modality helpers": "Medya yardımcıları", "Media goes to helper models.": "Medya, yardımcı modellere gider.",
+  "Low": "Düşük", "Medium": "Orta", "High": "Yüksek", "Default": "Varsayılan",
+  "No models match.": "Eşleşen model yok.", "Reasoning": "Muhakeme",
+  "Select all": "Tümünü seç", "Turn on": "Aç", "Turn off": "Kapat", "Clear": "Temizle",
+  "Purposes": "Amaçlar", "Which models each task may use.": "Her görevin hangi modelleri kullanabileceği.",
+  "Pick which models the chat may use. Nothing selected means all models.": "Sohbetin hangi modelleri kullanabileceğini seçin. Seçim yoksa tüm modeller kullanılır.",
+  "Chat": "Sohbet", "All models": "Tüm modeller", "Choose models": "Model seç", "Use all": "Tümünü kullan",
+  "Tasks use a single model.": "Görevler tek model kullanır.",
+  "Embed": "Gömme", "Rerank": "Yeniden sıralama", "Safety": "Güvenlik", "Pii": "Kişisel veri",
+  "Translate": "Çeviri", "Decide": "Karar",
+  "Connections": "Bağlantılar", "Model providers and keys.": "Model sağlayıcıları ve anahtarlar.",
+  "Add provider": "Sağlayıcı ekle", "Built-in": "Yerleşik", "Key set": "Anahtar var", "No key": "Anahtar yok",
+  "Test": "Test et", "Testing…": "Sınıyor…", "Adapter": "Adaptör", "Base URL": "Temel URL", "API key": "API anahtarı",
+  "Stored locally. Never shown again.": "Yerelde saklanır. Bir daha gösterilmez.",
+  "No providers yet.": "Henüz sağlayıcı yok.", "Edit provider": "Sağlayıcıyı düzenle",
+  "Delete provider?": "Sağlayıcı silinsin mi?", "will be removed.": "kaldırılacak.",
+  "Persona": "Persona", "Instruction profiles for chat.": "Sohbet için talimat profilleri.",
+  "Profiles": "Profiller", "New": "Yeni", "Base": "Temel", "Unnamed": "İsimsiz",
+  "Instructions": "Talimatlar", "Delete persona?": "Persona silinsin mi?",
+  "The default profile uses the base instructions above.": "Varsayılan profil yukarıdaki temel talimatları kullanır.",
+  "Appended to the base instructions.": "Temel talimatlara eklenir.",
+  "API": "API", "Embedded local API. No server, no port.": "Gömülü yerel API. Sunucu yok, port yok.",
+  "Connected · local": "Bağlı · yerel", "Base": "Temel", "Copy": "Kopyala", "Copied": "Kopyalandı",
+  "Endpoints": "Uçlar", "Example": "Örnek",
+  "Advanced": "Gelişmiş", "Technical details of this install.": "Bu kurulumun teknik ayrıntıları.",
+  "Events": "Olaylar", "No events yet.": "Henüz olay yok.",
+  "Why?": "Neden?", "Message": "Mesaj", "Model": "Model", "Settings": "Ayarlar", "Pick": "Seçim",
+  "Judge": "Hakem", "Auto": "Otomatik", "Tools": "Araçlar", "Usage": "Kullanım", "Answer": "Cevap",
+  "No decision details recorded.": "Karar ayrıntısı kaydedilmemiş.",
+  "About sakai": "sakai hakkında", "A local workstation. Chats, files and settings stay on this device.": "Yerel bir çalışma alanı. Sohbetler, dosyalar ve ayarlar bu cihazda kalır.",
+  "Database": "Veritabanı", "Data": "Veri", "local": "yerel",
+  "Intelligence": "Zeka", "Passes": "Tur", "New persona": "Yeni persona",
+};
+const TR_DESENLER = [
+  [/^(\d+) sessions$/, "$1 oturum"],
+  [/^(\d+) session$/, "$1 oturum"],
+  [/^(\d+) events$/, "$1 olay"],
+  [/^(\d+) event$/, "$1 olay"],
+  [/^(\d+) messages$/, "$1 mesaj"],
+  [/^(\d+) models$/, "$1 model"],
+  [/^(\d+)\/(\d+) enabled$/, "$1/$2 etkin"],
+  [/^(\d+) selected$/, "$1 seçili"],
+  [/^(\d+) models found$/, "$1 model bulundu"],
+  [/^Appearance: (.+)$/, "Görünüm: $1"],
+  [/^Intelligence: (.+)$/, "Zeka: $1"],
+  [/^Custom (\d+)$/, "Özel $1"],
+  [/^(\d+)s$/, "$1sn"],
+];
+function cevirMetin(metin) {
+  const bosluk = metin.match(/^(\s*)(.*?)(\s*)$/s);
+  if (!bosluk) return metin;
+  const [, on, govde, son] = bosluk;
+  if (TR_SOZLUK[govde]) return on + TR_SOZLUK[govde] + son;
+  for (const [desen, yerine] of TR_DESENLER) {
+    if (desen.test(govde)) return on + govde.replace(desen, yerine) + son;
+  }
+  return metin;
+}
+function cevirDom(kok) {
+  if (durum.dil !== "tr") return;
+  const atla = (el) => el.closest && el.closest(".mesajlar,.term-cikti,.dosya-agac,.olay-liste,.api-kod,.mono,textarea");
+  const yuruyucu = document.createTreeWalker(kok, NodeFilter.SHOW_TEXT);
+  const dugumler = [];
+  while (yuruyucu.nextNode()) dugumler.push(yuruyucu.currentNode);
+  for (const d of dugumler) {
+    if (!d.parentElement || atla(d.parentElement)) continue;
+    const yeni = cevirMetin(d.nodeValue);
+    if (yeni !== d.nodeValue) d.nodeValue = yeni;
+  }
+  kok.querySelectorAll("[title],[placeholder]").forEach((el) => {
+    if (atla(el)) return;
+    for (const ad of ["title", "placeholder"]) {
+      const v = el.getAttribute(ad);
+      if (v) {
+        const yeni = cevirMetin(v);
+        if (yeni !== v) el.setAttribute(ad, yeni);
+      }
+    }
+  });
+}
+
 function yeniden() {
   ciz(KOK, gorunum());
+  cevirDom(KOK);
   setTimeout(browserSenkr, 0);
 }
 
@@ -364,6 +491,7 @@ function durumCubugu() {
         h("span", { class: "nokta " + (hata ? "kotu" : "iyi") })),
       aktif?.tur === "terminal"
         ? h("span", { class: "durum-term" },
+            kabukSecimi(false, "durum-sec"),
             h("button", {
               type: "button", class: "durum-term-btn", title: "Restart",
               onclick: () => { window.__sakaiTermTemizle?.(); window.sakaiWin?.termRestart(); },
@@ -499,6 +627,10 @@ function markdownBasit(metin) {
 function selamMetni() {
   const saat = new Date().getHours();
   const ad = (localStorage.getItem("sakai_isim") || "").trim();
+  if (durum.dil === "tr") {
+    const selam = saat < 5 ? "İyi geceler" : saat < 12 ? "Günaydın" : saat < 18 ? "İyi öğleden sonralar" : saat < 23 ? "İyi akşamlar" : "İyi geceler";
+    return ad ? `${selam}, ${ad}` : selam;
+  }
   const selam = saat < 5 ? "Good night" : saat < 12 ? "Good morning" : saat < 18 ? "Good afternoon" : saat < 23 ? "Good evening" : "Good night";
   return ad ? `${selam}, ${ad}` : selam;
 }
@@ -2115,6 +2247,13 @@ function ayarlar() {
           ayarSatir("Status", durum.durum),
           ayarSatir("Selection", "auto"),
           h("div", { class: "ayar-satir" },
+            h("span", null, "Language"),
+            segDugme([{ value: "en", label: "EN" }, { value: "tr", label: "TR" }], durum.dil,
+              (v) => { durum.dil = v; localStorage.setItem("sakai_lang", v); yeniden(); }, !durum.ayarDuzenle, true)),
+          h("div", { class: "ayar-satir" },
+            h("span", null, "Terminal shell"),
+            kabukSecimi(!durum.ayarDuzenle)),
+          h("div", { class: "ayar-satir" },
             h("span", null, "Start at login"),
             switchDugme(durum.giris, (v) => {
               durum.giris = v;
@@ -2341,6 +2480,30 @@ async function veriYukle() {
       if (!profiller.some((p) => p.id === "default")) profiller.unshift({ id: "default", ad: "Default", not: "" });
     }
   } catch { /* havuzlar arka planda kalir */ }
+  try {
+    const sh = await api("/api/shells");
+    if (Array.isArray(sh.items) && sh.items.length) {
+      durum.kabuklar = sh.items;
+      if (!durum.kabuk || !durum.kabuklar.some((k) => k.id === durum.kabuk)) {
+        durum.kabuk = durum.kabuklar.find((k) => k.id === "pwsh")?.id || durum.kabuklar[0].id;
+        localStorage.setItem("sakai_kabuk", durum.kabuk);
+      }
+      window.sakaiWin?.termKabuk(durum.kabuk);
+    }
+  } catch { /* kabuklar arka planda kalir */ }
+}
+function kabukSec(v) {
+  durum.kabuk = v;
+  localStorage.setItem("sakai_kabuk", v);
+  window.sakaiWin?.termKabuk(v);
+  yeniden();
+}
+function kabukSecimi(engelli = false, sinif = "ayar-sec") {
+  const liste = durum.kabuklar.length ? durum.kabuklar : [{ id: "powershell", ad: "Windows PowerShell" }];
+  return h("select", {
+    class: sinif, "aria-label": "Terminal shell", disabled: engelli,
+    onchange: (e) => kabukSec(e.target.value),
+  }, ...liste.map((k) => h("option", { value: k.id, selected: durum.kabuk === k.id }, k.ad)));
 }
 
 function genelDinleyiciler() {
@@ -2405,6 +2568,11 @@ function genelDinleyiciler() {
 }
 
 async function baslat() {
+  const lg = SORGU.get("lang");
+  if (lg === "tr" || lg === "en") {
+    durum.dil = lg;
+    localStorage.setItem("sakai_lang", lg);
+  }
   genelDinleyiciler();
   sekmeleriYukle();
   await veriYukle();

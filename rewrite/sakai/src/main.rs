@@ -25,6 +25,14 @@ fn tepsi_temizle() {
 fn tepsi_temizle() {}
 
 #[cfg(windows)]
+fn tray_durum(d: i32) {
+    tray::durum_koy(d);
+}
+
+#[cfg(not(windows))]
+fn tray_durum(_d: i32) {}
+
+#[cfg(windows)]
 fn tekil_kilidi() -> Option<isize> {
     use winapi::um::errhandlingapi::GetLastError;
     use winapi::um::synchapi::CreateMutexW;
@@ -94,6 +102,7 @@ enum Komut {
     TermBoyut(String),
     TermBaslat,
     TermIstem(String),
+    TermKabuk(String),
     TermDurdur,
     PrefsLogin(bool),
     PrefsGet,
@@ -249,6 +258,7 @@ fn api_yanit(
             let yol = b.get("path").and_then(|v| v.as_str()).unwrap_or("");
             serde_json::json!({ "ok": api.kok_ayarla(yol) })
         }
+        ("GET", ["api", "shells"]) => serde_json::json!({ "items": api.kabuklar() }),
         ("POST", ["api", "files", "choose"]) => {
             serde_json::json!({ "path": api.klasor_sec() })
         }
@@ -303,6 +313,9 @@ fn baslangic_url() -> String {
     }
     if let Ok(t) = std::env::var("SAKAI_TERM_CMD") {
         q.push(format!("term={}", kodla(&t)));
+    }
+    if let Ok(l) = std::env::var("SAKAI_LANG") {
+        q.push(format!("lang={}", kodla(&l)));
     }
     if let Ok(qs) = std::env::var("SAKAI_QS") {
         q.push(qs);
@@ -381,7 +394,8 @@ fn komut_coz(govde: &str) -> Option<Komut> {
             .or_else(|| s.strip_prefix("browser-bounds:").map(|u| Komut::TarayiciSinir(u.to_string())))
             .or_else(|| s.strip_prefix("chat-send:").map(|u| Komut::SohbetBasla(u.to_string())))
             .or_else(|| s.strip_prefix("term-input:").map(|u| Komut::TermYazi(u.to_string())))
-            .or_else(|| s.strip_prefix("term-size:").map(|u| Komut::TermBoyut(u.to_string()))),
+            .or_else(|| s.strip_prefix("term-size:").map(|u| Komut::TermBoyut(u.to_string())))
+            .or_else(|| s.strip_prefix("term-shell:").map(|u| Komut::TermKabuk(u.to_string()))),
     }
 }
 
@@ -1069,6 +1083,7 @@ fn main() -> wry::Result<()> {
     let mut tarayici_sayfa = String::new();
     let mut tarayici_gorunur = false;
     let mut term_cwd = term_bas_klasor();
+    let mut term_kabuk = "powershell".to_string();
     let mut buyuk_mu = false;
 
     event_loop.run(move |event, _, kontrol| {
@@ -1166,6 +1181,7 @@ fn main() -> wry::Result<()> {
                 let _ = arayuz_wv.evaluate_script(&js);
             }
             Event::UserEvent(Komut::ChatBitti(cid, meta)) => {
+                tray_durum(0);
                 let js = format!(
                     "window.__sakaiChatBitti && window.__sakaiChatBitti({}, {})",
                     serde_json::to_string(&cid).unwrap_or_else(|_| "\"\"".into()),
@@ -1174,6 +1190,7 @@ fn main() -> wry::Result<()> {
                 let _ = arayuz_wv.evaluate_script(&js);
             }
             Event::UserEvent(Komut::ChatHata(cid, msg)) => {
+                tray_durum(2);
                 let js = format!(
                     "window.__sakaiChatHata && window.__sakaiChatHata({}, {})",
                     serde_json::to_string(&cid).unwrap_or_else(|_| "\"\"".into()),
@@ -1198,6 +1215,7 @@ fn main() -> wry::Result<()> {
                 if tid.is_empty() || metin.is_empty() {
                     let _ = proxy_olay.send_event(Komut::ChatHata(cid, "gecersiz istek".into()));
                 } else {
+                    tray_durum(1);
                     let api_c = api.clone();
                     let proxy_c = proxy_olay.clone();
                     std::thread::spawn(move || {
@@ -1254,10 +1272,11 @@ fn main() -> wry::Result<()> {
                 let metin: String = serde_json::from_str(&ham).unwrap_or_default();
                 let komut = metin.trim_end_matches(['\r', '\n']).to_string();
                 let cwd = term_cwd.clone();
+                let kabuk = term_kabuk.clone();
                 let api_c = api.clone();
                 let proxy_c = proxy_olay.clone();
                 std::thread::spawn(move || {
-                    let (cikti, yeni) = api_c.kabuk_oturum(&cwd, &komut);
+                    let (cikti, yeni) = api_c.kabuk_oturum(&cwd, &komut, &kabuk);
                     if !cikti.is_empty() {
                         let _ = proxy_c.send_event(Komut::TermVeri(cikti));
                     }
@@ -1298,6 +1317,9 @@ fn main() -> wry::Result<()> {
                 }
                 Komut::TermDurdur => {
                     api.term_durdur();
+                }
+                Komut::TermKabuk(kabuk) => {
+                    term_kabuk = kabuk;
                 }
                 Komut::PrefsLogin(acik) => {
                     baslangic_ayarla(acik);

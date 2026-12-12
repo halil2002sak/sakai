@@ -1,13 +1,13 @@
 // tray.rs - Windows tepsi ikonu (Shell_NotifyIcon, harici paket yok)
 #![cfg(windows)]
 
-use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicIsize, Ordering};
 use winapi::shared::minwindef::{LPARAM, LRESULT, UINT, WPARAM};
 use winapi::shared::windef::{HMENU, HWND, POINT};
 use winapi::um::libloaderapi::GetModuleHandleW;
 use winapi::um::errhandlingapi::GetLastError;
 use winapi::um::shellapi::{
-    Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_SETVERSION,
+    Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NIM_SETVERSION,
     NOTIFYICON_VERSION_4, NOTIFYICONDATAW,
 };
 use winapi::um::winuser::*;
@@ -29,6 +29,17 @@ fn izle(satir: &str) {
 static ANA: AtomicIsize = AtomicIsize::new(0);
 static TRAY_PENCERE: AtomicIsize = AtomicIsize::new(0);
 static HAZIR: AtomicBool = AtomicBool::new(false);
+static DURUM: AtomicI32 = AtomicI32::new(0);
+
+pub fn durum_koy(d: i32) {
+    DURUM.store(d, Ordering::Relaxed);
+    let pencere = TRAY_PENCERE.load(Ordering::Relaxed) as HWND;
+    if !pencere.is_null() && HAZIR.load(Ordering::Relaxed) {
+        unsafe {
+            PostMessageW(pencere, WM_APP + 2, 0, 0);
+        }
+    }
+}
 
 pub fn hazir() -> bool {
     HAZIR.load(Ordering::Relaxed)
@@ -62,6 +73,17 @@ unsafe extern "system" fn pencere_proc(
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> LRESULT {
+    if mesaj == WM_APP + 2 {
+        let d = DURUM.load(Ordering::Relaxed);
+        let mut veri: NOTIFYICONDATAW = std::mem::zeroed();
+        veri.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
+        veri.hWnd = hwnd;
+        veri.uID = TRAY_ID;
+        veri.uFlags = NIF_ICON;
+        veri.hIcon = ikon_yukle(d);
+        Shell_NotifyIconW(NIM_MODIFY, &mut veri);
+        return 0;
+    }
     if mesaj == WM_TRAY {
         let olay = (lparam & 0xFFFF) as UINT;
         let ana = ANA.load(Ordering::Relaxed) as HWND;
@@ -118,11 +140,19 @@ unsafe extern "system" fn pencere_proc(
     DefWindowProcW(hwnd, mesaj, wparam, lparam)
 }
 
-fn ikon_yukle() -> winapi::shared::windef::HICON {
+fn ikon_yukle(durum: i32) -> winapi::shared::windef::HICON {
     // ikon exe icine gomulu; gecici dosyaya yazip LoadImageW ile yukle
+    // durum: 0 bos (gri), 1 mesgul (amber), 2 hata (kirmizi)
     static ICO: &[u8] = include_bytes!("../build/icon.ico");
-    let yol = std::env::temp_dir().join("sakai-tray.ico");
-    if std::fs::write(&yol, ICO).is_ok() {
+    static ICO_BUSY: &[u8] = include_bytes!("../build/icon-busy.ico");
+    static ICO_ERR: &[u8] = include_bytes!("../build/icon-error.ico");
+    let (baytlar, ad) = match durum {
+        1 => (ICO_BUSY, "sakai-tray-busy.ico"),
+        2 => (ICO_ERR, "sakai-tray-error.ico"),
+        _ => (ICO, "sakai-tray.ico"),
+    };
+    let yol = std::env::temp_dir().join(ad);
+    if std::fs::write(&yol, baytlar).is_ok() {
         let ad = genis(&yol.to_string_lossy());
         let ikon = unsafe {
             LoadImageW(
@@ -181,7 +211,7 @@ pub fn baslat(ana: isize) {
         veri.uID = TRAY_ID;
         veri.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
         veri.uCallbackMessage = WM_TRAY;
-        veri.hIcon = ikon_yukle();
+        veri.hIcon = ikon_yukle(0);
         let ipucu = genis("sakai");
         for (i, c) in ipucu.iter().take(127).enumerate() {
             veri.szTip[i] = *c;
