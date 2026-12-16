@@ -56,7 +56,17 @@
   .geo-side-x:hover { background: var(--panel-3); color: var(--text); }
   .geo-side-body { @apply flex flex-col gap-1 p-2.5 overflow-y-auto text-[12px]; }
   .geo-gear { @apply absolute flex flex-col gap-1 p-2.5 z-40 rounded-lg text-[12px]; right: 10px; top: 46px; width: 266px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+  .geo-cmd-back { @apply fixed inset-0 flex items-start justify-center; padding-top: 14vh; z-index: 80; background: rgba(0,0,0,.45); }
+  .geo-cmd { @apply flex flex-col overflow-hidden text-[13px]; width: 460px; max-width: 92vw; border-radius: 12px; background: var(--panel); border: 1px solid var(--line-2); box-shadow: 0 24px 60px rgba(0,0,0,.6); }
+  .geo-cmd-input { @apply w-full px-3.5 py-3 outline-none text-[13px]; background: transparent; color: var(--text); border-bottom: 1px solid var(--line); }
+  .geo-cmd-list { @apply overflow-y-auto p-1.5; max-height: 46vh; }
+  .geo-cmd-empty { @apply px-3 py-2 text-[12px]; color: var(--muted); }
+  .geo-cmd-item { @apply flex items-center justify-between gap-3 px-3 py-2 rounded-lg cursor-pointer; color: var(--text); }
+  .geo-cmd-item[data-selected="true"] { background: var(--panel-3); }
+  .geo-cmd-item kbd { @apply text-[10px] px-1.5 py-0.5 rounded; color: var(--muted); border: 1px solid var(--line); font-family: var(--mono); }
   .geo-menu { @apply flex flex-col p-1 fixed z-50 text-[12px]; min-width: 170px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  .geo-menu-radix { @apply fixed z-50; animation: geomenu .12s ease-out; }
+  @keyframes geomenu { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
   .geo-menu-item { @apply flex items-center justify-between gap-6 px-2.5 py-1.5 rounded-md text-left cursor-pointer; background: transparent; color: var(--text); }
   .geo-menu-item:hover { background: var(--panel-3); }
   .geo-menu-item span { color: var(--muted); font-size: 10px; }
@@ -65,7 +75,8 @@
   .geo-rail { @apply flex flex-col items-center gap-1 py-2 shrink-0; width: 44px; border-right: 1px solid var(--line); background: var(--panel); }
   .geo-tool { @apply grid place-items-center w-8 h-8 rounded-[7px] cursor-pointer; width: 32px; height: 32px; border: 1px solid transparent; background: transparent; color: var(--muted); }
   .geo-tool:hover { background: var(--panel-3); color: var(--text); }
-  .geo-tool[data-on="1"] { background: var(--panel-3); border-color: var(--line-2); color: var(--text); }
+  .geo-tool[data-on="1"] { background: color-mix(in srgb, var(--accent, #7fb4ff) 18%, transparent); border-color: color-mix(in srgb, var(--accent, #7fb4ff) 55%, transparent); color: var(--text); }
+  .geo-tool { transition: background .12s ease, color .12s ease, border-color .12s ease; }
   .geo-rail-sep { @apply w-6 my-1; height: 1px; background: var(--line); }
   .geo-toolname { @apply text-[11px] font-medium tracking-wide; color: var(--text); min-width: 76px; }
   .geo-optnote { @apply text-[10.5px]; color: var(--muted); }
@@ -75,10 +86,11 @@
   .geo-bar { @apply flex items-center gap-1.5 px-3.5 py-2; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: nowrap; overflow-x: auto; height: 40px; flex: 0 0 40px; white-space: nowrap; }
   .geo-panel { @apply shrink-0 overflow-y-auto px-2.5 py-2; width: 252px; border-left: 1px solid var(--line); background: var(--panel); }
   .geo-h { @apply text-[10.5px] tracking-widest uppercase mb-1.5; color: var(--muted); }
-  .geo-status { @apply flex items-center gap-3.5 px-2.5 text-[11px]; height: 26px; flex: 0 0 26px; border-top: 1px solid var(--line); background: var(--panel); color: var(--muted); font-family: var(--mono); }
+  .geo-status { @apply flex items-center gap-3.5 px-3.5 text-[11px]; height: 28px; flex: 0 0 28px; border-top: 1px solid var(--line); background: var(--panel); color: var(--muted); font-family: var(--mono); }
   .geo-sep { @apply w-px h-[18px] mx-1; background: var(--line-2); }
-  .geo-btn { @apply inline-flex items-center justify-center gap-1.5 h-6 px-2 rounded-[7px] text-[10.5px] whitespace-nowrap border cursor-pointer; border-color: var(--line); background: transparent; color: var(--muted); }
-  .geo-btn:hover { background: var(--panel); color: var(--text); }
+  .geo-btn { @apply inline-flex items-center justify-center gap-1.5 h-6.5 px-2.5 rounded-[7px] text-[11px] whitespace-nowrap border cursor-pointer; border-color: var(--line); background: transparent; color: var(--muted); }
+  .geo-btn:hover { background: var(--panel-3); color: var(--text); }
+  .geo-btn { transition: background .12s ease, color .12s ease, border-color .12s ease; }
   .geo-btn[data-on="1"] { background: var(--panel-3); border-color: var(--line-2); color: var(--text); }
   .geo-btn:disabled { opacity: 0.45; cursor: default; }
   .geo-input { @apply h-6 px-1.5 rounded-md text-[11px] outline-none; background: var(--panel); border: 1px solid var(--line-2); color: var(--text); font-family: var(--mono); }

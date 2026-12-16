@@ -1,5 +1,6 @@
 // geometri4/Editor.tsx - PARÇALARI BİRLEŞTİREN İNCE KATMAN
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import * as CM from "@radix-ui/react-context-menu";
 import { activePage } from "./core/model";
 import type { Doc } from "./core/model";
 import { snapInPage, snapOnCanvas } from "./core/grid";
@@ -10,6 +11,7 @@ import { createInput, type Tool, type Ui } from "./canvas/input";
 import { render, type Overlay } from "./canvas/render";
 import { Bar, TOOLS } from "./ui/Chrome";
 import { SidePanel } from "./ui/SidePanel";
+import { CommandPalette, type Cmd } from "./ui/CommandPalette";
 import { renderMini, miniTransform } from "./canvas/minimap";
 import { exportPNG, exportSVG } from "./export";
 
@@ -25,11 +27,12 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [pageDraft, setPageDraft] = useState<Ui["pageDraft"]>(null);
   const [hoverWall, setHoverWall] = useState<string | null>(null);
   const [cursorWorld, setCursorWorld] = useState({ x: 0, y: 0 });
+  const [snapPoint, setSnapPoint] = useState<{ x: number; y: number } | null>(null);
   const [status, setStatus] = useState("");
   const [flash, setFlash] = useState(0);
   const [toast, setToast] = useState<{ id: number; title: string; hint: string } | null>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [panelTab, setPanelTab] = useState<"settings" | "help" | null>(null);
+  const [palette, setPalette] = useState(false);
   const miniRef = useRef<HTMLCanvasElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -56,11 +59,11 @@ export function Editor(_props: { t?: (k: string) => string }) {
     toastTimer.current = setTimeout(() => setToast(null), 2600);
   }, []);
 
-  const setTool = useCallback((t: Tool) => { setToolState(t); setDraft(null); setRubber(null); setPageDraft(null); setMenu(null); }, []);
+  const setTool = useCallback((t: Tool) => { setToolState(t); setDraft(null); setRubber(null); setPageDraft(null); }, []);
 
   // fare → komut bağlantısı (her render taze)
-  const ctxRef = useRef({ doc, cam: V.camRef.current, page, tool, selected, draft, rubber, pageDraft, hoverWall, cursorWorld } as Ui);
-  ctxRef.current = { doc, cam: V.camRef.current, page, tool: effTool, selected, draft, rubber, pageDraft, hoverWall, cursorWorld };
+  const ctxRef = useRef({ doc, cam: V.camRef.current, page, tool, selected, draft, rubber, pageDraft, hoverWall, snapPoint, cursorWorld } as Ui);
+  ctxRef.current = { doc, cam: V.camRef.current, page, tool: effTool, selected, draft, rubber, pageDraft, hoverWall, snapPoint, cursorWorld };
   const input = useMemo(() => createInput({
     get: () => ctxRef.current,
     // TUVAL düzeyi (sayfa taşıma/boyut): dünya hedefleri — sayfa kenarları + grid
@@ -75,6 +78,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
     setPageDraft: (d) => setPageDraft(d),
     setHoverWall: (id) => setHoverWall(id),
     setCursorWorld: (p) => setCursorWorld(p),
+    setSnapPoint: (p) => setSnapPoint(p),
+    setPoint: (pid, x, y, undo = true) => D.setPoint(pid, x, y, undo),
     panTo: (ox, oy) => { V.camRef.current = { ...V.camRef.current, ox, oy }; V.redraw(); },
     openPage: (id) => { D.openPage(id); setSelected(new Set()); setStatus("Sayfa seçildi"); },
     addLine: (ax, ay, bx, by) => D.addLine(ax, ay, bx, by, doc.sw),
@@ -92,7 +97,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   // çizim (render)
   useEffect(() => {
     const cv = canvasRef.current; if (!cv || !size.W || !size.H) return;
-    const ov: Overlay = { hoverWall, selected, draftLine: draft, rubber, pageDraft };
+    const ov: Overlay = { hoverWall, selected, draftLine: draft, rubber, pageDraft, snapPoint };
     render(cv, size.W, size.H, doc, V.camRef.current, ov);
     if (miniRef.current) renderMini(miniRef.current, doc, V.camRef.current, size.W, size.H);
   });
@@ -111,17 +116,19 @@ export function Editor(_props: { t?: (k: string) => string }) {
       const tag = (e.target as HTMLElement | null)?.tagName ?? "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+      if (mod && (e.key === "P" || e.key === "p") && e.shiftKey) { e.preventDefault(); setPalette((v) => !v); return; }
+      if (mod && (k === "k" || (k === "p" && e.shiftKey))) { e.preventDefault(); setPalette((v) => !v); return; }
       if (mod && k === "z") { e.preventDefault(); if (e.shiftKey) D.redo(); else D.undo(); return; }
       if (mod && k === "y") { e.preventDefault(); D.redo(); return; }
       if ((k === "delete" || k === "backspace") && selected.size) { e.preventDefault(); D.removeWalls(new Set(selected)); setSelected(new Set()); setStatus("Seçilenler silindi"); return; }
-      if (k === "escape") { setSelected(new Set()); setDraft(null); setRubber(null); setPageDraft(null); setMenu(null); setStatus("İptal"); return; }
+      if (k === "escape") { setSelected(new Set()); setDraft(null); setRubber(null); setPageDraft(null); setStatus("İptal"); return; }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [D, selected]);
 
   const onDown = (e: React.PointerEvent) => {
-    setMenu(null); setPanelTab(null);
+    setPanelTab(null);
     const cv = canvasRef.current; if (!cv) return;
     cv.setPointerCapture(e.pointerId);
     const r = cv.getBoundingClientRect();
@@ -139,7 +146,31 @@ export function Editor(_props: { t?: (k: string) => string }) {
   };
 
   const toolName = TOOLS.find((t) => t.id === tool)?.label ?? "";
+  const menuPlaceholder = null;
 
+  const commands: Cmd[] = [
+    { id: "t-select", label: "Araç: Seç", hint: "V", run: () => setTool("select") },
+    { id: "t-draw", label: "Araç: Kalem (çizgi)", hint: "P", run: () => { setTool("draw"); setShapeMode("line"); } },
+    { id: "t-rect", label: "Araç: Kalem → Dikdörtgen", run: () => { setTool("draw"); setShapeMode("rect"); } },
+    { id: "t-circle", label: "Araç: Kalem → Daire", run: () => { setTool("draw"); setShapeMode("circle"); } },
+    { id: "t-eraser", label: "Araç: Silgi", hint: "E", run: () => setTool("eraser") },
+    { id: "t-page", label: "Araç: Sayfa (yeni sayfa çiz)", run: () => setTool("page") },
+    { id: "t-pan", label: "Araç: Kaydır", hint: "H", run: () => setTool("pan") },
+    { id: "undo", label: "Geri al", hint: "Ctrl+Z", run: () => D.undo() },
+    { id: "redo", label: "İleri al", hint: "Ctrl+Y", run: () => D.redo() },
+    { id: "fit", label: "Tam sayfa (sayfayı sığdır)", run: () => V.fit(D.doc, D.setDoc) },
+    { id: "zin", label: "Yakınlaş", hint: "Ctrl+tekerlek ↑", run: () => input.onWheel({ deltaY: -1, ctrl: true, preventDefault: () => {} }) },
+    { id: "zout", label: "Uzaklaş", hint: "Ctrl+tekerlek ↓", run: () => input.onWheel({ deltaY: 1, ctrl: true, preventDefault: () => {} }) },
+    { id: "settings", label: "Ayarlar (grid, hücre, sayfa)", run: () => setPanelTab("settings") },
+    { id: "help", label: "Yardım / kısa rehber", run: () => setPanelTab("help") },
+    { id: "clear", label: "Sayfayı temizle", run: () => { D.clearActive(); setSelected(new Set()); } },
+    { id: "dup", label: "Sayfayı kopyala", run: () => D.duplicatePage(page.id) },
+    { id: "delpage", label: "Sayfayı sil", run: () => { D.removePage(page.id); setSelected(new Set()); } },
+    { id: "grid", label: "Grid aç/kapa", run: () => D.setDoc((dd) => ({ ...dd, grid: { ...dd.grid, on: !dd.grid.on } })) },
+    { id: "snap", label: "Yapıştır aç/kapa", run: () => D.setDoc((dd) => ({ ...dd, grid: { ...dd.grid, snap: !dd.grid.snap } })) },
+    { id: "export-svg", label: "SVG indir", run: () => exportSVG(page, doc.sw) },
+    { id: "export-png", label: "PNG indir", run: () => exportPNG(page, doc.sw) },
+  ];
   return (
     <div className="geo-edit">
       <Bar
@@ -160,9 +191,33 @@ export function Editor(_props: { t?: (k: string) => string }) {
       <div style={{ flex: 1, display: "flex", minHeight: 0, position: "relative" }}>
         <div ref={stageRef} style={{ flex: 1, position: "relative", minWidth: 0, overflow: "hidden" }}>
           {toast && <div key={toast.id} className="geo-toast"><b>{toast.title}</b><span>{toast.hint}</span></div>}
-          <canvas ref={canvasRef} style={{ display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" }}
-            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-            onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }} />
+          <CM.Root>
+            <CM.Trigger asChild>
+              <canvas ref={canvasRef} style={{ display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" }}
+                onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
+            </CM.Trigger>
+            <CM.Portal>
+              <CM.Content className="geo-menu geo-menu-radix" collisionPadding={8} onPointerDown={(e) => e.stopPropagation()}>
+                {selected.size > 0 && (<>
+                  <CM.Item className="geo-menu-item" onSelect={() => { D.removeWalls(new Set(selected)); setSelected(new Set()); }}>Sil <span>Del</span></CM.Item>
+                  <CM.Item className="geo-menu-item" onSelect={() => setSelected(new Set())}>Seçimi bırak</CM.Item>
+                  <CM.Separator className="geo-menu-sep" />
+                </>)}
+                <CM.Item className="geo-menu-item" onSelect={() => D.undo()}>Geri <span>Ctrl+Z</span></CM.Item>
+                <CM.Item className="geo-menu-item" onSelect={() => D.redo()}>İleri <span>Ctrl+Y</span></CM.Item>
+                <CM.Item className="geo-menu-item" onSelect={() => { D.clearActive(); setSelected(new Set()); }}>Sayfayı temizle</CM.Item>
+                <CM.Item className="geo-menu-item" onSelect={() => D.duplicatePage(page.id)}>Sayfayı kopyala</CM.Item>
+                <CM.Item className="geo-menu-item" onSelect={() => { D.removePage(page.id); setSelected(new Set()); }}>Sayfayı sil</CM.Item>
+                <CM.Separator className="geo-menu-sep" />
+                <CM.Item className="geo-menu-item" onSelect={() => D.setDoc((dd) => ({ ...dd, zoom: stepZoomPct(dd.zoom, 1) }))}>Yakınlaş</CM.Item>
+                <CM.Item className="geo-menu-item" onSelect={() => D.setDoc((dd) => ({ ...dd, zoom: stepZoomPct(dd.zoom, -1) }))}>Uzaklaş</CM.Item>
+                <CM.Item className="geo-menu-item" onSelect={() => V.fit(D.doc, D.setDoc)}>Tam sayfa</CM.Item>
+                <CM.Separator className="geo-menu-sep" />
+                <CM.Item className="geo-menu-item" onSelect={() => setPalette(true)}>Komut paleti <span>Ctrl+Shift+P</span></CM.Item>
+                <CM.Item className="geo-menu-item" onSelect={() => setPanelTab("settings")}>Ayarlar</CM.Item>
+              </CM.Content>
+            </CM.Portal>
+          </CM.Root>
       {/* MİNİMAP */}
       <div className="geo-mini" title="Mini harita — tıkla: oraya kaydır">
         <canvas ref={miniRef} width={230} height={140}
@@ -177,26 +232,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
           }} />
       </div>
         </div>
-        {panelTab && <SidePanel tab={panelTab} setTab={setPanelTab} doc={doc} setDoc={D.setDoc} page={page} />}
+        {menuPlaceholder}
+      {panelTab && <SidePanel tab={panelTab} setTab={setPanelTab} doc={doc} setDoc={D.setDoc} page={page} />}
       </div>
-      {menu && (
-        <div className="geo-menu" style={{ left: menu.x, top: menu.y }} onPointerDown={(e) => e.stopPropagation()}>
-          {selected.size > 0 && (<>
-            <button type="button" className="geo-menu-item" onClick={() => { D.removeWalls(new Set(selected)); setSelected(new Set()); setMenu(null); }}>Sil <span>Del</span></button>
-            <button type="button" className="geo-menu-item" onClick={() => { setSelected(new Set()); setMenu(null); }}>Seçimi bırak</button>
-            <div className="geo-menu-sep" />
-          </>)}
-          <button type="button" className="geo-menu-item" onClick={() => { D.undo(); setMenu(null); }}>Geri</button>
-          <button type="button" className="geo-menu-item" onClick={() => { D.redo(); setMenu(null); }}>İleri</button>
-          <button type="button" className="geo-menu-item" onClick={() => { D.clearActive(); setSelected(new Set()); setMenu(null); }}>Sayfayı temizle</button>
-          <button type="button" className="geo-menu-item" onClick={() => { D.duplicatePage(page.id); setMenu(null); }}>Sayfayı kopyala</button>
-          <button type="button" className="geo-menu-item" onClick={() => { D.removePage(page.id); setSelected(new Set()); setMenu(null); }}>Sayfayı sil</button>
-          <div className="geo-menu-sep" />
-          <button type="button" className="geo-menu-item" onClick={() => { D.setDoc((dd) => ({ ...dd, zoom: stepZoomPct(dd.zoom, 1) })); setMenu(null); }}>Yakınlaş</button>
-          <button type="button" className="geo-menu-item" onClick={() => { D.setDoc((dd) => ({ ...dd, zoom: stepZoomPct(dd.zoom, -1) })); setMenu(null); }}>Uzaklaş</button>
-          <button type="button" className="geo-menu-item" onClick={() => { V.fit(D.doc, D.setDoc); setMenu(null); }}>Tam sayfa</button>
-        </div>
-      )}
+      <CommandPalette open={palette} onClose={() => setPalette(false)} commands={commands} />
       <div className="geo-status">
         <span>X <b>{cursorWorld.x}</b> Y <b>{cursorWorld.y}</b></span>
         <span key={flash} className="geo-status-msg">{status || toolName}</span>

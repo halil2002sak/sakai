@@ -15,6 +15,7 @@ export type Ui = {
   rubber: { x0: number; y0: number; x1: number; y1: number } | null;
   pageDraft: { x0: number; y0: number; x1: number; y1: number } | null; // dünya
   hoverWall: string | null;
+  snapPoint: { x: number; y: number } | null; // yapıştığı hedef (sayfa-yerel)
   cursorWorld: { x: number; y: number };
 };
 
@@ -30,6 +31,8 @@ type Ctx = {
   setPageDraft: (d: Ui["pageDraft"]) => void;
   setHoverWall: (id: string | null) => void;
   setCursorWorld: (p: { x: number; y: number }) => void;
+  setSnapPoint: (p: { x: number; y: number } | null) => void;
+  setPoint: (pid: string, x: number, y: number, undo?: boolean) => void;
   panTo: (ox: number, oy: number) => void;
   openPage: (id: string) => void;
   addLine: (ax: number, ay: number, bx: number, by: number) => void;
@@ -49,7 +52,9 @@ type Drag =
   | { kind: "rect" | "circle"; x0: number; y0: number }          // sayfa-yerel
   | { kind: "rubber"; x0: number; y0: number }                   // sayfa-yerel
   | { kind: "page"; x0: number; y0: number }                     // dünya
-  | { kind: "movePage" | "sizePage"; pid: string; wx: number; wy: number; px: number; py: number; w: number; h: number };
+  | { kind: "movePage" | "sizePage"; pid: string; wx: number; wy: number; px: number; py: number; w: number; h: number }
+  | { kind: "handle"; pid: string; sx: number; sy: number; u?: boolean }  // nokta tutamağı (sayfa-yerel)
+  | { kind: "erase"; lastX: number; lastY: number };                     // silgi fırçası
 
 export function createInput(ctx: Ctx) {
   let drag: Drag | null = null;
@@ -65,13 +70,25 @@ export function createInput(ctx: Ctx) {
       const a = findPoint(ui.page, w.a), b = findPoint(ui.page, w.b); if (!a || !b) continue;
       const cl = curveClosest(a, b, w.ctrl, x, y); if (cl.d <= t && (!nw || cl.d < nw.d)) nw = { id: w.id, d: cl.d, cx: cl.x, cy: cl.y, t: cl.t };
     }
+    // seçili şeklin tutamağı (uç nokta) — 7 ekran px
+    let handle: { id: string; x: number; y: number } | null = null;
+    if (ui.selected.size) {
+      for (const w of ui.page.walls) {
+        if (!ui.selected.has(w.id)) continue;
+        for (const id of [w.a, w.b]) {
+          const p = findPoint(ui.page, id); if (!p) continue;
+          const d = Math.hypot(p.x - x, p.y - y);
+          if (d <= 7 / z && (!handle || d < Math.hypot(handle.x - x, handle.y - y))) handle = { id: p.id, x: p.x, y: p.y };
+        }
+      }
+    }
     // sayfa etiketi (dünya): sayfa.y - 22/zoom .. sayfa.y, sayfa.x .. +max(w, 90)
     const wu = toWorld(ui.cam, 0, 0); void wu;
     const wx = ui.page.x + (x), wy = ui.page.y + (y);
     const et = 22 / ui.cam.zoom;
     const byLabel = [...ui.doc.pages].reverse().find((pg) => ui.page.x + x >= pg.x && ui.page.x + x <= pg.x + Math.max(pg.w, 90) && ui.page.y + y >= pg.y - et && ui.page.y + y <= pg.y);
     void wx; void wy;
-    return { np, nw, label: byLabel, wx: ui.page.x + x, wy: ui.page.y + y };
+    return { np, nw, handle, label: byLabel, wx: ui.page.x + x, wy: ui.page.y + y };
   };
 
   const local = (ui: Ui, sx: number, sy: number) => { const w = toWorld(ui.cam, sx, sy); return { x: w.x - ui.page.x, y: w.y - ui.page.y, wx: w.x, wy: w.y }; };
@@ -105,11 +122,14 @@ export function createInput(ctx: Ctx) {
     }
 
     if (ui.tool === "eraser") {
-      if (h.nw) { ctx.removeWall(h.nw.id); ctx.status("Silindi"); return; }
-      ctx.status("Silmek için çizgiye tıkla"); return;
+      // tık = o çizgiyi sil · sürükle = fırça (değdiklerini sil)
+      if (h.nw) { ctx.removeWall(h.nw.id); ctx.status("Silindi"); }
+      drag = { kind: "erase", lastX: q.x, lastY: q.y };
+      return;
     }
 
     if (ui.tool === "select") {
+      if (h.handle) { drag = { kind: "handle", pid: h.handle.id, sx: q.x, sy: q.y }; return; }
       const sp = shapeAt(ui.page, q.x, q.y);
       const comp = sp ?? (h.nw ? componentOf(ui.page, h.nw.id)?.walls ?? null : null);
       if (comp) {
@@ -155,6 +175,17 @@ export function createInput(ctx: Ctx) {
       w = right - d.px; h = bottom - d.py;
       ctx.sizePage(d.pid, w, h); ctx.status("Sayfa boyutu"); return;
     }
+    if (d.kind === "handle") {
+      if (!d.u) { d.u = true; }
+      const x = ctx.snapW(q.x, "x"), y = ctx.snapW(q.y, "y");
+      ctx.setPoint(d.pid, x, y, false); ctx.status("Nokta taşındı"); return;
+    }
+    if (d.kind === "erase") {
+      // fırça: son konumdan bu noktaya kadar değdiği çizgilere sil
+      const h2 = hits(ui, q.x, q.y);
+      if (h2.nw) { ctx.removeWall(h2.nw.id); }
+      d.lastX = q.x; d.lastY = q.y; return;
+    }
     if (d.kind === "page") { ctx.setPageDraft({ x0: d.x0, y0: d.y0, x1: q.wx, y1: q.wy }); return; }
     if (d.kind === "rubber") { ctx.setRubber({ x0: d.x0, y0: d.y0, x1: q.x, y1: q.y }); return; }
     // çizim hedefleri (snap + açı kilidi)
@@ -165,6 +196,8 @@ export function createInput(ctx: Ctx) {
       tx = ctx.snapW(lx, "x"); ty = ctx.snapW(ly, "y");
     }
     ctx.setDraft({ x0: d.x0, y0: d.y0, x1: tx, y1: ty });
+    // yapıştığı hedef (snap göstergesi): nokta/yok → grid
+    ctx.setSnapPoint(tx === ctx.snapW(q.x, "x") && ty === ctx.snapW(q.y, "y") ? null : { x: tx, y: ty });
   };
 
   const onUp = (e: { sx: number; sy: number; ctrl: boolean }) => {
@@ -180,6 +213,8 @@ export function createInput(ctx: Ctx) {
       }
       return;
     }
+    if (d.kind === "handle") { ctx.setSnapPoint(null); ctx.status("Nokta taşındı"); return; }
+    if (d.kind === "erase") { ctx.status("Silindi"); return; }
     if (d.kind === "movePage") { ctx.status("Sayfa taşındı"); return; }
     if (d.kind === "sizePage") { ctx.status("Sayfa boyutu değişti"); return; }
     if (d.kind === "page") {
@@ -199,7 +234,7 @@ export function createInput(ctx: Ctx) {
       ctx.setSelected(sel); ctx.status(`Kutu seçimi: ${sel.size} duvar`); return;
     }
     // çizim
-    ctx.setDraft(null);
+    ctx.setDraft(null); ctx.setSnapPoint(null);
     if (d.kind !== "line" && d.kind !== "rect" && d.kind !== "circle") return;
     let tx = ctx.snapW(q.x, "x"), ty = ctx.snapW(q.y, "y");
     if (ui.tool === "draw" && !e.ctrl) { const [lx, ly] = lockAngle(d.x0, d.y0, tx, ty, z, ui.doc.grid.angle); tx = ctx.snapW(lx, "x"); ty = ctx.snapW(ly, "y"); }

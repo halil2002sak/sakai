@@ -12484,7 +12484,7 @@ var APP_DESCRIPTION = `${APP_NAME} - local model gateway`;
 var APP_DATA_FILE = "sakai.db";
 
 // apps/web/src/app.tsx
-var import_react24 = __toESM(require_react(), 1);
+var import_react28 = __toESM(require_react(), 1);
 var import_client = __toESM(require_client(), 1);
 
 // apps/web/src/api.ts
@@ -19576,7 +19576,7 @@ function createDOMPurify() {
   let document2 = window2.document;
   const originalDocument = document2;
   const currentScript = originalDocument.currentScript;
-  const { HTMLTemplateElement, Node: Node2, Element: Element2, NodeFilter, DOMParser, MutationObserver: MutationObserver2, trustedTypes } = window2;
+  const { HTMLTemplateElement, Node: Node2, Element: Element2, NodeFilter: NodeFilter2, DOMParser, MutationObserver: MutationObserver2, trustedTypes } = window2;
   const ElementPrototype = Element2.prototype;
   const remove = lookupGetter(ElementPrototype, "remove");
   const removeChild = lookupGetter(ElementPrototype, "removeChild");
@@ -20258,7 +20258,7 @@ function createDOMPurify() {
   const _createNodeIterator = function _createNodeIterator(root) {
     let characterDataOnly = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : false;
     const doc = getOwnerDocument ? getOwnerDocument(root) : root.ownerDocument;
-    return createNodeIterator.call(doc || root, root, (characterDataOnly ? 0 : NodeFilter.SHOW_ELEMENT) | NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_TEXT | NodeFilter.SHOW_PROCESSING_INSTRUCTION | NodeFilter.SHOW_CDATA_SECTION, null);
+    return createNodeIterator.call(doc || root, root, (characterDataOnly ? 0 : NodeFilter2.SHOW_ELEMENT) | NodeFilter2.SHOW_COMMENT | NodeFilter2.SHOW_TEXT | NodeFilter2.SHOW_PROCESSING_INSTRUCTION | NodeFilter2.SHOW_CDATA_SECTION, null);
   };
   const _stripTemplateExpressions = function _stripTemplateExpressions(value) {
     value = stringReplace(value, MUSTACHE_EXPR$1, " ");
@@ -32002,12 +32002,6249 @@ function FilesView({ t }) {
 }
 
 // apps/web/src/geometri4/Editor.tsx
-var import_react21 = __toESM(require_react(), 1);
+var import_react25 = __toESM(require_react(), 1);
+
+// node_modules/.bun/@radix-ui+react-context-menu@2.5.0+f5ec0d97bc8d0039/node_modules/@radix-ui/react-context-menu/dist/index.mjs
+var React37 = __toESM(require_react(), 1);
+
+// node_modules/.bun/@radix-ui+utils@0.0.5+f5ec0d97bc8d0039/node_modules/@radix-ui/utils/dist/conditional/is-development.false.mjs
+var IS_DEVELOPMENT = false;
+
+// node_modules/.bun/@radix-ui+utils@0.0.5+f5ec0d97bc8d0039/node_modules/@radix-ui/utils/dist/warning.mjs
+var __defProp2 = Object.defineProperty;
+var __name = (target, value) => __defProp2(target, "name", { value, configurable: true });
+function warning(condition, message) {
+  if (IS_DEVELOPMENT) {
+    if (condition) {
+      return;
+    }
+    try {
+      console.warn(message);
+      throw new Error(message);
+    } catch {}
+  }
+}
+__name(warning, "warning");
+
+// node_modules/.bun/@radix-ui+utils@0.0.5+f5ec0d97bc8d0039/node_modules/@radix-ui/utils/dist/can-use-dom.mjs
+var canUseDOM2 = !!(typeof window !== "undefined" && window.document && window.document.createElement);
+
+// node_modules/.bun/@radix-ui+utils@0.0.5+f5ec0d97bc8d0039/node_modules/@radix-ui/utils/dist/dom.mjs
+var __defProp3 = Object.defineProperty;
+var __name2 = (target, value) => __defProp3(target, "name", { value, configurable: true });
+function composeEventHandlers(originalEventHandler, ourEventHandler, { checkForDefaultPrevented = true } = {}) {
+  return /* @__PURE__ */ __name2(function handleEvent(event) {
+    originalEventHandler?.(event);
+    if (checkForDefaultPrevented === false || !event || !event.defaultPrevented) {
+      return ourEventHandler?.(event);
+    }
+  }, "handleEvent");
+}
+__name2(composeEventHandlers, "composeEventHandlers");
+function getOwnerWindow(element) {
+  if (!canUseDOM2) {
+    throw new Error("Cannot access window outside of the DOM");
+  }
+  return element?.ownerDocument?.defaultView ?? window;
+}
+__name2(getOwnerWindow, "getOwnerWindow");
+function getOwnerDocument(element) {
+  if (!canUseDOM2) {
+    throw new Error("Cannot access document outside of the DOM");
+  }
+  return element?.ownerDocument ?? document;
+}
+__name2(getOwnerDocument, "getOwnerDocument");
+function getActiveElement2(node, activeDescendant = false) {
+  const { activeElement } = getOwnerDocument(node);
+  if (!activeElement?.nodeName) {
+    return null;
+  }
+  if (isFrame(activeElement) && activeElement.contentDocument) {
+    return getActiveElement2(activeElement.contentDocument.body, activeDescendant);
+  }
+  if (activeDescendant) {
+    const id = activeElement.getAttribute("aria-activedescendant");
+    if (id) {
+      const element = getOwnerDocument(activeElement).getElementById(id);
+      if (element) {
+        return element;
+      }
+    }
+  }
+  return activeElement;
+}
+__name2(getActiveElement2, "getActiveElement");
+function isFrame(element) {
+  return element.tagName === "IFRAME";
+}
+__name2(isFrame, "isFrame");
+
+// node_modules/.bun/@radix-ui+react-context@1.3.2+a8bb867f9f0eea60/node_modules/@radix-ui/react-context/dist/index.mjs
+var React3 = __toESM(require_react(), 1);
+var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
+var __defProp4 = Object.defineProperty;
+var __name3 = (target, value) => __defProp4(target, "name", { value, configurable: true });
+function createContext22(rootComponentName, defaultContext) {
+  const Context = React3.createContext(defaultContext);
+  Context.displayName = rootComponentName + "Context";
+  const Provider = /* @__PURE__ */ __name3((props) => {
+    const { children, ...context } = props;
+    const value = React3.useMemo(() => context, Object.values(context));
+    return /* @__PURE__ */ import_jsx_runtime.jsx(Context.Provider, { value, children });
+  }, "Provider");
+  Provider.displayName = rootComponentName + "Provider";
+  function useContext22(consumerName, options = {}) {
+    const { optional = false } = options;
+    const context = React3.useContext(Context);
+    if (context)
+      return context;
+    if (defaultContext !== undefined)
+      return defaultContext;
+    if (optional)
+      return;
+    throw new Error(`\`${consumerName}\` must be used within \`${rootComponentName}\``);
+  }
+  __name3(useContext22, "useContext");
+  return [Provider, useContext22];
+}
+__name3(createContext22, "createContext");
+function createContextScope(scopeName, createContextScopeDeps = []) {
+  let defaultContexts = [];
+  function createContext3(rootComponentName, defaultContext) {
+    const BaseContext = React3.createContext(defaultContext);
+    BaseContext.displayName = rootComponentName + "Context";
+    const index = defaultContexts.length;
+    defaultContexts = [...defaultContexts, defaultContext];
+    const Provider = /* @__PURE__ */ __name3((props) => {
+      const { scope, children, ...context } = props;
+      const Context = scope?.[scopeName]?.[index] || BaseContext;
+      const value = React3.useMemo(() => context, Object.values(context));
+      return /* @__PURE__ */ import_jsx_runtime.jsx(Context.Provider, { value, children });
+    }, "Provider");
+    Provider.displayName = rootComponentName + "Provider";
+    function useContext22(consumerName, scope, options = {}) {
+      const { optional = false } = options;
+      const Context = scope?.[scopeName]?.[index] || BaseContext;
+      const context = React3.useContext(Context);
+      if (context)
+        return context;
+      if (defaultContext !== undefined)
+        return defaultContext;
+      if (optional)
+        return;
+      throw new Error(`\`${consumerName}\` must be used within \`${rootComponentName}\``);
+    }
+    __name3(useContext22, "useContext");
+    return [Provider, useContext22];
+  }
+  __name3(createContext3, "createContext");
+  const createScope = /* @__PURE__ */ __name3(() => {
+    const scopeContexts = defaultContexts.map((defaultContext) => {
+      return React3.createContext(defaultContext);
+    });
+    return /* @__PURE__ */ __name3(function useScope(scope) {
+      const contexts = scope?.[scopeName] || scopeContexts;
+      return React3.useMemo(() => ({ [`__scope${scopeName}`]: { ...scope, [scopeName]: contexts } }), [scope, contexts]);
+    }, "useScope");
+  }, "createScope");
+  createScope.scopeName = scopeName;
+  return [createContext3, composeContextScopes(createScope, ...createContextScopeDeps)];
+}
+__name3(createContextScope, "createContextScope");
+function composeContextScopes(...scopes) {
+  const baseScope = scopes[0];
+  if (scopes.length === 1)
+    return baseScope;
+  const createScope = /* @__PURE__ */ __name3(() => {
+    const scopeHooks = scopes.map((createScope2) => ({
+      useScope: createScope2(),
+      scopeName: createScope2.scopeName
+    }));
+    return /* @__PURE__ */ __name3(function useComposedScopes(overrideScopes) {
+      const nextScopes = scopeHooks.reduce((nextScopes2, { useScope, scopeName }) => {
+        const scopeProps = useScope(overrideScopes);
+        const currentScope = scopeProps[`__scope${scopeName}`];
+        return { ...nextScopes2, ...currentScope };
+      }, {});
+      return React3.useMemo(() => ({ [`__scope${baseScope.scopeName}`]: nextScopes }), [nextScopes]);
+    }, "useComposedScopes");
+  }, "createScope");
+  createScope.scopeName = baseScope.scopeName;
+  return createScope;
+}
+__name3(composeContextScopes, "composeContextScopes");
+
+// node_modules/.bun/@radix-ui+react-primitive@2.2.3+f5ec0d97bc8d0039/node_modules/@radix-ui/react-primitive/dist/index.mjs
+var React7 = __toESM(require_react(), 1);
+var ReactDOM2 = __toESM(require_react_dom(), 1);
+
+// node_modules/.bun/@radix-ui+react-slot@1.5.3+f5ec0d97bc8d0039/node_modules/@radix-ui/react-slot/dist/index.mjs
+var React6 = __toESM(require_react(), 1);
+
+// node_modules/.bun/@radix-ui+react-compose-refs@1.1.7+a8bb867f9f0eea60/node_modules/@radix-ui/react-compose-refs/dist/index.mjs
+var React4 = __toESM(require_react(), 1);
+var __defProp5 = Object.defineProperty;
+var __name4 = (target, value) => __defProp5(target, "name", { value, configurable: true });
+function setRef(ref, value) {
+  if (typeof ref === "function") {
+    return ref(value);
+  } else if (ref !== null && ref !== undefined) {
+    ref.current = value;
+  }
+}
+__name4(setRef, "setRef");
+function composeRefs(...refs) {
+  return (node) => {
+    let hasCleanup = false;
+    const cleanups = refs.map((ref) => {
+      const cleanup = setRef(ref, node);
+      if (!hasCleanup && typeof cleanup == "function") {
+        hasCleanup = true;
+      }
+      return cleanup;
+    });
+    if (hasCleanup) {
+      return () => {
+        for (let i = 0;i < cleanups.length; i++) {
+          const cleanup = cleanups[i];
+          if (typeof cleanup == "function") {
+            cleanup();
+          } else {
+            setRef(refs[i], null);
+          }
+        }
+      };
+    }
+  };
+}
+__name4(composeRefs, "composeRefs");
+function useComposedRefs(...refs) {
+  return React4.useCallback(composeRefs(...refs), refs);
+}
+__name4(useComposedRefs, "useComposedRefs");
+
+// node_modules/.bun/@radix-ui+utils@0.0.5+f5ec0d97bc8d0039/node_modules/@radix-ui/utils/dist/react.mjs
+var React5 = __toESM(require_react(), 1);
+
+// node_modules/.bun/@radix-ui+utils@0.0.5+f5ec0d97bc8d0039/node_modules/@radix-ui/utils/dist/type-checking.mjs
+var __defProp6 = Object.defineProperty;
+var __name5 = (target, value) => __defProp6(target, "name", { value, configurable: true });
+function isFunction(value) {
+  return !(!value || {}.toString.call(value) !== "[object Function]");
+}
+__name5(isFunction, "isFunction");
+function isPromiseLike(value) {
+  return typeof value === "object" && value !== null && "then" in value;
+}
+__name5(isPromiseLike, "isPromiseLike");
+
+// node_modules/.bun/@radix-ui+utils@0.0.5+f5ec0d97bc8d0039/node_modules/@radix-ui/utils/dist/react.mjs
+var __defProp7 = Object.defineProperty;
+var __name6 = (target, value) => __defProp7(target, "name", { value, configurable: true });
+var use2 = React5[" use ".trim().toString()];
+var REACT_LAZY_TYPE3 = Symbol.for("react.lazy");
+function isLazyComponent(element) {
+  return element != null && typeof element === "object" && "$$typeof" in element && element.$$typeof === REACT_LAZY_TYPE3 && "_payload" in element && isPromiseLike(element._payload);
+}
+__name6(isLazyComponent, "isLazyComponent");
+function useUnwrappedLazy(value) {
+  let unwrapped = value;
+  while (isLazyComponent(unwrapped) && typeof use2 === "function") {
+    unwrapped = use2(unwrapped._payload);
+  }
+  return unwrapped;
+}
+__name6(useUnwrappedLazy, "useUnwrappedLazy");
+
+// node_modules/.bun/@radix-ui+react-slot@1.5.3+f5ec0d97bc8d0039/node_modules/@radix-ui/react-slot/dist/index.mjs
+var __defProp8 = Object.defineProperty;
+var __name7 = (target, value) => __defProp8(target, "name", { value, configurable: true });
+var use3 = React6[" use ".trim().toString()];
+function createSlot(ownerName) {
+  const Slot2 = React6.forwardRef((props, forwardedRef) => {
+    let { children, ...slotProps } = props;
+    let slottableElement = null;
+    let hasSlottable = false;
+    const newChildren = [];
+    children = useUnwrappedLazy(children);
+    React6.Children.forEach(children, (maybeSlottable) => {
+      if (isSlottable(maybeSlottable)) {
+        hasSlottable = true;
+        const slottable = maybeSlottable;
+        let child = "child" in slottable.props ? slottable.props.child : slottable.props.children;
+        while (isLazyComponent(child) && typeof use3 === "function") {
+          child = use3(child._payload);
+        }
+        slottableElement = getSlottableElementFromSlottable(slottable, child);
+        newChildren.push(slottableElement?.props?.children);
+      } else {
+        newChildren.push(maybeSlottable);
+      }
+    });
+    if (slottableElement) {
+      slottableElement = React6.cloneElement(slottableElement, undefined, newChildren);
+    } else if (!hasSlottable && React6.Children.count(children) === 1 && React6.isValidElement(children)) {
+      slottableElement = children;
+    }
+    const slottableElementRef = slottableElement ? getElementRef(slottableElement) : undefined;
+    const composedRef = useComposedRefs(forwardedRef, slottableElementRef);
+    if (!slottableElement) {
+      if (children || children === 0) {
+        throw new Error(hasSlottable ? createSlottableError(ownerName) : createSlotError(ownerName));
+      }
+      return children;
+    }
+    const mergedProps = mergeProps(slotProps, slottableElement.props ?? {});
+    if (slottableElement.type !== React6.Fragment) {
+      mergedProps.ref = forwardedRef ? composedRef : slottableElementRef;
+    }
+    return React6.cloneElement(slottableElement, mergedProps);
+  });
+  Slot2.displayName = `${ownerName}.Slot`;
+  return Slot2;
+}
+__name7(createSlot, "createSlot");
+var SLOTTABLE_IDENTIFIER = Symbol.for("radix.slottable");
+function createSlottable(ownerName) {
+  const Slottable2 = /* @__PURE__ */ __name7((props) => ("child" in props) ? props.children(props.child) : props.children, "Slottable");
+  Slottable2.displayName = `${ownerName}.Slottable`;
+  Slottable2.__radixId = SLOTTABLE_IDENTIFIER;
+  return Slottable2;
+}
+__name7(createSlottable, "createSlottable");
+var getSlottableElementFromSlottable = /* @__PURE__ */ __name7((slottable, child) => {
+  if ("child" in slottable.props) {
+    if (!React6.isValidElement(child))
+      return null;
+    return React6.cloneElement(child, undefined, slottable.props.children(child.props.children));
+  }
+  return React6.isValidElement(child) ? child : null;
+}, "getSlottableElementFromSlottable");
+function mergeProps(slotProps, childProps) {
+  const overrideProps = { ...childProps };
+  for (const propName in childProps) {
+    const slotPropValue = slotProps[propName];
+    const childPropValue = childProps[propName];
+    const isHandler = /^on[A-Z]/.test(propName);
+    if (isHandler) {
+      if (slotPropValue && childPropValue) {
+        overrideProps[propName] = (...args) => {
+          const result = childPropValue(...args);
+          slotPropValue(...args);
+          return result;
+        };
+      } else if (slotPropValue) {
+        overrideProps[propName] = slotPropValue;
+      }
+    } else if (propName === "style") {
+      overrideProps[propName] = { ...slotPropValue, ...childPropValue };
+    } else if (propName === "className") {
+      overrideProps[propName] = [slotPropValue, childPropValue].filter(Boolean).join(" ");
+    } else if (propName === "aria-describedby") {
+      overrideProps[propName] = concatAriaDescribedby(childPropValue, slotPropValue);
+    }
+  }
+  return { ...slotProps, ...overrideProps };
+}
+__name7(mergeProps, "mergeProps");
+function getElementRef(element) {
+  let getter = Object.getOwnPropertyDescriptor(element.props, "ref")?.get;
+  let mayWarn = getter && "isReactWarning" in getter && getter.isReactWarning;
+  if (mayWarn) {
+    return element.ref;
+  }
+  getter = Object.getOwnPropertyDescriptor(element, "ref")?.get;
+  mayWarn = getter && "isReactWarning" in getter && getter.isReactWarning;
+  if (mayWarn) {
+    return element.props.ref;
+  }
+  return element.props.ref || element.ref;
+}
+__name7(getElementRef, "getElementRef");
+function isSlottable(child) {
+  return React6.isValidElement(child) && typeof child.type === "function" && "__radixId" in child.type && child.type.__radixId === SLOTTABLE_IDENTIFIER;
+}
+__name7(isSlottable, "isSlottable");
+function concatAriaDescribedby(...values) {
+  const ids = /* @__PURE__ */ new Set;
+  for (const value of values) {
+    if (typeof value !== "string")
+      continue;
+    for (const id of String(value).trim().split(/\s+/)) {
+      if (id)
+        ids.add(id);
+    }
+  }
+  return ids.size > 0 ? Array.from(ids).join(" ") : undefined;
+}
+__name7(concatAriaDescribedby, "concatAriaDescribedby");
+var createSlotError = /* @__PURE__ */ __name7((ownerName) => {
+  return `${ownerName} failed to slot onto its children. Expected a single React element child or \`Slottable\`.`;
+}, "createSlotError");
+var createSlottableError = /* @__PURE__ */ __name7((ownerName) => {
+  return `${ownerName} failed to slot onto its \`Slottable\`. Expected \`Slottable\` to receive a single React element child.`;
+}, "createSlottableError");
+
+// node_modules/.bun/@radix-ui+react-primitive@2.2.3+f5ec0d97bc8d0039/node_modules/@radix-ui/react-primitive/dist/index.mjs
+var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var __defProp9 = Object.defineProperty;
+var __name8 = (target, value) => __defProp9(target, "name", { value, configurable: true });
+var NODES = [
+  "a",
+  "button",
+  "div",
+  "form",
+  "h2",
+  "h3",
+  "img",
+  "input",
+  "label",
+  "li",
+  "nav",
+  "ol",
+  "p",
+  "select",
+  "span",
+  "svg",
+  "ul"
+];
+var Primitive = NODES.reduce((primitive, node) => {
+  const Slot = createSlot(`Primitive.${node}`);
+  const Node2 = React7.forwardRef((props, forwardedRef) => {
+    const { asChild, ...primitiveProps } = props;
+    const Comp = asChild ? Slot : node;
+    if (typeof window !== "undefined") {
+      window[Symbol.for("radix-ui")] = true;
+    }
+    return /* @__PURE__ */ import_jsx_runtime2.jsx(Comp, { ...primitiveProps, ref: forwardedRef });
+  });
+  Node2.displayName = `Primitive.${node}`;
+  return { ...primitive, [node]: Node2 };
+}, {});
+function dispatchDiscreteCustomEvent(target, event) {
+  if (target)
+    ReactDOM2.flushSync(() => target.dispatchEvent(event));
+}
+__name8(dispatchDiscreteCustomEvent, "dispatchDiscreteCustomEvent");
+
+// node_modules/.bun/@radix-ui+react-menu@2.3.0+f5ec0d97bc8d0039/node_modules/@radix-ui/react-menu/dist/index.mjs
+var React36 = __toESM(require_react(), 1);
+
+// node_modules/.bun/@radix-ui+react-collection@1.2.3+f5ec0d97bc8d0039/node_modules/@radix-ui/react-collection/dist/index.mjs
+var React9 = __toESM(require_react(), 1);
+var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
+var React22 = __toESM(require_react(), 1);
+
+// node_modules/.bun/@radix-ui+react-use-layout-effect@1.1.6+a8bb867f9f0eea60/node_modules/@radix-ui/react-use-layout-effect/dist/index.mjs
+var React8 = __toESM(require_react(), 1);
+var useLayoutEffect2 = globalThis?.document ? React8.useLayoutEffect : () => {};
+
+// node_modules/.bun/@radix-ui+react-collection@1.2.3+f5ec0d97bc8d0039/node_modules/@radix-ui/react-collection/dist/index.mjs
+var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var __defProp10 = Object.defineProperty;
+var __name9 = (target, value) => __defProp10(target, "name", { value, configurable: true });
+function createCollection(name) {
+  const PROVIDER_NAME = name + "CollectionProvider";
+  const [createCollectionContext, createCollectionScope] = createContextScope(PROVIDER_NAME);
+  const [CollectionProviderImpl, useCollectionContext] = createCollectionContext(PROVIDER_NAME, { collectionRef: { current: null }, itemMap: /* @__PURE__ */ new Map });
+  const CollectionProvider = /* @__PURE__ */ __name9((props) => {
+    const { scope, children } = props;
+    const ref = React9.useRef(null);
+    const itemMap = React9.useRef(/* @__PURE__ */ new Map).current;
+    return /* @__PURE__ */ import_jsx_runtime3.jsx(CollectionProviderImpl, { scope, itemMap, collectionRef: ref, children });
+  }, "CollectionProvider");
+  CollectionProvider.displayName = PROVIDER_NAME;
+  const COLLECTION_SLOT_NAME = name + "CollectionSlot";
+  const CollectionSlotImpl = createSlot(COLLECTION_SLOT_NAME);
+  const CollectionSlot = React9.forwardRef((props, forwardedRef) => {
+    const { scope, children } = props;
+    const context = useCollectionContext(COLLECTION_SLOT_NAME, scope);
+    const composedRefs = useComposedRefs(forwardedRef, context.collectionRef);
+    return /* @__PURE__ */ import_jsx_runtime3.jsx(CollectionSlotImpl, { ref: composedRefs, children });
+  });
+  CollectionSlot.displayName = COLLECTION_SLOT_NAME;
+  const ITEM_SLOT_NAME = name + "CollectionItemSlot";
+  const ITEM_DATA_ATTR = "data-radix-collection-item";
+  const CollectionItemSlotImpl = createSlot(ITEM_SLOT_NAME);
+  const CollectionItemSlot = React9.forwardRef((props, forwardedRef) => {
+    const { scope, children, ...itemData } = props;
+    const ref = React9.useRef(null);
+    const composedRefs = useComposedRefs(forwardedRef, ref);
+    const context = useCollectionContext(ITEM_SLOT_NAME, scope);
+    React9.useEffect(() => {
+      context.itemMap.set(ref, { ref, ...itemData });
+      return () => void context.itemMap.delete(ref);
+    });
+    return /* @__PURE__ */ import_jsx_runtime3.jsx(CollectionItemSlotImpl, { ...{ [ITEM_DATA_ATTR]: "" }, ref: composedRefs, children });
+  });
+  CollectionItemSlot.displayName = ITEM_SLOT_NAME;
+  function useCollection(scope) {
+    const context = useCollectionContext(name + "CollectionConsumer", scope);
+    const getItems = React9.useCallback(() => {
+      const collectionNode = context.collectionRef.current;
+      if (!collectionNode)
+        return [];
+      const orderedNodes = Array.from(collectionNode.querySelectorAll(`[${ITEM_DATA_ATTR}]`));
+      const items = Array.from(context.itemMap.values());
+      const orderedItems = items.sort((a, b) => orderedNodes.indexOf(a.ref.current) - orderedNodes.indexOf(b.ref.current));
+      return orderedItems;
+    }, [context.collectionRef, context.itemMap]);
+    return getItems;
+  }
+  __name9(useCollection, "useCollection");
+  return [
+    { Provider: CollectionProvider, Slot: CollectionSlot, ItemSlot: CollectionItemSlot },
+    useCollection,
+    createCollectionScope
+  ];
+}
+__name9(createCollection, "createCollection");
+var __instanciated = /* @__PURE__ */ new WeakMap;
+var OrderedDict = class _OrderedDict extends Map {
+  static {
+    __name9(this, "OrderedDict");
+  }
+  #keys;
+  constructor(entries) {
+    super(entries);
+    this.#keys = [...super.keys()];
+    __instanciated.set(this, true);
+  }
+  set(key, value) {
+    if (__instanciated.get(this) && !this.has(key)) {
+      this.#keys.push(key);
+    }
+    super.set(key, value);
+    return this;
+  }
+  insert(index, key, value) {
+    const has = this.has(key);
+    const finalSize = has ? this.size : this.size + 1;
+    const relativeIndex = toSafeInteger(index);
+    const targetIndex = relativeIndex >= 0 ? Math.min(relativeIndex, finalSize - 1) : Math.max(finalSize + relativeIndex, 0);
+    if (has ? this.#keys.indexOf(key) === targetIndex : targetIndex === this.size) {
+      this.set(key, value);
+      return this;
+    }
+    const keys = this.#keys.filter((existingKey) => existingKey !== key);
+    keys.splice(targetIndex, 0, key);
+    const entries = keys.map((entryKey) => [
+      entryKey,
+      entryKey === key ? value : this.get(entryKey)
+    ]);
+    this.clear();
+    for (const [entryKey, entryValue] of entries) {
+      this.set(entryKey, entryValue);
+    }
+    return this;
+  }
+  with(index, key, value) {
+    const copy = new _OrderedDict(this);
+    copy.insert(index, key, value);
+    return copy;
+  }
+  before(key) {
+    const index = this.#keys.indexOf(key) - 1;
+    if (index < 0) {
+      return;
+    }
+    return this.entryAt(index);
+  }
+  setBefore(key, newKey, value) {
+    const index = this.#keys.indexOf(key);
+    if (index === -1) {
+      return this;
+    }
+    const currentIndex = this.#keys.indexOf(newKey);
+    const targetIndex = currentIndex !== -1 && currentIndex < index ? index - 1 : index;
+    return this.insert(targetIndex, newKey, value);
+  }
+  after(key) {
+    let index = this.#keys.indexOf(key);
+    index = index === -1 || index === this.size - 1 ? -1 : index + 1;
+    if (index === -1) {
+      return;
+    }
+    return this.entryAt(index);
+  }
+  setAfter(key, newKey, value) {
+    const index = this.#keys.indexOf(key);
+    if (index === -1) {
+      return this;
+    }
+    const currentIndex = this.#keys.indexOf(newKey);
+    const targetIndex = currentIndex !== -1 && currentIndex <= index ? index : index + 1;
+    return this.insert(targetIndex, newKey, value);
+  }
+  first() {
+    return this.entryAt(0);
+  }
+  last() {
+    return this.entryAt(-1);
+  }
+  clear() {
+    this.#keys = [];
+    return super.clear();
+  }
+  delete(key) {
+    const deleted = super.delete(key);
+    if (deleted) {
+      this.#keys.splice(this.#keys.indexOf(key), 1);
+    }
+    return deleted;
+  }
+  deleteAt(index) {
+    const key = this.keyAt(index);
+    if (key !== undefined) {
+      return this.delete(key);
+    }
+    return false;
+  }
+  at(index) {
+    const key = at3(this.#keys, index);
+    if (key !== undefined) {
+      return this.get(key);
+    }
+  }
+  entryAt(index) {
+    const key = at3(this.#keys, index);
+    if (key !== undefined) {
+      return [key, this.get(key)];
+    }
+  }
+  indexOf(key) {
+    return this.#keys.indexOf(key);
+  }
+  keyAt(index) {
+    return at3(this.#keys, index);
+  }
+  from(key, offset) {
+    const index = this.indexOf(key);
+    if (index === -1) {
+      return;
+    }
+    let dest = index + offset;
+    if (dest < 0)
+      dest = 0;
+    if (dest >= this.size)
+      dest = this.size - 1;
+    return this.at(dest);
+  }
+  keyFrom(key, offset) {
+    const index = this.indexOf(key);
+    if (index === -1) {
+      return;
+    }
+    let dest = index + offset;
+    if (dest < 0)
+      dest = 0;
+    if (dest >= this.size)
+      dest = this.size - 1;
+    return this.keyAt(dest);
+  }
+  find(predicate, thisArg) {
+    let index = 0;
+    for (const entry of this) {
+      if (Reflect.apply(predicate, thisArg, [entry, index, this])) {
+        return entry;
+      }
+      index++;
+    }
+    return;
+  }
+  findIndex(predicate, thisArg) {
+    let index = 0;
+    for (const entry of this) {
+      if (Reflect.apply(predicate, thisArg, [entry, index, this])) {
+        return index;
+      }
+      index++;
+    }
+    return -1;
+  }
+  filter(predicate, thisArg) {
+    const entries = [];
+    let index = 0;
+    for (const entry of this) {
+      if (Reflect.apply(predicate, thisArg, [entry, index, this])) {
+        entries.push(entry);
+      }
+      index++;
+    }
+    return new _OrderedDict(entries);
+  }
+  map(callbackfn, thisArg) {
+    const entries = [];
+    let index = 0;
+    for (const entry of this) {
+      entries.push([entry[0], Reflect.apply(callbackfn, thisArg, [entry, index, this])]);
+      index++;
+    }
+    return new _OrderedDict(entries);
+  }
+  reduce(...args) {
+    const [callbackfn, initialValue] = args;
+    const hasInitialValue = args.length > 1;
+    if (!hasInitialValue && this.size === 0) {
+      throw new TypeError("Reduce of empty OrderedDict with no initial value");
+    }
+    let index = 0;
+    let accumulator = initialValue;
+    for (const entry of this) {
+      if (index === 0 && !hasInitialValue) {
+        accumulator = entry;
+      } else {
+        accumulator = Reflect.apply(callbackfn, this, [accumulator, entry, index, this]);
+      }
+      index++;
+    }
+    return accumulator;
+  }
+  reduceRight(...args) {
+    const [callbackfn, initialValue] = args;
+    const hasInitialValue = args.length > 1;
+    if (!hasInitialValue && this.size === 0) {
+      throw new TypeError("Reduce of empty OrderedDict with no initial value");
+    }
+    let accumulator = initialValue;
+    for (let index = this.size - 1;index >= 0; index--) {
+      const entry = this.entryAt(index);
+      if (index === this.size - 1 && !hasInitialValue) {
+        accumulator = entry;
+      } else {
+        accumulator = Reflect.apply(callbackfn, this, [accumulator, entry, index, this]);
+      }
+    }
+    return accumulator;
+  }
+  sort(compareFn) {
+    if (typeof compareFn !== "function") {
+      throw new TypeError(`OrderedDict.sort requires a compare function`);
+    }
+    const entries = [...this.entries()].sort(compareFn);
+    this.clear();
+    for (const [key, value] of entries) {
+      this.set(key, value);
+    }
+    return this;
+  }
+  toSorted(compareFn) {
+    if (typeof compareFn !== "function") {
+      throw new TypeError(`OrderedDict.toSorted requires a compare function`);
+    }
+    const entries = [...this.entries()].sort(compareFn);
+    return new _OrderedDict(entries);
+  }
+  toReversed() {
+    const reversed = new _OrderedDict;
+    for (let index = this.size - 1;index >= 0; index--) {
+      const key = this.keyAt(index);
+      const element = this.get(key);
+      reversed.set(key, element);
+    }
+    return reversed;
+  }
+  toSpliced(...args) {
+    const entries = [...this.entries()];
+    entries.splice(...args);
+    return new _OrderedDict(entries);
+  }
+  slice(start, end) {
+    const result = new _OrderedDict;
+    for (const key of this.#keys.slice(start, end)) {
+      result.set(key, this.get(key));
+    }
+    return result;
+  }
+  every(predicate, thisArg) {
+    let index = 0;
+    for (const entry of this) {
+      if (!Reflect.apply(predicate, thisArg, [entry, index, this])) {
+        return false;
+      }
+      index++;
+    }
+    return true;
+  }
+  some(predicate, thisArg) {
+    let index = 0;
+    for (const entry of this) {
+      if (Reflect.apply(predicate, thisArg, [entry, index, this])) {
+        return true;
+      }
+      index++;
+    }
+    return false;
+  }
+};
+function at3(array, index) {
+  if ("at" in Array.prototype) {
+    return Array.prototype.at.call(array, index);
+  }
+  const actualIndex = toSafeIndex(array, index);
+  return actualIndex === -1 ? undefined : array[actualIndex];
+}
+__name9(at3, "at");
+function toSafeIndex(array, index) {
+  const length = array.length;
+  const relativeIndex = toSafeInteger(index);
+  const actualIndex = relativeIndex >= 0 ? relativeIndex : length + relativeIndex;
+  return actualIndex < 0 || actualIndex >= length ? -1 : actualIndex;
+}
+__name9(toSafeIndex, "toSafeIndex");
+function toSafeInteger(number) {
+  return number !== number || number === 0 ? 0 : Math.trunc(number);
+}
+__name9(toSafeInteger, "toSafeInteger");
+function createCollection2(name) {
+  const PROVIDER_NAME = name + "CollectionProvider";
+  const [createCollectionContext, createCollectionScope] = createContextScope(PROVIDER_NAME);
+  const [CollectionStableContextProvider, useStableCollectionContext] = createCollectionContext(PROVIDER_NAME);
+  CollectionStableContextProvider.displayName = name + "CollectionStableContextProvider";
+  const [CollectionStatefulContextProvider, useStatefulCollectionContext] = createCollectionContext(PROVIDER_NAME);
+  CollectionStatefulContextProvider.displayName = name + "CollectionStatefulContextProvider";
+  const CollectionProvider = /* @__PURE__ */ __name9(({ state, ...props }) => {
+    return state ? /* @__PURE__ */ import_jsx_runtime4.jsx(CollectionProviderImpl, { ...props, state }) : /* @__PURE__ */ import_jsx_runtime4.jsx(CollectionInit, { ...props });
+  }, "CollectionProvider");
+  CollectionProvider.displayName = PROVIDER_NAME;
+  const CollectionInit = /* @__PURE__ */ __name9((props) => {
+    const state = useInitCollection();
+    return /* @__PURE__ */ import_jsx_runtime4.jsx(CollectionProviderImpl, { ...props, state });
+  }, "CollectionInit");
+  CollectionInit.displayName = name + "CollectionInit";
+  const CollectionProviderImpl = /* @__PURE__ */ __name9((props) => {
+    const { scope, children, state } = props;
+    const ref = React22.useRef(null);
+    const [collectionElement, setCollectionElement] = React22.useState(null);
+    const composeRefs = useComposedRefs(ref, setCollectionElement);
+    const [collection, setCollection] = state;
+    const registryRef = React22.useRef(new OrderedDict);
+    const getCollection = React22.useCallback(() => {
+      const registry = registryRef.current;
+      if (!isInDocumentOrder(registry)) {
+        registry.sort(sortByDocumentPosition);
+      }
+      return registry;
+    }, []);
+    React22.useEffect(() => {
+      if (!collectionElement) {
+        return;
+      }
+      const observer = getChildListObserver(() => {
+        setCollection((map) => {
+          const sorted = map.toSorted(sortByDocumentPosition);
+          const orderChanged = sorted.some(([key], index) => map.keyAt(index) !== key);
+          return orderChanged ? sorted : map;
+        });
+      });
+      observer.observe(collectionElement, {
+        childList: true,
+        subtree: true
+      });
+      return () => {
+        observer.disconnect();
+      };
+    }, [collectionElement, setCollection]);
+    return /* @__PURE__ */ import_jsx_runtime4.jsx(CollectionStableContextProvider, {
+      scope,
+      collectionElementRef: composeRefs,
+      collectionElementRefObject: ref,
+      getCollection,
+      setCollection,
+      registryRef,
+      children: /* @__PURE__ */ import_jsx_runtime4.jsx(CollectionStatefulContextProvider, {
+        scope,
+        collectionElement,
+        collection,
+        children
+      })
+    });
+  }, "CollectionProviderImpl");
+  CollectionProviderImpl.displayName = name + "CollectionProviderImpl";
+  const COLLECTION_SLOT_NAME = name + "CollectionSlot";
+  const CollectionSlotImpl = createSlot(COLLECTION_SLOT_NAME);
+  const CollectionSlot = React22.forwardRef((props, forwardedRef) => {
+    const { scope, children } = props;
+    const context = useStableCollectionContext(COLLECTION_SLOT_NAME, scope);
+    const composedRefs = useComposedRefs(forwardedRef, context.collectionElementRef);
+    return /* @__PURE__ */ import_jsx_runtime4.jsx(CollectionSlotImpl, { ref: composedRefs, children });
+  });
+  CollectionSlot.displayName = COLLECTION_SLOT_NAME;
+  const ITEM_SLOT_NAME = name + "CollectionItemSlot";
+  const ITEM_DATA_ATTR = "data-radix-collection-item";
+  const CollectionItemSlotImpl = createSlot(ITEM_SLOT_NAME);
+  const CollectionItemSlot = React22.forwardRef((props, forwardedRef) => {
+    const { scope, children, ...itemData } = props;
+    const ref = React22.useRef(null);
+    const context = useStableCollectionContext(ITEM_SLOT_NAME, scope);
+    const { setCollection, registryRef } = context;
+    const itemDataRef = React22.useRef(itemData);
+    if (!shallowEqual2(itemDataRef.current, itemData)) {
+      itemDataRef.current = itemData;
+    }
+    const memoizedItemData = itemDataRef.current;
+    const registerElement = React22.useCallback((node) => {
+      const registry = registryRef.current;
+      if (node) {
+        registry.set(node, {
+          ...itemDataRef.current,
+          element: node
+        });
+      } else if (ref.current) {
+        registry.delete(ref.current);
+      }
+    }, [registryRef]);
+    const composedRefs = useComposedRefs(forwardedRef, registerElement, ref);
+    useLayoutEffect2(() => {
+      const node = ref.current;
+      const registry = registryRef.current;
+      if (node && registry.has(node)) {
+        registry.set(node, { ...memoizedItemData, element: node });
+      }
+    }, [memoizedItemData, registryRef]);
+    const registeredRef = React22.useRef(null);
+    React22.useEffect(() => {
+      const element = ref.current;
+      const registered = registeredRef.current;
+      if ((registered?.element ?? null) === element && (!element || registered?.itemData === memoizedItemData)) {
+        return;
+      }
+      registeredRef.current = element ? { element, itemData: memoizedItemData } : null;
+      setCollection((map) => {
+        const next = new OrderedDict(map);
+        if (registered && registered.element !== element) {
+          next.delete(registered.element);
+        }
+        if (element) {
+          next.set(element, { ...memoizedItemData, element });
+        }
+        return next.sort(sortByDocumentPosition);
+      });
+    });
+    React22.useEffect(() => {
+      return () => {
+        const registered = registeredRef.current;
+        registeredRef.current = null;
+        if (!registered) {
+          return;
+        }
+        setCollection((map) => {
+          if (!map.has(registered.element)) {
+            return map;
+          }
+          const next = new OrderedDict(map);
+          next.delete(registered.element);
+          return next;
+        });
+      };
+    }, [setCollection]);
+    return /* @__PURE__ */ import_jsx_runtime4.jsx(CollectionItemSlotImpl, { ...{ [ITEM_DATA_ATTR]: "" }, ref: composedRefs, children });
+  });
+  CollectionItemSlot.displayName = ITEM_SLOT_NAME;
+  function useInitCollection() {
+    return React22.useState(new OrderedDict);
+  }
+  __name9(useInitCollection, "useInitCollection");
+  function useCollection(scope) {
+    const { collection } = useStatefulCollectionContext(name + "CollectionConsumer", scope);
+    return collection;
+  }
+  __name9(useCollection, "useCollection");
+  function useGetCollection(scope) {
+    const { getCollection } = useStableCollectionContext(name + "CollectionConsumer", scope);
+    return getCollection;
+  }
+  __name9(useGetCollection, "useGetCollection");
+  const functions = {
+    createCollectionScope,
+    useCollection,
+    useGetCollection,
+    useInitCollection
+  };
+  return [
+    { Provider: CollectionProvider, Slot: CollectionSlot, ItemSlot: CollectionItemSlot },
+    functions
+  ];
+}
+__name9(createCollection2, "createCollection");
+function shallowEqual2(a, b) {
+  if (a === b)
+    return true;
+  if (typeof a !== "object" || typeof b !== "object")
+    return false;
+  if (a == null || b == null)
+    return false;
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length)
+    return false;
+  for (const key of keysA) {
+    if (!Object.prototype.hasOwnProperty.call(b, key))
+      return false;
+    if (a[key] !== b[key])
+      return false;
+  }
+  return true;
+}
+__name9(shallowEqual2, "shallowEqual");
+function isElementPreceding(a, b) {
+  return !!(b.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_PRECEDING);
+}
+__name9(isElementPreceding, "isElementPreceding");
+function isInDocumentOrder(dict) {
+  let previous;
+  for (const element of dict.keys()) {
+    if (previous) {
+      const position = previous.compareDocumentPosition(element);
+      if (!(position & Node.DOCUMENT_POSITION_DISCONNECTED) && position & Node.DOCUMENT_POSITION_PRECEDING) {
+        return false;
+      }
+    }
+    previous = element;
+  }
+  return true;
+}
+__name9(isInDocumentOrder, "isInDocumentOrder");
+function sortByDocumentPosition(a, b) {
+  return !a[1].element || !b[1].element ? 0 : isElementPreceding(a[1].element, b[1].element) ? -1 : 1;
+}
+__name9(sortByDocumentPosition, "sortByDocumentPosition");
+function getChildListObserver(callback) {
+  const observer = new MutationObserver((mutationsList) => {
+    for (const mutation of mutationsList) {
+      if (mutation.type === "childList") {
+        callback();
+        return;
+      }
+    }
+  });
+  return observer;
+}
+__name9(getChildListObserver, "getChildListObserver");
+
+// node_modules/.bun/@radix-ui+react-direction@1.2.2+a8bb867f9f0eea60/node_modules/@radix-ui/react-direction/dist/index.mjs
+var React10 = __toESM(require_react(), 1);
+var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var __defProp11 = Object.defineProperty;
+var __name10 = (target, value) => __defProp11(target, "name", { value, configurable: true });
+var Direction = {
+  LTR: "ltr",
+  RTL: "rtl"
+};
+var DirectionContext = React10.createContext(undefined);
+function useDirection(localDir) {
+  const globalDir = React10.useContext(DirectionContext);
+  return localDir || globalDir || Direction.LTR;
+}
+__name10(useDirection, "useDirection");
+
+// node_modules/.bun/@radix-ui+react-dismissable-layer@1.2.4+f5ec0d97bc8d0039/node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs
+var React12 = __toESM(require_react(), 1);
+
+// node_modules/.bun/@radix-ui+react-use-callback-ref@1.1.7+a8bb867f9f0eea60/node_modules/@radix-ui/react-use-callback-ref/dist/index.mjs
+var React11 = __toESM(require_react(), 1);
+var __defProp12 = Object.defineProperty;
+var __name11 = (target, value) => __defProp12(target, "name", { value, configurable: true });
+var useReactInsertionEffect = React11[" useInsertionEffect ".trim().toString()];
+function useCallbackRef(callback) {
+  const callbackRef = React11.useRef(callback);
+  if (typeof useReactInsertionEffect === "function") {
+    useReactInsertionEffect(() => {
+      callbackRef.current = callback;
+    });
+  } else {
+    useLayoutEffect2(() => {
+      callbackRef.current = callback;
+    });
+  }
+  return React11.useMemo(() => (...args) => callbackRef.current?.(...args), []);
+}
+__name11(useCallbackRef, "useCallbackRef");
+
+// node_modules/.bun/@radix-ui+react-dismissable-layer@1.2.4+f5ec0d97bc8d0039/node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs
+var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var __defProp13 = Object.defineProperty;
+var __name12 = (target, value) => __defProp13(target, "name", { value, configurable: true });
+var CONTEXT_UPDATE = "dismissableLayer.update";
+var POINTER_DOWN_OUTSIDE = "dismissableLayer.pointerDownOutside";
+var FOCUS_OUTSIDE = "dismissableLayer.focusOutside";
+var originalBodyPointerEvents;
+var DismissableLayerContext = React12.createContext({
+  layers: /* @__PURE__ */ new Set,
+  layersWithOutsidePointerEventsDisabled: /* @__PURE__ */ new Set,
+  branches: /* @__PURE__ */ new Set,
+  dismissableSurfaces: /* @__PURE__ */ new Set
+});
+var DismissableLayer = /* @__PURE__ */ React12.forwardRef(/* @__PURE__ */ __name12(function DismissableLayer2(props, forwardedRef) {
+  const {
+    disableOutsidePointerEvents = false,
+    deferPointerDownOutside = false,
+    onEscapeKeyDown,
+    onPointerDownOutside,
+    onFocusOutside,
+    onInteractOutside,
+    onDismiss,
+    ...layerProps
+  } = props;
+  const context = React12.useContext(DismissableLayerContext);
+  const [node, setNode] = React12.useState(null);
+  const ownerDocument = node?.ownerDocument ?? globalThis?.document;
+  const [, force] = React12.useState({});
+  const composedRefs = useComposedRefs(forwardedRef, setNode);
+  const layers = Array.from(context.layers);
+  const [highestLayerWithOutsidePointerEventsDisabled] = [
+    ...context.layersWithOutsidePointerEventsDisabled
+  ].slice(-1);
+  const highestLayerWithOutsidePointerEventsDisabledIndex = highestLayerWithOutsidePointerEventsDisabled ? layers.indexOf(highestLayerWithOutsidePointerEventsDisabled) : -1;
+  const index = node ? layers.indexOf(node) : -1;
+  const isBodyPointerEventsDisabled = context.layersWithOutsidePointerEventsDisabled.size > 0 || disableOutsidePointerEvents;
+  const isPointerEventsEnabled = index >= highestLayerWithOutsidePointerEventsDisabledIndex;
+  const isDeferredPointerDownOutsideRef = React12.useRef(false);
+  const pointerDownOutside = usePointerDownOutside((event) => {
+    onPointerDownOutside?.(event);
+    onInteractOutside?.(event);
+    if (!event.defaultPrevented)
+      onDismiss?.();
+  }, {
+    ownerDocument,
+    deferPointerDownOutside,
+    isDeferredPointerDownOutsideRef,
+    dismissableSurfaces: context.dismissableSurfaces,
+    shouldHandlePointerDownOutside: React12.useCallback((target) => {
+      if (!(target instanceof Node)) {
+        return false;
+      }
+      const isPointerDownOnBranch = [...context.branches].some((branch) => branch.contains(target));
+      return isPointerEventsEnabled && !isPointerDownOnBranch;
+    }, [context.branches, isPointerEventsEnabled])
+  });
+  const focusOutside = useFocusOutside((event) => {
+    if (deferPointerDownOutside && isDeferredPointerDownOutsideRef.current) {
+      return;
+    }
+    const target = event.target;
+    const isFocusInBranch = [...context.branches].some((branch) => branch.contains(target));
+    if (isFocusInBranch)
+      return;
+    onFocusOutside?.(event);
+    onInteractOutside?.(event);
+    if (!event.defaultPrevented)
+      onDismiss?.();
+  }, ownerDocument);
+  const isHighestLayer = node ? index === layers.length - 1 : false;
+  const handleKeyDown = useCallbackRef((event) => {
+    if (event.key !== "Escape") {
+      return;
+    }
+    if (event.isComposing || event.keyCode === 229) {
+      return;
+    }
+    onEscapeKeyDown?.(event);
+    if (!event.defaultPrevented && onDismiss) {
+      event.preventDefault();
+      onDismiss();
+    }
+  });
+  React12.useEffect(() => {
+    if (!isHighestLayer) {
+      return;
+    }
+    ownerDocument.addEventListener("keydown", handleKeyDown, { capture: true });
+    return () => ownerDocument.removeEventListener("keydown", handleKeyDown, { capture: true });
+  }, [ownerDocument, isHighestLayer, handleKeyDown]);
+  React12.useEffect(() => {
+    if (!node)
+      return;
+    if (disableOutsidePointerEvents) {
+      if (context.layersWithOutsidePointerEventsDisabled.size === 0) {
+        originalBodyPointerEvents = ownerDocument.body.style.pointerEvents;
+        ownerDocument.body.style.pointerEvents = "none";
+      }
+      context.layersWithOutsidePointerEventsDisabled.add(node);
+    }
+    context.layers.add(node);
+    dispatchUpdate();
+    return () => {
+      if (disableOutsidePointerEvents) {
+        context.layersWithOutsidePointerEventsDisabled.delete(node);
+        if (context.layersWithOutsidePointerEventsDisabled.size === 0) {
+          ownerDocument.body.style.pointerEvents = originalBodyPointerEvents;
+        }
+      }
+    };
+  }, [node, ownerDocument, disableOutsidePointerEvents, context]);
+  React12.useEffect(() => {
+    return () => {
+      if (!node)
+        return;
+      context.layers.delete(node);
+      context.layersWithOutsidePointerEventsDisabled.delete(node);
+      dispatchUpdate();
+    };
+  }, [node, context]);
+  React12.useEffect(() => {
+    const handleUpdate = /* @__PURE__ */ __name12(() => force({}), "handleUpdate");
+    document.addEventListener(CONTEXT_UPDATE, handleUpdate);
+    return () => document.removeEventListener(CONTEXT_UPDATE, handleUpdate);
+  }, []);
+  return /* @__PURE__ */ import_jsx_runtime6.jsx(Primitive.div, {
+    ...layerProps,
+    ref: composedRefs,
+    style: {
+      pointerEvents: isBodyPointerEventsDisabled ? isPointerEventsEnabled ? "auto" : "none" : undefined,
+      ...props.style
+    },
+    onFocusCapture: composeEventHandlers(props.onFocusCapture, focusOutside.onFocusCapture),
+    onBlurCapture: composeEventHandlers(props.onBlurCapture, focusOutside.onBlurCapture),
+    onPointerDownCapture: composeEventHandlers(props.onPointerDownCapture, pointerDownOutside.onPointerDownCapture)
+  });
+}, "DismissableLayer"));
+var NOOP_CLICK_LISTENER_FOR_IOS_SAFARI_TAPS = /* @__PURE__ */ __name12(() => {}, "NOOP_CLICK_LISTENER_FOR_IOS_SAFARI_TAPS");
+function useDismissableLayerSurface() {
+  const context = React12.useContext(DismissableLayerContext);
+  const [node, setNode] = React12.useState(null);
+  React12.useEffect(() => {
+    if (!node) {
+      return;
+    }
+    context.dismissableSurfaces.add(node);
+    node.addEventListener("click", NOOP_CLICK_LISTENER_FOR_IOS_SAFARI_TAPS);
+    return () => {
+      context.dismissableSurfaces.delete(node);
+      node.removeEventListener("click", NOOP_CLICK_LISTENER_FOR_IOS_SAFARI_TAPS);
+    };
+  }, [node, context.dismissableSurfaces]);
+  return setNode;
+}
+__name12(useDismissableLayerSurface, "useDismissableLayerSurface");
+var IS_TRUE = /* @__PURE__ */ __name12(() => true, "IS_TRUE");
+function usePointerDownOutside(onPointerDownOutside, args) {
+  const {
+    ownerDocument = globalThis?.document,
+    deferPointerDownOutside = false,
+    isDeferredPointerDownOutsideRef,
+    dismissableSurfaces,
+    shouldHandlePointerDownOutside = IS_TRUE
+  } = args;
+  const handlePointerDownOutside = useCallbackRef(onPointerDownOutside);
+  const isPointerInsideReactTreeRef = React12.useRef(false);
+  const isPointerDownOutsideRef = React12.useRef(false);
+  const interceptedOutsideInteractionEventsRef = React12.useRef(/* @__PURE__ */ new Map);
+  const handleClickRef = React12.useRef((_event) => {});
+  React12.useEffect(() => {
+    let isListening = true;
+    const timers = /* @__PURE__ */ new Set;
+    function resetOutsideInteraction() {
+      isPointerDownOutsideRef.current = false;
+      isDeferredPointerDownOutsideRef.current = false;
+      interceptedOutsideInteractionEventsRef.current.clear();
+    }
+    __name12(resetOutsideInteraction, "resetOutsideInteraction");
+    function isOutsideInteractionIntercepted() {
+      return Array.from(interceptedOutsideInteractionEventsRef.current.values()).some(Boolean);
+    }
+    __name12(isOutsideInteractionIntercepted, "isOutsideInteractionIntercepted");
+    function handleInteractionCapture(event) {
+      if (!isPointerDownOutsideRef.current) {
+        return;
+      }
+      const target = event.target;
+      const isDismissableSurface = target instanceof Node && [...dismissableSurfaces].some((surface) => surface.contains(target));
+      if (!isDismissableSurface) {
+        interceptedOutsideInteractionEventsRef.current.set(event.type, true);
+      }
+      if (event.type === "click") {
+        const timerId2 = window.setTimeout(() => {
+          timers.delete(timerId2);
+          if (isPointerDownOutsideRef.current) {
+            handleClickRef.current(event);
+          }
+        }, 0);
+        timers.add(timerId2);
+      }
+    }
+    __name12(handleInteractionCapture, "handleInteractionCapture");
+    function handleInteractionBubble(event) {
+      if (isPointerDownOutsideRef.current) {
+        interceptedOutsideInteractionEventsRef.current.set(event.type, false);
+      }
+    }
+    __name12(handleInteractionBubble, "handleInteractionBubble");
+    const handlePointerDown = /* @__PURE__ */ __name12((event) => {
+      if (event.target && !isPointerInsideReactTreeRef.current) {
+        let handleAndDispatchPointerDownOutsideEvent2 = function() {
+          ownerDocument.removeEventListener("click", handleClickRef.current);
+          const wasOutsideInteractionIntercepted = isOutsideInteractionIntercepted();
+          resetOutsideInteraction();
+          if (!wasOutsideInteractionIntercepted) {
+            handleAndDispatchCustomEvent(POINTER_DOWN_OUTSIDE, handlePointerDownOutside, eventDetail, { discrete: true });
+          }
+        };
+        var handleAndDispatchPointerDownOutsideEvent = handleAndDispatchPointerDownOutsideEvent2;
+        __name12(handleAndDispatchPointerDownOutsideEvent2, "handleAndDispatchPointerDownOutsideEvent");
+        if (!shouldHandlePointerDownOutside(event.target)) {
+          ownerDocument.removeEventListener("click", handleClickRef.current);
+          resetOutsideInteraction();
+          isPointerInsideReactTreeRef.current = false;
+          return;
+        }
+        const eventDetail = { originalEvent: event };
+        isPointerDownOutsideRef.current = true;
+        isDeferredPointerDownOutsideRef.current = deferPointerDownOutside && event.button === 0;
+        interceptedOutsideInteractionEventsRef.current.clear();
+        if (!deferPointerDownOutside || event.button !== 0) {
+          handleAndDispatchPointerDownOutsideEvent2();
+        } else {
+          ownerDocument.removeEventListener("click", handleClickRef.current);
+          handleClickRef.current = (event2) => {
+            if (event2.isTrusted) {
+              handleAndDispatchPointerDownOutsideEvent2();
+              return;
+            }
+            queueMicrotask(() => {
+              if (isListening && isPointerDownOutsideRef.current) {
+                handleAndDispatchPointerDownOutsideEvent2();
+              }
+            });
+          };
+          ownerDocument.addEventListener("click", handleClickRef.current, { once: true });
+        }
+      } else {
+        ownerDocument.removeEventListener("click", handleClickRef.current);
+        resetOutsideInteraction();
+      }
+      isPointerInsideReactTreeRef.current = false;
+    }, "handlePointerDown");
+    const outsideInteractionEvents = [
+      "pointerup",
+      "mousedown",
+      "mouseup",
+      "touchstart",
+      "touchend",
+      "click"
+    ];
+    for (const eventName of outsideInteractionEvents) {
+      ownerDocument.addEventListener(eventName, handleInteractionCapture, true);
+      ownerDocument.addEventListener(eventName, handleInteractionBubble);
+    }
+    const timerId = window.setTimeout(() => {
+      timers.delete(timerId);
+      ownerDocument.addEventListener("pointerdown", handlePointerDown);
+    }, 0);
+    timers.add(timerId);
+    return () => {
+      isListening = false;
+      resetOutsideInteraction();
+      for (const timerId2 of timers) {
+        window.clearTimeout(timerId2);
+      }
+      ownerDocument.removeEventListener("pointerdown", handlePointerDown);
+      ownerDocument.removeEventListener("click", handleClickRef.current);
+      for (const eventName of outsideInteractionEvents) {
+        ownerDocument.removeEventListener(eventName, handleInteractionCapture, true);
+        ownerDocument.removeEventListener(eventName, handleInteractionBubble);
+      }
+    };
+  }, [
+    ownerDocument,
+    handlePointerDownOutside,
+    deferPointerDownOutside,
+    isDeferredPointerDownOutsideRef,
+    dismissableSurfaces,
+    shouldHandlePointerDownOutside
+  ]);
+  return {
+    onPointerDownCapture: /* @__PURE__ */ __name12(() => isPointerInsideReactTreeRef.current = true, "onPointerDownCapture")
+  };
+}
+__name12(usePointerDownOutside, "usePointerDownOutside");
+function useFocusOutside(onFocusOutside, ownerDocument = globalThis?.document) {
+  const handleFocusOutside = useCallbackRef(onFocusOutside);
+  const isFocusInsideReactTreeRef = React12.useRef(false);
+  React12.useEffect(() => {
+    const handleFocus = /* @__PURE__ */ __name12((event) => {
+      if (event.target && !isFocusInsideReactTreeRef.current) {
+        const eventDetail = { originalEvent: event };
+        handleAndDispatchCustomEvent(FOCUS_OUTSIDE, handleFocusOutside, eventDetail, {
+          discrete: false
+        });
+      }
+    }, "handleFocus");
+    ownerDocument.addEventListener("focusin", handleFocus);
+    return () => ownerDocument.removeEventListener("focusin", handleFocus);
+  }, [ownerDocument, handleFocusOutside]);
+  return {
+    onFocusCapture: /* @__PURE__ */ __name12(() => isFocusInsideReactTreeRef.current = true, "onFocusCapture"),
+    onBlurCapture: /* @__PURE__ */ __name12(() => isFocusInsideReactTreeRef.current = false, "onBlurCapture")
+  };
+}
+__name12(useFocusOutside, "useFocusOutside");
+function dispatchUpdate() {
+  const event = new CustomEvent(CONTEXT_UPDATE);
+  document.dispatchEvent(event);
+}
+__name12(dispatchUpdate, "dispatchUpdate");
+function handleAndDispatchCustomEvent(name, handler, detail, { discrete }) {
+  const target = detail.originalEvent.target;
+  const event = new CustomEvent(name, { bubbles: false, cancelable: true, detail });
+  if (handler)
+    target.addEventListener(name, handler, { once: true });
+  if (discrete) {
+    dispatchDiscreteCustomEvent(target, event);
+  } else {
+    target.dispatchEvent(event);
+  }
+}
+__name12(handleAndDispatchCustomEvent, "handleAndDispatchCustomEvent");
+
+// node_modules/.bun/@radix-ui+react-focus-guards@1.2.2+a8bb867f9f0eea60/node_modules/@radix-ui/react-focus-guards/dist/index.mjs
+var React13 = __toESM(require_react(), 1);
+"use client";
+var __defProp14 = Object.defineProperty;
+var __name13 = (target, value) => __defProp14(target, "name", { value, configurable: true });
+var count = 0;
+var guards = null;
+function FocusGuards(props) {
+  useFocusGuards();
+  return props.children;
+}
+__name13(FocusGuards, "FocusGuards");
+function useFocusGuards() {
+  React13.useEffect(() => {
+    if (!guards) {
+      guards = { start: createFocusGuard(), end: createFocusGuard() };
+    }
+    const { start, end } = guards;
+    if (document.body.firstElementChild !== start) {
+      document.body.insertAdjacentElement("afterbegin", start);
+    }
+    if (document.body.lastElementChild !== end) {
+      document.body.insertAdjacentElement("beforeend", end);
+    }
+    count++;
+    return () => {
+      if (count === 1) {
+        guards?.start.remove();
+        guards?.end.remove();
+        guards = null;
+      }
+      count = Math.max(0, count - 1);
+    };
+  }, []);
+}
+__name13(useFocusGuards, "useFocusGuards");
+function createFocusGuard() {
+  const element = document.createElement("span");
+  element.setAttribute("data-radix-focus-guard", "");
+  element.tabIndex = 0;
+  element.style.outline = "none";
+  element.style.opacity = "0";
+  element.style.position = "fixed";
+  element.style.pointerEvents = "none";
+  return element;
+}
+__name13(createFocusGuard, "createFocusGuard");
+
+// node_modules/.bun/@radix-ui+react-focus-scope@1.3.4+f5ec0d97bc8d0039/node_modules/@radix-ui/react-focus-scope/dist/index.mjs
+var React14 = __toESM(require_react(), 1);
+var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var __defProp15 = Object.defineProperty;
+var __name14 = (target, value) => __defProp15(target, "name", { value, configurable: true });
+var AUTOFOCUS_ON_MOUNT = "focusScope.autoFocusOnMount";
+var AUTOFOCUS_ON_UNMOUNT = "focusScope.autoFocusOnUnmount";
+var EVENT_OPTIONS = { bubbles: false, cancelable: true };
+var FocusScope = /* @__PURE__ */ React14.forwardRef(/* @__PURE__ */ __name14(function FocusScope2(props, forwardedRef) {
+  const {
+    loop = false,
+    trapped = false,
+    branches,
+    onMountAutoFocus: onMountAutoFocusProp,
+    onUnmountAutoFocus: onUnmountAutoFocusProp,
+    ...scopeProps
+  } = props;
+  const [container, setContainer] = React14.useState(null);
+  const onMountAutoFocus = useCallbackRef(onMountAutoFocusProp);
+  const onUnmountAutoFocus = useCallbackRef(onUnmountAutoFocusProp);
+  const lastFocusedElementRef = React14.useRef(null);
+  const composedRefs = useComposedRefs(forwardedRef, setContainer);
+  const branchesRef = React14.useRef(branches);
+  React14.useEffect(() => {
+    branchesRef.current = branches;
+  });
+  const isTargetInScope = React14.useCallback((target) => {
+    if (!target) {
+      return false;
+    }
+    if (container?.contains(target)) {
+      return true;
+    }
+    const branches2 = branchesRef.current;
+    if (!branches2) {
+      return false;
+    }
+    return branches2.some((branch) => branch.contains(target));
+  }, [container]);
+  const focusScope = React14.useRef({
+    paused: false,
+    pause() {
+      this.paused = true;
+    },
+    resume() {
+      this.paused = false;
+    }
+  }).current;
+  React14.useEffect(() => {
+    if (!trapped) {
+      return;
+    }
+    function handleFocusIn(event) {
+      if (focusScope.paused || !container) {
+        return;
+      }
+      const target = event.target;
+      if (isTargetInScope(target)) {
+        lastFocusedElementRef.current = target;
+      } else {
+        focus(lastFocusedElementRef.current, { select: true });
+      }
+    }
+    __name14(handleFocusIn, "handleFocusIn");
+    function handleFocusOut(event) {
+      if (focusScope.paused || !container) {
+        return;
+      }
+      const relatedTarget = event.relatedTarget;
+      if (relatedTarget === null) {
+        return;
+      }
+      if (!isTargetInScope(relatedTarget)) {
+        focus(lastFocusedElementRef.current, { select: true });
+      }
+    }
+    __name14(handleFocusOut, "handleFocusOut");
+    function handleMutations(mutations) {
+      const focusedElement = document.activeElement;
+      if (focusedElement !== document.body) {
+        return;
+      }
+      if (isTargetInScope(lastFocusedElementRef.current)) {
+        return;
+      }
+      for (const mutation of mutations) {
+        if (mutation.removedNodes.length > 0) {
+          focus(container);
+          return;
+        }
+      }
+    }
+    __name14(handleMutations, "handleMutations");
+    document.addEventListener("focusin", handleFocusIn);
+    document.addEventListener("focusout", handleFocusOut);
+    const mutationObserver = new MutationObserver(handleMutations);
+    if (container) {
+      mutationObserver.observe(container, { childList: true, subtree: true });
+    }
+    return () => {
+      document.removeEventListener("focusin", handleFocusIn);
+      document.removeEventListener("focusout", handleFocusOut);
+      mutationObserver.disconnect();
+    };
+  }, [trapped, container, focusScope.paused, isTargetInScope]);
+  React14.useEffect(() => {
+    if (container) {
+      focusScopesStack.add(focusScope);
+      const previouslyFocusedElement = document.activeElement;
+      const hasFocusedCandidate = container.contains(previouslyFocusedElement);
+      if (!hasFocusedCandidate) {
+        const mountEvent = new CustomEvent(AUTOFOCUS_ON_MOUNT, EVENT_OPTIONS);
+        container.addEventListener(AUTOFOCUS_ON_MOUNT, onMountAutoFocus);
+        container.dispatchEvent(mountEvent);
+        if (!mountEvent.defaultPrevented) {
+          focusFirst(removeLinks(getTabbableCandidates(container)), { select: true });
+          if (document.activeElement === previouslyFocusedElement) {
+            focus(container);
+          }
+        }
+      }
+      return () => {
+        container.removeEventListener(AUTOFOCUS_ON_MOUNT, onMountAutoFocus);
+        const ownerDocument = container.ownerDocument;
+        const UnmountEvent = CustomEvent;
+        setTimeout(() => {
+          const unmountEvent = new UnmountEvent(AUTOFOCUS_ON_UNMOUNT, EVENT_OPTIONS);
+          container.addEventListener(AUTOFOCUS_ON_UNMOUNT, onUnmountAutoFocus);
+          container.dispatchEvent(unmountEvent);
+          if (!unmountEvent.defaultPrevented) {
+            focus(previouslyFocusedElement ?? ownerDocument.body, { select: true });
+          }
+          container.removeEventListener(AUTOFOCUS_ON_UNMOUNT, onUnmountAutoFocus);
+          focusScopesStack.remove(focusScope);
+        }, 0);
+      };
+    }
+  }, [container, onMountAutoFocus, onUnmountAutoFocus, focusScope]);
+  const handleKeyDown = React14.useCallback((event) => {
+    if (!loop && !trapped)
+      return;
+    if (focusScope.paused)
+      return;
+    if (event.nativeEvent.isComposing || event.keyCode === 229) {
+      return;
+    }
+    const isTabKey = event.key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey;
+    const focusedElement = document.activeElement;
+    if (isTabKey && focusedElement) {
+      const container2 = event.currentTarget;
+      const [first, last] = getTabbableEdges(container2);
+      const hasTabbableElementsInside = first && last;
+      if (!hasTabbableElementsInside) {
+        if (focusedElement === container2)
+          event.preventDefault();
+      } else {
+        if (!event.shiftKey && focusedElement === last) {
+          event.preventDefault();
+          if (loop)
+            focus(first, { select: true });
+        } else if (event.shiftKey && focusedElement === first) {
+          event.preventDefault();
+          if (loop)
+            focus(last, { select: true });
+        }
+      }
+    }
+  }, [loop, trapped, focusScope.paused]);
+  return /* @__PURE__ */ import_jsx_runtime7.jsx(Primitive.div, { tabIndex: -1, ...scopeProps, ref: composedRefs, onKeyDown: handleKeyDown });
+}, "FocusScope"));
+var FocusScopeBranchContext = React14.createContext(null);
+function FocusScopeBranchProvider({ registry, children }) {
+  if (!registry) {
+    return children;
+  }
+  return /* @__PURE__ */ import_jsx_runtime7.jsx(FocusScopeBranchContext.Provider, { value: registry, children });
+}
+__name14(FocusScopeBranchProvider, "FocusScopeBranchProvider");
+function useFocusScopeBranchRegistry() {
+  const [nodes, setNodes] = React14.useState([]);
+  const registry = React14.useMemo(() => ({
+    add: /* @__PURE__ */ __name14((node) => setNodes((prev) => prev.includes(node) ? prev : [...prev, node]), "add"),
+    remove: /* @__PURE__ */ __name14((node) => setNodes((prev) => prev.filter((current) => current !== node)), "remove")
+  }), []);
+  return { nodes, registry };
+}
+__name14(useFocusScopeBranchRegistry, "useFocusScopeBranchRegistry");
+function useFocusScopeBranch(node) {
+  const registry = React14.useContext(FocusScopeBranchContext);
+  React14.useEffect(() => {
+    if (!node || !registry)
+      return;
+    registry.add(node);
+    return () => registry.remove(node);
+  }, [node, registry]);
+}
+__name14(useFocusScopeBranch, "useFocusScopeBranch");
+function focusFirst(candidates, { select = false } = {}) {
+  const previouslyFocusedElement = document.activeElement;
+  for (const candidate of candidates) {
+    focus(candidate, { select });
+    if (document.activeElement !== previouslyFocusedElement)
+      return;
+  }
+}
+__name14(focusFirst, "focusFirst");
+function getTabbableEdges(container) {
+  const candidates = getTabbableCandidates(container);
+  const first = findVisible(candidates, container);
+  const last = findVisible(candidates.reverse(), container);
+  return [first, last];
+}
+__name14(getTabbableEdges, "getTabbableEdges");
+function getTabbableCandidates(container) {
+  const nodes = [];
+  const document2 = container.ownerDocument;
+  const walker = document2.createTreeWalker(container, NodeFilter.SHOW_ELEMENT, {
+    acceptNode: /* @__PURE__ */ __name14((node) => {
+      const isHiddenInput = node.tagName === "INPUT" && node.type === "hidden";
+      if (node.disabled || node.hidden || isHiddenInput) {
+        return NodeFilter.FILTER_SKIP;
+      }
+      return node.tabIndex >= 0 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+    }, "acceptNode")
+  });
+  while (walker.nextNode()) {
+    nodes.push(walker.currentNode);
+  }
+  return nodes;
+}
+__name14(getTabbableCandidates, "getTabbableCandidates");
+function findVisible(elements, container) {
+  const canUseCheckVisibility = typeof container.checkVisibility === "function" && container.checkVisibility({ checkVisibilityCSS: true });
+  for (const element of elements) {
+    const hidden = canUseCheckVisibility ? !element.checkVisibility({ checkVisibilityCSS: true }) : isHidden(element, { upTo: container });
+    if (!hidden) {
+      return element;
+    }
+  }
+}
+__name14(findVisible, "findVisible");
+function isHidden(node, { upTo }) {
+  if (getComputedStyle(node).visibility === "hidden")
+    return true;
+  while (node) {
+    if (upTo !== undefined && node === upTo)
+      return false;
+    if (getComputedStyle(node).display === "none")
+      return true;
+    node = node.parentElement;
+  }
+  return false;
+}
+__name14(isHidden, "isHidden");
+function isSelectableInput(element) {
+  return element.tagName === "INPUT" && typeof element.select === "function";
+}
+__name14(isSelectableInput, "isSelectableInput");
+function focus(element, { select = false } = {}) {
+  if (element && element.focus) {
+    const ownerDocument = element.ownerDocument ?? document;
+    const previouslyFocusedElement = ownerDocument.activeElement;
+    element.focus({ preventScroll: true });
+    if (element !== previouslyFocusedElement && isSelectableInput(element) && select)
+      element.select();
+  }
+}
+__name14(focus, "focus");
+var focusScopesStack = createFocusScopesStack();
+function createFocusScopesStack() {
+  let stack = [];
+  return {
+    add(focusScope) {
+      const activeFocusScope = stack[0];
+      if (focusScope !== activeFocusScope) {
+        activeFocusScope?.pause();
+      }
+      stack = arrayRemove(stack, focusScope);
+      stack.unshift(focusScope);
+    },
+    remove(focusScope) {
+      stack = arrayRemove(stack, focusScope);
+      stack[0]?.resume();
+    }
+  };
+}
+__name14(createFocusScopesStack, "createFocusScopesStack");
+function arrayRemove(array, item) {
+  const updatedArray = [...array];
+  const index = updatedArray.indexOf(item);
+  if (index !== -1) {
+    updatedArray.splice(index, 1);
+  }
+  return updatedArray;
+}
+__name14(arrayRemove, "arrayRemove");
+function removeLinks(items) {
+  return items.filter((item) => item.tagName !== "A");
+}
+__name14(removeLinks, "removeLinks");
+
+// node_modules/.bun/@radix-ui+react-id@1.1.7+a8bb867f9f0eea60/node_modules/@radix-ui/react-id/dist/index.mjs
+var React15 = __toESM(require_react(), 1);
+var __defProp16 = Object.defineProperty;
+var __name15 = (target, value) => __defProp16(target, "name", { value, configurable: true });
+var useReactId = React15[" useId ".trim().toString()];
+var count2 = 0;
+function useIdModern(deterministicId) {
+  const id = useReactId();
+  return deterministicId || `radix-${id}`;
+}
+__name15(useIdModern, "useIdModern");
+function useIdLegacy(deterministicId) {
+  const [id, setId] = React15.useState(undefined);
+  useLayoutEffect2(() => {
+    if (!deterministicId)
+      setId((reactId) => reactId ?? String(count2++));
+  }, [deterministicId]);
+  return deterministicId || (id ? `radix-${id}` : "");
+}
+__name15(useIdLegacy, "useIdLegacy");
+var useId = typeof useReactId === "function" ? useIdModern : useIdLegacy;
+
+// node_modules/.bun/@radix-ui+react-popper@1.5.0+f5ec0d97bc8d0039/node_modules/@radix-ui/react-popper/dist/index.mjs
+var React18 = __toESM(require_react(), 1);
+
+// node_modules/.bun/@floating-ui+utils@0.2.12/node_modules/@floating-ui/utils/dist/floating-ui.utils.mjs
+var sides = ["top", "right", "bottom", "left"];
+var min = Math.min;
+var max = Math.max;
+var round = Math.round;
+var floor = Math.floor;
+var createCoords = (v) => ({
+  x: v,
+  y: v
+});
+var oppositeSideMap = {
+  left: "right",
+  right: "left",
+  bottom: "top",
+  top: "bottom"
+};
+function clamp(start, value, end) {
+  return max(start, min(value, end));
+}
+function evaluate(value, param) {
+  return typeof value === "function" ? value(param) : value;
+}
+function getSide(placement) {
+  return placement.split("-")[0];
+}
+function getAlignment(placement) {
+  return placement.split("-")[1];
+}
+function getOppositeAxis(axis) {
+  return axis === "x" ? "y" : "x";
+}
+function getAxisLength(axis) {
+  return axis === "y" ? "height" : "width";
+}
+function getSideAxis(placement) {
+  const firstChar = placement[0];
+  return firstChar === "t" || firstChar === "b" ? "y" : "x";
+}
+function getAlignmentAxis(placement) {
+  return getOppositeAxis(getSideAxis(placement));
+}
+function getAlignmentSides(placement, rects, rtl) {
+  if (rtl === undefined) {
+    rtl = false;
+  }
+  const alignment = getAlignment(placement);
+  const alignmentAxis = getAlignmentAxis(placement);
+  const length = getAxisLength(alignmentAxis);
+  let mainAlignmentSide = alignmentAxis === "x" ? alignment === (rtl ? "end" : "start") ? "right" : "left" : alignment === "start" ? "bottom" : "top";
+  if (rects.reference[length] > rects.floating[length]) {
+    mainAlignmentSide = getOppositePlacement(mainAlignmentSide);
+  }
+  return [mainAlignmentSide, getOppositePlacement(mainAlignmentSide)];
+}
+function getExpandedPlacements(placement) {
+  const oppositePlacement = getOppositePlacement(placement);
+  return [getOppositeAlignmentPlacement(placement), oppositePlacement, getOppositeAlignmentPlacement(oppositePlacement)];
+}
+function getOppositeAlignmentPlacement(placement) {
+  return placement.includes("start") ? placement.replace("start", "end") : placement.replace("end", "start");
+}
+var lrPlacement = ["left", "right"];
+var rlPlacement = ["right", "left"];
+var tbPlacement = ["top", "bottom"];
+var btPlacement = ["bottom", "top"];
+function getSideList(side, isStart, rtl) {
+  switch (side) {
+    case "top":
+    case "bottom":
+      if (rtl)
+        return isStart ? rlPlacement : lrPlacement;
+      return isStart ? lrPlacement : rlPlacement;
+    case "left":
+    case "right":
+      return isStart ? tbPlacement : btPlacement;
+    default:
+      return [];
+  }
+}
+function getOppositeAxisPlacements(placement, flipAlignment, direction, rtl) {
+  const alignment = getAlignment(placement);
+  let list = getSideList(getSide(placement), direction === "start", rtl);
+  if (alignment) {
+    list = list.map((side) => side + "-" + alignment);
+    if (flipAlignment) {
+      list = list.concat(list.map(getOppositeAlignmentPlacement));
+    }
+  }
+  return list;
+}
+function getOppositePlacement(placement) {
+  const side = getSide(placement);
+  return oppositeSideMap[side] + placement.slice(side.length);
+}
+function expandPaddingObject(padding) {
+  var _padding$top, _padding$right, _padding$bottom, _padding$left;
+  return {
+    top: (_padding$top = padding.top) != null ? _padding$top : 0,
+    right: (_padding$right = padding.right) != null ? _padding$right : 0,
+    bottom: (_padding$bottom = padding.bottom) != null ? _padding$bottom : 0,
+    left: (_padding$left = padding.left) != null ? _padding$left : 0
+  };
+}
+function getPaddingObject(padding) {
+  return typeof padding !== "number" ? expandPaddingObject(padding) : {
+    top: padding,
+    right: padding,
+    bottom: padding,
+    left: padding
+  };
+}
+function rectToClientRect(rect) {
+  const {
+    x,
+    y,
+    width,
+    height
+  } = rect;
+  return {
+    width,
+    height,
+    top: y,
+    left: x,
+    right: x + width,
+    bottom: y + height,
+    x,
+    y
+  };
+}
+
+// node_modules/.bun/@floating-ui+core@1.8.0/node_modules/@floating-ui/core/dist/floating-ui.core.mjs
+function computeCoordsFromPlacement(_ref, placement, rtl) {
+  let {
+    reference,
+    floating
+  } = _ref;
+  const sideAxis = getSideAxis(placement);
+  const alignmentAxis = getAlignmentAxis(placement);
+  const alignLength = getAxisLength(alignmentAxis);
+  const side = getSide(placement);
+  const isVertical = sideAxis === "y";
+  const commonX = reference.x + reference.width / 2 - floating.width / 2;
+  const commonY = reference.y + reference.height / 2 - floating.height / 2;
+  const commonAlign = reference[alignLength] / 2 - floating[alignLength] / 2;
+  let coords;
+  switch (side) {
+    case "top":
+      coords = {
+        x: commonX,
+        y: reference.y - floating.height
+      };
+      break;
+    case "bottom":
+      coords = {
+        x: commonX,
+        y: reference.y + reference.height
+      };
+      break;
+    case "right":
+      coords = {
+        x: reference.x + reference.width,
+        y: commonY
+      };
+      break;
+    case "left":
+      coords = {
+        x: reference.x - floating.width,
+        y: commonY
+      };
+      break;
+    default:
+      coords = {
+        x: reference.x,
+        y: reference.y
+      };
+  }
+  const alignment = getAlignment(placement);
+  if (alignment) {
+    coords[alignmentAxis] += commonAlign * (alignment === "end" ? 1 : -1) * (rtl && isVertical ? -1 : 1);
+  }
+  return coords;
+}
+async function detectOverflow(state, options) {
+  var _await$platform$isEle;
+  if (options === undefined) {
+    options = {};
+  }
+  const {
+    x,
+    y,
+    platform,
+    rects,
+    elements,
+    strategy
+  } = state;
+  const {
+    boundary = "clippingAncestors",
+    rootBoundary = "viewport",
+    elementContext = "floating",
+    altBoundary = false,
+    padding = 0
+  } = evaluate(options, state);
+  const paddingObject = getPaddingObject(padding);
+  const altContext = elementContext === "floating" ? "reference" : "floating";
+  const element = elements[altBoundary ? altContext : elementContext];
+  const clippingClientRect = rectToClientRect(await platform.getClippingRect({
+    element: ((_await$platform$isEle = await (platform.isElement == null ? undefined : platform.isElement(element))) != null ? _await$platform$isEle : true) ? element : element.contextElement || await (platform.getDocumentElement == null ? undefined : platform.getDocumentElement(elements.floating)),
+    boundary,
+    rootBoundary,
+    strategy
+  }));
+  const rect = elementContext === "floating" ? {
+    x,
+    y,
+    width: rects.floating.width,
+    height: rects.floating.height
+  } : rects.reference;
+  const offsetParent = await (platform.getOffsetParent == null ? undefined : platform.getOffsetParent(elements.floating));
+  const offsetScale = await (platform.isElement == null ? undefined : platform.isElement(offsetParent)) && await (platform.getScale == null ? undefined : platform.getScale(offsetParent)) || {
+    x: 1,
+    y: 1
+  };
+  const elementClientRect = rectToClientRect(platform.convertOffsetParentRelativeRectToViewportRelativeRect ? await platform.convertOffsetParentRelativeRectToViewportRelativeRect({
+    elements,
+    rect,
+    offsetParent,
+    strategy
+  }) : rect);
+  return {
+    top: (clippingClientRect.top - elementClientRect.top + paddingObject.top) / offsetScale.y,
+    bottom: (elementClientRect.bottom - clippingClientRect.bottom + paddingObject.bottom) / offsetScale.y,
+    left: (clippingClientRect.left - elementClientRect.left + paddingObject.left) / offsetScale.x,
+    right: (elementClientRect.right - clippingClientRect.right + paddingObject.right) / offsetScale.x
+  };
+}
+var MAX_RESET_COUNT = 50;
+var computePosition = async (reference, floating, config) => {
+  const {
+    placement = "bottom",
+    strategy = "absolute",
+    middleware = [],
+    platform
+  } = config;
+  const platformWithDetectOverflow = platform.detectOverflow ? platform : {
+    ...platform,
+    detectOverflow
+  };
+  const rtl = await (platform.isRTL == null ? undefined : platform.isRTL(floating));
+  let rects = await platform.getElementRects({
+    reference,
+    floating,
+    strategy
+  });
+  let {
+    x,
+    y
+  } = computeCoordsFromPlacement(rects, placement, rtl);
+  let statefulPlacement = placement;
+  let resetCount = 0;
+  const middlewareData = {};
+  for (let i = 0;i < middleware.length; i++) {
+    const currentMiddleware = middleware[i];
+    if (!currentMiddleware) {
+      continue;
+    }
+    const {
+      name,
+      fn
+    } = currentMiddleware;
+    const {
+      x: nextX,
+      y: nextY,
+      data,
+      reset
+    } = await fn({
+      x,
+      y,
+      initialPlacement: placement,
+      placement: statefulPlacement,
+      strategy,
+      middlewareData,
+      rects,
+      platform: platformWithDetectOverflow,
+      elements: {
+        reference,
+        floating
+      }
+    });
+    x = nextX != null ? nextX : x;
+    y = nextY != null ? nextY : y;
+    middlewareData[name] = {
+      ...middlewareData[name],
+      ...data
+    };
+    if (reset && resetCount < MAX_RESET_COUNT) {
+      resetCount++;
+      if (typeof reset === "object") {
+        if (reset.placement) {
+          statefulPlacement = reset.placement;
+        }
+        if (reset.rects) {
+          rects = reset.rects === true ? await platform.getElementRects({
+            reference,
+            floating,
+            strategy
+          }) : reset.rects;
+        }
+        ({
+          x,
+          y
+        } = computeCoordsFromPlacement(rects, statefulPlacement, rtl));
+      }
+      i = -1;
+    }
+  }
+  return {
+    x,
+    y,
+    placement: statefulPlacement,
+    strategy,
+    middlewareData
+  };
+};
+var arrow = (options) => ({
+  name: "arrow",
+  options,
+  async fn(state) {
+    const {
+      x,
+      y,
+      placement,
+      rects,
+      platform,
+      elements,
+      middlewareData
+    } = state;
+    const {
+      element,
+      padding = 0
+    } = evaluate(options, state) || {};
+    if (element == null) {
+      return {};
+    }
+    const paddingObject = getPaddingObject(padding);
+    const coords = {
+      x,
+      y
+    };
+    const axis = getAlignmentAxis(placement);
+    const length = getAxisLength(axis);
+    const arrowDimensions = await platform.getDimensions(element);
+    const isYAxis = axis === "y";
+    const minProp = isYAxis ? "top" : "left";
+    const maxProp = isYAxis ? "bottom" : "right";
+    const clientProp = isYAxis ? "clientHeight" : "clientWidth";
+    const endDiff = rects.reference[length] + rects.reference[axis] - coords[axis] - rects.floating[length];
+    const startDiff = coords[axis] - rects.reference[axis];
+    const arrowOffsetParent = await (platform.getOffsetParent == null ? undefined : platform.getOffsetParent(element));
+    let clientSize = arrowOffsetParent ? arrowOffsetParent[clientProp] : 0;
+    if (!clientSize || !await (platform.isElement == null ? undefined : platform.isElement(arrowOffsetParent))) {
+      clientSize = elements.floating[clientProp] || rects.floating[length];
+    }
+    const centerToReference = endDiff / 2 - startDiff / 2;
+    const largestPossiblePadding = clientSize / 2 - arrowDimensions[length] / 2 - 1;
+    const minPadding = min(paddingObject[minProp], largestPossiblePadding);
+    const maxPadding = min(paddingObject[maxProp], largestPossiblePadding);
+    const max = clientSize - arrowDimensions[length] - maxPadding;
+    const center = clientSize / 2 - arrowDimensions[length] / 2 + centerToReference;
+    const offset = clamp(minPadding, center, max);
+    const shouldAddOffset = !middlewareData.arrow && getAlignment(placement) != null && center !== offset && rects.reference[length] / 2 - (center < minPadding ? minPadding : maxPadding) - arrowDimensions[length] / 2 < 0;
+    const alignmentOffset = shouldAddOffset ? center < minPadding ? center - minPadding : center - max : 0;
+    return {
+      [axis]: coords[axis] + alignmentOffset,
+      data: {
+        [axis]: offset,
+        centerOffset: center - offset - alignmentOffset,
+        ...shouldAddOffset && {
+          alignmentOffset
+        }
+      },
+      reset: shouldAddOffset
+    };
+  }
+});
+var flip = function(options) {
+  if (options === undefined) {
+    options = {};
+  }
+  return {
+    name: "flip",
+    options,
+    async fn(state) {
+      var _middlewareData$arrow, _middlewareData$flip;
+      const {
+        placement,
+        middlewareData,
+        rects,
+        initialPlacement,
+        platform,
+        elements
+      } = state;
+      const {
+        mainAxis: checkMainAxis = true,
+        crossAxis: checkCrossAxis = true,
+        fallbackPlacements: specifiedFallbackPlacements,
+        fallbackStrategy = "bestFit",
+        fallbackAxisSideDirection = "none",
+        flipAlignment = true,
+        ...detectOverflowOptions
+      } = evaluate(options, state);
+      if ((_middlewareData$arrow = middlewareData.arrow) != null && _middlewareData$arrow.alignmentOffset) {
+        return {};
+      }
+      const side = getSide(placement);
+      const initialSideAxis = getSideAxis(initialPlacement);
+      const isBasePlacement = getSide(initialPlacement) === initialPlacement;
+      const rtl = await (platform.isRTL == null ? undefined : platform.isRTL(elements.floating));
+      const fallbackPlacements = specifiedFallbackPlacements || (isBasePlacement || !flipAlignment ? [getOppositePlacement(initialPlacement)] : getExpandedPlacements(initialPlacement));
+      const hasFallbackAxisSideDirection = fallbackAxisSideDirection !== "none";
+      if (!specifiedFallbackPlacements && hasFallbackAxisSideDirection) {
+        fallbackPlacements.push(...getOppositeAxisPlacements(initialPlacement, flipAlignment, fallbackAxisSideDirection, rtl));
+      }
+      const placements = [initialPlacement, ...fallbackPlacements];
+      const overflow = await platform.detectOverflow(state, detectOverflowOptions);
+      const overflows = [];
+      let overflowsData = ((_middlewareData$flip = middlewareData.flip) == null ? undefined : _middlewareData$flip.overflows) || [];
+      if (checkMainAxis) {
+        overflows.push(overflow[side]);
+      }
+      if (checkCrossAxis) {
+        const sides2 = getAlignmentSides(placement, rects, rtl);
+        overflows.push(overflow[sides2[0]], overflow[sides2[1]]);
+      }
+      overflowsData = [...overflowsData, {
+        placement,
+        overflows
+      }];
+      if (!overflows.every((side) => side <= 0)) {
+        var _middlewareData$flip2, _overflowsData$filter;
+        const nextIndex = (((_middlewareData$flip2 = middlewareData.flip) == null ? undefined : _middlewareData$flip2.index) || 0) + 1;
+        const nextPlacement = placements[nextIndex];
+        if (nextPlacement) {
+          const ignoreCrossAxisOverflow = checkCrossAxis === "alignment" ? initialSideAxis !== getSideAxis(nextPlacement) : false;
+          if (!ignoreCrossAxisOverflow || overflowsData.every((d) => getSideAxis(d.placement) === initialSideAxis ? d.overflows[0] > 0 : true)) {
+            return {
+              data: {
+                index: nextIndex,
+                overflows: overflowsData
+              },
+              reset: {
+                placement: nextPlacement
+              }
+            };
+          }
+        }
+        let resetPlacement = (_overflowsData$filter = overflowsData.filter((d) => d.overflows[0] <= 0).sort((a, b) => a.overflows[1] - b.overflows[1])[0]) == null ? undefined : _overflowsData$filter.placement;
+        if (!resetPlacement) {
+          switch (fallbackStrategy) {
+            case "bestFit": {
+              var _overflowsData$filter2;
+              const placement = (_overflowsData$filter2 = overflowsData.filter((d) => {
+                if (hasFallbackAxisSideDirection) {
+                  const currentSideAxis = getSideAxis(d.placement);
+                  return currentSideAxis === initialSideAxis || currentSideAxis === "y";
+                }
+                return true;
+              }).map((d) => [d.placement, d.overflows.filter((overflow) => overflow > 0).reduce((acc, overflow) => acc + overflow, 0)]).sort((a, b) => a[1] - b[1])[0]) == null ? undefined : _overflowsData$filter2[0];
+              if (placement) {
+                resetPlacement = placement;
+              }
+              break;
+            }
+            case "initialPlacement":
+              resetPlacement = initialPlacement;
+              break;
+          }
+        }
+        if (placement !== resetPlacement) {
+          return {
+            reset: {
+              placement: resetPlacement
+            }
+          };
+        }
+      }
+      return {};
+    }
+  };
+};
+function getSideOffsets(overflow, rect) {
+  return {
+    top: overflow.top - rect.height,
+    right: overflow.right - rect.width,
+    bottom: overflow.bottom - rect.height,
+    left: overflow.left - rect.width
+  };
+}
+function isAnySideFullyClipped(overflow) {
+  return sides.some((side) => overflow[side] >= 0);
+}
+var hide = function(options) {
+  if (options === undefined) {
+    options = {};
+  }
+  return {
+    name: "hide",
+    options,
+    async fn(state) {
+      const {
+        rects,
+        platform
+      } = state;
+      const {
+        strategy = "referenceHidden",
+        ...detectOverflowOptions
+      } = evaluate(options, state);
+      switch (strategy) {
+        case "referenceHidden": {
+          const overflow = await platform.detectOverflow(state, {
+            ...detectOverflowOptions,
+            elementContext: "reference"
+          });
+          const offsets = getSideOffsets(overflow, rects.reference);
+          return {
+            data: {
+              referenceHiddenOffsets: offsets,
+              referenceHidden: isAnySideFullyClipped(offsets)
+            }
+          };
+        }
+        case "escaped": {
+          const overflow = await platform.detectOverflow(state, {
+            ...detectOverflowOptions,
+            altBoundary: true
+          });
+          const offsets = getSideOffsets(overflow, rects.floating);
+          return {
+            data: {
+              escapedOffsets: offsets,
+              escaped: isAnySideFullyClipped(offsets)
+            }
+          };
+        }
+        default: {
+          return {};
+        }
+      }
+    }
+  };
+};
+var originSides = /* @__PURE__ */ new Set(["left", "top"]);
+async function convertValueToCoords(state, options) {
+  const {
+    placement,
+    platform,
+    elements
+  } = state;
+  const rtl = await (platform.isRTL == null ? undefined : platform.isRTL(elements.floating));
+  const side = getSide(placement);
+  const alignment = getAlignment(placement);
+  const isVertical = getSideAxis(placement) === "y";
+  const mainAxisMulti = originSides.has(side) ? -1 : 1;
+  const crossAxisMulti = rtl && isVertical ? -1 : 1;
+  const rawValue = evaluate(options, state);
+  let {
+    mainAxis,
+    crossAxis,
+    alignmentAxis
+  } = typeof rawValue === "number" ? {
+    mainAxis: rawValue,
+    crossAxis: 0,
+    alignmentAxis: null
+  } : {
+    mainAxis: rawValue.mainAxis || 0,
+    crossAxis: rawValue.crossAxis || 0,
+    alignmentAxis: rawValue.alignmentAxis
+  };
+  if (alignment && typeof alignmentAxis === "number") {
+    crossAxis = alignment === "end" ? alignmentAxis * -1 : alignmentAxis;
+  }
+  return isVertical ? {
+    x: crossAxis * crossAxisMulti,
+    y: mainAxis * mainAxisMulti
+  } : {
+    x: mainAxis * mainAxisMulti,
+    y: crossAxis * crossAxisMulti
+  };
+}
+var offset = function(options) {
+  if (options === undefined) {
+    options = 0;
+  }
+  return {
+    name: "offset",
+    options,
+    async fn(state) {
+      var _middlewareData$offse, _middlewareData$arrow;
+      const {
+        x,
+        y,
+        placement,
+        middlewareData
+      } = state;
+      const diffCoords = await convertValueToCoords(state, options);
+      if (placement === ((_middlewareData$offse = middlewareData.offset) == null ? undefined : _middlewareData$offse.placement) && (_middlewareData$arrow = middlewareData.arrow) != null && _middlewareData$arrow.alignmentOffset) {
+        return {};
+      }
+      return {
+        x: x + diffCoords.x,
+        y: y + diffCoords.y,
+        data: {
+          ...diffCoords,
+          placement
+        }
+      };
+    }
+  };
+};
+var shift = function(options) {
+  if (options === undefined) {
+    options = {};
+  }
+  return {
+    name: "shift",
+    options,
+    async fn(state) {
+      const {
+        x,
+        y,
+        placement,
+        platform
+      } = state;
+      const {
+        mainAxis: checkMainAxis = true,
+        crossAxis: checkCrossAxis = false,
+        limiter = {
+          fn: (_ref) => {
+            let {
+              x,
+              y
+            } = _ref;
+            return {
+              x,
+              y
+            };
+          }
+        },
+        ...detectOverflowOptions
+      } = evaluate(options, state);
+      const coords = {
+        x,
+        y
+      };
+      const overflow = await platform.detectOverflow(state, detectOverflowOptions);
+      const crossAxis = getSideAxis(placement);
+      const mainAxis = getOppositeAxis(crossAxis);
+      let mainAxisCoord = coords[mainAxis];
+      let crossAxisCoord = coords[crossAxis];
+      const clampCoord = (axis, coord) => clamp(coord + overflow[axis === "y" ? "top" : "left"], coord, coord - overflow[axis === "y" ? "bottom" : "right"]);
+      if (checkMainAxis) {
+        mainAxisCoord = clampCoord(mainAxis, mainAxisCoord);
+      }
+      if (checkCrossAxis) {
+        crossAxisCoord = clampCoord(crossAxis, crossAxisCoord);
+      }
+      const limitedCoords = limiter.fn({
+        ...state,
+        [mainAxis]: mainAxisCoord,
+        [crossAxis]: crossAxisCoord
+      });
+      return {
+        ...limitedCoords,
+        data: {
+          x: limitedCoords.x - x,
+          y: limitedCoords.y - y,
+          enabled: {
+            [mainAxis]: checkMainAxis,
+            [crossAxis]: checkCrossAxis
+          }
+        }
+      };
+    }
+  };
+};
+var limitShift = function(options) {
+  if (options === undefined) {
+    options = {};
+  }
+  return {
+    options,
+    fn(state) {
+      var _rawOffset$mainAxis, _rawOffset$crossAxis;
+      const {
+        x,
+        y,
+        placement,
+        rects,
+        middlewareData
+      } = state;
+      const {
+        offset = 0,
+        mainAxis: checkMainAxis = true,
+        crossAxis: checkCrossAxis = true
+      } = evaluate(options, state);
+      const coords = {
+        x,
+        y
+      };
+      const crossAxis = getSideAxis(placement);
+      const mainAxis = getOppositeAxis(crossAxis);
+      let mainAxisCoord = coords[mainAxis];
+      let crossAxisCoord = coords[crossAxis];
+      const rawOffset = evaluate(offset, state);
+      const computedOffset = typeof rawOffset === "number" ? {
+        mainAxis: rawOffset,
+        crossAxis: 0
+      } : {
+        mainAxis: (_rawOffset$mainAxis = rawOffset.mainAxis) != null ? _rawOffset$mainAxis : 0,
+        crossAxis: (_rawOffset$crossAxis = rawOffset.crossAxis) != null ? _rawOffset$crossAxis : 0
+      };
+      if (checkMainAxis) {
+        const len = mainAxis === "y" ? "height" : "width";
+        const limitMin = rects.reference[mainAxis] - rects.floating[len] + computedOffset.mainAxis;
+        const limitMax = rects.reference[mainAxis] + rects.reference[len] - computedOffset.mainAxis;
+        if (mainAxisCoord < limitMin) {
+          mainAxisCoord = limitMin;
+        } else if (mainAxisCoord > limitMax) {
+          mainAxisCoord = limitMax;
+        }
+      }
+      if (checkCrossAxis) {
+        var _middlewareData$offse, _middlewareData$offse2;
+        const len = mainAxis === "y" ? "width" : "height";
+        const isOriginSide = originSides.has(getSide(placement));
+        const limitMin = rects.reference[crossAxis] - rects.floating[len] + (isOriginSide ? ((_middlewareData$offse = middlewareData.offset) == null ? undefined : _middlewareData$offse[crossAxis]) || 0 : 0) + (isOriginSide ? 0 : computedOffset.crossAxis);
+        const limitMax = rects.reference[crossAxis] + rects.reference[len] + (isOriginSide ? 0 : ((_middlewareData$offse2 = middlewareData.offset) == null ? undefined : _middlewareData$offse2[crossAxis]) || 0) - (isOriginSide ? computedOffset.crossAxis : 0);
+        if (crossAxisCoord < limitMin) {
+          crossAxisCoord = limitMin;
+        } else if (crossAxisCoord > limitMax) {
+          crossAxisCoord = limitMax;
+        }
+      }
+      return {
+        [mainAxis]: mainAxisCoord,
+        [crossAxis]: crossAxisCoord
+      };
+    }
+  };
+};
+var size = function(options) {
+  if (options === undefined) {
+    options = {};
+  }
+  return {
+    name: "size",
+    options,
+    async fn(state) {
+      const {
+        placement,
+        rects,
+        platform,
+        elements
+      } = state;
+      const {
+        apply = () => {},
+        ...detectOverflowOptions
+      } = evaluate(options, state);
+      const overflow = await platform.detectOverflow(state, detectOverflowOptions);
+      const side = getSide(placement);
+      const alignment = getAlignment(placement);
+      const isYAxis = getSideAxis(placement) === "y";
+      const {
+        width,
+        height
+      } = rects.floating;
+      let heightSide;
+      let widthSide;
+      if (side === "top" || side === "bottom") {
+        heightSide = side;
+        widthSide = alignment === (await (platform.isRTL == null ? undefined : platform.isRTL(elements.floating)) ? "start" : "end") ? "left" : "right";
+      } else {
+        widthSide = side;
+        heightSide = alignment === "end" ? "top" : "bottom";
+      }
+      const maximumClippingHeight = height - overflow.top - overflow.bottom;
+      const maximumClippingWidth = width - overflow.left - overflow.right;
+      const overflowAvailableHeight = min(height - overflow[heightSide], maximumClippingHeight);
+      const overflowAvailableWidth = min(width - overflow[widthSide], maximumClippingWidth);
+      const shiftData = state.middlewareData.shift;
+      const noShift = !shiftData;
+      let availableHeight = overflowAvailableHeight;
+      let availableWidth = overflowAvailableWidth;
+      if (shiftData != null && shiftData.enabled.x) {
+        availableWidth = maximumClippingWidth;
+      }
+      if (shiftData != null && shiftData.enabled.y) {
+        availableHeight = maximumClippingHeight;
+      }
+      if (noShift && !alignment) {
+        if (isYAxis) {
+          availableWidth = width - 2 * max(overflow.left, overflow.right);
+        } else {
+          availableHeight = height - 2 * max(overflow.top, overflow.bottom);
+        }
+      }
+      await apply({
+        ...state,
+        availableWidth,
+        availableHeight
+      });
+      const nextDimensions = await platform.getDimensions(elements.floating);
+      if (width !== nextDimensions.width || height !== nextDimensions.height) {
+        return {
+          reset: {
+            rects: true
+          }
+        };
+      }
+      return {};
+    }
+  };
+};
+
+// node_modules/.bun/@floating-ui+utils@0.2.12/node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.mjs
+function hasWindow() {
+  return typeof window !== "undefined";
+}
+function getNodeName(node) {
+  if (isNode(node)) {
+    return (node.nodeName || "").toLowerCase();
+  }
+  return "#document";
+}
+function getWindow(node) {
+  var _node$ownerDocument;
+  return (node == null || (_node$ownerDocument = node.ownerDocument) == null ? undefined : _node$ownerDocument.defaultView) || window;
+}
+function getDocumentElement(node) {
+  var _ref;
+  return (_ref = (isNode(node) ? node.ownerDocument : node.document) || window.document) == null ? undefined : _ref.documentElement;
+}
+function isNode(value) {
+  if (!hasWindow()) {
+    return false;
+  }
+  return value instanceof Node || value instanceof getWindow(value).Node;
+}
+function isElement(value) {
+  if (!hasWindow()) {
+    return false;
+  }
+  return value instanceof Element || value instanceof getWindow(value).Element;
+}
+function isHTMLElement(value) {
+  if (!hasWindow()) {
+    return false;
+  }
+  return value instanceof HTMLElement || value instanceof getWindow(value).HTMLElement;
+}
+function isShadowRoot(value) {
+  if (!hasWindow() || typeof ShadowRoot === "undefined") {
+    return false;
+  }
+  return value instanceof ShadowRoot || value instanceof getWindow(value).ShadowRoot;
+}
+function isOverflowElement(element) {
+  const {
+    overflow,
+    overflowX,
+    overflowY,
+    display
+  } = getComputedStyle2(element);
+  return /auto|scroll|overlay|hidden|clip/.test(overflow + overflowY + overflowX) && display !== "inline" && display !== "contents";
+}
+function isTableElement(element) {
+  return /^(table|td|th)$/.test(getNodeName(element));
+}
+function isTopLayer(element) {
+  try {
+    if (element.matches(":popover-open")) {
+      return true;
+    }
+  } catch (_e) {}
+  try {
+    return element.matches(":modal");
+  } catch (_e) {
+    return false;
+  }
+}
+var willChangeRe = /transform|translate|scale|rotate|perspective|filter/;
+var containRe = /paint|layout|strict|content/;
+var isNotNone = (value) => !!value && value !== "none";
+var isWebKitValue;
+function isContainingBlock(elementOrCss) {
+  const css = isElement(elementOrCss) ? getComputedStyle2(elementOrCss) : elementOrCss;
+  return isNotNone(css.transform) || isNotNone(css.translate) || isNotNone(css.scale) || isNotNone(css.rotate) || isNotNone(css.perspective) || !isWebKit() && (isNotNone(css.backdropFilter) || isNotNone(css.filter)) || willChangeRe.test(css.willChange || "") || containRe.test(css.contain || "");
+}
+function getContainingBlock(element) {
+  let currentNode = getParentNode(element);
+  while (isHTMLElement(currentNode) && !isLastTraversableNode(currentNode)) {
+    if (isContainingBlock(currentNode)) {
+      return currentNode;
+    } else if (isTopLayer(currentNode)) {
+      return null;
+    }
+    currentNode = getParentNode(currentNode);
+  }
+  return null;
+}
+function isWebKit() {
+  if (isWebKitValue == null) {
+    isWebKitValue = typeof CSS !== "undefined" && CSS.supports && CSS.supports("-webkit-backdrop-filter", "none");
+  }
+  return isWebKitValue;
+}
+function isLastTraversableNode(node) {
+  return /^(html|body|#document)$/.test(getNodeName(node));
+}
+function getComputedStyle2(element) {
+  return getWindow(element).getComputedStyle(element);
+}
+function getNodeScroll(element) {
+  if (isElement(element)) {
+    return {
+      scrollLeft: element.scrollLeft,
+      scrollTop: element.scrollTop
+    };
+  }
+  return {
+    scrollLeft: element.scrollX,
+    scrollTop: element.scrollY
+  };
+}
+function getParentNode(node) {
+  if (getNodeName(node) === "html") {
+    return node;
+  }
+  const result = node.assignedSlot || node.parentNode || isShadowRoot(node) && node.host || getDocumentElement(node);
+  return isShadowRoot(result) ? result.host : result;
+}
+function getNearestOverflowAncestor(node) {
+  const parentNode = getParentNode(node);
+  if (isLastTraversableNode(parentNode)) {
+    return (node.ownerDocument || node).body;
+  }
+  if (isHTMLElement(parentNode) && isOverflowElement(parentNode)) {
+    return parentNode;
+  }
+  return getNearestOverflowAncestor(parentNode);
+}
+function getOverflowAncestors(node, list, traverseIframes) {
+  var _node$ownerDocument2;
+  if (list === undefined) {
+    list = [];
+  }
+  if (traverseIframes === undefined) {
+    traverseIframes = true;
+  }
+  const scrollableAncestor = getNearestOverflowAncestor(node);
+  const isBody = scrollableAncestor === ((_node$ownerDocument2 = node.ownerDocument) == null ? undefined : _node$ownerDocument2.body);
+  const win = getWindow(scrollableAncestor);
+  if (isBody) {
+    const frameElement = getFrameElement(win);
+    return list.concat(win, win.visualViewport || [], isOverflowElement(scrollableAncestor) ? scrollableAncestor : [], frameElement && traverseIframes ? getOverflowAncestors(frameElement) : []);
+  } else {
+    return list.concat(scrollableAncestor, getOverflowAncestors(scrollableAncestor, [], traverseIframes));
+  }
+}
+function getFrameElement(win) {
+  return win.parent && Object.getPrototypeOf(win.parent) ? win.frameElement : null;
+}
+
+// node_modules/.bun/@floating-ui+dom@1.8.0/node_modules/@floating-ui/dom/dist/floating-ui.dom.mjs
+function getCssDimensions(element) {
+  const css = getComputedStyle2(element);
+  let width = parseFloat(css.width) || 0;
+  let height = parseFloat(css.height) || 0;
+  const hasOffset = isHTMLElement(element);
+  const offsetWidth = hasOffset ? element.offsetWidth : width;
+  const offsetHeight = hasOffset ? element.offsetHeight : height;
+  const shouldFallback = round(width) !== offsetWidth || round(height) !== offsetHeight;
+  if (shouldFallback) {
+    width = offsetWidth;
+    height = offsetHeight;
+  }
+  return {
+    width,
+    height,
+    $: shouldFallback
+  };
+}
+function unwrapElement(element) {
+  return !isElement(element) ? element.contextElement : element;
+}
+function getScale(element) {
+  const domElement = unwrapElement(element);
+  if (!isHTMLElement(domElement)) {
+    return createCoords(1);
+  }
+  const rect = domElement.getBoundingClientRect();
+  const {
+    width,
+    height,
+    $
+  } = getCssDimensions(domElement);
+  let x = ($ ? round(rect.width) : rect.width) / width;
+  let y = ($ ? round(rect.height) : rect.height) / height;
+  if (!x || !Number.isFinite(x)) {
+    x = 1;
+  }
+  if (!y || !Number.isFinite(y)) {
+    y = 1;
+  }
+  return {
+    x,
+    y
+  };
+}
+var noOffsets = /* @__PURE__ */ createCoords(0);
+function getVisualOffsets(element) {
+  const win = getWindow(element);
+  if (!isWebKit() || !win.visualViewport) {
+    return noOffsets;
+  }
+  return {
+    x: win.visualViewport.offsetLeft,
+    y: win.visualViewport.offsetTop
+  };
+}
+function shouldAddVisualOffsets(element, isFixed, floatingOffsetParent) {
+  if (isFixed === undefined) {
+    isFixed = false;
+  }
+  return !!floatingOffsetParent && isFixed && floatingOffsetParent === getWindow(element);
+}
+function getBoundingClientRect(element, includeScale, isFixedStrategy, offsetParent) {
+  if (includeScale === undefined) {
+    includeScale = false;
+  }
+  if (isFixedStrategy === undefined) {
+    isFixedStrategy = false;
+  }
+  const clientRect = element.getBoundingClientRect();
+  const domElement = unwrapElement(element);
+  let scale = createCoords(1);
+  if (includeScale) {
+    if (offsetParent) {
+      if (isElement(offsetParent)) {
+        scale = getScale(offsetParent);
+      }
+    } else {
+      scale = getScale(element);
+    }
+  }
+  const visualOffsets = shouldAddVisualOffsets(domElement, isFixedStrategy, offsetParent) ? getVisualOffsets(domElement) : createCoords(0);
+  let x = (clientRect.left + visualOffsets.x) / scale.x;
+  let y = (clientRect.top + visualOffsets.y) / scale.y;
+  let width = clientRect.width / scale.x;
+  let height = clientRect.height / scale.y;
+  if (domElement && offsetParent) {
+    const win = getWindow(domElement);
+    const offsetWin = isElement(offsetParent) ? getWindow(offsetParent) : offsetParent;
+    let currentWin = win;
+    let currentIFrame = getFrameElement(currentWin);
+    while (currentIFrame && offsetWin !== currentWin) {
+      const iframeScale = getScale(currentIFrame);
+      const iframeRect = currentIFrame.getBoundingClientRect();
+      const css = getComputedStyle2(currentIFrame);
+      const left = iframeRect.left + (currentIFrame.clientLeft + parseFloat(css.paddingLeft)) * iframeScale.x;
+      const top = iframeRect.top + (currentIFrame.clientTop + parseFloat(css.paddingTop)) * iframeScale.y;
+      x *= iframeScale.x;
+      y *= iframeScale.y;
+      width *= iframeScale.x;
+      height *= iframeScale.y;
+      x += left;
+      y += top;
+      currentWin = getWindow(currentIFrame);
+      currentIFrame = getFrameElement(currentWin);
+    }
+  }
+  return rectToClientRect({
+    width,
+    height,
+    x,
+    y
+  });
+}
+function getWindowScrollBarX(element, rect) {
+  const leftScroll = getNodeScroll(element).scrollLeft;
+  if (!rect) {
+    return getBoundingClientRect(getDocumentElement(element)).left + leftScroll;
+  }
+  return rect.left + leftScroll;
+}
+function getHTMLOffset(documentElement, scroll) {
+  const htmlRect = documentElement.getBoundingClientRect();
+  const x = htmlRect.left + scroll.scrollLeft - getWindowScrollBarX(documentElement, htmlRect);
+  const y = htmlRect.top + scroll.scrollTop;
+  return {
+    x,
+    y
+  };
+}
+function convertOffsetParentRelativeRectToViewportRelativeRect(_ref) {
+  let {
+    elements,
+    rect,
+    offsetParent,
+    strategy
+  } = _ref;
+  const isFixed = strategy === "fixed";
+  const documentElement = getDocumentElement(offsetParent);
+  const topLayer = elements ? isTopLayer(elements.floating) : false;
+  if (offsetParent === documentElement || topLayer && isFixed) {
+    return rect;
+  }
+  let scroll = {
+    scrollLeft: 0,
+    scrollTop: 0
+  };
+  let scale = createCoords(1);
+  const offsets = createCoords(0);
+  const isOffsetParentAnElement = isHTMLElement(offsetParent);
+  if (isOffsetParentAnElement || !isFixed) {
+    if (getNodeName(offsetParent) !== "body" || isOverflowElement(documentElement)) {
+      scroll = getNodeScroll(offsetParent);
+    }
+    if (isOffsetParentAnElement) {
+      const offsetRect = getBoundingClientRect(offsetParent);
+      scale = getScale(offsetParent);
+      offsets.x = offsetRect.x + offsetParent.clientLeft;
+      offsets.y = offsetRect.y + offsetParent.clientTop;
+    }
+  }
+  const htmlOffset = documentElement && !isOffsetParentAnElement && !isFixed ? getHTMLOffset(documentElement, scroll) : createCoords(0);
+  return {
+    width: rect.width * scale.x,
+    height: rect.height * scale.y,
+    x: rect.x * scale.x - scroll.scrollLeft * scale.x + offsets.x + htmlOffset.x,
+    y: rect.y * scale.y - scroll.scrollTop * scale.y + offsets.y + htmlOffset.y
+  };
+}
+function getClientRects(element) {
+  return element.getClientRects ? Array.from(element.getClientRects()) : [];
+}
+function getDocumentRect(html) {
+  const scroll = getNodeScroll(html);
+  const body = html.ownerDocument.body;
+  const width = max(html.scrollWidth, html.clientWidth, body.scrollWidth, body.clientWidth);
+  const height = max(html.scrollHeight, html.clientHeight, body.scrollHeight, body.clientHeight);
+  let x = -scroll.scrollLeft + getWindowScrollBarX(html);
+  const y = -scroll.scrollTop;
+  if (getComputedStyle2(body).direction === "rtl") {
+    x += max(html.clientWidth, body.clientWidth) - width;
+  }
+  return {
+    width,
+    height,
+    x,
+    y
+  };
+}
+var SCROLLBAR_MAX = 25;
+function getViewportRect(element, strategy, rootBoundary) {
+  if (rootBoundary === undefined) {
+    rootBoundary = "viewport";
+  }
+  const isLayoutViewport = rootBoundary === "layoutViewport";
+  const win = getWindow(element);
+  const html = getDocumentElement(element);
+  const visualViewport = win.visualViewport;
+  let width = html.clientWidth;
+  let height = html.clientHeight;
+  let x = 0;
+  let y = 0;
+  if (visualViewport) {
+    const layoutRelativeClientCoords = !isWebKit() || strategy === "fixed";
+    if (isLayoutViewport) {
+      if (!layoutRelativeClientCoords) {
+        x = -visualViewport.offsetLeft;
+        y = -visualViewport.offsetTop;
+      }
+    } else {
+      width = visualViewport.width;
+      height = visualViewport.height;
+      if (layoutRelativeClientCoords) {
+        x = visualViewport.offsetLeft;
+        y = visualViewport.offsetTop;
+      }
+    }
+  }
+  const windowScrollbarX = getWindowScrollBarX(html);
+  if (windowScrollbarX <= 0) {
+    const doc = html.ownerDocument;
+    const body = doc.body;
+    const bodyStyles = getComputedStyle(body);
+    const bodyMarginInline = doc.compatMode === "CSS1Compat" ? parseFloat(bodyStyles.marginLeft) + parseFloat(bodyStyles.marginRight) || 0 : 0;
+    const reservedWidth = Math.abs(html.clientWidth - body.clientWidth - bodyMarginInline);
+    const gutter = getComputedStyle(html).scrollbarGutter === "stable both-edges" ? reservedWidth / 2 : reservedWidth;
+    if (gutter <= SCROLLBAR_MAX) {
+      width -= gutter;
+    }
+  }
+  return {
+    width,
+    height,
+    x,
+    y
+  };
+}
+function getInnerBoundingClientRect(element, strategy) {
+  const clientRect = getBoundingClientRect(element, true, strategy === "fixed");
+  const top = clientRect.top + element.clientTop;
+  const left = clientRect.left + element.clientLeft;
+  const scale = getScale(element);
+  const width = element.clientWidth * scale.x;
+  const height = element.clientHeight * scale.y;
+  const x = left * scale.x;
+  const y = top * scale.y;
+  return {
+    width,
+    height,
+    x,
+    y
+  };
+}
+function getClientRectFromClippingAncestor(element, clippingAncestor, strategy) {
+  let rect;
+  if (clippingAncestor === "viewport" || clippingAncestor === "layoutViewport") {
+    rect = getViewportRect(element, strategy, clippingAncestor);
+  } else if (clippingAncestor === "document") {
+    rect = getDocumentRect(getDocumentElement(element));
+  } else if (isElement(clippingAncestor)) {
+    rect = getInnerBoundingClientRect(clippingAncestor, strategy);
+  } else {
+    const visualOffsets = getVisualOffsets(element);
+    rect = {
+      x: clippingAncestor.x - visualOffsets.x,
+      y: clippingAncestor.y - visualOffsets.y,
+      width: clippingAncestor.width,
+      height: clippingAncestor.height
+    };
+  }
+  return rectToClientRect(rect);
+}
+function getClippingElementAncestors(element, cache) {
+  const cachedResult = cache.get(element);
+  if (cachedResult) {
+    return cachedResult;
+  }
+  let result = getOverflowAncestors(element, [], false).filter((el) => isElement(el) && getNodeName(el) !== "body");
+  let lastKeptComputedStyle = null;
+  const elementIsFixed = getComputedStyle2(element).position === "fixed";
+  let currentNode = elementIsFixed ? getParentNode(element) : element;
+  while (isElement(currentNode) && !isLastTraversableNode(currentNode)) {
+    const computedStyle = getComputedStyle2(currentNode);
+    const currentNodeIsContaining = isContainingBlock(currentNode);
+    const lastPosition = lastKeptComputedStyle ? lastKeptComputedStyle.position : elementIsFixed ? "fixed" : "";
+    const shouldDropCurrentNode = !currentNodeIsContaining && (lastPosition === "fixed" || lastPosition === "absolute" && computedStyle.position === "static");
+    if (shouldDropCurrentNode) {
+      result = result.filter((ancestor) => ancestor !== currentNode);
+    } else {
+      lastKeptComputedStyle = computedStyle;
+    }
+    currentNode = getParentNode(currentNode);
+  }
+  cache.set(element, result);
+  return result;
+}
+function getClippingRect(_ref) {
+  let {
+    element,
+    boundary,
+    rootBoundary,
+    strategy
+  } = _ref;
+  const elementClippingAncestors = boundary === "clippingAncestors" ? isTopLayer(element) ? [] : getClippingElementAncestors(element, this._c) : [].concat(boundary);
+  const clippingAncestors = [...elementClippingAncestors, rootBoundary];
+  const firstRect = getClientRectFromClippingAncestor(element, clippingAncestors[0], strategy);
+  let top = firstRect.top;
+  let right = firstRect.right;
+  let bottom = firstRect.bottom;
+  let left = firstRect.left;
+  for (let i = 1;i < clippingAncestors.length; i++) {
+    const rect = getClientRectFromClippingAncestor(element, clippingAncestors[i], strategy);
+    top = max(rect.top, top);
+    right = min(rect.right, right);
+    bottom = min(rect.bottom, bottom);
+    left = max(rect.left, left);
+  }
+  return {
+    width: right - left,
+    height: bottom - top,
+    x: left,
+    y: top
+  };
+}
+function getDimensions(element) {
+  const {
+    width,
+    height
+  } = getCssDimensions(element);
+  return {
+    width,
+    height
+  };
+}
+function getRectRelativeToOffsetParent(element, offsetParent, strategy) {
+  const isOffsetParentAnElement = isHTMLElement(offsetParent);
+  const documentElement = getDocumentElement(offsetParent);
+  const isFixed = strategy === "fixed";
+  const rect = getBoundingClientRect(element, true, isFixed, offsetParent);
+  let scroll = {
+    scrollLeft: 0,
+    scrollTop: 0
+  };
+  const offsets = createCoords(0);
+  if (isOffsetParentAnElement || !isFixed) {
+    if (getNodeName(offsetParent) !== "body" || isOverflowElement(documentElement)) {
+      scroll = getNodeScroll(offsetParent);
+    }
+    if (isOffsetParentAnElement) {
+      const offsetRect = getBoundingClientRect(offsetParent, true, isFixed, offsetParent);
+      offsets.x = offsetRect.x + offsetParent.clientLeft;
+      offsets.y = offsetRect.y + offsetParent.clientTop;
+    }
+  }
+  if (!isOffsetParentAnElement && documentElement) {
+    offsets.x = getWindowScrollBarX(documentElement);
+  }
+  const htmlOffset = documentElement && !isOffsetParentAnElement && !isFixed ? getHTMLOffset(documentElement, scroll) : createCoords(0);
+  const x = rect.left + scroll.scrollLeft - offsets.x - htmlOffset.x;
+  const y = rect.top + scroll.scrollTop - offsets.y - htmlOffset.y;
+  return {
+    x,
+    y,
+    width: rect.width,
+    height: rect.height
+  };
+}
+function isStaticPositioned(element) {
+  return getComputedStyle2(element).position === "static";
+}
+function getTrueOffsetParent(element, polyfill) {
+  if (!isHTMLElement(element) || getComputedStyle2(element).position === "fixed") {
+    return null;
+  }
+  if (polyfill) {
+    return polyfill(element);
+  }
+  let rawOffsetParent = element.offsetParent;
+  if (getDocumentElement(element) === rawOffsetParent) {
+    rawOffsetParent = rawOffsetParent.ownerDocument.body;
+  }
+  return rawOffsetParent;
+}
+function getOffsetParent(element, polyfill) {
+  const win = getWindow(element);
+  if (isTopLayer(element)) {
+    return win;
+  }
+  if (!isHTMLElement(element)) {
+    let svgOffsetParent = getParentNode(element);
+    while (svgOffsetParent && !isLastTraversableNode(svgOffsetParent)) {
+      if (isElement(svgOffsetParent) && !isStaticPositioned(svgOffsetParent)) {
+        return svgOffsetParent;
+      }
+      svgOffsetParent = getParentNode(svgOffsetParent);
+    }
+    return win;
+  }
+  let offsetParent = getTrueOffsetParent(element, polyfill);
+  while (offsetParent && isTableElement(offsetParent) && isStaticPositioned(offsetParent)) {
+    offsetParent = getTrueOffsetParent(offsetParent, polyfill);
+  }
+  if (offsetParent && isLastTraversableNode(offsetParent) && isStaticPositioned(offsetParent) && !isContainingBlock(offsetParent)) {
+    return win;
+  }
+  return offsetParent || getContainingBlock(element) || win;
+}
+var getElementRects = async function(data) {
+  const getOffsetParentFn = this.getOffsetParent || getOffsetParent;
+  const getDimensionsFn = this.getDimensions;
+  const floatingDimensions = await getDimensionsFn(data.floating);
+  return {
+    reference: getRectRelativeToOffsetParent(data.reference, await getOffsetParentFn(data.floating), data.strategy),
+    floating: {
+      x: 0,
+      y: 0,
+      width: floatingDimensions.width,
+      height: floatingDimensions.height
+    }
+  };
+};
+function isRTL(element) {
+  return getComputedStyle2(element).direction === "rtl";
+}
+var platform = {
+  convertOffsetParentRelativeRectToViewportRelativeRect,
+  getDocumentElement,
+  getClippingRect,
+  getOffsetParent,
+  getElementRects,
+  getClientRects,
+  getDimensions,
+  getScale,
+  isElement,
+  isRTL
+};
+function rectsAreEqual(a, b) {
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+}
+function observeMove(element, onMove, ancestorResize) {
+  let io = null;
+  let timeoutId;
+  const root = getDocumentElement(element);
+  function cleanup() {
+    var _io;
+    clearTimeout(timeoutId);
+    (_io = io) == null || _io.disconnect();
+    io = null;
+  }
+  function refresh(skip, threshold) {
+    if (skip === undefined) {
+      skip = false;
+    }
+    if (threshold === undefined) {
+      threshold = 1;
+    }
+    cleanup();
+    const elementRectForRootMargin = element.getBoundingClientRect();
+    const {
+      left,
+      top,
+      width,
+      height
+    } = elementRectForRootMargin;
+    if (!skip) {
+      onMove();
+    }
+    if (!width || !height) {
+      return;
+    }
+    const insetTop = floor(top);
+    const insetRight = floor(root.clientWidth - (left + width));
+    const insetBottom = floor(root.clientHeight - (top + height));
+    const insetLeft = floor(left);
+    const rootMargin = -insetTop + "px " + -insetRight + "px " + -insetBottom + "px " + -insetLeft + "px";
+    const options = {
+      rootMargin,
+      threshold: max(0, min(1, threshold)) || 1
+    };
+    let isFirstUpdate = true;
+    function handleObserve(entries) {
+      const ratio = entries[0].intersectionRatio;
+      if (!rectsAreEqual(elementRectForRootMargin, element.getBoundingClientRect())) {
+        return refresh();
+      }
+      if (ratio !== threshold) {
+        if (!isFirstUpdate) {
+          return refresh();
+        }
+        if (!ratio) {
+          timeoutId = setTimeout(() => {
+            refresh(false, 0.0000001);
+          }, 1000);
+        } else {
+          refresh(false, ratio);
+        }
+      }
+      isFirstUpdate = false;
+    }
+    try {
+      io = new IntersectionObserver(handleObserve, {
+        ...options,
+        root: root.ownerDocument
+      });
+    } catch (_e) {
+      io = new IntersectionObserver(handleObserve, options);
+    }
+    io.observe(element);
+  }
+  const win = getWindow(element);
+  const handleResize = () => refresh(ancestorResize);
+  win.addEventListener("resize", handleResize);
+  refresh(true);
+  return () => {
+    win.removeEventListener("resize", handleResize);
+    cleanup();
+  };
+}
+function autoUpdate(reference, floating, update, options) {
+  if (options === undefined) {
+    options = {};
+  }
+  const {
+    ancestorScroll = true,
+    ancestorResize = true,
+    elementResize = typeof ResizeObserver === "function",
+    layoutShift = typeof IntersectionObserver === "function",
+    animationFrame = false
+  } = options;
+  const referenceEl = unwrapElement(reference);
+  const ancestors = ancestorScroll || ancestorResize ? [...referenceEl ? getOverflowAncestors(referenceEl) : [], ...floating ? getOverflowAncestors(floating) : []] : [];
+  ancestors.forEach((ancestor) => {
+    ancestorScroll && ancestor.addEventListener("scroll", update);
+    ancestorResize && ancestor.addEventListener("resize", update);
+  });
+  const cleanupIo = referenceEl && layoutShift ? observeMove(referenceEl, update, ancestorResize) : null;
+  let reobserveFrame = -1;
+  let resizeObserver = null;
+  if (elementResize) {
+    resizeObserver = new ResizeObserver((_ref) => {
+      let [firstEntry] = _ref;
+      if (firstEntry && firstEntry.target === referenceEl && resizeObserver && floating) {
+        resizeObserver.unobserve(floating);
+        cancelAnimationFrame(reobserveFrame);
+        reobserveFrame = requestAnimationFrame(() => {
+          var _resizeObserver;
+          (_resizeObserver = resizeObserver) == null || _resizeObserver.observe(floating);
+        });
+      }
+      update();
+    });
+    if (referenceEl && !animationFrame) {
+      resizeObserver.observe(referenceEl);
+    }
+    if (floating) {
+      resizeObserver.observe(floating);
+    }
+  }
+  let frameId;
+  let prevRefRect = animationFrame ? getBoundingClientRect(reference) : null;
+  if (animationFrame) {
+    frameLoop();
+  }
+  function frameLoop() {
+    const nextRefRect = getBoundingClientRect(reference);
+    if (prevRefRect && !rectsAreEqual(prevRefRect, nextRefRect)) {
+      update();
+    }
+    prevRefRect = nextRefRect;
+    frameId = requestAnimationFrame(frameLoop);
+  }
+  update();
+  return () => {
+    var _resizeObserver2;
+    ancestors.forEach((ancestor) => {
+      ancestorScroll && ancestor.removeEventListener("scroll", update);
+      ancestorResize && ancestor.removeEventListener("resize", update);
+    });
+    cleanupIo == null || cleanupIo();
+    (_resizeObserver2 = resizeObserver) == null || _resizeObserver2.disconnect();
+    resizeObserver = null;
+    if (animationFrame) {
+      cancelAnimationFrame(frameId);
+    }
+  };
+}
+var offset2 = offset;
+var shift2 = shift;
+var flip2 = flip;
+var size2 = size;
+var hide2 = hide;
+var arrow2 = arrow;
+var limitShift2 = limitShift;
+var computePosition2 = (reference, floating, options) => {
+  const cache = new Map;
+  const mergedOptions = options != null ? options : {};
+  const platformWithCache = {
+    ...platform,
+    ...mergedOptions.platform,
+    _c: cache
+  };
+  return computePosition(reference, floating, {
+    ...mergedOptions,
+    platform: platformWithCache
+  });
+};
+
+// node_modules/.bun/@floating-ui+react-dom@2.1.9+ab9c01e4ccdf52df/node_modules/@floating-ui/react-dom/dist/floating-ui.react-dom.mjs
+var React16 = __toESM(require_react(), 1);
+var import_react19 = __toESM(require_react(), 1);
+var ReactDOM3 = __toESM(require_react_dom(), 1);
+var isClient = typeof document !== "undefined";
+var noop4 = function noop() {};
+var index3 = isClient ? import_react19.useLayoutEffect : noop4;
+function deepEqual(a, b) {
+  if (a === b) {
+    return true;
+  }
+  if (typeof a !== typeof b) {
+    return false;
+  }
+  if (typeof a === "function" && a.toString() === b.toString()) {
+    return true;
+  }
+  let length;
+  let i;
+  let keys;
+  if (a && b && typeof a === "object") {
+    if (Array.isArray(a)) {
+      length = a.length;
+      if (length !== b.length)
+        return false;
+      for (i = length;i-- !== 0; ) {
+        if (!deepEqual(a[i], b[i])) {
+          return false;
+        }
+      }
+      return true;
+    }
+    keys = Object.keys(a);
+    length = keys.length;
+    if (length !== Object.keys(b).length) {
+      return false;
+    }
+    for (i = length;i-- !== 0; ) {
+      if (!{}.hasOwnProperty.call(b, keys[i])) {
+        return false;
+      }
+    }
+    for (i = length;i-- !== 0; ) {
+      const key = keys[i];
+      if (key === "_owner" && a.$$typeof) {
+        continue;
+      }
+      if (!deepEqual(a[key], b[key])) {
+        return false;
+      }
+    }
+    return true;
+  }
+  return a !== a && b !== b;
+}
+function getDPR(element) {
+  if (typeof window === "undefined") {
+    return 1;
+  }
+  const win = element.ownerDocument.defaultView || window;
+  return win.devicePixelRatio || 1;
+}
+function roundByDPR(element, value) {
+  const dpr = getDPR(element);
+  return Math.round(value * dpr) / dpr;
+}
+function useLatestRef(value) {
+  const ref = React16.useRef(value);
+  index3(() => {
+    ref.current = value;
+  });
+  return ref;
+}
+function useFloating(options) {
+  if (options === undefined) {
+    options = {};
+  }
+  const {
+    placement = "bottom",
+    strategy = "absolute",
+    middleware = [],
+    platform,
+    elements: {
+      reference: externalReference,
+      floating: externalFloating
+    } = {},
+    transform = true,
+    whileElementsMounted,
+    open
+  } = options;
+  const [data, setData] = React16.useState({
+    x: 0,
+    y: 0,
+    strategy,
+    placement,
+    middlewareData: {},
+    isPositioned: false
+  });
+  const [latestMiddleware, setLatestMiddleware] = React16.useState(middleware);
+  if (!deepEqual(latestMiddleware, middleware)) {
+    setLatestMiddleware(middleware);
+  }
+  const [_reference, _setReference] = React16.useState(null);
+  const [_floating, _setFloating] = React16.useState(null);
+  const setReference = React16.useCallback((node) => {
+    if (node !== referenceRef.current) {
+      referenceRef.current = node;
+      _setReference(node);
+    }
+  }, []);
+  const setFloating = React16.useCallback((node) => {
+    if (node !== floatingRef.current) {
+      floatingRef.current = node;
+      _setFloating(node);
+    }
+  }, []);
+  const referenceEl = externalReference || _reference;
+  const floatingEl = externalFloating || _floating;
+  const referenceRef = React16.useRef(null);
+  const floatingRef = React16.useRef(null);
+  const dataRef = React16.useRef(data);
+  const hasWhileElementsMounted = whileElementsMounted != null;
+  const whileElementsMountedRef = useLatestRef(whileElementsMounted);
+  const platformRef = useLatestRef(platform);
+  const openRef = useLatestRef(open);
+  const update = React16.useCallback(() => {
+    if (!referenceRef.current || !floatingRef.current) {
+      return;
+    }
+    const config = {
+      placement,
+      strategy,
+      middleware: latestMiddleware
+    };
+    if (platformRef.current) {
+      config.platform = platformRef.current;
+    }
+    computePosition2(referenceRef.current, floatingRef.current, config).then((data) => {
+      const fullData = {
+        ...data,
+        isPositioned: openRef.current !== false
+      };
+      if (isMountedRef.current && !deepEqual(dataRef.current, fullData)) {
+        dataRef.current = fullData;
+        ReactDOM3.flushSync(() => {
+          setData(fullData);
+        });
+      }
+    });
+  }, [latestMiddleware, placement, strategy, platformRef, openRef]);
+  index3(() => {
+    if (open === false && dataRef.current.isPositioned) {
+      dataRef.current.isPositioned = false;
+      setData((data) => ({
+        ...data,
+        isPositioned: false
+      }));
+    }
+  }, [open]);
+  const isMountedRef = React16.useRef(false);
+  index3(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+  index3(() => {
+    if (referenceEl)
+      referenceRef.current = referenceEl;
+    if (floatingEl)
+      floatingRef.current = floatingEl;
+    if (referenceEl && floatingEl) {
+      if (whileElementsMountedRef.current) {
+        return whileElementsMountedRef.current(referenceEl, floatingEl, update);
+      }
+      update();
+    }
+  }, [referenceEl, floatingEl, update, whileElementsMountedRef, hasWhileElementsMounted]);
+  const refs = React16.useMemo(() => ({
+    reference: referenceRef,
+    floating: floatingRef,
+    setReference,
+    setFloating
+  }), [setReference, setFloating]);
+  const elements = React16.useMemo(() => ({
+    reference: referenceEl,
+    floating: floatingEl
+  }), [referenceEl, floatingEl]);
+  const floatingStyles = React16.useMemo(() => {
+    const initialStyles = {
+      position: strategy,
+      left: 0,
+      top: 0
+    };
+    if (!elements.floating) {
+      return initialStyles;
+    }
+    const x = roundByDPR(elements.floating, data.x);
+    const y = roundByDPR(elements.floating, data.y);
+    if (transform) {
+      return {
+        ...initialStyles,
+        transform: "translate(" + x + "px, " + y + "px)",
+        ...getDPR(elements.floating) >= 1.5 && {
+          willChange: "transform"
+        }
+      };
+    }
+    return {
+      position: strategy,
+      left: x,
+      top: y
+    };
+  }, [strategy, transform, elements.floating, data.x, data.y]);
+  return React16.useMemo(() => ({
+    ...data,
+    update,
+    refs,
+    elements,
+    floatingStyles
+  }), [data, update, refs, elements, floatingStyles]);
+}
+var arrow$1 = (options) => {
+  function isRef(value) {
+    return {}.hasOwnProperty.call(value, "current");
+  }
+  return {
+    name: "arrow",
+    options,
+    fn(state) {
+      const {
+        element,
+        padding
+      } = typeof options === "function" ? options(state) : options;
+      if (element && isRef(element)) {
+        if (element.current != null) {
+          return arrow2({
+            element: element.current,
+            padding
+          }).fn(state);
+        }
+        return {};
+      }
+      if (element) {
+        return arrow2({
+          element,
+          padding
+        }).fn(state);
+      }
+      return {};
+    }
+  };
+};
+var offset3 = (options, deps) => {
+  const result = offset2(options);
+  return {
+    name: result.name,
+    fn: result.fn,
+    options: [options, deps]
+  };
+};
+var shift3 = (options, deps) => {
+  const result = shift2(options);
+  return {
+    name: result.name,
+    fn: result.fn,
+    options: [options, deps]
+  };
+};
+var limitShift3 = (options, deps) => {
+  const result = limitShift2(options);
+  return {
+    fn: result.fn,
+    options: [options, deps]
+  };
+};
+var flip3 = (options, deps) => {
+  const result = flip2(options);
+  return {
+    name: result.name,
+    fn: result.fn,
+    options: [options, deps]
+  };
+};
+var size3 = (options, deps) => {
+  const result = size2(options);
+  return {
+    name: result.name,
+    fn: result.fn,
+    options: [options, deps]
+  };
+};
+var hide3 = (options, deps) => {
+  const result = hide2(options);
+  return {
+    name: result.name,
+    fn: result.fn,
+    options: [options, deps]
+  };
+};
+var arrow3 = (options, deps) => {
+  const result = arrow$1(options);
+  return {
+    name: result.name,
+    fn: result.fn,
+    options: [options, deps]
+  };
+};
+
+// node_modules/.bun/@radix-ui+react-use-size@1.1.8+a8bb867f9f0eea60/node_modules/@radix-ui/react-use-size/dist/index.mjs
+var React17 = __toESM(require_react(), 1);
+var __defProp17 = Object.defineProperty;
+var __name16 = (target, value) => __defProp17(target, "name", { value, configurable: true });
+function useSize(element) {
+  const [size, setSize] = React17.useState(undefined);
+  useLayoutEffect2(() => {
+    if (element) {
+      const initialWidth = element.offsetWidth;
+      const initialHeight = element.offsetHeight;
+      setSize((previousSize) => {
+        if (previousSize && previousSize.width === initialWidth && previousSize.height === initialHeight) {
+          return previousSize;
+        }
+        return { width: initialWidth, height: initialHeight };
+      });
+      let lastWidth = initialWidth;
+      let lastHeight = initialHeight;
+      let rAF = 0;
+      const resizeObserver = new ResizeObserver((entries) => {
+        if (!Array.isArray(entries)) {
+          return;
+        }
+        if (!entries.length) {
+          return;
+        }
+        const entry = entries[0];
+        window.cancelAnimationFrame(rAF);
+        rAF = window.requestAnimationFrame(() => {
+          let width;
+          let height;
+          if ("borderBoxSize" in entry) {
+            const borderSizeEntry = entry["borderBoxSize"];
+            const borderSize = Array.isArray(borderSizeEntry) ? borderSizeEntry[0] : borderSizeEntry;
+            width = borderSize["inlineSize"];
+            height = borderSize["blockSize"];
+          } else {
+            width = element.offsetWidth;
+            height = element.offsetHeight;
+          }
+          if (width === lastWidth && height === lastHeight) {
+            return;
+          }
+          lastWidth = width;
+          lastHeight = height;
+          setSize({ width, height });
+        });
+      });
+      resizeObserver.observe(element, { box: "border-box" });
+      return () => {
+        window.cancelAnimationFrame(rAF);
+        resizeObserver.unobserve(element);
+      };
+    } else {
+      setSize(undefined);
+    }
+  }, [element]);
+  return size;
+}
+__name16(useSize, "useSize");
+
+// node_modules/.bun/@radix-ui+react-popper@1.5.0+f5ec0d97bc8d0039/node_modules/@radix-ui/react-popper/dist/index.mjs
+var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var __defProp18 = Object.defineProperty;
+var __name17 = (target, value) => __defProp18(target, "name", { value, configurable: true });
+var Sticky = {
+  Partial: "partial",
+  Always: "always"
+};
+var CollisionStrategy = {
+  Flip: "flip",
+  Shift: "shift"
+};
+var UpdatePositionStrategy = {
+  Optimized: "optimized",
+  Always: "always"
+};
+var POPPER_NAME = "Popper";
+var [createPopperContext, createPopperScope] = createContextScope(POPPER_NAME);
+var [PopperProvider, usePopperContext] = createPopperContext(POPPER_NAME);
+var Popper = /* @__PURE__ */ __name17((props) => {
+  const { __scopePopper, children } = props;
+  const anchorRef = React18.useRef(null);
+  const [anchorChangeListeners] = React18.useState(() => /* @__PURE__ */ new Set);
+  const [placementState, setPlacementState] = React18.useState(undefined);
+  const onAnchorChange = React18.useCallback((anchor) => {
+    anchorRef.current = anchor;
+    for (const listener of anchorChangeListeners) {
+      listener(anchor);
+    }
+  }, [anchorChangeListeners]);
+  const subscribeToAnchorChange = React18.useCallback((listener) => {
+    anchorChangeListeners.add(listener);
+    return () => {
+      anchorChangeListeners.delete(listener);
+    };
+  }, [anchorChangeListeners]);
+  return /* @__PURE__ */ import_jsx_runtime8.jsx(PopperProvider, {
+    scope: __scopePopper,
+    anchorRef,
+    onAnchorChange,
+    subscribeToAnchorChange,
+    placementState,
+    setPlacementState,
+    children
+  });
+}, "Popper");
+var ANCHOR_NAME = "PopperAnchor";
+var PopperAnchor = /* @__PURE__ */ React18.forwardRef(/* @__PURE__ */ __name17(function PopperAnchor2(props, forwardedRef) {
+  const { __scopePopper, virtualRef, ...anchorProps } = props;
+  const context = usePopperContext(ANCHOR_NAME, __scopePopper);
+  const ref = React18.useRef(null);
+  const onAnchorChange = context.onAnchorChange;
+  const callbackRef = React18.useCallback((node) => {
+    ref.current = node;
+    if (node) {
+      onAnchorChange(node);
+    }
+  }, [onAnchorChange]);
+  const composedRefs = useComposedRefs(forwardedRef, callbackRef);
+  const anchorRef = React18.useRef(null);
+  React18.useEffect(() => {
+    if (!virtualRef) {
+      return;
+    }
+    const previousAnchor = anchorRef.current;
+    anchorRef.current = virtualRef.current;
+    if (previousAnchor !== anchorRef.current) {
+      onAnchorChange(anchorRef.current);
+    }
+  });
+  React18.useEffect(() => {
+    return () => {
+      anchorRef.current = null;
+    };
+  }, []);
+  const sideAndAlign = context.placementState && getSideAndAlignFromPlacement(context.placementState);
+  const placedSide = sideAndAlign?.[0];
+  const placedAlign = sideAndAlign?.[1];
+  return virtualRef ? null : /* @__PURE__ */ import_jsx_runtime8.jsx(Primitive.div, {
+    "data-radix-popper-side": placedSide,
+    "data-radix-popper-align": placedAlign,
+    ...anchorProps,
+    ref: composedRefs
+  });
+}, "PopperAnchor"));
+var CONTENT_NAME = "PopperContent";
+var [PopperContentProvider, useContentContext] = createPopperContext(CONTENT_NAME);
+var PopperContent = /* @__PURE__ */ React18.forwardRef(/* @__PURE__ */ __name17(function PopperContent2(props, forwardedRef) {
+  const {
+    __scopePopper,
+    side = "bottom",
+    sideOffset = 0,
+    align = "center",
+    alignOffset = 0,
+    arrowPadding = 0,
+    avoidCollisions = true,
+    collisionBoundary = [],
+    collisionPadding: collisionPaddingProp = 0,
+    collisionStrategy = CollisionStrategy.Flip,
+    sticky = Sticky.Partial,
+    hideWhenDetached = false,
+    updatePositionStrategy = UpdatePositionStrategy.Optimized,
+    onPlaced,
+    ...contentProps
+  } = props;
+  const context = usePopperContext(CONTENT_NAME, __scopePopper);
+  const [anchor, setAnchor] = React18.useState(null);
+  const { anchorRef, subscribeToAnchorChange } = context;
+  useLayoutEffect2(() => {
+    setAnchor(anchorRef.current);
+    return subscribeToAnchorChange(setAnchor);
+  }, [anchorRef, subscribeToAnchorChange]);
+  const [content, setContent] = React18.useState(null);
+  const composedRefs = useComposedRefs(forwardedRef, setContent);
+  const [arrow, setArrow] = React18.useState(null);
+  const arrowSize = useSize(arrow);
+  const arrowWidth = arrowSize?.width ?? 0;
+  const arrowHeight = arrowSize?.height ?? 0;
+  const desiredPlacement = side + (align !== "center" ? "-" + align : "");
+  const collisionPadding = typeof collisionPaddingProp === "number" ? collisionPaddingProp : { top: 0, right: 0, bottom: 0, left: 0, ...collisionPaddingProp };
+  const boundary = Array.isArray(collisionBoundary) ? collisionBoundary : [collisionBoundary];
+  const hasExplicitBoundaries = boundary.length > 0;
+  const detectOverflowOptions = {
+    padding: collisionPadding,
+    boundary: boundary.filter(isNotNull),
+    altBoundary: hasExplicitBoundaries
+  };
+  const { refs, floatingStyles, placement, isPositioned, middlewareData } = useFloating({
+    strategy: "fixed",
+    placement: desiredPlacement,
+    whileElementsMounted: /* @__PURE__ */ __name17((...args) => {
+      const cleanup = autoUpdate(...args, {
+        animationFrame: updatePositionStrategy === UpdatePositionStrategy.Always
+      });
+      return cleanup;
+    }, "whileElementsMounted"),
+    elements: {
+      reference: anchor
+    },
+    middleware: [
+      offset3({ mainAxis: sideOffset + arrowHeight, alignmentAxis: alignOffset }),
+      avoidCollisions && shift3({
+        mainAxis: true,
+        crossAxis: collisionStrategy === CollisionStrategy.Shift,
+        ...sticky === Sticky.Partial ? { limiter: limitShift3() } : {},
+        ...detectOverflowOptions
+      }),
+      avoidCollisions && collisionStrategy === CollisionStrategy.Flip && flip3({ ...detectOverflowOptions }),
+      size3({
+        ...detectOverflowOptions,
+        apply: /* @__PURE__ */ __name17(({ elements, rects, availableWidth, availableHeight }) => {
+          const { width: anchorWidth, height: anchorHeight } = rects.reference;
+          const contentStyle = elements.floating.style;
+          contentStyle.setProperty("--radix-popper-available-width", `${availableWidth}px`);
+          contentStyle.setProperty("--radix-popper-available-height", `${availableHeight}px`);
+          contentStyle.setProperty("--radix-popper-anchor-width", `${anchorWidth}px`);
+          contentStyle.setProperty("--radix-popper-anchor-height", `${anchorHeight}px`);
+        }, "apply")
+      }),
+      arrow && arrow3({ element: arrow, padding: arrowPadding }),
+      transformOrigin({ arrowWidth, arrowHeight }),
+      hideWhenDetached && hide3(hasExplicitBoundaries ? { strategy: "referenceHidden", ...detectOverflowOptions } : {
+        strategy: "referenceHidden",
+        padding: detectOverflowOptions.padding,
+        altBoundary: detectOverflowOptions.altBoundary
+      })
+    ]
+  });
+  const setPlacementState = context.setPlacementState;
+  useLayoutEffect2(() => {
+    setPlacementState(placement);
+    return () => {
+      setPlacementState(undefined);
+    };
+  }, [placement, setPlacementState]);
+  const [placedSide, placedAlign] = getSideAndAlignFromPlacement(placement);
+  const handlePlaced = useCallbackRef(onPlaced);
+  useLayoutEffect2(() => {
+    if (isPositioned) {
+      handlePlaced?.();
+    }
+  }, [isPositioned, handlePlaced]);
+  const arrowX = middlewareData.arrow?.x;
+  const arrowY = middlewareData.arrow?.y;
+  const cannotCenterArrow = middlewareData.arrow?.centerOffset !== 0;
+  const [contentZIndex, setContentZIndex] = React18.useState();
+  useLayoutEffect2(() => {
+    if (content)
+      setContentZIndex(window.getComputedStyle(content).zIndex);
+  }, [content]);
+  return /* @__PURE__ */ import_jsx_runtime8.jsx("div", {
+    ref: refs.setFloating,
+    "data-radix-popper-content-wrapper": "",
+    style: {
+      ...floatingStyles,
+      transform: isPositioned ? floatingStyles.transform : "translate(0, -200%)",
+      minWidth: "max-content",
+      zIndex: contentZIndex,
+      "--radix-popper-transform-origin": [
+        middlewareData.transformOrigin?.x,
+        middlewareData.transformOrigin?.y
+      ].join(" "),
+      ...middlewareData.hide?.referenceHidden && {
+        visibility: "hidden",
+        pointerEvents: "none"
+      }
+    },
+    dir: props.dir,
+    children: /* @__PURE__ */ import_jsx_runtime8.jsx(PopperContentProvider, {
+      scope: __scopePopper,
+      placedSide,
+      placedAlign,
+      onArrowChange: setArrow,
+      arrowX,
+      arrowY,
+      shouldHideArrow: cannotCenterArrow,
+      children: /* @__PURE__ */ import_jsx_runtime8.jsx(Primitive.div, {
+        "data-side": placedSide,
+        "data-align": placedAlign,
+        ...contentProps,
+        ref: composedRefs,
+        style: {
+          ...contentProps.style,
+          animation: !isPositioned ? "none" : contentProps.style?.animation
+        }
+      })
+    })
+  });
+}, "PopperContent"));
+function isNotNull(value) {
+  return value !== null;
+}
+__name17(isNotNull, "isNotNull");
+var transformOrigin = /* @__PURE__ */ __name17((options) => ({
+  name: "transformOrigin",
+  options,
+  fn(data) {
+    const { placement, rects, middlewareData } = data;
+    const cannotCenterArrow = middlewareData.arrow?.centerOffset !== 0;
+    const isArrowHidden = cannotCenterArrow;
+    const arrowWidth = isArrowHidden ? 0 : options.arrowWidth;
+    const arrowHeight = isArrowHidden ? 0 : options.arrowHeight;
+    const [placedSide, placedAlign] = getSideAndAlignFromPlacement(placement);
+    const noArrowAlign = { start: "0%", center: "50%", end: "100%" }[placedAlign];
+    const arrowXCenter = (middlewareData.arrow?.x ?? 0) + arrowWidth / 2;
+    const arrowYCenter = (middlewareData.arrow?.y ?? 0) + arrowHeight / 2;
+    let x = "";
+    let y = "";
+    if (placedSide === "bottom") {
+      x = isArrowHidden ? noArrowAlign : `${arrowXCenter}px`;
+      y = `${-arrowHeight}px`;
+    } else if (placedSide === "top") {
+      x = isArrowHidden ? noArrowAlign : `${arrowXCenter}px`;
+      y = `${rects.floating.height + arrowHeight}px`;
+    } else if (placedSide === "right") {
+      x = `${-arrowHeight}px`;
+      y = isArrowHidden ? noArrowAlign : `${arrowYCenter}px`;
+    } else if (placedSide === "left") {
+      x = `${rects.floating.width + arrowHeight}px`;
+      y = isArrowHidden ? noArrowAlign : `${arrowYCenter}px`;
+    }
+    return { data: { x, y } };
+  }
+}), "transformOrigin");
+function getSideAndAlignFromPlacement(placement) {
+  const [side, align = "center"] = placement.split("-");
+  return [side, align];
+}
+__name17(getSideAndAlignFromPlacement, "getSideAndAlignFromPlacement");
+
+// node_modules/.bun/@radix-ui+react-portal@1.3.0+f5ec0d97bc8d0039/node_modules/@radix-ui/react-portal/dist/index.mjs
+var React19 = __toESM(require_react(), 1);
+var ReactDOM4 = __toESM(require_react_dom(), 1);
+var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var __defProp19 = Object.defineProperty;
+var __name18 = (target, value) => __defProp19(target, "name", { value, configurable: true });
+var PortalContext = React19.createContext(null);
+var Portal = /* @__PURE__ */ React19.forwardRef(/* @__PURE__ */ __name18(function Portal2(props, forwardedRef) {
+  const { container: containerProp, ...portalProps } = props;
+  const contextContainer = React19.useContext(PortalContext);
+  const isHydrated = useIsHydrated();
+  if (!isHydrated) {
+    return null;
+  }
+  const container = containerProp || contextContainer || globalThis?.document?.body || null;
+  return container ? ReactDOM4.createPortal(/* @__PURE__ */ import_jsx_runtime9.jsx(Primitive.div, { ...portalProps, ref: forwardedRef }), container) : null;
+}, "Portal"));
+var useSyncExternalStore = React19[" useSyncExternalStore ".trim().toString()];
+function subscribe() {
+  return () => {};
+}
+__name18(subscribe, "subscribe");
+function useIsHydratedModern() {
+  return useSyncExternalStore(subscribe, () => true, () => false);
+}
+__name18(useIsHydratedModern, "useIsHydratedModern");
+function useIsHydratedLegacy() {
+  const [isHydrated, setIsHydrated] = React19.useState(false);
+  useLayoutEffect2(() => setIsHydrated(true), []);
+  return isHydrated;
+}
+__name18(useIsHydratedLegacy, "useIsHydratedLegacy");
+var useIsHydrated = typeof useSyncExternalStore === "function" ? useIsHydratedModern : useIsHydratedLegacy;
+
+// node_modules/.bun/@radix-ui+react-presence@1.1.14+f5ec0d97bc8d0039/node_modules/@radix-ui/react-presence/dist/index.mjs
+var React23 = __toESM(require_react(), 1);
+var React20 = __toESM(require_react(), 1);
+"use client";
+var __defProp20 = Object.defineProperty;
+var __name19 = (target, value) => __defProp20(target, "name", { value, configurable: true });
+function useStateMachine(initialState, machine) {
+  const [state, setState] = React20.useState(initialState);
+  const stateRef = React20.useRef(state);
+  const send = React20.useCallback((event) => {
+    const transitions = machine[stateRef.current];
+    const nextState = transitions[event];
+    if (nextState !== undefined) {
+      stateRef.current = nextState;
+      setState(nextState);
+    }
+  }, [machine]);
+  return [state, send];
+}
+__name19(useStateMachine, "useStateMachine");
+var Presence = /* @__PURE__ */ __name19((props) => {
+  const { present, children } = props;
+  const presence = usePresence(present);
+  const child = typeof children === "function" ? children({ present: presence.isPresent }) : React23.Children.only(children);
+  const ref = useStableComposedRefs(presence.ref, getElementRef2(child));
+  const forceMount = typeof children === "function";
+  return forceMount || presence.isPresent ? React23.cloneElement(child, { ref }) : null;
+}, "Presence");
+var PRESENCE_MACHINE = {
+  mounted: {
+    UNMOUNT: "unmounted",
+    ANIMATION_OUT: "unmountSuspended"
+  },
+  unmountSuspended: {
+    MOUNT: "mounted",
+    ANIMATION_END: "unmounted"
+  },
+  unmounted: {
+    MOUNT: "mounted"
+  }
+};
+function usePresence(present) {
+  const [node, setNode] = React23.useState();
+  const stylesRef = React23.useRef(null);
+  const prevPresentRef = React23.useRef(present);
+  const prevAnimationNameRef = React23.useRef("none");
+  const mountAnimationNameRef = React23.useRef(undefined);
+  const initialState = present ? "mounted" : "unmounted";
+  const [state, send] = useStateMachine(initialState, PRESENCE_MACHINE);
+  React23.useEffect(() => {
+    if (state === "mounted") {
+      prevAnimationNameRef.current = mountAnimationNameRef.current ?? getAnimationName(stylesRef.current);
+      mountAnimationNameRef.current = undefined;
+    } else {
+      prevAnimationNameRef.current = "none";
+    }
+  }, [state]);
+  useLayoutEffect2(() => {
+    const styles = stylesRef.current;
+    const wasPresent = prevPresentRef.current;
+    const hasPresentChanged = wasPresent !== present;
+    if (hasPresentChanged) {
+      const prevAnimationName = prevAnimationNameRef.current;
+      const currentAnimationName = getAnimationName(styles);
+      if (present) {
+        mountAnimationNameRef.current = currentAnimationName;
+        send("MOUNT");
+      } else if (currentAnimationName === "none" || styles?.display === "none") {
+        send("UNMOUNT");
+      } else {
+        const isAnimating = prevAnimationName !== currentAnimationName;
+        if (wasPresent && isAnimating) {
+          send("ANIMATION_OUT");
+        } else {
+          send("UNMOUNT");
+        }
+      }
+      prevPresentRef.current = present;
+    }
+  }, [present, send]);
+  useLayoutEffect2(() => {
+    if (node) {
+      let timeoutId;
+      const ownerWindow = node.ownerDocument.defaultView ?? window;
+      const handleAnimationEnd = /* @__PURE__ */ __name19((event) => {
+        const currentAnimationName = getAnimationName(stylesRef.current);
+        const isCurrentAnimation = currentAnimationName.includes(CSS.escape(event.animationName));
+        if (event.target === node && isCurrentAnimation) {
+          send("ANIMATION_END");
+          if (!prevPresentRef.current) {
+            const currentFillMode = node.style.animationFillMode;
+            node.style.animationFillMode = "forwards";
+            timeoutId = ownerWindow.setTimeout(() => {
+              if (node.style.animationFillMode === "forwards") {
+                node.style.animationFillMode = currentFillMode;
+              }
+            });
+          }
+        }
+      }, "handleAnimationEnd");
+      const handleAnimationStart = /* @__PURE__ */ __name19((event) => {
+        if (event.target === node) {
+          prevAnimationNameRef.current = getAnimationName(stylesRef.current);
+        }
+      }, "handleAnimationStart");
+      node.addEventListener("animationstart", handleAnimationStart);
+      node.addEventListener("animationcancel", handleAnimationEnd);
+      node.addEventListener("animationend", handleAnimationEnd);
+      return () => {
+        ownerWindow.clearTimeout(timeoutId);
+        node.removeEventListener("animationstart", handleAnimationStart);
+        node.removeEventListener("animationcancel", handleAnimationEnd);
+        node.removeEventListener("animationend", handleAnimationEnd);
+      };
+    } else {
+      send("ANIMATION_END");
+    }
+  }, [node, send]);
+  return {
+    isPresent: ["mounted", "unmountSuspended"].includes(state),
+    ref: React23.useCallback((node2) => {
+      if (node2) {
+        const styles = getComputedStyle(node2);
+        stylesRef.current = styles;
+        mountAnimationNameRef.current = getAnimationName(styles);
+      } else {
+        stylesRef.current = null;
+      }
+      setNode(node2);
+    }, [])
+  };
+}
+__name19(usePresence, "usePresence");
+function setRef2(ref, value) {
+  if (typeof ref === "function") {
+    return ref(value);
+  } else if (ref !== null && ref !== undefined) {
+    ref.current = value;
+  }
+}
+__name19(setRef2, "setRef");
+function useStableComposedRefs(...refs) {
+  const refsRef = React23.useRef(refs);
+  refsRef.current = refs;
+  return React23.useCallback((node) => {
+    const currentRefs = refsRef.current;
+    let hasCleanup = false;
+    const cleanups = currentRefs.map((ref) => {
+      const cleanup = setRef2(ref, node);
+      if (!hasCleanup && typeof cleanup === "function") {
+        hasCleanup = true;
+      }
+      return cleanup;
+    });
+    if (hasCleanup) {
+      return () => {
+        for (let i = 0;i < cleanups.length; i++) {
+          const cleanup = cleanups[i];
+          if (typeof cleanup === "function") {
+            cleanup();
+          } else {
+            setRef2(currentRefs[i], null);
+          }
+        }
+      };
+    }
+  }, []);
+}
+__name19(useStableComposedRefs, "useStableComposedRefs");
+function getAnimationName(styles) {
+  return styles?.animationName || "none";
+}
+__name19(getAnimationName, "getAnimationName");
+function getElementRef2(element) {
+  let getter = Object.getOwnPropertyDescriptor(element.props, "ref")?.get;
+  let mayWarn = getter && "isReactWarning" in getter && getter.isReactWarning;
+  if (mayWarn) {
+    return element.ref;
+  }
+  getter = Object.getOwnPropertyDescriptor(element, "ref")?.get;
+  mayWarn = getter && "isReactWarning" in getter && getter.isReactWarning;
+  if (mayWarn) {
+    return element.props.ref;
+  }
+  return element.props.ref || element.ref;
+}
+__name19(getElementRef2, "getElementRef");
+
+// node_modules/.bun/@radix-ui+react-roving-focus@1.2.5+f5ec0d97bc8d0039/node_modules/@radix-ui/react-roving-focus/dist/index.mjs
+var React28 = __toESM(require_react(), 1);
+
+// node_modules/.bun/@radix-ui+react-use-controllable-state@1.3.3+f5ec0d97bc8d0039/node_modules/@radix-ui/react-use-controllable-state/dist/index.mjs
+var React24 = __toESM(require_react(), 1);
+var React25 = __toESM(require_react(), 1);
+
+// node_modules/.bun/@radix-ui+react-use-effect-event@0.0.7+a8bb867f9f0eea60/node_modules/@radix-ui/react-use-effect-event/dist/index.mjs
+var React21 = __toESM(require_react(), 1);
+var __defProp21 = Object.defineProperty;
+var __name20 = (target, value) => __defProp21(target, "name", { value, configurable: true });
+var useReactEffectEvent = React21[" useEffectEvent ".trim().toString()];
+var useReactInsertionEffect2 = React21[" useInsertionEffect ".trim().toString()];
+function useEffectEvent(callback) {
+  if (typeof useReactEffectEvent === "function") {
+    return useReactEffectEvent(callback);
+  }
+  const ref = React21.useRef(() => {
+    throw new Error("Cannot call an event handler while rendering.");
+  });
+  if (typeof useReactInsertionEffect2 === "function") {
+    useReactInsertionEffect2(() => {
+      ref.current = callback;
+    });
+  } else {
+    useLayoutEffect2(() => {
+      ref.current = callback;
+    });
+  }
+  return React21.useMemo(() => (...args) => ref.current?.(...args), []);
+}
+__name20(useEffectEvent, "useEffectEvent");
+
+// node_modules/.bun/@radix-ui+react-use-controllable-state@1.3.3+f5ec0d97bc8d0039/node_modules/@radix-ui/react-use-controllable-state/dist/index.mjs
+var __defProp22 = Object.defineProperty;
+var __name21 = (target, value) => __defProp22(target, "name", { value, configurable: true });
+var useInsertionEffect = React24[" useInsertionEffect ".trim().toString()] || useLayoutEffect2;
+function useControllableState({
+  prop,
+  defaultProp,
+  onChange = /* @__PURE__ */ __name21(() => {}, "onChange"),
+  caller
+}) {
+  const [uncontrolledProp, setUncontrolledProp, onChangeRef] = useUncontrolledState({
+    defaultProp,
+    onChange
+  });
+  const isControlled = prop !== undefined;
+  const value = isControlled ? prop : uncontrolledProp;
+  if (IS_DEVELOPMENT) {
+    const isControlledRef = React24.useRef(prop !== undefined);
+    React24.useEffect(() => {
+      const wasControlled = isControlledRef.current;
+      const from = wasControlled ? "controlled" : "uncontrolled";
+      const to = isControlled ? "controlled" : "uncontrolled";
+      warning(wasControlled === isControlled, `${caller} is changing from ${from} to ${to}. Components should not switch from controlled to uncontrolled (or vice versa). Decide between using a controlled or uncontrolled value for the lifetime of the component.`);
+      isControlledRef.current = isControlled;
+    }, [isControlled, caller]);
+  }
+  const setValue = React24.useCallback((nextValue) => {
+    if (isControlled) {
+      const value2 = isFunction2(nextValue) ? nextValue(prop) : nextValue;
+      if (value2 !== prop) {
+        onChangeRef.current?.(value2);
+      }
+    } else {
+      setUncontrolledProp(nextValue);
+    }
+  }, [isControlled, prop, setUncontrolledProp, onChangeRef]);
+  return [value, setValue];
+}
+__name21(useControllableState, "useControllableState");
+function useUncontrolledState({
+  defaultProp,
+  onChange
+}) {
+  const [value, setValue] = React24.useState(defaultProp);
+  const prevValueRef = React24.useRef(value);
+  const onChangeRef = React24.useRef(onChange);
+  useInsertionEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+  React24.useEffect(() => {
+    if (prevValueRef.current !== value) {
+      onChangeRef.current?.(value);
+      prevValueRef.current = value;
+    }
+  }, [value, prevValueRef]);
+  return [value, setValue, onChangeRef];
+}
+__name21(useUncontrolledState, "useUncontrolledState");
+function isFunction2(value) {
+  return typeof value === "function";
+}
+__name21(isFunction2, "isFunction");
+var SYNC_STATE = Symbol("RADIX:SYNC_STATE");
+function useControllableStateReducer(reducer, userArgs, initialArg, init) {
+  const { prop: controlledState, defaultProp, onChange: onChangeProp, caller } = userArgs;
+  const isControlled = controlledState !== undefined;
+  const onChange = useEffectEvent(onChangeProp);
+  if (IS_DEVELOPMENT) {
+    const isControlledRef = React25.useRef(controlledState !== undefined);
+    React25.useEffect(() => {
+      const wasControlled = isControlledRef.current;
+      const from = wasControlled ? "controlled" : "uncontrolled";
+      const to = isControlled ? "controlled" : "uncontrolled";
+      warning(wasControlled === isControlled, `${caller} is changing from ${from} to ${to}. Components should not switch from controlled to uncontrolled (or vice versa). Decide between using a controlled or uncontrolled value for the lifetime of the component.`);
+      isControlledRef.current = isControlled;
+    }, [isControlled, caller]);
+  }
+  const args = [{ ...initialArg, state: defaultProp }];
+  if (init) {
+    args.push(init);
+  }
+  const [internalState, dispatch] = React25.useReducer((state2, action) => {
+    if (action.type === SYNC_STATE) {
+      return { ...state2, state: action.state };
+    }
+    const next = reducer(state2, action);
+    if (isControlled && !Object.is(next.state, state2.state)) {
+      onChange(next.state);
+    }
+    return next;
+  }, ...args);
+  const uncontrolledState = internalState.state;
+  const prevValueRef = React25.useRef(uncontrolledState);
+  React25.useEffect(() => {
+    if (prevValueRef.current !== uncontrolledState) {
+      prevValueRef.current = uncontrolledState;
+      if (!isControlled) {
+        onChange(uncontrolledState);
+      }
+    }
+  }, [uncontrolledState, prevValueRef, isControlled]);
+  const state = React25.useMemo(() => {
+    const isControlled2 = controlledState !== undefined;
+    if (isControlled2) {
+      return { ...internalState, state: controlledState };
+    }
+    return internalState;
+  }, [internalState, controlledState]);
+  React25.useEffect(() => {
+    if (isControlled && !Object.is(controlledState, internalState.state)) {
+      dispatch({ type: SYNC_STATE, state: controlledState });
+    }
+  }, [controlledState, internalState.state, isControlled]);
+  return [state, dispatch];
+}
+__name21(useControllableStateReducer, "useControllableStateReducer");
+
+// node_modules/.bun/@radix-ui+react-use-is-hydrated@0.1.5+a8bb867f9f0eea60/node_modules/@radix-ui/react-use-is-hydrated/dist/index.mjs
+var React26 = __toESM(require_react(), 1);
+var React27 = __toESM(require_react(), 1);
+var __defProp23 = Object.defineProperty;
+var __name22 = (target, value) => __defProp23(target, "name", { value, configurable: true });
+var _isHydrated = false;
+function useIsHydrated2() {
+  const [isHydrated, setIsHydrated] = React27.useState(_isHydrated);
+  React27.useEffect(() => {
+    if (!_isHydrated) {
+      _isHydrated = true;
+      setIsHydrated(true);
+    }
+  }, []);
+  return isHydrated;
+}
+__name22(useIsHydrated2, "useIsHydrated");
+var useReactSyncExternalStore = React26[" useSyncExternalStore ".trim().toString()];
+function subscribe2() {
+  return () => {};
+}
+__name22(subscribe2, "subscribe");
+function useIsHydratedModern2() {
+  return useReactSyncExternalStore(subscribe2, () => true, () => false);
+}
+__name22(useIsHydratedModern2, "useIsHydratedModern");
+var useIsHydrated22 = typeof useReactSyncExternalStore === "function" ? useIsHydratedModern2 : useIsHydrated2;
+
+// node_modules/.bun/@radix-ui+react-roving-focus@1.2.5+f5ec0d97bc8d0039/node_modules/@radix-ui/react-roving-focus/dist/index.mjs
+var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var __defProp24 = Object.defineProperty;
+var __name23 = (target, value) => __defProp24(target, "name", { value, configurable: true });
+var ENTRY_FOCUS = "rovingFocusGroup.onEntryFocus";
+var EVENT_OPTIONS2 = { bubbles: false, cancelable: true };
+var GROUP_NAME = "RovingFocusGroup";
+var [Collection, useCollection, createCollectionScope] = createCollection(GROUP_NAME);
+var [createRovingFocusGroupContext, createRovingFocusGroupScope] = createContextScope(GROUP_NAME, [createCollectionScope]);
+var Orientation = {
+  Vertical: "vertical",
+  Horizontal: "horizontal"
+};
+var Direction2 = {
+  LTR: "ltr",
+  RTL: "rtl"
+};
+var [RovingFocusProvider, useRovingFocusContext] = createRovingFocusGroupContext(GROUP_NAME);
+var RovingFocusGroup = /* @__PURE__ */ React28.forwardRef(/* @__PURE__ */ __name23(function RovingFocusGroup2(props, forwardedRef) {
+  return /* @__PURE__ */ import_jsx_runtime10.jsx(Collection.Provider, { scope: props.__scopeRovingFocusGroup, children: /* @__PURE__ */ import_jsx_runtime10.jsx(Collection.Slot, { scope: props.__scopeRovingFocusGroup, children: /* @__PURE__ */ import_jsx_runtime10.jsx(RovingFocusGroupImpl, { ...props, ref: forwardedRef }) }) });
+}, "RovingFocusGroup"));
+var RovingFocusGroupImpl = /* @__PURE__ */ React28.forwardRef(/* @__PURE__ */ __name23(function RovingFocusGroupImpl2(props, forwardedRef) {
+  const {
+    __scopeRovingFocusGroup,
+    orientation,
+    loop = false,
+    dir,
+    currentTabStopId: currentTabStopIdProp,
+    defaultCurrentTabStopId,
+    onCurrentTabStopIdChange,
+    onEntryFocus,
+    preventScrollOnEntryFocus = false,
+    ...groupProps
+  } = props;
+  const ref = React28.useRef(null);
+  const composedRefs = useComposedRefs(forwardedRef, ref);
+  const direction = useDirection(dir);
+  const [currentTabStopId, setCurrentTabStopId] = useControllableState({
+    prop: currentTabStopIdProp,
+    defaultProp: defaultCurrentTabStopId ?? null,
+    onChange: onCurrentTabStopIdChange,
+    caller: GROUP_NAME
+  });
+  const [isTabbingBackOut, setIsTabbingBackOut] = React28.useState(false);
+  const handleEntryFocus = useCallbackRef(onEntryFocus);
+  const getItems = useCollection(__scopeRovingFocusGroup);
+  const isClickFocusRef = React28.useRef(false);
+  const [focusableItemsCount, setFocusableItemsCount] = React28.useState(0);
+  React28.useEffect(() => {
+    const node = ref.current;
+    if (node) {
+      node.addEventListener(ENTRY_FOCUS, handleEntryFocus);
+      return () => node.removeEventListener(ENTRY_FOCUS, handleEntryFocus);
+    }
+  }, [handleEntryFocus]);
+  return /* @__PURE__ */ import_jsx_runtime10.jsx(RovingFocusProvider, {
+    scope: __scopeRovingFocusGroup,
+    orientation,
+    dir: direction,
+    loop,
+    currentTabStopId,
+    onItemFocus: React28.useCallback((tabStopId) => setCurrentTabStopId(tabStopId), [setCurrentTabStopId]),
+    onItemShiftTab: React28.useCallback(() => setIsTabbingBackOut(true), []),
+    onFocusableItemAdd: React28.useCallback(() => setFocusableItemsCount((prevCount) => prevCount + 1), []),
+    onFocusableItemRemove: React28.useCallback(() => setFocusableItemsCount((prevCount) => prevCount - 1), []),
+    children: /* @__PURE__ */ import_jsx_runtime10.jsx(Primitive.div, {
+      tabIndex: isTabbingBackOut || focusableItemsCount === 0 ? -1 : 0,
+      "data-orientation": orientation,
+      ...groupProps,
+      ref: composedRefs,
+      style: { outline: "none", ...props.style },
+      onMouseDown: composeEventHandlers(props.onMouseDown, () => {
+        isClickFocusRef.current = true;
+      }),
+      onFocus: composeEventHandlers(props.onFocus, (event) => {
+        const isKeyboardFocus = !isClickFocusRef.current;
+        if (event.target === event.currentTarget && isKeyboardFocus && !isTabbingBackOut) {
+          const entryFocusEvent = new CustomEvent(ENTRY_FOCUS, EVENT_OPTIONS2);
+          event.currentTarget.dispatchEvent(entryFocusEvent);
+          if (!entryFocusEvent.defaultPrevented) {
+            const items = getItems().filter((item) => item.focusable);
+            const activeItem = items.find((item) => item.active);
+            const currentItem = items.find((item) => item.id === currentTabStopId);
+            const candidateItems = [activeItem, currentItem, ...items].filter(Boolean);
+            const candidateNodes = candidateItems.map((item) => item.ref.current);
+            focusFirst2(candidateNodes, preventScrollOnEntryFocus);
+          }
+        }
+        isClickFocusRef.current = false;
+      }),
+      onBlur: composeEventHandlers(props.onBlur, () => setIsTabbingBackOut(false))
+    })
+  });
+}, "RovingFocusGroupImpl"));
+var ITEM_NAME = "RovingFocusGroupItem";
+var RovingFocusGroupItem = /* @__PURE__ */ React28.forwardRef(/* @__PURE__ */ __name23(function RovingFocusGroupItem2(props, forwardedRef) {
+  const {
+    __scopeRovingFocusGroup,
+    focusable = true,
+    active = false,
+    tabStopId,
+    children,
+    ...itemProps
+  } = props;
+  const autoId = useId();
+  const id = tabStopId || autoId;
+  const context = useRovingFocusContext(ITEM_NAME, __scopeRovingFocusGroup);
+  const isCurrentTabStop = context.currentTabStopId === id;
+  const getItems = useCollection(__scopeRovingFocusGroup);
+  const { onFocusableItemAdd, onFocusableItemRemove, currentTabStopId } = context;
+  const isHydrated = useIsHydrated22();
+  useLayoutEffect2(() => {
+    if (!isHydrated || !focusable) {
+      return;
+    }
+    onFocusableItemAdd();
+    return () => onFocusableItemRemove();
+  }, [isHydrated, focusable, onFocusableItemAdd, onFocusableItemRemove]);
+  React28.useEffect(() => {
+    if (isHydrated || !focusable) {
+      return;
+    }
+    onFocusableItemAdd();
+    return () => onFocusableItemRemove();
+  }, [isHydrated, focusable, onFocusableItemAdd, onFocusableItemRemove]);
+  return /* @__PURE__ */ import_jsx_runtime10.jsx(Collection.ItemSlot, {
+    scope: __scopeRovingFocusGroup,
+    id,
+    focusable,
+    active,
+    children: /* @__PURE__ */ import_jsx_runtime10.jsx(Primitive.span, {
+      tabIndex: isCurrentTabStop ? 0 : -1,
+      "data-orientation": context.orientation,
+      ...itemProps,
+      ref: forwardedRef,
+      onMouseDown: composeEventHandlers(props.onMouseDown, (event) => {
+        if (!focusable)
+          event.preventDefault();
+        else
+          context.onItemFocus(id);
+      }),
+      onFocus: composeEventHandlers(props.onFocus, () => context.onItemFocus(id)),
+      onKeyDown: composeEventHandlers(props.onKeyDown, (event) => {
+        if (event.key === "Tab" && event.shiftKey) {
+          context.onItemShiftTab();
+          return;
+        }
+        if (event.target !== event.currentTarget)
+          return;
+        const focusIntent = getFocusIntent(event, context.orientation, context.dir);
+        if (focusIntent !== undefined) {
+          if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
+            return;
+          event.preventDefault();
+          const items = getItems().filter((item) => item.focusable);
+          let candidateNodes = items.map((item) => item.ref.current);
+          if (focusIntent === "last")
+            candidateNodes.reverse();
+          else if (focusIntent === "prev" || focusIntent === "next") {
+            if (focusIntent === "prev")
+              candidateNodes.reverse();
+            const currentIndex = candidateNodes.indexOf(event.currentTarget);
+            candidateNodes = context.loop ? wrapArray(candidateNodes, currentIndex + 1) : candidateNodes.slice(currentIndex + 1);
+          }
+          setTimeout(() => focusFirst2(candidateNodes));
+        }
+      }),
+      children: typeof children === "function" ? children({ isCurrentTabStop, hasTabStop: currentTabStopId != null }) : children
+    })
+  });
+}, "RovingFocusGroupItem"));
+var MAP_KEY_TO_FOCUS_INTENT = {
+  ArrowLeft: "prev",
+  ArrowUp: "prev",
+  ArrowRight: "next",
+  ArrowDown: "next",
+  PageUp: "first",
+  Home: "first",
+  PageDown: "last",
+  End: "last"
+};
+function getDirectionAwareKey(key, dir) {
+  if (dir !== Direction2.RTL)
+    return key;
+  return key === "ArrowLeft" ? "ArrowRight" : key === "ArrowRight" ? "ArrowLeft" : key;
+}
+__name23(getDirectionAwareKey, "getDirectionAwareKey");
+function getFocusIntent(event, orientation, dir) {
+  const key = getDirectionAwareKey(event.key, dir);
+  if (orientation === Orientation.Vertical && ["ArrowLeft", "ArrowRight"].includes(key)) {
+    return;
+  }
+  if (orientation === Orientation.Horizontal && ["ArrowUp", "ArrowDown"].includes(key)) {
+    return;
+  }
+  return MAP_KEY_TO_FOCUS_INTENT[key];
+}
+__name23(getFocusIntent, "getFocusIntent");
+function focusFirst2(candidates, preventScroll = false) {
+  const PREVIOUSLY_FOCUSED_ELEMENT = document.activeElement;
+  for (const candidate of candidates) {
+    if (candidate === PREVIOUSLY_FOCUSED_ELEMENT)
+      return;
+    candidate.focus({ preventScroll });
+    if (document.activeElement !== PREVIOUSLY_FOCUSED_ELEMENT)
+      return;
+  }
+}
+__name23(focusFirst2, "focusFirst");
+function wrapArray(array, startIndex) {
+  return array.map((_, index) => array[(startIndex + index) % array.length]);
+}
+__name23(wrapArray, "wrapArray");
+
+// node_modules/.bun/@radix-ui+utils@0.0.5+f5ec0d97bc8d0039/node_modules/@radix-ui/utils/dist/aria-hidden.mjs
+var __defProp25 = Object.defineProperty;
+var __name24 = (target, value) => __defProp25(target, "name", { value, configurable: true });
+var counterMap = /* @__PURE__ */ new WeakMap;
+var uncontrolledNodes = /* @__PURE__ */ new WeakMap;
+var lockCount = 0;
+var markerMap = /* @__PURE__ */ new Map;
+var SKIPPED_ELEMENTS = /* @__PURE__ */ new Set([
+  "link",
+  "meta",
+  "noscript",
+  "script",
+  "style",
+  "template"
+]);
+var EXCLUDED_SELECTOR = "[aria-live], [data-radix-aria-hidden-exclude]";
+var EXCLUDED_ELEMENT_MOUNT_EVENT = "radix-aria-hidden-exclude-mount";
+var EXCLUDED_ELEMENT_UNMOUNT_EVENT = "radix-aria-hidden-exclude-unmount";
+function notifyExcludedElementMounted(element) {
+  element.dispatchEvent(new Event(EXCLUDED_ELEMENT_MOUNT_EVENT, { bubbles: true, composed: true }));
+}
+__name24(notifyExcludedElementMounted, "notifyExcludedElementMounted");
+function notifyExcludedElementUnmounting(element) {
+  element.dispatchEvent(new Event(EXCLUDED_ELEMENT_UNMOUNT_EVENT, { bubbles: true, composed: true }));
+}
+__name24(notifyExcludedElementUnmounting, "notifyExcludedElementUnmounting");
+function unwrapHost(node) {
+  return node && (node.host || unwrapHost(node.parentNode));
+}
+__name24(unwrapHost, "unwrapHost");
+function correctTargets(parent, targets) {
+  const correctedTargets = /* @__PURE__ */ new Set;
+  for (const target of targets) {
+    if (parent.contains(target)) {
+      correctedTargets.add(target);
+    } else {
+      const correctedTarget = unwrapHost(target);
+      if (correctedTarget && parent.contains(correctedTarget)) {
+        correctedTargets.add(correctedTarget);
+      } else {
+        if (IS_DEVELOPMENT) {
+          console.error("aria-hidden", target, "in not contained inside", parent, ". Doing nothing");
+        }
+      }
+    }
+  }
+  return correctedTargets;
+}
+__name24(correctTargets, "correctTargets");
+function applyAttributeToOthers(originalTargets, parentNode, markerName, controlAttribute) {
+  const targets = correctTargets(parentNode, originalTargets);
+  const markerCounter = markerMap.get(markerName) ?? /* @__PURE__ */ new WeakMap;
+  markerMap.set(markerName, markerCounter);
+  const hiddenNodes = /* @__PURE__ */ new Set;
+  const visibleAncestors = /* @__PURE__ */ new WeakSet;
+  const keptTargets = new Set(targets);
+  for (const target of parentNode.querySelectorAll(EXCLUDED_SELECTOR)) {
+    keptTargets.add(target);
+  }
+  let elementsToKeep = /* @__PURE__ */ new Set;
+  let elementsToStop = /* @__PURE__ */ new Set;
+  let isReleased = false;
+  hideOutsideKeptTargets(parentNode, keptTargets);
+  lockCount++;
+  parentNode.addEventListener(EXCLUDED_ELEMENT_MOUNT_EVENT, handleExcludedElementMount);
+  parentNode.addEventListener(EXCLUDED_ELEMENT_UNMOUNT_EVENT, handleExcludedElementUnmount);
+  return () => {
+    isReleased = true;
+    parentNode.removeEventListener(EXCLUDED_ELEMENT_MOUNT_EVENT, handleExcludedElementMount);
+    parentNode.removeEventListener(EXCLUDED_ELEMENT_UNMOUNT_EVENT, handleExcludedElementUnmount);
+    for (const node of hiddenNodes) {
+      unhideNode(node);
+    }
+    lockCount--;
+    if (!lockCount) {
+      counterMap = /* @__PURE__ */ new WeakMap;
+      uncontrolledNodes = /* @__PURE__ */ new WeakMap;
+      markerMap.clear();
+    }
+  };
+  function hideOutsideKeptTargets(root, targetsToKeep) {
+    elementsToKeep = /* @__PURE__ */ new Set;
+    elementsToStop = new Set(keptTargets);
+    for (const target of targetsToKeep) {
+      keep(target);
+    }
+    deep(root);
+    elementsToKeep.clear();
+    elementsToStop.clear();
+  }
+  __name24(hideOutsideKeptTargets, "hideOutsideKeptTargets");
+  function hideNode(node) {
+    const attr = node.getAttribute(controlAttribute);
+    const alreadyHidden = controlAttribute === "inert" ? attr !== null : attr !== null && attr !== "false";
+    const counterValue = (counterMap.get(node) || 0) + 1;
+    const markerValue = (markerCounter.get(node) || 0) + 1;
+    counterMap.set(node, counterValue);
+    markerCounter.set(node, markerValue);
+    hiddenNodes.add(node);
+    if (counterValue === 1 && alreadyHidden) {
+      uncontrolledNodes.set(node, true);
+    }
+    if (markerValue === 1) {
+      node.setAttribute(markerName, "true");
+    }
+    if (!alreadyHidden) {
+      node.setAttribute(controlAttribute, "true");
+    }
+  }
+  __name24(hideNode, "hideNode");
+  function unhideNode(node) {
+    const counterValue = counterMap.get(node) - 1;
+    const markerValue = markerCounter.get(node) - 1;
+    counterMap.set(node, counterValue);
+    markerCounter.set(node, markerValue);
+    hiddenNodes.delete(node);
+    if (!counterValue) {
+      if (!uncontrolledNodes.has(node)) {
+        node.removeAttribute(controlAttribute);
+      }
+      uncontrolledNodes.delete(node);
+    }
+    if (!markerValue) {
+      node.removeAttribute(markerName);
+    }
+  }
+  __name24(unhideNode, "unhideNode");
+  function containsKeptTarget(node) {
+    for (const target of keptTargets) {
+      if (node.contains(target)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  __name24(containsKeptTarget, "containsKeptTarget");
+  function isInsideKeptTarget(node) {
+    for (const target of keptTargets) {
+      if (target.contains(node)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  __name24(isInsideKeptTarget, "isInsideKeptTarget");
+  function handleExcludedElementMount(event) {
+    const element = event.target;
+    let hiddenAncestor = null;
+    let isInsideVisibleAncestor = false;
+    let node = element;
+    while (node && node !== parentNode) {
+      if (hiddenNodes.has(node)) {
+        hiddenAncestor = node;
+        break;
+      }
+      if (visibleAncestors.has(node)) {
+        isInsideVisibleAncestor = true;
+      }
+      node = node.parentElement;
+    }
+    if (hiddenAncestor) {
+      keptTargets.add(element);
+      unhideNode(hiddenAncestor);
+      hideOutsideKeptTargets(hiddenAncestor, [element]);
+    } else if (isInsideVisibleAncestor) {
+      keptTargets.add(element);
+    }
+  }
+  __name24(handleExcludedElementMount, "handleExcludedElementMount");
+  function handleExcludedElementUnmount(event) {
+    const element = event.target;
+    if (!keptTargets.has(element)) {
+      return;
+    }
+    const ancestors = [];
+    let ancestor = element.parentElement;
+    while (ancestor && ancestor !== parentNode) {
+      ancestors.push(ancestor);
+      ancestor = ancestor.parentElement;
+    }
+    queueMicrotask(() => {
+      if (isReleased || element.isConnected) {
+        return;
+      }
+      keptTargets.delete(element);
+      let nodeToHide = null;
+      for (const ancestor2 of ancestors) {
+        if (!ancestor2.isConnected) {
+          continue;
+        }
+        if (containsKeptTarget(ancestor2) || isInsideKeptTarget(ancestor2)) {
+          break;
+        }
+        if (visibleAncestors.has(ancestor2)) {
+          nodeToHide = ancestor2;
+        }
+      }
+      if (!nodeToHide) {
+        return;
+      }
+      for (const node of hiddenNodes) {
+        if (nodeToHide.contains(node)) {
+          unhideNode(node);
+        }
+      }
+      hideNode(nodeToHide);
+    });
+  }
+  __name24(handleExcludedElementUnmount, "handleExcludedElementUnmount");
+  function keep(el) {
+    if (!el || elementsToKeep.has(el)) {
+      return;
+    }
+    elementsToKeep.add(el);
+    keep(el.parentNode);
+  }
+  __name24(keep, "keep");
+  function deep(parent) {
+    if (!parent || elementsToStop.has(parent)) {
+      return;
+    }
+    visibleAncestors.add(parent);
+    for (const node of parent.children) {
+      if (SKIPPED_ELEMENTS.has(node.localName)) {
+        continue;
+      }
+      if (elementsToKeep.has(node)) {
+        deep(node);
+      } else {
+        try {
+          hideNode(node);
+        } catch (e) {
+          if (IS_DEVELOPMENT) {
+            console.error("aria-hidden: cannot operate on ", node, e);
+          }
+        }
+      }
+    }
+  }
+  __name24(deep, "deep");
+}
+__name24(applyAttributeToOthers, "applyAttributeToOthers");
+function hideOthers(originalTargets, parentNode, markerName = "data-aria-hidden") {
+  return applyAttributeToOthers(originalTargets, parentNode, markerName, "aria-hidden");
+}
+__name24(hideOthers, "hideOthers");
+function inertOthers(originalTargets, parentNode, markerName = "data-inert-ed") {
+  return applyAttributeToOthers(originalTargets, parentNode, markerName, "inert");
+}
+__name24(inertOthers, "inertOthers");
+function supportsInert() {
+  return typeof HTMLElement !== "undefined" && HTMLElement.prototype.hasOwnProperty("inert");
+}
+__name24(supportsInert, "supportsInert");
+function suppressOthers(originalTargets, parentNode, markerName = "data-suppressed") {
+  return (supportsInert() ? inertOthers : hideOthers)(originalTargets, parentNode, markerName);
+}
+__name24(suppressOthers, "suppressOthers");
+
+// node_modules/.bun/tslib@2.9.1/node_modules/tslib/tslib.es6.mjs
+var __assign = function() {
+  __assign = Object.assign || function __assign(t) {
+    for (var s, i = 1, n = arguments.length;i < n; i++) {
+      s = arguments[i];
+      for (var p in s)
+        if (Object.prototype.hasOwnProperty.call(s, p))
+          t[p] = s[p];
+    }
+    return t;
+  };
+  return __assign.apply(this, arguments);
+};
+function __rest(s, e) {
+  var t = {};
+  for (var p in s)
+    if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
+      t[p] = s[p];
+  if (s != null && typeof Object.getOwnPropertySymbols === "function")
+    for (var i = 0, p = Object.getOwnPropertySymbols(s);i < p.length; i++) {
+      if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i]))
+        t[p[i]] = s[p[i]];
+    }
+  return t;
+}
+function __spreadArray(to, from, pack) {
+  if (pack || arguments.length === 2)
+    for (var i = 0, l = from.length, ar;i < l; i++) {
+      if (ar || !(i in from)) {
+        if (!ar)
+          ar = Array.prototype.slice.call(from, 0, i);
+        ar[i] = from[i];
+      }
+    }
+  return to.concat(ar || Array.prototype.slice.call(from));
+}
+
+// node_modules/.bun/react-remove-scroll@2.7.2+a8bb867f9f0eea60/node_modules/react-remove-scroll/dist/es2015/Combination.js
+var React35 = __toESM(require_react());
+
+// node_modules/.bun/react-remove-scroll@2.7.2+a8bb867f9f0eea60/node_modules/react-remove-scroll/dist/es2015/UI.js
+var React31 = __toESM(require_react());
+
+// node_modules/.bun/react-remove-scroll-bar@2.3.9+a8bb867f9f0eea60/node_modules/react-remove-scroll-bar/dist/es2015/constants.js
+var zeroRightClassName = "right-scroll-bar-position";
+var fullWidthClassName = "width-before-scroll-bar";
+var noScrollbarsClassName = "with-scroll-bars-hidden";
+var removedBarSizeVariable = "--removed-body-scroll-bar-size";
+// node_modules/.bun/use-callback-ref@1.3.3+a8bb867f9f0eea60/node_modules/use-callback-ref/dist/es2015/useMergeRef.js
+var React29 = __toESM(require_react());
+
+// node_modules/.bun/use-callback-ref@1.3.3+a8bb867f9f0eea60/node_modules/use-callback-ref/dist/es2015/assignRef.js
+function assignRef(ref, value) {
+  if (typeof ref === "function") {
+    ref(value);
+  } else if (ref) {
+    ref.current = value;
+  }
+  return ref;
+}
+
+// node_modules/.bun/use-callback-ref@1.3.3+a8bb867f9f0eea60/node_modules/use-callback-ref/dist/es2015/useRef.js
+var import_react20 = __toESM(require_react());
+function useCallbackRef2(initialValue, callback) {
+  var ref = import_react20.useState(function() {
+    return {
+      value: initialValue,
+      callback,
+      facade: {
+        get current() {
+          return ref.value;
+        },
+        set current(value) {
+          var last = ref.value;
+          if (last !== value) {
+            ref.value = value;
+            ref.callback(value, last);
+          }
+        }
+      }
+    };
+  })[0];
+  ref.callback = callback;
+  return ref.facade;
+}
+
+// node_modules/.bun/use-callback-ref@1.3.3+a8bb867f9f0eea60/node_modules/use-callback-ref/dist/es2015/useMergeRef.js
+var useIsomorphicLayoutEffect = typeof window !== "undefined" ? React29.useLayoutEffect : React29.useEffect;
+var currentValues = new WeakMap;
+function useMergeRefs(refs, defaultValue) {
+  var callbackRef = useCallbackRef2(defaultValue || null, function(newValue) {
+    return refs.forEach(function(ref) {
+      return assignRef(ref, newValue);
+    });
+  });
+  useIsomorphicLayoutEffect(function() {
+    var oldValue = currentValues.get(callbackRef);
+    if (oldValue) {
+      var prevRefs_1 = new Set(oldValue);
+      var nextRefs_1 = new Set(refs);
+      var current_1 = callbackRef.current;
+      prevRefs_1.forEach(function(ref) {
+        if (!nextRefs_1.has(ref)) {
+          assignRef(ref, null);
+        }
+      });
+      nextRefs_1.forEach(function(ref) {
+        if (!prevRefs_1.has(ref)) {
+          assignRef(ref, current_1);
+        }
+      });
+    }
+    currentValues.set(callbackRef, refs);
+  }, [refs]);
+  return callbackRef;
+}
+// node_modules/.bun/use-sidecar@1.1.3+a8bb867f9f0eea60/node_modules/use-sidecar/dist/es2015/medium.js
+function ItoI(a) {
+  return a;
+}
+function innerCreateMedium(defaults, middleware) {
+  if (middleware === undefined) {
+    middleware = ItoI;
+  }
+  var buffer = [];
+  var assigned = false;
+  var medium = {
+    read: function() {
+      if (assigned) {
+        throw new Error("Sidecar: could not `read` from an `assigned` medium. `read` could be used only with `useMedium`.");
+      }
+      if (buffer.length) {
+        return buffer[buffer.length - 1];
+      }
+      return defaults;
+    },
+    useMedium: function(data) {
+      var item = middleware(data, assigned);
+      buffer.push(item);
+      return function() {
+        buffer = buffer.filter(function(x) {
+          return x !== item;
+        });
+      };
+    },
+    assignSyncMedium: function(cb) {
+      assigned = true;
+      while (buffer.length) {
+        var cbs = buffer;
+        buffer = [];
+        cbs.forEach(cb);
+      }
+      buffer = {
+        push: function(x) {
+          return cb(x);
+        },
+        filter: function() {
+          return buffer;
+        }
+      };
+    },
+    assignMedium: function(cb) {
+      assigned = true;
+      var pendingQueue = [];
+      if (buffer.length) {
+        var cbs = buffer;
+        buffer = [];
+        cbs.forEach(cb);
+        pendingQueue = buffer;
+      }
+      var executeQueue = function() {
+        var cbs = pendingQueue;
+        pendingQueue = [];
+        cbs.forEach(cb);
+      };
+      var cycle = function() {
+        return Promise.resolve().then(executeQueue);
+      };
+      cycle();
+      buffer = {
+        push: function(x) {
+          pendingQueue.push(x);
+          cycle();
+        },
+        filter: function(filter) {
+          pendingQueue = pendingQueue.filter(filter);
+          return buffer;
+        }
+      };
+    }
+  };
+  return medium;
+}
+function createSidecarMedium(options) {
+  if (options === undefined) {
+    options = {};
+  }
+  var medium = innerCreateMedium(null);
+  medium.options = __assign({ async: true, ssr: false }, options);
+  return medium;
+}
+// node_modules/.bun/use-sidecar@1.1.3+a8bb867f9f0eea60/node_modules/use-sidecar/dist/es2015/exports.js
+var React30 = __toESM(require_react());
+var SideCar = function(_a) {
+  var sideCar = _a.sideCar, rest = __rest(_a, ["sideCar"]);
+  if (!sideCar) {
+    throw new Error("Sidecar: please provide `sideCar` property to import the right car");
+  }
+  var Target = sideCar.read();
+  if (!Target) {
+    throw new Error("Sidecar medium not found");
+  }
+  return React30.createElement(Target, __assign({}, rest));
+};
+SideCar.isSideCarExport = true;
+function exportSidecar(medium, exported) {
+  medium.useMedium(exported);
+  return SideCar;
+}
+// node_modules/.bun/react-remove-scroll@2.7.2+a8bb867f9f0eea60/node_modules/react-remove-scroll/dist/es2015/medium.js
+var effectCar = createSidecarMedium();
+
+// node_modules/.bun/react-remove-scroll@2.7.2+a8bb867f9f0eea60/node_modules/react-remove-scroll/dist/es2015/UI.js
+var nothing = function() {
+  return;
+};
+var RemoveScroll = React31.forwardRef(function(props, parentRef) {
+  var ref = React31.useRef(null);
+  var _a = React31.useState({
+    onScrollCapture: nothing,
+    onWheelCapture: nothing,
+    onTouchMoveCapture: nothing
+  }), callbacks = _a[0], setCallbacks = _a[1];
+  var { forwardProps, children, className, removeScrollBar, enabled, shards, sideCar, noRelative, noIsolation, inert, allowPinchZoom, as: _b } = props, Container = _b === undefined ? "div" : _b, gapMode = props.gapMode, rest = __rest(props, ["forwardProps", "children", "className", "removeScrollBar", "enabled", "shards", "sideCar", "noRelative", "noIsolation", "inert", "allowPinchZoom", "as", "gapMode"]);
+  var SideCar = sideCar;
+  var containerRef = useMergeRefs([ref, parentRef]);
+  var containerProps = __assign(__assign({}, rest), callbacks);
+  return React31.createElement(React31.Fragment, null, enabled && React31.createElement(SideCar, { sideCar: effectCar, removeScrollBar, shards, noRelative, noIsolation, inert, setCallbacks, allowPinchZoom: !!allowPinchZoom, lockRef: ref, gapMode }), forwardProps ? React31.cloneElement(React31.Children.only(children), __assign(__assign({}, containerProps), { ref: containerRef })) : React31.createElement(Container, __assign({}, containerProps, { className, ref: containerRef }), children));
+});
+RemoveScroll.defaultProps = {
+  enabled: true,
+  removeScrollBar: true,
+  inert: false
+};
+RemoveScroll.classNames = {
+  fullWidth: fullWidthClassName,
+  zeroRight: zeroRightClassName
+};
+
+// node_modules/.bun/react-remove-scroll@2.7.2+a8bb867f9f0eea60/node_modules/react-remove-scroll/dist/es2015/SideEffect.js
+var React34 = __toESM(require_react());
+
+// node_modules/.bun/react-remove-scroll-bar@2.3.9+a8bb867f9f0eea60/node_modules/react-remove-scroll-bar/dist/es2015/component.js
+var React33 = __toESM(require_react());
+
+// node_modules/.bun/react-style-singleton@2.2.3+a8bb867f9f0eea60/node_modules/react-style-singleton/dist/es2015/hook.js
+var React32 = __toESM(require_react());
+
+// node_modules/.bun/get-nonce@1.0.1/node_modules/get-nonce/dist/es2015/index.js
+var currentNonce;
+var getNonce = function() {
+  if (currentNonce) {
+    return currentNonce;
+  }
+  if (typeof __webpack_nonce__ !== "undefined") {
+    return __webpack_nonce__;
+  }
+  return;
+};
+
+// node_modules/.bun/react-style-singleton@2.2.3+a8bb867f9f0eea60/node_modules/react-style-singleton/dist/es2015/singleton.js
+function makeStyleTag() {
+  if (!document)
+    return null;
+  var tag = document.createElement("style");
+  tag.type = "text/css";
+  var nonce = getNonce();
+  if (nonce) {
+    tag.setAttribute("nonce", nonce);
+  }
+  return tag;
+}
+function injectStyles(tag, css) {
+  if (tag.styleSheet) {
+    tag.styleSheet.cssText = css;
+  } else {
+    tag.appendChild(document.createTextNode(css));
+  }
+}
+function insertStyleTag(tag) {
+  var head = document.head || document.getElementsByTagName("head")[0];
+  head.appendChild(tag);
+}
+var stylesheetSingleton = function() {
+  var counter = 0;
+  var stylesheet = null;
+  return {
+    add: function(style) {
+      if (counter == 0) {
+        if (stylesheet = makeStyleTag()) {
+          injectStyles(stylesheet, style);
+          insertStyleTag(stylesheet);
+        }
+      }
+      counter++;
+    },
+    remove: function() {
+      counter--;
+      if (!counter && stylesheet) {
+        stylesheet.parentNode && stylesheet.parentNode.removeChild(stylesheet);
+        stylesheet = null;
+      }
+    }
+  };
+};
+
+// node_modules/.bun/react-style-singleton@2.2.3+a8bb867f9f0eea60/node_modules/react-style-singleton/dist/es2015/hook.js
+var styleHookSingleton = function() {
+  var sheet = stylesheetSingleton();
+  return function(styles, isDynamic) {
+    React32.useEffect(function() {
+      sheet.add(styles);
+      return function() {
+        sheet.remove();
+      };
+    }, [styles && isDynamic]);
+  };
+};
+
+// node_modules/.bun/react-style-singleton@2.2.3+a8bb867f9f0eea60/node_modules/react-style-singleton/dist/es2015/component.js
+var styleSingleton = function() {
+  var useStyle = styleHookSingleton();
+  var Sheet = function(_a) {
+    var { styles, dynamic } = _a;
+    useStyle(styles, dynamic);
+    return null;
+  };
+  return Sheet;
+};
+// node_modules/.bun/react-remove-scroll-bar@2.3.9+a8bb867f9f0eea60/node_modules/react-remove-scroll-bar/dist/es2015/utils.js
+var zeroGap = {
+  left: 0,
+  top: 0,
+  right: 0,
+  gap: 0
+};
+var parse = function(x) {
+  return parseInt(x || "", 10) || 0;
+};
+var getOffset = function(gapMode) {
+  var cs = window.getComputedStyle(document.body);
+  var left = cs[gapMode === "padding" ? "paddingLeft" : "marginLeft"];
+  var top = cs[gapMode === "padding" ? "paddingTop" : "marginTop"];
+  var right = cs[gapMode === "padding" ? "paddingRight" : "marginRight"];
+  return [parse(left), parse(top), parse(right)];
+};
+var getGapWidth = function(gapMode) {
+  if (gapMode === undefined) {
+    gapMode = "margin";
+  }
+  if (typeof window === "undefined") {
+    return zeroGap;
+  }
+  var offsets = getOffset(gapMode);
+  var documentWidth = document.documentElement.clientWidth;
+  var windowWidth = window.innerWidth;
+  return {
+    left: offsets[0],
+    top: offsets[1],
+    right: offsets[2],
+    gap: Math.max(0, windowWidth - documentWidth + offsets[2] - offsets[0])
+  };
+};
+
+// node_modules/.bun/react-remove-scroll-bar@2.3.9+a8bb867f9f0eea60/node_modules/react-remove-scroll-bar/dist/es2015/component.js
+var Style = styleSingleton();
+var lockAttribute = "data-scroll-locked";
+var getStyles = function(_a, allowRelative, gapMode, important) {
+  var { left, top, right, gap } = _a;
+  if (gapMode === undefined) {
+    gapMode = "margin";
+  }
+  return `
+  .`.concat(noScrollbarsClassName, ` {
+   overflow: hidden `).concat(important, `;
+   padding-right: `).concat(gap, "px ").concat(important, `;
+  }
+  body[`).concat(lockAttribute, `] {
+    overflow: hidden `).concat(important, `;
+    overscroll-behavior: contain;
+    `).concat([
+    allowRelative && "position: relative ".concat(important, ";"),
+    gapMode === "margin" && `
+    padding-left: `.concat(left, `px;
+    padding-top: `).concat(top, `px;
+    padding-right: `).concat(right, `px;
+    margin-left:0;
+    margin-top:0;
+    margin-right: `).concat(gap, "px ").concat(important, `;
+    `),
+    gapMode === "padding" && "padding-right: ".concat(gap, "px ").concat(important, ";")
+  ].filter(Boolean).join(""), `
+  }
+  
+  .`).concat(zeroRightClassName, ` {
+    right: `).concat(gap, "px ").concat(important, `;
+  }
+  
+  .`).concat(fullWidthClassName, ` {
+    margin-right: `).concat(gap, "px ").concat(important, `;
+  }
+  
+  .`).concat(zeroRightClassName, " .").concat(zeroRightClassName, ` {
+    right: 0 `).concat(important, `;
+  }
+  
+  .`).concat(fullWidthClassName, " .").concat(fullWidthClassName, ` {
+    margin-right: 0 `).concat(important, `;
+  }
+  
+  body[`).concat(lockAttribute, `] {
+    `).concat(removedBarSizeVariable, ": ").concat(gap, `px;
+  }
+`);
+};
+var getCurrentUseCounter = function() {
+  var counter = parseInt(document.body.getAttribute(lockAttribute) || "0", 10);
+  return isFinite(counter) ? counter : 0;
+};
+var useLockAttribute = function() {
+  React33.useEffect(function() {
+    document.body.setAttribute(lockAttribute, (getCurrentUseCounter() + 1).toString());
+    return function() {
+      var newCounter = getCurrentUseCounter() - 1;
+      if (newCounter <= 0) {
+        document.body.removeAttribute(lockAttribute);
+      } else {
+        document.body.setAttribute(lockAttribute, newCounter.toString());
+      }
+    };
+  }, []);
+};
+var RemoveScrollBar = function(_a) {
+  var { noRelative, noImportant, gapMode: _b } = _a, gapMode = _b === undefined ? "margin" : _b;
+  useLockAttribute();
+  var gap = React33.useMemo(function() {
+    return getGapWidth(gapMode);
+  }, [gapMode]);
+  return React33.createElement(Style, { styles: getStyles(gap, !noRelative, gapMode, !noImportant ? "!important" : "") });
+};
+
+// node_modules/.bun/react-remove-scroll@2.7.2+a8bb867f9f0eea60/node_modules/react-remove-scroll/dist/es2015/aggresiveCapture.js
+var passiveSupported = false;
+if (typeof window !== "undefined") {
+  try {
+    options2 = Object.defineProperty({}, "passive", {
+      get: function() {
+        passiveSupported = true;
+        return true;
+      }
+    });
+    window.addEventListener("test", options2, options2);
+    window.removeEventListener("test", options2, options2);
+  } catch (err) {
+    passiveSupported = false;
+  }
+}
+var options2;
+var nonPassive = passiveSupported ? { passive: false } : false;
+
+// node_modules/.bun/react-remove-scroll@2.7.2+a8bb867f9f0eea60/node_modules/react-remove-scroll/dist/es2015/handleScroll.js
+var alwaysContainsScroll = function(node) {
+  return node.tagName === "TEXTAREA";
+};
+var elementCanBeScrolled = function(node, overflow) {
+  if (!(node instanceof Element)) {
+    return false;
+  }
+  var styles = window.getComputedStyle(node);
+  return styles[overflow] !== "hidden" && !(styles.overflowY === styles.overflowX && !alwaysContainsScroll(node) && styles[overflow] === "visible");
+};
+var elementCouldBeVScrolled = function(node) {
+  return elementCanBeScrolled(node, "overflowY");
+};
+var elementCouldBeHScrolled = function(node) {
+  return elementCanBeScrolled(node, "overflowX");
+};
+var locationCouldBeScrolled = function(axis, node) {
+  var ownerDocument = node.ownerDocument;
+  var current = node;
+  do {
+    if (typeof ShadowRoot !== "undefined" && current instanceof ShadowRoot) {
+      current = current.host;
+    }
+    var isScrollable = elementCouldBeScrolled(axis, current);
+    if (isScrollable) {
+      var _a = getScrollVariables(axis, current), scrollHeight = _a[1], clientHeight = _a[2];
+      if (scrollHeight > clientHeight) {
+        return true;
+      }
+    }
+    current = current.parentNode;
+  } while (current && current !== ownerDocument.body);
+  return false;
+};
+var getVScrollVariables = function(_a) {
+  var { scrollTop, scrollHeight, clientHeight } = _a;
+  return [
+    scrollTop,
+    scrollHeight,
+    clientHeight
+  ];
+};
+var getHScrollVariables = function(_a) {
+  var { scrollLeft, scrollWidth, clientWidth } = _a;
+  return [
+    scrollLeft,
+    scrollWidth,
+    clientWidth
+  ];
+};
+var elementCouldBeScrolled = function(axis, node) {
+  return axis === "v" ? elementCouldBeVScrolled(node) : elementCouldBeHScrolled(node);
+};
+var getScrollVariables = function(axis, node) {
+  return axis === "v" ? getVScrollVariables(node) : getHScrollVariables(node);
+};
+var getDirectionFactor = function(axis, direction) {
+  return axis === "h" && direction === "rtl" ? -1 : 1;
+};
+var handleScroll = function(axis, endTarget, event, sourceDelta, noOverscroll) {
+  var directionFactor = getDirectionFactor(axis, window.getComputedStyle(endTarget).direction);
+  var delta = directionFactor * sourceDelta;
+  var target = event.target;
+  var targetInLock = endTarget.contains(target);
+  var shouldCancelScroll = false;
+  var isDeltaPositive = delta > 0;
+  var availableScroll = 0;
+  var availableScrollTop = 0;
+  do {
+    if (!target) {
+      break;
+    }
+    var _a = getScrollVariables(axis, target), position = _a[0], scroll_1 = _a[1], capacity = _a[2];
+    var elementScroll = scroll_1 - capacity - directionFactor * position;
+    if (position || elementScroll) {
+      if (elementCouldBeScrolled(axis, target)) {
+        availableScroll += elementScroll;
+        availableScrollTop += position;
+      }
+    }
+    var parent_1 = target.parentNode;
+    target = parent_1 && parent_1.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? parent_1.host : parent_1;
+  } while (!targetInLock && target !== document.body || targetInLock && (endTarget.contains(target) || endTarget === target));
+  if (isDeltaPositive && (noOverscroll && Math.abs(availableScroll) < 1 || !noOverscroll && delta > availableScroll)) {
+    shouldCancelScroll = true;
+  } else if (!isDeltaPositive && (noOverscroll && Math.abs(availableScrollTop) < 1 || !noOverscroll && -delta > availableScrollTop)) {
+    shouldCancelScroll = true;
+  }
+  return shouldCancelScroll;
+};
+
+// node_modules/.bun/react-remove-scroll@2.7.2+a8bb867f9f0eea60/node_modules/react-remove-scroll/dist/es2015/SideEffect.js
+var getTouchXY = function(event) {
+  return "changedTouches" in event ? [event.changedTouches[0].clientX, event.changedTouches[0].clientY] : [0, 0];
+};
+var getDeltaXY = function(event) {
+  return [event.deltaX, event.deltaY];
+};
+var extractRef = function(ref) {
+  return ref && "current" in ref ? ref.current : ref;
+};
+var deltaCompare = function(x, y) {
+  return x[0] === y[0] && x[1] === y[1];
+};
+var generateStyle = function(id) {
+  return `
+  .block-interactivity-`.concat(id, ` {pointer-events: none;}
+  .allow-interactivity-`).concat(id, ` {pointer-events: all;}
+`);
+};
+var idCounter = 0;
+var lockStack = [];
+function RemoveScrollSideCar(props) {
+  var shouldPreventQueue = React34.useRef([]);
+  var touchStartRef = React34.useRef([0, 0]);
+  var activeAxis = React34.useRef();
+  var id = React34.useState(idCounter++)[0];
+  var Style = React34.useState(styleSingleton)[0];
+  var lastProps = React34.useRef(props);
+  React34.useEffect(function() {
+    lastProps.current = props;
+  }, [props]);
+  React34.useEffect(function() {
+    if (props.inert) {
+      document.body.classList.add("block-interactivity-".concat(id));
+      var allow_1 = __spreadArray([props.lockRef.current], (props.shards || []).map(extractRef), true).filter(Boolean);
+      allow_1.forEach(function(el) {
+        return el.classList.add("allow-interactivity-".concat(id));
+      });
+      return function() {
+        document.body.classList.remove("block-interactivity-".concat(id));
+        allow_1.forEach(function(el) {
+          return el.classList.remove("allow-interactivity-".concat(id));
+        });
+      };
+    }
+    return;
+  }, [props.inert, props.lockRef.current, props.shards]);
+  var shouldCancelEvent = React34.useCallback(function(event, parent) {
+    if ("touches" in event && event.touches.length === 2 || event.type === "wheel" && event.ctrlKey) {
+      return !lastProps.current.allowPinchZoom;
+    }
+    var touch = getTouchXY(event);
+    var touchStart = touchStartRef.current;
+    var deltaX = "deltaX" in event ? event.deltaX : touchStart[0] - touch[0];
+    var deltaY = "deltaY" in event ? event.deltaY : touchStart[1] - touch[1];
+    var currentAxis;
+    var target = event.target;
+    var moveDirection = Math.abs(deltaX) > Math.abs(deltaY) ? "h" : "v";
+    if ("touches" in event && moveDirection === "h" && target.type === "range") {
+      return false;
+    }
+    var selection = window.getSelection();
+    var anchorNode = selection && selection.anchorNode;
+    var isTouchingSelection = anchorNode ? anchorNode === target || anchorNode.contains(target) : false;
+    if (isTouchingSelection) {
+      return false;
+    }
+    var canBeScrolledInMainDirection = locationCouldBeScrolled(moveDirection, target);
+    if (!canBeScrolledInMainDirection) {
+      return true;
+    }
+    if (canBeScrolledInMainDirection) {
+      currentAxis = moveDirection;
+    } else {
+      currentAxis = moveDirection === "v" ? "h" : "v";
+      canBeScrolledInMainDirection = locationCouldBeScrolled(moveDirection, target);
+    }
+    if (!canBeScrolledInMainDirection) {
+      return false;
+    }
+    if (!activeAxis.current && "changedTouches" in event && (deltaX || deltaY)) {
+      activeAxis.current = currentAxis;
+    }
+    if (!currentAxis) {
+      return true;
+    }
+    var cancelingAxis = activeAxis.current || currentAxis;
+    return handleScroll(cancelingAxis, parent, event, cancelingAxis === "h" ? deltaX : deltaY, true);
+  }, []);
+  var shouldPrevent = React34.useCallback(function(_event) {
+    var event = _event;
+    if (!lockStack.length || lockStack[lockStack.length - 1] !== Style) {
+      return;
+    }
+    var delta = "deltaY" in event ? getDeltaXY(event) : getTouchXY(event);
+    var sourceEvent = shouldPreventQueue.current.filter(function(e) {
+      return e.name === event.type && (e.target === event.target || event.target === e.shadowParent) && deltaCompare(e.delta, delta);
+    })[0];
+    if (sourceEvent && sourceEvent.should) {
+      if (event.cancelable) {
+        event.preventDefault();
+      }
+      return;
+    }
+    if (!sourceEvent) {
+      var shardNodes = (lastProps.current.shards || []).map(extractRef).filter(Boolean).filter(function(node) {
+        return node.contains(event.target);
+      });
+      var shouldStop = shardNodes.length > 0 ? shouldCancelEvent(event, shardNodes[0]) : !lastProps.current.noIsolation;
+      if (shouldStop) {
+        if (event.cancelable) {
+          event.preventDefault();
+        }
+      }
+    }
+  }, []);
+  var shouldCancel = React34.useCallback(function(name, delta, target, should) {
+    var event = { name, delta, target, should, shadowParent: getOutermostShadowParent(target) };
+    shouldPreventQueue.current.push(event);
+    setTimeout(function() {
+      shouldPreventQueue.current = shouldPreventQueue.current.filter(function(e) {
+        return e !== event;
+      });
+    }, 1);
+  }, []);
+  var scrollTouchStart = React34.useCallback(function(event) {
+    touchStartRef.current = getTouchXY(event);
+    activeAxis.current = undefined;
+  }, []);
+  var scrollWheel = React34.useCallback(function(event) {
+    shouldCancel(event.type, getDeltaXY(event), event.target, shouldCancelEvent(event, props.lockRef.current));
+  }, []);
+  var scrollTouchMove = React34.useCallback(function(event) {
+    shouldCancel(event.type, getTouchXY(event), event.target, shouldCancelEvent(event, props.lockRef.current));
+  }, []);
+  React34.useEffect(function() {
+    lockStack.push(Style);
+    props.setCallbacks({
+      onScrollCapture: scrollWheel,
+      onWheelCapture: scrollWheel,
+      onTouchMoveCapture: scrollTouchMove
+    });
+    document.addEventListener("wheel", shouldPrevent, nonPassive);
+    document.addEventListener("touchmove", shouldPrevent, nonPassive);
+    document.addEventListener("touchstart", scrollTouchStart, nonPassive);
+    return function() {
+      lockStack = lockStack.filter(function(inst) {
+        return inst !== Style;
+      });
+      document.removeEventListener("wheel", shouldPrevent, nonPassive);
+      document.removeEventListener("touchmove", shouldPrevent, nonPassive);
+      document.removeEventListener("touchstart", scrollTouchStart, nonPassive);
+    };
+  }, []);
+  var { removeScrollBar, inert } = props;
+  return React34.createElement(React34.Fragment, null, inert ? React34.createElement(Style, { styles: generateStyle(id) }) : null, removeScrollBar ? React34.createElement(RemoveScrollBar, { noRelative: props.noRelative, gapMode: props.gapMode }) : null);
+}
+function getOutermostShadowParent(node) {
+  var shadowParent = null;
+  while (node !== null) {
+    if (node instanceof ShadowRoot) {
+      shadowParent = node.host;
+      node = node.host;
+    }
+    node = node.parentNode;
+  }
+  return shadowParent;
+}
+
+// node_modules/.bun/react-remove-scroll@2.7.2+a8bb867f9f0eea60/node_modules/react-remove-scroll/dist/es2015/sidecar.js
+var sidecar_default = exportSidecar(effectCar, RemoveScrollSideCar);
+
+// node_modules/.bun/react-remove-scroll@2.7.2+a8bb867f9f0eea60/node_modules/react-remove-scroll/dist/es2015/Combination.js
+var ReactRemoveScroll = React35.forwardRef(function(props, ref) {
+  return React35.createElement(RemoveScroll, __assign({}, props, { ref, sideCar: sidecar_default }));
+});
+ReactRemoveScroll.classNames = RemoveScroll.classNames;
+var Combination_default = ReactRemoveScroll;
+
+// node_modules/.bun/@radix-ui+react-menu@2.3.0+f5ec0d97bc8d0039/node_modules/@radix-ui/react-menu/dist/index.mjs
+var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var __defProp26 = Object.defineProperty;
+var __name25 = (target, value) => __defProp26(target, "name", { value, configurable: true });
+var SELECTION_KEYS = ["Enter", " "];
+var FIRST_KEYS = ["ArrowDown", "PageUp", "Home"];
+var LAST_KEYS = ["ArrowUp", "PageDown", "End"];
+var FIRST_LAST_KEYS = [...FIRST_KEYS, ...LAST_KEYS];
+var SUB_OPEN_KEYS = {
+  ltr: [...SELECTION_KEYS, "ArrowRight"],
+  rtl: [...SELECTION_KEYS, "ArrowLeft"]
+};
+var MENU_NAME = "Menu";
+var [Collection2, useCollection2, createCollectionScope2] = createCollection(MENU_NAME);
+var [createMenuContext, createMenuScope] = createContextScope(MENU_NAME, [
+  createCollectionScope2,
+  createPopperScope,
+  createRovingFocusGroupScope
+]);
+var usePopperScope = createPopperScope();
+var useRovingFocusGroupScope = createRovingFocusGroupScope();
+var [MenuProvider, useMenuContext] = createMenuContext(MENU_NAME);
+var [MenuRootProvider, useMenuRootContext] = createMenuContext(MENU_NAME);
+var Menu = /* @__PURE__ */ __name25((props) => {
+  const { __scopeMenu, open = false, children, dir, onOpenChange, modal = true } = props;
+  const popperScope = usePopperScope(__scopeMenu);
+  const [content, setContent] = React36.useState(null);
+  const isUsingKeyboardRef = React36.useRef(false);
+  const handleOpenChange = useCallbackRef(onOpenChange);
+  const direction = useDirection(dir);
+  React36.useEffect(() => {
+    const handleKeyDown = /* @__PURE__ */ __name25(() => {
+      isUsingKeyboardRef.current = true;
+      document.addEventListener("pointerdown", handlePointer, { capture: true, once: true });
+      document.addEventListener("pointermove", handlePointer, { capture: true, once: true });
+    }, "handleKeyDown");
+    const handlePointer = /* @__PURE__ */ __name25(() => isUsingKeyboardRef.current = false, "handlePointer");
+    document.addEventListener("keydown", handleKeyDown, { capture: true });
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown, { capture: true });
+      document.removeEventListener("pointerdown", handlePointer, { capture: true });
+      document.removeEventListener("pointermove", handlePointer, { capture: true });
+    };
+  }, []);
+  React36.useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const handleBlur = /* @__PURE__ */ __name25(() => handleOpenChange(false), "handleBlur");
+    window.addEventListener("blur", handleBlur);
+    return () => window.removeEventListener("blur", handleBlur);
+  }, [open, handleOpenChange]);
+  return /* @__PURE__ */ import_jsx_runtime11.jsx(Popper, { ...popperScope, children: /* @__PURE__ */ import_jsx_runtime11.jsx(MenuProvider, {
+    scope: __scopeMenu,
+    open,
+    onOpenChange: handleOpenChange,
+    content,
+    onContentChange: setContent,
+    children: /* @__PURE__ */ import_jsx_runtime11.jsx(MenuRootProvider, {
+      scope: __scopeMenu,
+      onClose: React36.useCallback(() => handleOpenChange(false), [handleOpenChange]),
+      isUsingKeyboardRef,
+      dir: direction,
+      modal,
+      children
+    })
+  }) });
+}, "Menu");
+var MenuAnchor = /* @__PURE__ */ React36.forwardRef(/* @__PURE__ */ __name25(function MenuAnchor2(props, forwardedRef) {
+  const { __scopeMenu, ...anchorProps } = props;
+  const popperScope = usePopperScope(__scopeMenu);
+  return /* @__PURE__ */ import_jsx_runtime11.jsx(PopperAnchor, { ...popperScope, ...anchorProps, ref: forwardedRef });
+}, "MenuAnchor"));
+var PORTAL_NAME = "MenuPortal";
+var [PortalProvider, usePortalContext] = createMenuContext(PORTAL_NAME, {
+  forceMount: undefined
+});
+var MenuPortal = /* @__PURE__ */ __name25((props) => {
+  const { __scopeMenu, forceMount, children, container } = props;
+  const context = useMenuContext(PORTAL_NAME, __scopeMenu);
+  return /* @__PURE__ */ import_jsx_runtime11.jsx(PortalProvider, { scope: __scopeMenu, forceMount, children: /* @__PURE__ */ import_jsx_runtime11.jsx(Presence, { present: forceMount || context.open, children: /* @__PURE__ */ import_jsx_runtime11.jsx(Portal, { asChild: true, container, children }) }) });
+}, "MenuPortal");
+var CONTENT_NAME2 = "MenuContent";
+var [MenuContentProvider, useMenuContentContext] = createMenuContext(CONTENT_NAME2);
+var MenuContent = /* @__PURE__ */ React36.forwardRef(/* @__PURE__ */ __name25(function MenuContent2(props, forwardedRef) {
+  const portalContext = usePortalContext(CONTENT_NAME2, props.__scopeMenu);
+  const { forceMount = portalContext.forceMount, ...contentProps } = props;
+  const context = useMenuContext(CONTENT_NAME2, props.__scopeMenu);
+  const rootContext = useMenuRootContext(CONTENT_NAME2, props.__scopeMenu);
+  return /* @__PURE__ */ import_jsx_runtime11.jsx(Collection2.Provider, { scope: props.__scopeMenu, children: /* @__PURE__ */ import_jsx_runtime11.jsx(Presence, { present: forceMount || context.open, children: /* @__PURE__ */ import_jsx_runtime11.jsx(Collection2.Slot, { scope: props.__scopeMenu, children: rootContext.modal ? /* @__PURE__ */ import_jsx_runtime11.jsx(MenuRootContentModal, { ...contentProps, ref: forwardedRef }) : /* @__PURE__ */ import_jsx_runtime11.jsx(MenuRootContentNonModal, { ...contentProps, ref: forwardedRef }) }) }) });
+}, "MenuContent"));
+var MenuRootContentModal = /* @__PURE__ */ React36.forwardRef(/* @__PURE__ */ __name25(function MenuRootContentModal2(props, forwardedRef) {
+  const context = useMenuContext(CONTENT_NAME2, props.__scopeMenu);
+  const ref = React36.useRef(null);
+  const composedRefs = useComposedRefs(forwardedRef, ref);
+  React36.useEffect(() => {
+    const content = ref.current;
+    if (content) {
+      const ownerDocument = content.ownerDocument;
+      return hideOthers(/* @__PURE__ */ new Set([content]), ownerDocument.body);
+    }
+  }, []);
+  return /* @__PURE__ */ import_jsx_runtime11.jsx(MenuContentImpl, {
+    ...props,
+    ref: composedRefs,
+    trapFocus: context.open,
+    disableOutsidePointerEvents: context.open,
+    disableOutsideScroll: true,
+    onFocusOutside: composeEventHandlers(props.onFocusOutside, (event) => event.preventDefault(), { checkForDefaultPrevented: false }),
+    onDismiss: () => context.onOpenChange(false)
+  });
+}, "MenuRootContentModal"));
+var MenuRootContentNonModal = /* @__PURE__ */ React36.forwardRef(/* @__PURE__ */ __name25(function MenuRootContentNonModal2(props, forwardedRef) {
+  const context = useMenuContext(CONTENT_NAME2, props.__scopeMenu);
+  return /* @__PURE__ */ import_jsx_runtime11.jsx(MenuContentImpl, {
+    ...props,
+    ref: forwardedRef,
+    trapFocus: false,
+    disableOutsidePointerEvents: false,
+    disableOutsideScroll: false,
+    onDismiss: () => context.onOpenChange(false)
+  });
+}, "MenuRootContentNonModal"));
+var Slot = createSlot("MenuContent.ScrollLock");
+var MenuContentImpl = /* @__PURE__ */ React36.forwardRef(/* @__PURE__ */ __name25(function MenuContentImpl2(props, forwardedRef) {
+  const {
+    __scopeMenu,
+    loop = false,
+    trapFocus,
+    onOpenAutoFocus,
+    onCloseAutoFocus,
+    disableOutsidePointerEvents,
+    onEntryFocus,
+    onEscapeKeyDown,
+    onPointerDownOutside,
+    onFocusOutside,
+    onInteractOutside,
+    onDismiss,
+    disableOutsideScroll,
+    ...contentProps
+  } = props;
+  const context = useMenuContext(CONTENT_NAME2, __scopeMenu);
+  const rootContext = useMenuRootContext(CONTENT_NAME2, __scopeMenu);
+  const popperScope = usePopperScope(__scopeMenu);
+  const rovingFocusGroupScope = useRovingFocusGroupScope(__scopeMenu);
+  const getItems = useCollection2(__scopeMenu);
+  const [currentItemId, setCurrentItemId] = React36.useState(null);
+  const contentRef = React36.useRef(null);
+  const [branchNode, setBranchNode] = React36.useState(null);
+  useFocusScopeBranch(branchNode);
+  const { nodes: branchNodes, registry: branchRegistry } = useFocusScopeBranchRegistry();
+  const isModal = Boolean(trapFocus || disableOutsideScroll);
+  const composedRefs = useComposedRefs(forwardedRef, contentRef, context.onContentChange, setBranchNode);
+  const timerRef = React36.useRef(0);
+  const searchRef = React36.useRef("");
+  const pointerGraceTimerRef = React36.useRef(0);
+  const pointerGraceIntentRef = React36.useRef(null);
+  const pointerDirRef = React36.useRef("right");
+  const lastPointerXRef = React36.useRef(0);
+  const shards = React36.useMemo(() => disableOutsideScroll ? [contentRef, ...branchNodes.map((node) => ({ current: node }))] : [], [contentRef, branchNodes, disableOutsideScroll]);
+  const ScrollLockWrapper = disableOutsideScroll ? Combination_default : React36.Fragment;
+  const scrollLockWrapperProps = disableOutsideScroll ? {
+    as: Slot,
+    allowPinchZoom: true,
+    shards
+  } : undefined;
+  const handleTypeaheadSearch = /* @__PURE__ */ __name25((key) => {
+    const search = searchRef.current + key;
+    const items = getItems().filter((item) => !item.disabled);
+    const currentItem = document.activeElement;
+    const currentMatch = items.find((item) => item.ref.current === currentItem)?.textValue;
+    const values = items.map((item) => item.textValue);
+    const nextMatch = getNextMatch(values, search, currentMatch);
+    const newItem = items.find((item) => item.textValue === nextMatch)?.ref.current;
+    function updateSearch(value) {
+      searchRef.current = value;
+      window.clearTimeout(timerRef.current);
+      if (value !== "")
+        timerRef.current = window.setTimeout(() => updateSearch(""), 1000);
+    }
+    __name25(updateSearch, "updateSearch");
+    updateSearch(search);
+    if (newItem) {
+      setTimeout(() => newItem.focus());
+    }
+  }, "handleTypeaheadSearch");
+  React36.useEffect(() => {
+    return () => window.clearTimeout(timerRef.current);
+  }, []);
+  useFocusGuards();
+  const isPointerMovingToSubmenu = React36.useCallback((event) => {
+    let pointerDir = pointerDirRef.current;
+    if (event.type === "pointerleave" && event.clientX !== lastPointerXRef.current) {
+      pointerDir = event.clientX > lastPointerXRef.current ? "right" : "left";
+    }
+    const isMovingTowards = pointerDir === pointerGraceIntentRef.current?.side;
+    return isMovingTowards && isPointerInGraceArea(event, pointerGraceIntentRef.current?.area);
+  }, []);
+  return /* @__PURE__ */ import_jsx_runtime11.jsx(MenuContentProvider, {
+    scope: __scopeMenu,
+    searchRef,
+    onItemEnter: React36.useCallback((event) => {
+      if (!context.open || isPointerMovingToSubmenu(event))
+        event.preventDefault();
+    }, [context.open, isPointerMovingToSubmenu]),
+    onItemLeave: React36.useCallback((event) => {
+      if (!context.open || isPointerMovingToSubmenu(event))
+        return;
+      contentRef.current?.focus();
+      setCurrentItemId(null);
+    }, [context.open, isPointerMovingToSubmenu]),
+    onTriggerLeave: React36.useCallback((event) => {
+      if (isPointerMovingToSubmenu(event))
+        event.preventDefault();
+    }, [isPointerMovingToSubmenu]),
+    pointerGraceTimerRef,
+    onPointerGraceIntentChange: React36.useCallback((intent) => {
+      pointerGraceIntentRef.current = intent;
+    }, []),
+    children: /* @__PURE__ */ import_jsx_runtime11.jsx(FocusScopeBranchProvider, { registry: isModal ? branchRegistry : null, children: /* @__PURE__ */ import_jsx_runtime11.jsx(ScrollLockWrapper, { ...scrollLockWrapperProps, children: /* @__PURE__ */ import_jsx_runtime11.jsx(FocusScope, {
+      asChild: true,
+      trapped: trapFocus,
+      branches: branchNodes,
+      onMountAutoFocus: composeEventHandlers(onOpenAutoFocus, (event) => {
+        event.preventDefault();
+        contentRef.current?.focus({ preventScroll: true });
+      }),
+      onUnmountAutoFocus: onCloseAutoFocus,
+      children: /* @__PURE__ */ import_jsx_runtime11.jsx(DismissableLayer, {
+        asChild: true,
+        disableOutsidePointerEvents,
+        onEscapeKeyDown,
+        onPointerDownOutside,
+        onFocusOutside,
+        onInteractOutside,
+        onDismiss,
+        children: /* @__PURE__ */ import_jsx_runtime11.jsx(RovingFocusGroup, {
+          asChild: true,
+          ...rovingFocusGroupScope,
+          dir: rootContext.dir,
+          orientation: "vertical",
+          loop,
+          currentTabStopId: currentItemId,
+          onCurrentTabStopIdChange: setCurrentItemId,
+          onEntryFocus: composeEventHandlers(onEntryFocus, (event) => {
+            if (!rootContext.isUsingKeyboardRef.current)
+              event.preventDefault();
+          }),
+          preventScrollOnEntryFocus: true,
+          children: /* @__PURE__ */ import_jsx_runtime11.jsx(PopperContent, {
+            role: "menu",
+            "aria-orientation": "vertical",
+            "data-state": getOpenState(context.open),
+            "data-radix-menu-content": "",
+            dir: rootContext.dir,
+            ...popperScope,
+            ...contentProps,
+            ref: composedRefs,
+            style: { outline: "none", ...contentProps.style },
+            onKeyDown: composeEventHandlers(contentProps.onKeyDown, (event) => {
+              const target = event.target;
+              const isKeyDownInside = target.closest("[data-radix-menu-content]") === event.currentTarget;
+              const isModifierKey = event.ctrlKey || event.altKey || event.metaKey;
+              const isCharacterKey = event.key.length === 1;
+              if (isKeyDownInside) {
+                if (event.key === "Tab")
+                  event.preventDefault();
+                if (!isModifierKey && isCharacterKey)
+                  handleTypeaheadSearch(event.key);
+              }
+              const content = contentRef.current;
+              if (event.target !== content)
+                return;
+              if (!FIRST_LAST_KEYS.includes(event.key))
+                return;
+              event.preventDefault();
+              const items = getItems().filter((item) => !item.disabled);
+              const candidateNodes = items.map((item) => item.ref.current);
+              if (LAST_KEYS.includes(event.key))
+                candidateNodes.reverse();
+              focusFirst3(candidateNodes);
+            }),
+            onBlur: composeEventHandlers(props.onBlur, (event) => {
+              if (!event.currentTarget.contains(event.target)) {
+                window.clearTimeout(timerRef.current);
+                searchRef.current = "";
+              }
+            }),
+            onPointerMove: composeEventHandlers(props.onPointerMove, whenMouse((event) => {
+              const target = event.target;
+              const pointerXHasChanged = lastPointerXRef.current !== event.clientX;
+              if (event.currentTarget.contains(target) && pointerXHasChanged) {
+                const newDir = event.clientX > lastPointerXRef.current ? "right" : "left";
+                pointerDirRef.current = newDir;
+                lastPointerXRef.current = event.clientX;
+              }
+            }))
+          })
+        })
+      })
+    }) }) })
+  });
+}, "MenuContentImpl"));
+var ITEM_NAME2 = "MenuItem";
+var ITEM_SELECT = "menu.itemSelect";
+var MenuItem = /* @__PURE__ */ React36.forwardRef(/* @__PURE__ */ __name25(function MenuItem2(props, forwardedRef) {
+  const { disabled = false, onSelect, ...itemProps } = props;
+  const ref = React36.useRef(null);
+  const rootContext = useMenuRootContext(ITEM_NAME2, props.__scopeMenu);
+  const contentContext = useMenuContentContext(ITEM_NAME2, props.__scopeMenu);
+  const composedRefs = useComposedRefs(forwardedRef, ref);
+  const isPointerDownRef = React36.useRef(false);
+  const handleSelect = /* @__PURE__ */ __name25(() => {
+    const menuItem = ref.current;
+    if (!disabled && menuItem) {
+      const itemSelectEvent = new CustomEvent(ITEM_SELECT, { bubbles: true, cancelable: true });
+      menuItem.addEventListener(ITEM_SELECT, (event) => onSelect?.(event), { once: true });
+      dispatchDiscreteCustomEvent(menuItem, itemSelectEvent);
+      if (itemSelectEvent.defaultPrevented) {
+        isPointerDownRef.current = false;
+      } else {
+        rootContext.onClose();
+      }
+    }
+  }, "handleSelect");
+  return /* @__PURE__ */ import_jsx_runtime11.jsx(MenuItemImpl, {
+    ...itemProps,
+    ref: composedRefs,
+    disabled,
+    onClick: composeEventHandlers(props.onClick, handleSelect),
+    onPointerDown: (event) => {
+      props.onPointerDown?.(event);
+      isPointerDownRef.current = true;
+    },
+    onPointerUp: composeEventHandlers(props.onPointerUp, (event) => {
+      if (!isPointerDownRef.current)
+        event.currentTarget?.click();
+    }),
+    onKeyDown: composeEventHandlers(props.onKeyDown, (event) => {
+      if (disabled || event.target !== event.currentTarget) {
+        return;
+      }
+      const isTypingAhead = contentContext.searchRef.current !== "";
+      if (isTypingAhead && event.key === " ") {
+        return;
+      }
+      if (SELECTION_KEYS.includes(event.key)) {
+        event.currentTarget.click();
+        event.preventDefault();
+      }
+    })
+  });
+}, "MenuItem"));
+var MenuItemImpl = /* @__PURE__ */ React36.forwardRef(/* @__PURE__ */ __name25(function MenuItemImpl2(props, forwardedRef) {
+  const { __scopeMenu, disabled = false, textValue, ...itemProps } = props;
+  const contentContext = useMenuContentContext(ITEM_NAME2, __scopeMenu);
+  const rovingFocusGroupScope = useRovingFocusGroupScope(__scopeMenu);
+  const ref = React36.useRef(null);
+  const composedRefs = useComposedRefs(forwardedRef, ref);
+  const [isFocused, setIsFocused] = React36.useState(false);
+  const [textContent, setTextContent] = React36.useState("");
+  React36.useEffect(() => {
+    const menuItem = ref.current;
+    if (menuItem) {
+      setTextContent((menuItem.textContent ?? "").trim());
+    }
+  }, [itemProps.children]);
+  return /* @__PURE__ */ import_jsx_runtime11.jsx(Collection2.ItemSlot, {
+    scope: __scopeMenu,
+    disabled,
+    textValue: textValue ?? textContent,
+    children: /* @__PURE__ */ import_jsx_runtime11.jsx(RovingFocusGroupItem, { asChild: true, ...rovingFocusGroupScope, focusable: !disabled, children: /* @__PURE__ */ import_jsx_runtime11.jsx(Primitive.div, {
+      role: "menuitem",
+      "data-highlighted": isFocused ? "" : undefined,
+      "aria-disabled": disabled || undefined,
+      "data-disabled": disabled ? "" : undefined,
+      ...itemProps,
+      ref: composedRefs,
+      onPointerMove: composeEventHandlers(props.onPointerMove, whenMouse((event) => {
+        if (disabled) {
+          contentContext.onItemLeave(event);
+        } else {
+          contentContext.onItemEnter(event);
+          if (!event.defaultPrevented) {
+            const item = event.currentTarget;
+            item.focus({ preventScroll: true });
+          }
+        }
+      })),
+      onPointerLeave: composeEventHandlers(props.onPointerLeave, whenMouse((event) => contentContext.onItemLeave(event))),
+      onFocus: composeEventHandlers(props.onFocus, () => setIsFocused(true)),
+      onBlur: composeEventHandlers(props.onBlur, () => setIsFocused(false))
+    }) })
+  });
+}, "MenuItemImpl"));
+var RADIO_GROUP_NAME = "MenuRadioGroup";
+var [RadioGroupProvider, useRadioGroupContext] = createMenuContext(RADIO_GROUP_NAME, { value: undefined, onValueChange: /* @__PURE__ */ __name25(() => {}, "onValueChange") });
+var ITEM_INDICATOR_NAME = "MenuItemIndicator";
+var [ItemIndicatorProvider, useItemIndicatorContext] = createMenuContext(ITEM_INDICATOR_NAME, { checked: false });
+var MenuSeparator = /* @__PURE__ */ React36.forwardRef(/* @__PURE__ */ __name25(function MenuSeparator2(props, forwardedRef) {
+  const { __scopeMenu, ...separatorProps } = props;
+  return /* @__PURE__ */ import_jsx_runtime11.jsx(Primitive.div, {
+    role: "separator",
+    "aria-orientation": "horizontal",
+    ...separatorProps,
+    ref: forwardedRef
+  });
+}, "MenuSeparator"));
+var SUB_NAME = "MenuSub";
+var [MenuSubProvider, useMenuSubContext] = createMenuContext(SUB_NAME);
+function getOpenState(open) {
+  return open ? "open" : "closed";
+}
+__name25(getOpenState, "getOpenState");
+function isIndeterminate(checked) {
+  return checked === "indeterminate";
+}
+__name25(isIndeterminate, "isIndeterminate");
+function getCheckedState(checked) {
+  return isIndeterminate(checked) ? "indeterminate" : checked ? "checked" : "unchecked";
+}
+__name25(getCheckedState, "getCheckedState");
+function focusFirst3(candidates) {
+  const PREVIOUSLY_FOCUSED_ELEMENT = document.activeElement;
+  for (const candidate of candidates) {
+    if (candidate === PREVIOUSLY_FOCUSED_ELEMENT)
+      return;
+    candidate.focus();
+    if (document.activeElement !== PREVIOUSLY_FOCUSED_ELEMENT)
+      return;
+  }
+}
+__name25(focusFirst3, "focusFirst");
+function wrapArray2(array, startIndex) {
+  return array.map((_, index) => array[(startIndex + index) % array.length]);
+}
+__name25(wrapArray2, "wrapArray");
+function getNextMatch(values, search, currentMatch) {
+  const isRepeated = search.length > 1 && Array.from(search).every((char) => char === search[0]);
+  const normalizedSearch = isRepeated ? search[0] : search;
+  const currentMatchIndex = currentMatch ? values.indexOf(currentMatch) : -1;
+  let wrappedValues = wrapArray2(values, Math.max(currentMatchIndex, 0));
+  const excludeCurrentMatch = normalizedSearch.length === 1;
+  if (excludeCurrentMatch)
+    wrappedValues = wrappedValues.filter((v) => v !== currentMatch);
+  const nextMatch = wrappedValues.find((value) => value.toLowerCase().startsWith(normalizedSearch.toLowerCase()));
+  return nextMatch !== currentMatch ? nextMatch : undefined;
+}
+__name25(getNextMatch, "getNextMatch");
+function isPointInPolygon(point, polygon) {
+  const { x, y } = point;
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1;i < polygon.length; j = i++) {
+    const ii = polygon[i];
+    const jj = polygon[j];
+    const xi = ii.x;
+    const yi = ii.y;
+    const xj = jj.x;
+    const yj = jj.y;
+    const intersect = yi > y !== yj > y && x < (xj - xi) * (y - yi) / (yj - yi) + xi;
+    if (intersect)
+      inside = !inside;
+  }
+  return inside;
+}
+__name25(isPointInPolygon, "isPointInPolygon");
+function isPointerInGraceArea(event, area) {
+  if (!area)
+    return false;
+  const cursorPos = { x: event.clientX, y: event.clientY };
+  return isPointInPolygon(cursorPos, area);
+}
+__name25(isPointerInGraceArea, "isPointerInGraceArea");
+function whenMouse(handler) {
+  return (event) => event.pointerType === "mouse" ? handler(event) : undefined;
+}
+__name25(whenMouse, "whenMouse");
+
+// node_modules/.bun/@radix-ui+react-context-menu@2.5.0+f5ec0d97bc8d0039/node_modules/@radix-ui/react-context-menu/dist/index.mjs
+var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var __defProp27 = Object.defineProperty;
+var __name26 = (target, value) => __defProp27(target, "name", { value, configurable: true });
+var CONTEXT_MENU_NAME = "ContextMenu";
+var [createContextMenuContext, createContextMenuScope] = createContextScope(CONTEXT_MENU_NAME, [
+  createMenuScope
+]);
+var useMenuScope = createMenuScope();
+var [ContextMenuProvider, useContextMenuContext] = createContextMenuContext(CONTEXT_MENU_NAME);
+var ContextMenu = /* @__PURE__ */ __name26((props) => {
+  const { __scopeContextMenu, children, onOpenChange, open: openProp, dir, modal = true } = props;
+  const hasInteractedRef = React37.useRef(false);
+  if (IS_DEVELOPMENT) {
+    const hasWarnedRef = React37.useRef(false);
+    React37.useEffect(() => {
+      const openedBeforeInteraction = openProp === true && !hasInteractedRef.current;
+      warning(!openedBeforeInteraction || hasWarnedRef.current, "ContextMenu: The `open` prop has been set to `true` before the user has interacted with the trigger, so its position is indeterminate. This is likely unintended and will result in the menu being anchored to the top-left corner of the viewport.");
+      if (openedBeforeInteraction) {
+        hasWarnedRef.current = true;
+      }
+    }, [openProp]);
+  }
+  const [open, setOpen] = useControllableState({
+    prop: openProp,
+    defaultProp: false,
+    onChange: onOpenChange,
+    caller: CONTEXT_MENU_NAME
+  });
+  const menuScope = useMenuScope(__scopeContextMenu);
+  return /* @__PURE__ */ import_jsx_runtime12.jsx(ContextMenuProvider, {
+    scope: __scopeContextMenu,
+    open,
+    onOpenChange: setOpen,
+    modal,
+    hasInteractedRef,
+    children: /* @__PURE__ */ import_jsx_runtime12.jsx(Menu, { ...menuScope, dir, open, onOpenChange: setOpen, modal, children })
+  });
+}, "ContextMenu");
+var TRIGGER_NAME = "ContextMenuTrigger";
+var claimedLongPressEvents = /* @__PURE__ */ new WeakSet;
+var ContextMenuTrigger = /* @__PURE__ */ React37.forwardRef(/* @__PURE__ */ __name26(function ContextMenuTrigger2(props, forwardedRef) {
+  const { __scopeContextMenu, disabled = false, ...triggerProps } = props;
+  const context = useContextMenuContext(TRIGGER_NAME, __scopeContextMenu);
+  const menuScope = useMenuScope(__scopeContextMenu);
+  const [point, setPoint] = React37.useState({ x: 0, y: 0 });
+  const virtualRef = React37.useMemo(() => ({
+    current: {
+      getBoundingClientRect: /* @__PURE__ */ __name26(() => DOMRect.fromRect({ width: 0, height: 0, ...point }), "getBoundingClientRect")
+    }
+  }), [point]);
+  const longPressTimerRef = React37.useRef(0);
+  const clearLongPress = React37.useCallback(() => window.clearTimeout(longPressTimerRef.current), []);
+  const handleOpen = /* @__PURE__ */ __name26((event) => {
+    context.hasInteractedRef.current = true;
+    setPoint({ x: event.clientX, y: event.clientY });
+    context.onOpenChange(true);
+  }, "handleOpen");
+  React37.useEffect(() => clearLongPress, [clearLongPress]);
+  React37.useEffect(() => void (disabled && clearLongPress()), [disabled, clearLongPress]);
+  return /* @__PURE__ */ import_jsx_runtime12.jsxs(import_jsx_runtime12.Fragment, { children: [
+    /* @__PURE__ */ import_jsx_runtime12.jsx(MenuAnchor, { ...menuScope, virtualRef }),
+    /* @__PURE__ */ import_jsx_runtime12.jsx(Primitive.span, {
+      "data-state": context.open ? "open" : "closed",
+      "data-disabled": disabled ? "" : undefined,
+      ...triggerProps,
+      ref: forwardedRef,
+      style: { WebkitTouchCallout: "none", ...props.style },
+      onContextMenu: disabled ? props.onContextMenu : composeEventHandlers(props.onContextMenu, (event) => {
+        clearLongPress();
+        handleOpen(event);
+        event.preventDefault();
+      }),
+      onPointerDown: disabled ? props.onPointerDown : composeEventHandlers(props.onPointerDown, whenTouchOrPen((event) => {
+        clearLongPress();
+        if (context.open) {
+          context.onOpenChange(false);
+        }
+        if (claimedLongPressEvents.has(event.nativeEvent)) {
+          return;
+        }
+        claimedLongPressEvents.add(event.nativeEvent);
+        longPressTimerRef.current = window.setTimeout(() => handleOpen(event), 700);
+      })),
+      onPointerMove: disabled ? props.onPointerMove : composeEventHandlers(props.onPointerMove, whenTouchOrPen(clearLongPress)),
+      onPointerCancel: disabled ? props.onPointerCancel : composeEventHandlers(props.onPointerCancel, whenTouchOrPen(clearLongPress)),
+      onPointerUp: disabled ? props.onPointerUp : composeEventHandlers(props.onPointerUp, whenTouchOrPen(clearLongPress))
+    })
+  ] });
+}, "ContextMenuTrigger"));
+var ContextMenuPortal = /* @__PURE__ */ __name26((props) => {
+  const { __scopeContextMenu, ...portalProps } = props;
+  const menuScope = useMenuScope(__scopeContextMenu);
+  return /* @__PURE__ */ import_jsx_runtime12.jsx(MenuPortal, { ...menuScope, ...portalProps });
+}, "ContextMenuPortal");
+var CONTENT_NAME3 = "ContextMenuContent";
+var ContextMenuContent = /* @__PURE__ */ React37.forwardRef(/* @__PURE__ */ __name26(function ContextMenuContent2(props, forwardedRef) {
+  const { __scopeContextMenu, ...contentProps } = props;
+  const context = useContextMenuContext(CONTENT_NAME3, __scopeContextMenu);
+  const menuScope = useMenuScope(__scopeContextMenu);
+  const hasInteractedOutsideRef = React37.useRef(false);
+  return /* @__PURE__ */ import_jsx_runtime12.jsx(MenuContent, {
+    ...menuScope,
+    side: "right",
+    sideOffset: 2,
+    align: "start",
+    ...contentProps,
+    ref: forwardedRef,
+    onCloseAutoFocus: (event) => {
+      props.onCloseAutoFocus?.(event);
+      if (!event.defaultPrevented && hasInteractedOutsideRef.current) {
+        event.preventDefault();
+      }
+      hasInteractedOutsideRef.current = false;
+    },
+    onInteractOutside: (event) => {
+      props.onInteractOutside?.(event);
+      if (!event.defaultPrevented && !context.modal)
+        hasInteractedOutsideRef.current = true;
+    },
+    style: {
+      ...props.style,
+      ...{
+        "--radix-context-menu-content-transform-origin": "var(--radix-popper-transform-origin)",
+        "--radix-context-menu-content-available-width": "var(--radix-popper-available-width)",
+        "--radix-context-menu-content-available-height": "var(--radix-popper-available-height)",
+        "--radix-context-menu-trigger-width": "var(--radix-popper-anchor-width)",
+        "--radix-context-menu-trigger-height": "var(--radix-popper-anchor-height)"
+      }
+    }
+  });
+}, "ContextMenuContent"));
+var ContextMenuItem = /* @__PURE__ */ React37.forwardRef(/* @__PURE__ */ __name26(function ContextMenuItem2(props, forwardedRef) {
+  const { __scopeContextMenu, ...itemProps } = props;
+  const menuScope = useMenuScope(__scopeContextMenu);
+  return /* @__PURE__ */ import_jsx_runtime12.jsx(MenuItem, { ...menuScope, ...itemProps, ref: forwardedRef });
+}, "ContextMenuItem"));
+var ContextMenuSeparator = /* @__PURE__ */ React37.forwardRef(/* @__PURE__ */ __name26(function ContextMenuSeparator2(props, forwardedRef) {
+  const { __scopeContextMenu, ...separatorProps } = props;
+  const menuScope = useMenuScope(__scopeContextMenu);
+  return /* @__PURE__ */ import_jsx_runtime12.jsx(MenuSeparator, { ...menuScope, ...separatorProps, ref: forwardedRef });
+}, "ContextMenuSeparator"));
+function whenTouchOrPen(handler) {
+  return (event) => event.pointerType !== "mouse" ? handler(event) : undefined;
+}
+__name26(whenTouchOrPen, "whenTouchOrPen");
 
 // apps/web/src/geometri4/core/model.ts
 var seq = 0;
 var uid = (p = "o") => p + Date.now().toString(36) + (seq++).toString(36);
-var clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+var clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
 var clone2 = (o) => JSON.parse(JSON.stringify(o));
 var DEFAULT_GRID = { on: true, snap: true, guides: false, cell: 64, angle: 15 };
 var ZOOMS = [5, 10, 15, 20, 25, 30, 35, 40, 50, 60, 70, 80, 90, 100, 125, 150, 200, 300, 400, 600, 800, 1000, 1500, 2000, 3000, 4000];
@@ -32065,7 +38302,7 @@ function curveAt(a, b, ctrl, t) {
 function curveClosest(a, b, ctrl, x, y) {
   if (!ctrl) {
     const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
-    const t = l2 ? clamp(((x - a.x) * dx + (y - a.y) * dy) / l2, 0, 1) : 0;
+    const t = l2 ? clamp2(((x - a.x) * dx + (y - a.y) * dy) / l2, 0, 1) : 0;
     const cx = a.x + dx * t, cy = a.y + dy * t;
     return { t, x: cx, y: cy, d: Math.hypot(cx - x, cy - y) };
   }
@@ -32196,7 +38433,7 @@ function pageVisible(W, H, c, p) {
 }
 
 // apps/web/src/geometri4/state/useDoc.ts
-var import_react18 = __toESM(require_react(), 1);
+var import_react21 = __toESM(require_react(), 1);
 
 // apps/web/src/geometri4/core/doc.ts
 function lineItem(a, b, sw) {
@@ -32249,42 +38486,42 @@ function loadDoc() {
   return newDoc();
 }
 function useDoc() {
-  const [doc, setDoc] = import_react18.useState(loadDoc);
-  const past = import_react18.useRef([]);
-  const future = import_react18.useRef([]);
-  const [, force] = import_react18.useState(0);
-  const redraw = import_react18.useCallback(() => force((n) => n + 1), []);
-  import_react18.useEffect(() => {
+  const [doc, setDoc] = import_react21.useState(loadDoc);
+  const past = import_react21.useRef([]);
+  const future = import_react21.useRef([]);
+  const [, force] = import_react21.useState(0);
+  const redraw = import_react21.useCallback(() => force((n) => n + 1), []);
+  import_react21.useEffect(() => {
     try {
       localStorage.setItem(LS_KEY, JSON.stringify(doc));
     } catch {}
   }, [doc]);
   const snap = () => JSON.stringify(doc);
-  const pushUndo = import_react18.useCallback((s) => {
+  const pushUndo = import_react21.useCallback((s) => {
     past.current.push(s ?? JSON.stringify(doc));
     if (past.current.length > 150)
       past.current.shift();
     future.current = [];
   }, [doc]);
-  const undo = import_react18.useCallback(() => {
+  const undo = import_react21.useCallback(() => {
     if (!past.current.length)
       return;
     future.current.push(JSON.stringify(doc));
     setDoc(JSON.parse(past.current.pop()));
   }, [doc]);
-  const redo = import_react18.useCallback(() => {
+  const redo = import_react21.useCallback(() => {
     if (!future.current.length)
       return;
     past.current.push(JSON.stringify(doc));
     setDoc(JSON.parse(future.current.pop()));
   }, [doc]);
   const pageOf = (d) => activePage(d);
-  const updatePage = import_react18.useCallback((pid, fn) => setDoc((d) => ({ ...d, pages: d.pages.map((p) => p.id === pid ? fn(p) : p) })), []);
-  const updateActive = import_react18.useCallback((fn) => setDoc((d) => {
+  const updatePage = import_react21.useCallback((pid, fn) => setDoc((d) => ({ ...d, pages: d.pages.map((p) => p.id === pid ? fn(p) : p) })), []);
+  const updateActive = import_react21.useCallback((fn) => setDoc((d) => {
     const id = activePage(d).id;
     return { ...d, pages: d.pages.map((p) => p.id === id ? fn(p) : p) };
   }), []);
-  const addObject = import_react18.useCallback((name, fn) => {
+  const addObject = import_react21.useCallback((name, fn) => {
     pushUndo();
     updateActive((pg) => {
       const it = fn(pg);
@@ -32294,35 +38531,40 @@ function useDoc() {
       return prune(withNewLayer(pg, name(n), it.points, it.walls));
     });
   }, [pushUndo, updateActive]);
-  const addLine = import_react18.useCallback((ax, ay, bx, by, sw) => addObject((n) => `Çizgi ${n}`, () => {
+  const addLine = import_react21.useCallback((ax, ay, bx, by, sw) => addObject((n) => `Çizgi ${n}`, () => {
     const it = lineItem({ id: "", x: ax, y: ay }, { id: "", x: bx, y: by }, sw);
     return it;
   }), [addObject]);
-  const addRect = import_react18.useCallback((x0, y0, x1, y1, sw) => addObject((n) => `Dikdörtgen ${n}`, () => rectItem(x0, y0, x1, y1, sw)), [addObject]);
-  const addCircle = import_react18.useCallback((cx, cy, r, sw) => addObject((n) => `Daire ${n}`, () => circleItem(cx, cy, r, sw)), [addObject]);
-  const removeWall = import_react18.useCallback((wid) => {
+  const addRect = import_react21.useCallback((x0, y0, x1, y1, sw) => addObject((n) => `Dikdörtgen ${n}`, () => rectItem(x0, y0, x1, y1, sw)), [addObject]);
+  const addCircle = import_react21.useCallback((cx, cy, r, sw) => addObject((n) => `Daire ${n}`, () => circleItem(cx, cy, r, sw)), [addObject]);
+  const setPoint = import_react21.useCallback((pid, x, y, undo = true) => {
+    if (undo)
+      pushUndo();
+    updateActive((pg) => ({ ...pg, points: pg.points.map((q) => q.id === pid ? { ...q, x, y } : q) }));
+  }, [pushUndo, updateActive]);
+  const removeWall = import_react21.useCallback((wid) => {
     pushUndo();
     updateActive((pg) => prune({ ...pg, walls: pg.walls.filter((w) => w.id !== wid) }));
   }, [pushUndo, updateActive]);
-  const removeWalls = import_react18.useCallback((ids) => {
+  const removeWalls = import_react21.useCallback((ids) => {
     if (!ids.size)
       return;
     pushUndo();
     updateActive((pg) => prune({ ...pg, walls: pg.walls.filter((w) => !ids.has(w.id)) }));
   }, [pushUndo, updateActive]);
-  const clearActive = import_react18.useCallback(() => {
+  const clearActive = import_react21.useCallback(() => {
     pushUndo();
     updateActive((pg) => ({ ...pg, points: [], walls: [], layers: [], activeLayer: undefined }));
   }, [pushUndo, updateActive]);
-  const openPage = import_react18.useCallback((pid) => setDoc((d) => ({ ...d, activePage: pid })), []);
-  const addPageRect = import_react18.useCallback((x0, y0, x1, y1) => {
+  const openPage = import_react21.useCallback((pid) => setDoc((d) => ({ ...d, activePage: pid })), []);
+  const addPageRect = import_react21.useCallback((x0, y0, x1, y1) => {
     pushUndo();
     setDoc((d) => {
       const p = pageRectItem(d, x0, y0, x1, y1);
       return { ...d, pages: [...d.pages, p], activePage: p.id };
     });
   }, [pushUndo]);
-  const removePage = import_react18.useCallback((pid) => {
+  const removePage = import_react21.useCallback((pid) => {
     pushUndo();
     setDoc((d) => {
       let pages = d.pages.filter((p) => p.id !== pid);
@@ -32332,7 +38574,7 @@ function useDoc() {
       return { ...d, pages, activePage };
     });
   }, [pushUndo]);
-  const duplicatePage = import_react18.useCallback((pid) => {
+  const duplicatePage = import_react21.useCallback((pid) => {
     pushUndo();
     setDoc((d) => {
       const src = d.pages.find((p) => p.id === pid);
@@ -32345,13 +38587,13 @@ function useDoc() {
       return { ...d, pages: [...d.pages, cp], activePage: cp.id };
     });
   }, [pushUndo]);
-  const movePage = import_react18.useCallback((pid, x, y) => updatePage(pid, (p) => ({ ...p, x, y })), [updatePage]);
-  const sizePage = import_react18.useCallback((pid, w, h) => updatePage(pid, (p) => ({ ...p, w: Math.max(60, Math.round(w)), h: Math.max(60, Math.round(h)) })), [updatePage]);
-  const patchPage = import_react18.useCallback((pid, patch) => updatePage(pid, (p) => ({ ...p, ...patch })), [updatePage]);
-  const setGrid = import_react18.useCallback((patch) => setDoc((d) => ({ ...d, grid: { ...d.grid, ...patch } })), []);
-  const setZoom = import_react18.useCallback((z) => setDoc((d) => ({ ...d, zoom: z })), []);
-  const setSw = import_react18.useCallback((sw) => setDoc((d) => ({ ...d, sw })), []);
-  const setFill = import_react18.useCallback((fillColor) => setDoc((d) => ({ ...d, fillColor })), []);
+  const movePage = import_react21.useCallback((pid, x, y) => updatePage(pid, (p) => ({ ...p, x, y })), [updatePage]);
+  const sizePage = import_react21.useCallback((pid, w, h) => updatePage(pid, (p) => ({ ...p, w: Math.max(60, Math.round(w)), h: Math.max(60, Math.round(h)) })), [updatePage]);
+  const patchPage = import_react21.useCallback((pid, patch) => updatePage(pid, (p) => ({ ...p, ...patch })), [updatePage]);
+  const setGrid = import_react21.useCallback((patch) => setDoc((d) => ({ ...d, grid: { ...d.grid, ...patch } })), []);
+  const setZoom = import_react21.useCallback((z) => setDoc((d) => ({ ...d, zoom: z })), []);
+  const setSw = import_react21.useCallback((sw) => setDoc((d) => ({ ...d, sw })), []);
+  const setFill = import_react21.useCallback((fillColor) => setDoc((d) => ({ ...d, fillColor })), []);
   return {
     doc,
     setDoc,
@@ -32364,6 +38606,7 @@ function useDoc() {
     addLine,
     addRect,
     addCircle,
+    setPoint,
     removeWall,
     removeWalls,
     clearActive,
@@ -32382,13 +38625,13 @@ function useDoc() {
 }
 
 // apps/web/src/geometri4/state/useView.ts
-var import_react19 = __toESM(require_react(), 1);
+var import_react22 = __toESM(require_react(), 1);
 function useView(doc, W, H) {
-  const camRef = import_react19.useRef({ ox: 0, oy: 0, zoom: 0.4 });
-  const keyRef = import_react19.useRef("");
-  const [, force] = import_react19.useState(0);
-  const redraw = import_react19.useCallback(() => force((n) => n + 1), []);
-  const sync = import_react19.useCallback((d) => {
+  const camRef = import_react22.useRef({ ox: 0, oy: 0, zoom: 0.4 });
+  const keyRef = import_react22.useRef("");
+  const [, force] = import_react22.useState(0);
+  const redraw = import_react22.useCallback(() => force((n) => n + 1), []);
+  const sync = import_react22.useCallback((d) => {
     const zoomPct = d.zoom, z = scaleFor(zoomPct);
     const k = `${W}x${H}:${zoomPct}`;
     if (keyRef.current === k)
@@ -32406,13 +38649,13 @@ function useView(doc, W, H) {
     camRef.current = next;
     keyRef.current = k;
   }, [W, H]);
-  const setZoom = import_react19.useCallback((d, setDoc, zoomPct) => {
+  const setZoom = import_react22.useCallback((d, setDoc, zoomPct) => {
     setDoc((dd) => ({ ...dd, zoom: Math.max(5, Math.min(4000, Math.round(zoomPct))) }));
   }, []);
-  const stepZoom = import_react19.useCallback((d, setDoc, dir) => {
+  const stepZoom = import_react22.useCallback((d, setDoc, dir) => {
     setDoc((dd) => ({ ...dd, zoom: stepZoomPct(dd.zoom, dir) }));
   }, []);
-  const fit = import_react19.useCallback((d, setDoc) => {
+  const fit = import_react22.useCallback((d, setDoc) => {
     const page = activePage(d);
     const z = Math.min(4000, Math.max(5, Math.floor(Math.min((W - 80) / page.w, (H - 80) / page.h) * 100)));
     setDoc((dd) => ({ ...dd, zoom: z || 10 }));
@@ -32420,7 +38663,7 @@ function useView(doc, W, H) {
     keyRef.current = `${W}x${H}:${z || 10}`;
     redraw();
   }, [W, H, redraw]);
-  const pan = import_react19.useCallback((sx, sy, ox0, oy0, startX, startY) => {
+  const pan = import_react22.useCallback((sx, sy, ox0, oy0, startX, startY) => {
     camRef.current = { ...camRef.current, ox: ox0 + (sx - startX), oy: oy0 + (sy - startY) };
     redraw();
   }, [redraw]);
@@ -32557,11 +38800,26 @@ function createInput(ctx) {
       if (cl.d <= t && (!nw || cl.d < nw.d))
         nw = { id: w.id, d: cl.d, cx: cl.x, cy: cl.y, t: cl.t };
     }
+    let handle = null;
+    if (ui.selected.size) {
+      for (const w of ui.page.walls) {
+        if (!ui.selected.has(w.id))
+          continue;
+        for (const id of [w.a, w.b]) {
+          const p = findPoint(ui.page, id);
+          if (!p)
+            continue;
+          const d = Math.hypot(p.x - x, p.y - y);
+          if (d <= 7 / z && (!handle || d < Math.hypot(handle.x - x, handle.y - y)))
+            handle = { id: p.id, x: p.x, y: p.y };
+        }
+      }
+    }
     const wu = toWorld(ui.cam, 0, 0);
     const wx = ui.page.x + x, wy = ui.page.y + y;
     const et = 22 / ui.cam.zoom;
     const byLabel = [...ui.doc.pages].reverse().find((pg) => ui.page.x + x >= pg.x && ui.page.x + x <= pg.x + Math.max(pg.w, 90) && ui.page.y + y >= pg.y - et && ui.page.y + y <= pg.y);
-    return { np, nw, label: byLabel, wx: ui.page.x + x, wy: ui.page.y + y };
+    return { np, nw, handle, label: byLabel, wx: ui.page.x + x, wy: ui.page.y + y };
   };
   const local = (ui, sx, sy) => {
     const w = toWorld(ui.cam, sx, sy);
@@ -32611,12 +38869,15 @@ function createInput(ctx) {
       if (h.nw) {
         ctx.removeWall(h.nw.id);
         ctx.status("Silindi");
-        return;
       }
-      ctx.status("Silmek için çizgiye tıkla");
+      drag = { kind: "erase", lastX: q.x, lastY: q.y };
       return;
     }
     if (ui.tool === "select") {
+      if (h.handle) {
+        drag = { kind: "handle", pid: h.handle.id, sx: q.x, sy: q.y };
+        return;
+      }
       const sp = shapeAt(ui.page, q.x, q.y);
       const comp = sp ?? (h.nw ? componentOf(ui.page, h.nw.id)?.walls ?? null : null);
       if (comp) {
@@ -32677,6 +38938,24 @@ function createInput(ctx) {
       ctx.status("Sayfa boyutu");
       return;
     }
+    if (d.kind === "handle") {
+      if (!d.u) {
+        d.u = true;
+      }
+      const x = ctx.snapW(q.x, "x"), y = ctx.snapW(q.y, "y");
+      ctx.setPoint(d.pid, x, y, false);
+      ctx.status("Nokta taşındı");
+      return;
+    }
+    if (d.kind === "erase") {
+      const h2 = hits(ui, q.x, q.y);
+      if (h2.nw) {
+        ctx.removeWall(h2.nw.id);
+      }
+      d.lastX = q.x;
+      d.lastY = q.y;
+      return;
+    }
     if (d.kind === "page") {
       ctx.setPageDraft({ x0: d.x0, y0: d.y0, x1: q.wx, y1: q.wy });
       return;
@@ -32694,6 +38973,7 @@ function createInput(ctx) {
       ty = ctx.snapW(ly, "y");
     }
     ctx.setDraft({ x0: d.x0, y0: d.y0, x1: tx, y1: ty });
+    ctx.setSnapPoint(tx === ctx.snapW(q.x, "x") && ty === ctx.snapW(q.y, "y") ? null : { x: tx, y: ty });
   };
   const onUp = (e) => {
     const ui = ctx.get();
@@ -32711,6 +38991,15 @@ function createInput(ctx) {
           ctx.status(`Sayfa seçildi: ${hit.name}`);
         }
       }
+      return;
+    }
+    if (d.kind === "handle") {
+      ctx.setSnapPoint(null);
+      ctx.status("Nokta taşındı");
+      return;
+    }
+    if (d.kind === "erase") {
+      ctx.status("Silindi");
       return;
     }
     if (d.kind === "movePage") {
@@ -32752,6 +39041,7 @@ function createInput(ctx) {
       return;
     }
     ctx.setDraft(null);
+    ctx.setSnapPoint(null);
     if (d.kind !== "line" && d.kind !== "rect" && d.kind !== "circle")
       return;
     let tx = ctx.snapW(q.x, "x"), ty = ctx.snapW(q.y, "y");
@@ -32929,7 +39219,7 @@ function render(cv, W, H, doc, cam, ov) {
     c.stroke();
   }
   if (ov.selected?.size) {
-    c.fillStyle = COL.sel;
+    const seen = new Set;
     for (const w of page.walls) {
       if (!ov.selected.has(w.id))
         continue;
@@ -32937,11 +39227,29 @@ function render(cv, W, H, doc, cam, ov) {
       if (!pp)
         continue;
       for (const p of [pp.a, pp.b]) {
+        if (seen.has(p.id))
+          continue;
+        seen.add(p.id);
         c.beginPath();
-        c.arc(p.x, p.y, lw(4), 0, 6.2832);
+        c.arc(p.x, p.y, lw(5.5), 0, 6.2832);
+        c.fillStyle = "#0e1116";
+        c.fill();
+        c.lineWidth = lw(1.8);
+        c.strokeStyle = COL.sel;
+        c.stroke();
+        c.beginPath();
+        c.arc(p.x, p.y, lw(2.2), 0, 6.2832);
+        c.fillStyle = "#ffffff";
         c.fill();
       }
     }
+  }
+  if (ov.snapPoint) {
+    c.beginPath();
+    c.arc(ov.snapPoint.x, ov.snapPoint.y, lw(9), 0, 6.2832);
+    c.lineWidth = lw(1.6);
+    c.strokeStyle = COL.snap;
+    c.stroke();
   }
   if (ov.draftLine) {
     c.save();
@@ -32984,7 +39292,7 @@ function render(cv, W, H, doc, cam, ov) {
 }
 
 // apps/web/src/geometri4/ui/Chrome.tsx
-var import_react20 = __toESM(require_react(), 1);
+var import_react23 = __toESM(require_react(), 1);
 var jsx_runtime19 = __toESM(require_jsx_runtime(), 1);
 var TOOLS = [
   { id: "select", label: "Seç", hint: "Şeklin içine tıkla = seç · tekrar tıkla = bırak · boş sürükle = kutu seçimi · boş tık = bırak", icon: /* @__PURE__ */ jsx_runtime19.jsx(MousePointer, {
@@ -33006,7 +39314,7 @@ var TOOLS = [
 function Bar(p) {
   const s = p.doc;
   const page = activePage(s);
-  import_react20.useEffect(() => {
+  import_react23.useEffect(() => {
     const t = TOOLS.find((x) => x.id === p.tool);
     if (t)
       p.onToast({ title: t.label, hint: t.hint });
@@ -33497,6 +39805,660 @@ function SidePanel({ tab, setTab, doc, setDoc, page }) {
   });
 }
 
+// node_modules/.bun/cmdk@1.1.1+f5ec0d97bc8d0039/node_modules/cmdk/dist/chunk-NZJY6EH4.mjs
+var U2 = 1;
+var Y3 = 0.9;
+var H3 = 0.8;
+var J3 = 0.17;
+var p = 0.1;
+var u = 0.999;
+var $2 = 0.9999;
+var k = 0.99;
+var m = /[\\\/_+.#"@\[\(\{&]/;
+var B3 = /[\\\/_+.#"@\[\(\{&]/g;
+var K2 = /[\s-]/;
+var X4 = /[\s-]/g;
+function G2(_, C, h, P, A, f, O) {
+  if (f === C.length)
+    return A === _.length ? U2 : k;
+  var T = `${A},${f}`;
+  if (O[T] !== undefined)
+    return O[T];
+  for (var L = P.charAt(f), c = h.indexOf(L, A), S = 0, E, N, R, M;c >= 0; )
+    E = G2(_, C, h, P, c + 1, f + 1, O), E > S && (c === A ? E *= U2 : m.test(_.charAt(c - 1)) ? (E *= H3, R = _.slice(A, c - 1).match(B3), R && A > 0 && (E *= Math.pow(u, R.length))) : K2.test(_.charAt(c - 1)) ? (E *= Y3, M = _.slice(A, c - 1).match(X4), M && A > 0 && (E *= Math.pow(u, M.length))) : (E *= J3, A > 0 && (E *= Math.pow(u, c - A))), _.charAt(c) !== C.charAt(f) && (E *= $2)), (E < p && h.charAt(c - 1) === P.charAt(f + 1) || P.charAt(f + 1) === P.charAt(f) && h.charAt(c - 1) !== P.charAt(f)) && (N = G2(_, C, h, P, c + 1, f + 2, O), N * p > E && (E = N * p)), E > S && (S = E), c = h.indexOf(L, c + 1);
+  return O[T] = S, S;
+}
+function D2(_) {
+  return _.toLowerCase().replace(X4, " ");
+}
+function W2(_, C, h) {
+  return _ = h && h.length > 0 ? `${_ + " " + h.join(" ")}` : _, G2(_, C, D2(_), D2(C), 0, 0, {});
+}
+
+// node_modules/.bun/@radix-ui+react-dialog@1.3.5+f5ec0d97bc8d0039/node_modules/@radix-ui/react-dialog/dist/index.mjs
+var React38 = __toESM(require_react(), 1);
+var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var __defProp28 = Object.defineProperty;
+var __name27 = (target, value) => __defProp28(target, "name", { value, configurable: true });
+var DIALOG_NAME = "Dialog";
+var [createDialogContext, createDialogScope] = createContextScope(DIALOG_NAME);
+var [DialogProvider, useDialogContext] = createDialogContext(DIALOG_NAME);
+var Dialog = /* @__PURE__ */ __name27((props) => {
+  const {
+    __scopeDialog,
+    children,
+    open: openProp,
+    defaultOpen,
+    onOpenChange,
+    modal = true
+  } = props;
+  const triggerRef = React38.useRef(null);
+  const contentRef = React38.useRef(null);
+  const { nodes: branchNodes, registry: branchRegistry } = useFocusScopeBranchRegistry();
+  const [open, setOpen] = useControllableState({
+    prop: openProp,
+    defaultProp: defaultOpen ?? false,
+    onChange: onOpenChange,
+    caller: DIALOG_NAME
+  });
+  const defaultTitleId = useId();
+  const defaultContentId = useId();
+  const [titleId, setTitleId] = React38.useState(defaultTitleId);
+  const [contentId, setContentId] = React38.useState(defaultContentId);
+  const [descriptionIds, setDescriptionIds] = React38.useState(() => /* @__PURE__ */ new Set);
+  const [titleCount, setTitleCount] = React38.useState(0);
+  if (IS_DEVELOPMENT) {
+    const hasMultipleTitles = titleCount > 1;
+    React38.useEffect(() => {
+      warning(!hasMultipleTitles, "Dialog has multiple titles. This is not supported and will lead to accessibility issues.");
+    }, [hasMultipleTitles]);
+  }
+  return /* @__PURE__ */ import_jsx_runtime13.jsx(DialogProvider, {
+    scope: __scopeDialog,
+    triggerRef,
+    contentRef,
+    contentId: contentId || defaultContentId,
+    setContentId,
+    titleId: titleId || defaultTitleId,
+    setTitleId,
+    descriptionIds,
+    setDescriptionIds,
+    titlePresent: titleCount > 0,
+    descriptionPresent: descriptionIds.size > 0,
+    setTitleCount,
+    open,
+    onOpenChange: setOpen,
+    onOpenToggle: React38.useCallback(() => setOpen((prevOpen) => !prevOpen), [setOpen]),
+    modal,
+    branchNodes,
+    branchRegistry,
+    children
+  });
+}, "Dialog");
+var PORTAL_NAME2 = "DialogPortal";
+var [PortalProvider2, usePortalContext2] = createDialogContext(PORTAL_NAME2, {
+  forceMount: undefined
+});
+var DialogPortal = /* @__PURE__ */ __name27((props) => {
+  const { __scopeDialog, forceMount, children, container } = props;
+  const context = useDialogContext(PORTAL_NAME2, __scopeDialog);
+  return /* @__PURE__ */ import_jsx_runtime13.jsx(PortalProvider2, { scope: __scopeDialog, forceMount, children: React38.Children.map(children, (child) => /* @__PURE__ */ import_jsx_runtime13.jsx(Presence, { present: forceMount || context.open, children: /* @__PURE__ */ import_jsx_runtime13.jsx(Portal, { asChild: true, container, children: child }) })) });
+}, "DialogPortal");
+var OVERLAY_NAME = "DialogOverlay";
+var DialogOverlay = /* @__PURE__ */ React38.forwardRef(/* @__PURE__ */ __name27(function DialogOverlay2(props, forwardedRef) {
+  const portalContext = usePortalContext2(OVERLAY_NAME, props.__scopeDialog);
+  const { forceMount = portalContext.forceMount, ...overlayProps } = props;
+  const context = useDialogContext(OVERLAY_NAME, props.__scopeDialog);
+  return context.modal ? /* @__PURE__ */ import_jsx_runtime13.jsx(Presence, { present: forceMount || context.open, children: /* @__PURE__ */ import_jsx_runtime13.jsx(DialogOverlayImpl, { ...overlayProps, ref: forwardedRef }) }) : null;
+}, "DialogOverlay"));
+var Slot2 = createSlot("DialogOverlay.RemoveScroll");
+var DialogOverlayImpl = /* @__PURE__ */ React38.forwardRef(/* @__PURE__ */ __name27(function DialogOverlayImpl2(props, forwardedRef) {
+  const { __scopeDialog, ...overlayProps } = props;
+  const context = useDialogContext(OVERLAY_NAME, __scopeDialog);
+  const registerDismissableSurface = useDismissableLayerSurface();
+  const composedRefs = useComposedRefs(forwardedRef, registerDismissableSurface);
+  return /* @__PURE__ */ import_jsx_runtime13.jsx(Combination_default, {
+    as: Slot2,
+    allowPinchZoom: true,
+    shards: React38.useMemo(() => [context.contentRef, ...context.branchNodes.map((node) => ({ current: node }))], [context.contentRef, context.branchNodes]),
+    children: /* @__PURE__ */ import_jsx_runtime13.jsx(Primitive.div, {
+      "data-state": getState(context.open),
+      ...overlayProps,
+      ref: composedRefs,
+      style: { pointerEvents: "auto", ...overlayProps.style }
+    })
+  });
+}, "DialogOverlayImpl"));
+var CONTENT_NAME4 = "DialogContent";
+var DialogContent = /* @__PURE__ */ React38.forwardRef(/* @__PURE__ */ __name27(function DialogContent2(props, forwardedRef) {
+  const portalContext = usePortalContext2(CONTENT_NAME4, props.__scopeDialog);
+  const { forceMount = portalContext.forceMount, ...contentProps } = props;
+  const context = useDialogContext(CONTENT_NAME4, props.__scopeDialog);
+  return /* @__PURE__ */ import_jsx_runtime13.jsx(Presence, { present: forceMount || context.open, children: context.modal ? /* @__PURE__ */ import_jsx_runtime13.jsx(DialogContentModal, { ...contentProps, ref: forwardedRef }) : /* @__PURE__ */ import_jsx_runtime13.jsx(DialogContentNonModal, { ...contentProps, ref: forwardedRef }) });
+}, "DialogContent"));
+var DialogContentModal = /* @__PURE__ */ React38.forwardRef(/* @__PURE__ */ __name27(function DialogContentModal2(props, forwardedRef) {
+  const context = useDialogContext(CONTENT_NAME4, props.__scopeDialog);
+  const contentRef = React38.useRef(null);
+  const composedRefs = useComposedRefs(forwardedRef, context.contentRef, contentRef);
+  React38.useEffect(() => {
+    const content = contentRef.current;
+    if (content) {
+      const ownerDocument = content.ownerDocument;
+      return hideOthers(/* @__PURE__ */ new Set([content]), ownerDocument.body);
+    }
+  }, []);
+  return /* @__PURE__ */ import_jsx_runtime13.jsx(DialogContentImpl, {
+    ...props,
+    ref: composedRefs,
+    trapFocus: context.open,
+    disableOutsidePointerEvents: context.open,
+    onCloseAutoFocus: composeEventHandlers(props.onCloseAutoFocus, (event) => {
+      event.preventDefault();
+      context.triggerRef.current?.focus();
+    }),
+    onPointerDownOutside: composeEventHandlers(props.onPointerDownOutside, (event) => {
+      const originalEvent = event.detail.originalEvent;
+      const ctrlLeftClick = originalEvent.button === 0 && originalEvent.ctrlKey === true;
+      const isRightClick = originalEvent.button === 2 || ctrlLeftClick;
+      if (isRightClick)
+        event.preventDefault();
+    }),
+    onFocusOutside: composeEventHandlers(props.onFocusOutside, (event) => event.preventDefault())
+  });
+}, "DialogContentModal"));
+var DialogContentNonModal = /* @__PURE__ */ React38.forwardRef(/* @__PURE__ */ __name27(function DialogContentNonModal2(props, forwardedRef) {
+  const context = useDialogContext(CONTENT_NAME4, props.__scopeDialog);
+  const hasInteractedOutsideRef = React38.useRef(false);
+  const hasPointerDownOutsideRef = React38.useRef(false);
+  return /* @__PURE__ */ import_jsx_runtime13.jsx(DialogContentImpl, {
+    ...props,
+    ref: forwardedRef,
+    trapFocus: false,
+    disableOutsidePointerEvents: false,
+    onCloseAutoFocus: (event) => {
+      props.onCloseAutoFocus?.(event);
+      if (!event.defaultPrevented) {
+        if (!hasInteractedOutsideRef.current)
+          context.triggerRef.current?.focus();
+        event.preventDefault();
+      }
+      hasInteractedOutsideRef.current = false;
+      hasPointerDownOutsideRef.current = false;
+    },
+    onInteractOutside: (event) => {
+      props.onInteractOutside?.(event);
+      if (!event.defaultPrevented) {
+        hasInteractedOutsideRef.current = true;
+        if (event.detail.originalEvent.type === "pointerdown") {
+          hasPointerDownOutsideRef.current = true;
+        }
+      }
+      const target = event.target;
+      const targetIsTrigger = context.triggerRef.current?.contains(target);
+      if (targetIsTrigger)
+        event.preventDefault();
+      if (event.detail.originalEvent.type === "focusin" && hasPointerDownOutsideRef.current) {
+        event.preventDefault();
+      }
+    }
+  });
+}, "DialogContentNonModal"));
+var DialogContentImpl = /* @__PURE__ */ React38.forwardRef(/* @__PURE__ */ __name27(function DialogContentImpl2(props, forwardedRef) {
+  const {
+    __scopeDialog,
+    trapFocus,
+    onOpenAutoFocus,
+    onCloseAutoFocus,
+    "aria-describedby": ariaDescribedby,
+    children,
+    id: idProp,
+    ...contentProps
+  } = props;
+  const context = useDialogContext(CONTENT_NAME4, __scopeDialog);
+  useFocusGuards();
+  const { setContentId } = context;
+  useLayoutEffect2(() => {
+    setContentId(toValidId(idProp) || undefined);
+    return () => setContentId(undefined);
+  }, [idProp, setContentId]);
+  return /* @__PURE__ */ import_jsx_runtime13.jsx(FocusScopeBranchProvider, { registry: context.branchRegistry, children: /* @__PURE__ */ import_jsx_runtime13.jsx(FocusScope, {
+    asChild: true,
+    loop: true,
+    trapped: trapFocus,
+    branches: context.branchNodes,
+    onMountAutoFocus: onOpenAutoFocus,
+    onUnmountAutoFocus: onCloseAutoFocus,
+    children: /* @__PURE__ */ import_jsx_runtime13.jsx(DismissableLayer, {
+      role: "dialog",
+      id: context.contentId,
+      "aria-labelledby": context.titlePresent ? context.titleId : undefined,
+      "aria-describedby": context.descriptionPresent ? concatAriaDescribedby2(ariaDescribedby, ...context.descriptionIds) : ariaDescribedby,
+      "data-state": getState(context.open),
+      ...contentProps,
+      ref: forwardedRef,
+      deferPointerDownOutside: true,
+      onDismiss: () => context.onOpenChange(false),
+      children
+    })
+  }) });
+}, "DialogContentImpl"));
+function concatAriaDescribedby2(...values) {
+  const ids = /* @__PURE__ */ new Set;
+  for (const value of values) {
+    if (typeof value !== "string") {
+      continue;
+    }
+    for (const id of value.trim().split(/\s+/)) {
+      if (id) {
+        ids.add(id);
+      }
+    }
+  }
+  return ids.size > 0 ? Array.from(ids).join(" ") : undefined;
+}
+__name27(concatAriaDescribedby2, "concatAriaDescribedby");
+function getState(open) {
+  return open ? "open" : "closed";
+}
+__name27(getState, "getState");
+function toValidId(value) {
+  if (typeof value === "number") {
+    return String(value);
+  }
+  return value;
+}
+__name27(toValidId, "toValidId");
+
+// node_modules/.bun/cmdk@1.1.1+f5ec0d97bc8d0039/node_modules/cmdk/dist/index.mjs
+var t = __toESM(require_react(), 1);
+"use client";
+var N = '[cmdk-group=""]';
+var Y4 = '[cmdk-group-items=""]';
+var be3 = '[cmdk-group-heading=""]';
+var le = '[cmdk-item=""]';
+var ce3 = `${le}:not([aria-disabled="true"])`;
+var Z = "cmdk-item-select";
+var T = "data-value";
+var Re3 = (r, o, n) => W2(r, o, n);
+var ue2 = t.createContext(undefined);
+var K3 = () => t.useContext(ue2);
+var de3 = t.createContext(undefined);
+var ee3 = () => t.useContext(de3);
+var fe3 = t.createContext(undefined);
+var me2 = t.forwardRef((r, o) => {
+  let n = L3(() => {
+    var e, a;
+    return { search: "", value: (a = (e = r.value) != null ? e : r.defaultValue) != null ? a : "", selectedItemId: undefined, filtered: { count: 0, items: new Map, groups: new Set } };
+  }), u = L3(() => new Set), c = L3(() => new Map), d = L3(() => new Map), f = L3(() => new Set), p = pe3(r), { label: b, children: m, value: R, onValueChange: x, filter: C, shouldFilter: S, loop: A, disablePointerSelection: ge = false, vimBindings: j = true, ...O } = r, $ = useId(), q = useId(), _ = useId(), I = t.useRef(null), v = ke3();
+  k2(() => {
+    if (R !== undefined) {
+      let e = R.trim();
+      n.current.value = e, E.emit();
+    }
+  }, [R]), k2(() => {
+    v(6, ne);
+  }, []);
+  let E = t.useMemo(() => ({ subscribe: (e) => (f.current.add(e), () => f.current.delete(e)), snapshot: () => n.current, setState: (e, a, s) => {
+    var i, l, g, y;
+    if (!Object.is(n.current[e], a)) {
+      if (n.current[e] = a, e === "search")
+        J(), z(), v(1, W);
+      else if (e === "value") {
+        if (document.activeElement.hasAttribute("cmdk-input") || document.activeElement.hasAttribute("cmdk-root")) {
+          let h = document.getElementById(_);
+          h ? h.focus() : (i = document.getElementById($)) == null || i.focus();
+        }
+        if (v(7, () => {
+          var h;
+          n.current.selectedItemId = (h = M()) == null ? undefined : h.id, E.emit();
+        }), s || v(5, ne), ((l = p.current) == null ? undefined : l.value) !== undefined) {
+          let h = a != null ? a : "";
+          (y = (g = p.current).onValueChange) == null || y.call(g, h);
+          return;
+        }
+      }
+      E.emit();
+    }
+  }, emit: () => {
+    f.current.forEach((e) => e());
+  } }), []), U = t.useMemo(() => ({ value: (e, a, s) => {
+    var i;
+    a !== ((i = d.current.get(e)) == null ? undefined : i.value) && (d.current.set(e, { value: a, keywords: s }), n.current.filtered.items.set(e, te(a, s)), v(2, () => {
+      z(), E.emit();
+    }));
+  }, item: (e, a) => (u.current.add(e), a && (c.current.has(a) ? c.current.get(a).add(e) : c.current.set(a, new Set([e]))), v(3, () => {
+    J(), z(), n.current.value || W(), E.emit();
+  }), () => {
+    d.current.delete(e), u.current.delete(e), n.current.filtered.items.delete(e);
+    let s = M();
+    v(4, () => {
+      J(), (s == null ? undefined : s.getAttribute("id")) === e && W(), E.emit();
+    });
+  }), group: (e) => (c.current.has(e) || c.current.set(e, new Set), () => {
+    d.current.delete(e), c.current.delete(e);
+  }), filter: () => p.current.shouldFilter, label: b || r["aria-label"], getDisablePointerSelection: () => p.current.disablePointerSelection, listId: $, inputId: _, labelId: q, listInnerRef: I }), []);
+  function te(e, a) {
+    var i, l;
+    let s = (l = (i = p.current) == null ? undefined : i.filter) != null ? l : Re3;
+    return e ? s(e, n.current.search, a) : 0;
+  }
+  function z() {
+    if (!n.current.search || p.current.shouldFilter === false)
+      return;
+    let e = n.current.filtered.items, a = [];
+    n.current.filtered.groups.forEach((i) => {
+      let l = c.current.get(i), g = 0;
+      l.forEach((y) => {
+        let h = e.get(y);
+        g = Math.max(h, g);
+      }), a.push([i, g]);
+    });
+    let s = I.current;
+    V().sort((i, l) => {
+      var h, F;
+      let g = i.getAttribute("id"), y = l.getAttribute("id");
+      return ((h = e.get(y)) != null ? h : 0) - ((F = e.get(g)) != null ? F : 0);
+    }).forEach((i) => {
+      let l = i.closest(Y4);
+      l ? l.appendChild(i.parentElement === l ? i : i.closest(`${Y4} > *`)) : s.appendChild(i.parentElement === s ? i : i.closest(`${Y4} > *`));
+    }), a.sort((i, l) => l[1] - i[1]).forEach((i) => {
+      var g;
+      let l = (g = I.current) == null ? undefined : g.querySelector(`${N}[${T}="${encodeURIComponent(i[0])}"]`);
+      l == null || l.parentElement.appendChild(l);
+    });
+  }
+  function W() {
+    let e = V().find((s) => s.getAttribute("aria-disabled") !== "true"), a = e == null ? undefined : e.getAttribute(T);
+    E.setState("value", a || undefined);
+  }
+  function J() {
+    var a, s, i, l;
+    if (!n.current.search || p.current.shouldFilter === false) {
+      n.current.filtered.count = u.current.size;
+      return;
+    }
+    n.current.filtered.groups = new Set;
+    let e = 0;
+    for (let g of u.current) {
+      let y = (s = (a = d.current.get(g)) == null ? undefined : a.value) != null ? s : "", h = (l = (i = d.current.get(g)) == null ? undefined : i.keywords) != null ? l : [], F = te(y, h);
+      n.current.filtered.items.set(g, F), F > 0 && e++;
+    }
+    for (let [g, y] of c.current)
+      for (let h of y)
+        if (n.current.filtered.items.get(h) > 0) {
+          n.current.filtered.groups.add(g);
+          break;
+        }
+    n.current.filtered.count = e;
+  }
+  function ne() {
+    var a, s, i;
+    let e = M();
+    e && (((a = e.parentElement) == null ? undefined : a.firstChild) === e && ((i = (s = e.closest(N)) == null ? undefined : s.querySelector(be3)) == null || i.scrollIntoView({ block: "nearest" })), e.scrollIntoView({ block: "nearest" }));
+  }
+  function M() {
+    var e;
+    return (e = I.current) == null ? undefined : e.querySelector(`${le}[aria-selected="true"]`);
+  }
+  function V() {
+    var e;
+    return Array.from(((e = I.current) == null ? undefined : e.querySelectorAll(ce3)) || []);
+  }
+  function X(e) {
+    let s = V()[e];
+    s && E.setState("value", s.getAttribute(T));
+  }
+  function Q(e) {
+    var g;
+    let a = M(), s = V(), i = s.findIndex((y) => y === a), l = s[i + e];
+    (g = p.current) != null && g.loop && (l = i + e < 0 ? s[s.length - 1] : i + e === s.length ? s[0] : s[i + e]), l && E.setState("value", l.getAttribute(T));
+  }
+  function re(e) {
+    let a = M(), s = a == null ? undefined : a.closest(N), i;
+    for (;s && !i; )
+      s = e > 0 ? we2(s, N) : De3(s, N), i = s == null ? undefined : s.querySelector(ce3);
+    i ? E.setState("value", i.getAttribute(T)) : Q(e);
+  }
+  let oe = () => X(V().length - 1), ie = (e) => {
+    e.preventDefault(), e.metaKey ? oe() : e.altKey ? re(1) : Q(1);
+  }, se = (e) => {
+    e.preventDefault(), e.metaKey ? X(0) : e.altKey ? re(-1) : Q(-1);
+  };
+  return t.createElement(Primitive.div, { ref: o, tabIndex: -1, ...O, "cmdk-root": "", onKeyDown: (e) => {
+    var s;
+    (s = O.onKeyDown) == null || s.call(O, e);
+    let a = e.nativeEvent.isComposing || e.keyCode === 229;
+    if (!(e.defaultPrevented || a))
+      switch (e.key) {
+        case "n":
+        case "j": {
+          j && e.ctrlKey && ie(e);
+          break;
+        }
+        case "ArrowDown": {
+          ie(e);
+          break;
+        }
+        case "p":
+        case "k": {
+          j && e.ctrlKey && se(e);
+          break;
+        }
+        case "ArrowUp": {
+          se(e);
+          break;
+        }
+        case "Home": {
+          e.preventDefault(), X(0);
+          break;
+        }
+        case "End": {
+          e.preventDefault(), oe();
+          break;
+        }
+        case "Enter": {
+          e.preventDefault();
+          let i = M();
+          if (i) {
+            let l = new Event(Z);
+            i.dispatchEvent(l);
+          }
+        }
+      }
+  } }, t.createElement("label", { "cmdk-label": "", htmlFor: U.inputId, id: U.labelId, style: Te2 }, b), B4(r, (e) => t.createElement(de3.Provider, { value: E }, t.createElement(ue2.Provider, { value: U }, e))));
+});
+var he3 = t.forwardRef((r, o) => {
+  var _, I;
+  let n = useId(), u = t.useRef(null), c = t.useContext(fe3), d = K3(), f = pe3(r), p = (I = (_ = f.current) == null ? undefined : _.forceMount) != null ? I : c == null ? undefined : c.forceMount;
+  k2(() => {
+    if (!p)
+      return d.item(n, c == null ? undefined : c.id);
+  }, [p]);
+  let b = ve3(n, u, [r.value, r.children, u], r.keywords), m = ee3(), R = P2((v) => v.value && v.value === b.current), x = P2((v) => p || d.filter() === false ? true : v.search ? v.filtered.items.get(n) > 0 : true);
+  t.useEffect(() => {
+    let v = u.current;
+    if (!(!v || r.disabled))
+      return v.addEventListener(Z, C), () => v.removeEventListener(Z, C);
+  }, [x, r.onSelect, r.disabled]);
+  function C() {
+    var v, E;
+    S(), (E = (v = f.current).onSelect) == null || E.call(v, b.current);
+  }
+  function S() {
+    m.setState("value", b.current, true);
+  }
+  if (!x)
+    return null;
+  let { disabled: A, value: ge, onSelect: j, forceMount: O, keywords: $, ...q } = r;
+  return t.createElement(Primitive.div, { ref: composeRefs(u, o), ...q, id: n, "cmdk-item": "", role: "option", "aria-disabled": !!A, "aria-selected": !!R, "data-disabled": !!A, "data-selected": !!R, onPointerMove: A || d.getDisablePointerSelection() ? undefined : S, onClick: A ? undefined : C }, r.children);
+});
+var Ee3 = t.forwardRef((r, o) => {
+  let { heading: n, children: u, forceMount: c, ...d } = r, f = useId(), p = t.useRef(null), b = t.useRef(null), m = useId(), R = K3(), x = P2((S) => c || R.filter() === false ? true : S.search ? S.filtered.groups.has(f) : true);
+  k2(() => R.group(f), []), ve3(f, p, [r.value, r.heading, b]);
+  let C = t.useMemo(() => ({ id: f, forceMount: c }), [c]);
+  return t.createElement(Primitive.div, { ref: composeRefs(p, o), ...d, "cmdk-group": "", role: "presentation", hidden: x ? undefined : true }, n && t.createElement("div", { ref: b, "cmdk-group-heading": "", "aria-hidden": true, id: m }, n), B4(r, (S) => t.createElement("div", { "cmdk-group-items": "", role: "group", "aria-labelledby": n ? m : undefined }, t.createElement(fe3.Provider, { value: C }, S))));
+});
+var ye2 = t.forwardRef((r, o) => {
+  let { alwaysRender: n, ...u } = r, c = t.useRef(null), d = P2((f) => !f.search);
+  return !n && !d ? null : t.createElement(Primitive.div, { ref: composeRefs(c, o), ...u, "cmdk-separator": "", role: "separator" });
+});
+var Se3 = t.forwardRef((r, o) => {
+  let { onValueChange: n, ...u } = r, c = r.value != null, d = ee3(), f = P2((m) => m.search), p = P2((m) => m.selectedItemId), b = K3();
+  return t.useEffect(() => {
+    r.value != null && d.setState("search", r.value);
+  }, [r.value]), t.createElement(Primitive.input, { ref: o, ...u, "cmdk-input": "", autoComplete: "off", autoCorrect: "off", spellCheck: false, "aria-autocomplete": "list", role: "combobox", "aria-expanded": true, "aria-controls": b.listId, "aria-labelledby": b.labelId, "aria-activedescendant": p, id: b.inputId, type: "text", value: c ? r.value : f, onChange: (m) => {
+    c || d.setState("search", m.target.value), n == null || n(m.target.value);
+  } });
+});
+var Ce3 = t.forwardRef((r, o) => {
+  let { children: n, label: u = "Suggestions", ...c } = r, d = t.useRef(null), f = t.useRef(null), p = P2((m) => m.selectedItemId), b = K3();
+  return t.useEffect(() => {
+    if (f.current && d.current) {
+      let m = f.current, R = d.current, x, C = new ResizeObserver(() => {
+        x = requestAnimationFrame(() => {
+          let S = m.offsetHeight;
+          R.style.setProperty("--cmdk-list-height", S.toFixed(1) + "px");
+        });
+      });
+      return C.observe(m), () => {
+        cancelAnimationFrame(x), C.unobserve(m);
+      };
+    }
+  }, []), t.createElement(Primitive.div, { ref: composeRefs(d, o), ...c, "cmdk-list": "", role: "listbox", tabIndex: -1, "aria-activedescendant": p, "aria-label": u, id: b.listId }, B4(r, (m) => t.createElement("div", { ref: composeRefs(f, b.listInnerRef), "cmdk-list-sizer": "" }, m)));
+});
+var xe3 = t.forwardRef((r, o) => {
+  let { open: n, onOpenChange: u, overlayClassName: c, contentClassName: d, container: f, ...p } = r;
+  return t.createElement(Dialog, { open: n, onOpenChange: u }, t.createElement(DialogPortal, { container: f }, t.createElement(DialogOverlay, { "cmdk-overlay": "", className: c }), t.createElement(DialogContent, { "aria-label": r.label, "cmdk-dialog": "", className: d }, t.createElement(me2, { ref: o, ...p }))));
+});
+var Ie3 = t.forwardRef((r, o) => P2((u) => u.filtered.count === 0) ? t.createElement(Primitive.div, { ref: o, ...r, "cmdk-empty": "", role: "presentation" }) : null);
+var Pe = t.forwardRef((r, o) => {
+  let { progress: n, children: u, label: c = "Loading...", ...d } = r;
+  return t.createElement(Primitive.div, { ref: o, ...d, "cmdk-loading": "", role: "progressbar", "aria-valuenow": n, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": c }, B4(r, (f) => t.createElement("div", { "aria-hidden": true }, f)));
+});
+var _e3 = Object.assign(me2, { List: Ce3, Item: he3, Input: Se3, Group: Ee3, Separator: ye2, Dialog: xe3, Empty: Ie3, Loading: Pe });
+function we2(r, o) {
+  let n = r.nextElementSibling;
+  for (;n; ) {
+    if (n.matches(o))
+      return n;
+    n = n.nextElementSibling;
+  }
+}
+function De3(r, o) {
+  let n = r.previousElementSibling;
+  for (;n; ) {
+    if (n.matches(o))
+      return n;
+    n = n.previousElementSibling;
+  }
+}
+function pe3(r) {
+  let o = t.useRef(r);
+  return k2(() => {
+    o.current = r;
+  }), o;
+}
+var k2 = typeof window == "undefined" ? t.useEffect : t.useLayoutEffect;
+function L3(r) {
+  let o = t.useRef();
+  return o.current === undefined && (o.current = r()), o;
+}
+function P2(r) {
+  let o = ee3(), n = () => r(o.snapshot());
+  return t.useSyncExternalStore(o.subscribe, n, n);
+}
+function ve3(r, o, n, u = []) {
+  let c = t.useRef(), d = K3();
+  return k2(() => {
+    var b;
+    let f = (() => {
+      var m;
+      for (let R of n) {
+        if (typeof R == "string")
+          return R.trim();
+        if (typeof R == "object" && "current" in R)
+          return R.current ? (m = R.current.textContent) == null ? undefined : m.trim() : c.current;
+      }
+    })(), p = u.map((m) => m.trim());
+    d.value(r, f, p), (b = o.current) == null || b.setAttribute(T, f), c.current = f;
+  }), c;
+}
+var ke3 = () => {
+  let [r, o] = t.useState(), n = L3(() => new Map);
+  return k2(() => {
+    n.current.forEach((u) => u()), n.current = new Map;
+  }, [r]), (u, c) => {
+    n.current.set(u, c), o({});
+  };
+};
+function Me2(r) {
+  let o = r.type;
+  return typeof o == "function" ? o(r.props) : ("render" in o) ? o.render(r.props) : r;
+}
+function B4({ asChild: r, children: o }, n) {
+  return r && t.isValidElement(o) ? t.cloneElement(Me2(o), { ref: o.ref }, n(o.props.children)) : n(o);
+}
+var Te2 = { position: "absolute", width: "1px", height: "1px", padding: "0", margin: "-1px", overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", borderWidth: "0" };
+
+// apps/web/src/geometri4/ui/CommandPalette.tsx
+var import_react24 = __toESM(require_react(), 1);
+var jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
+function CommandPalette({ open, onClose, commands }) {
+  const [q, setQ] = import_react24.useState("");
+  import_react24.useEffect(() => {
+    if (open)
+      setQ("");
+  }, [open]);
+  if (!open)
+    return null;
+  return /* @__PURE__ */ jsx_runtime21.jsx("div", {
+    className: "geo-cmd-back",
+    onPointerDown: (e) => {
+      if (e.target === e.currentTarget)
+        onClose();
+    },
+    children: /* @__PURE__ */ jsx_runtime21.jsxs(_e3, {
+      className: "geo-cmd",
+      label: "Komut paleti",
+      children: [
+        /* @__PURE__ */ jsx_runtime21.jsx(_e3.Input, {
+          autoFocus: true,
+          value: q,
+          onValueChange: setQ,
+          placeholder: "Komut ara… (Esc kapat)",
+          className: "geo-cmd-input"
+        }),
+        /* @__PURE__ */ jsx_runtime21.jsxs(_e3.List, {
+          className: "geo-cmd-list",
+          children: [
+            /* @__PURE__ */ jsx_runtime21.jsx(_e3.Empty, {
+              className: "geo-cmd-empty",
+              children: "Sonuç yok"
+            }),
+            commands.map((c) => /* @__PURE__ */ jsx_runtime21.jsxs(_e3.Item, {
+              value: c.label + (c.hint ?? ""),
+              className: "geo-cmd-item",
+              onSelect: () => {
+                c.run();
+                onClose();
+              },
+              children: [
+                /* @__PURE__ */ jsx_runtime21.jsx("span", {
+                  children: c.label
+                }),
+                c.hint && /* @__PURE__ */ jsx_runtime21.jsx("kbd", {
+                  children: c.hint
+                })
+              ]
+            }, c.id))
+          ]
+        })
+      ]
+    })
+  });
+}
+
 // apps/web/src/geometri4/canvas/minimap.ts
 function worldBBox(doc, cam, W = 0, H = 0) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -33660,38 +40622,39 @@ function exportPNG(page, sw) {
 }
 
 // apps/web/src/geometri4/Editor.tsx
-var jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
+var jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
 function Editor(_props) {
   const D = useDoc();
-  const [size, setSize] = import_react21.useState({ W: 0, H: 0 });
-  const [tool, setToolState] = import_react21.useState("draw");
-  const [shapeMode, setShapeMode] = import_react21.useState("line");
+  const [size, setSize] = import_react25.useState({ W: 0, H: 0 });
+  const [tool, setToolState] = import_react25.useState("draw");
+  const [shapeMode, setShapeMode] = import_react25.useState("line");
   const effTool = tool === "draw" && shapeMode !== "line" ? shapeMode : tool;
-  const [selected, setSelected] = import_react21.useState(new Set);
-  const [draft, setDraft] = import_react21.useState(null);
-  const [rubber, setRubber] = import_react21.useState(null);
-  const [pageDraft, setPageDraft] = import_react21.useState(null);
-  const [hoverWall, setHoverWall] = import_react21.useState(null);
-  const [cursorWorld, setCursorWorld] = import_react21.useState({ x: 0, y: 0 });
-  const [status, setStatus] = import_react21.useState("");
-  const [flash, setFlash] = import_react21.useState(0);
-  const [toast, setToast] = import_react21.useState(null);
-  const [menu, setMenu] = import_react21.useState(null);
-  const [panelTab, setPanelTab] = import_react21.useState(null);
-  const miniRef = import_react21.useRef(null);
-  const canvasRef = import_react21.useRef(null);
-  const stageRef = import_react21.useRef(null);
+  const [selected, setSelected] = import_react25.useState(new Set);
+  const [draft, setDraft] = import_react25.useState(null);
+  const [rubber, setRubber] = import_react25.useState(null);
+  const [pageDraft, setPageDraft] = import_react25.useState(null);
+  const [hoverWall, setHoverWall] = import_react25.useState(null);
+  const [cursorWorld, setCursorWorld] = import_react25.useState({ x: 0, y: 0 });
+  const [snapPoint, setSnapPoint] = import_react25.useState(null);
+  const [status, setStatus] = import_react25.useState("");
+  const [flash, setFlash] = import_react25.useState(0);
+  const [toast, setToast] = import_react25.useState(null);
+  const [panelTab, setPanelTab] = import_react25.useState(null);
+  const [palette, setPalette] = import_react25.useState(false);
+  const miniRef = import_react25.useRef(null);
+  const canvasRef = import_react25.useRef(null);
+  const stageRef = import_react25.useRef(null);
   const doc = D.doc;
   const page = activePage(doc);
   const V = useView(doc, size.W, size.H);
-  const toastTimer = import_react21.useRef(null);
-  import_react21.useEffect(() => {
+  const toastTimer = import_react25.useRef(null);
+  import_react25.useEffect(() => {
     if (status) {
       setStatus(status);
       setFlash((n) => n + 1);
     }
   }, [status]);
-  import_react21.useEffect(() => {
+  import_react25.useEffect(() => {
     const st = stageRef.current;
     if (!st)
       return;
@@ -33700,26 +40663,25 @@ function Editor(_props) {
     setSize({ W: st.clientWidth, H: st.clientHeight });
     return () => ro.disconnect();
   }, []);
-  import_react21.useEffect(() => {
+  import_react25.useEffect(() => {
     if (size.W && size.H)
       V.sync(doc);
   }, [doc.zoom, size.W, size.H, doc.activePage, page.w, page.h, page.x, page.y]);
-  const showToast = import_react21.useCallback((t) => {
+  const showToast = import_react25.useCallback((t) => {
     setToast({ id: Date.now(), ...t });
     if (toastTimer.current)
       clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(null), 2600);
   }, []);
-  const setTool = import_react21.useCallback((t) => {
+  const setTool = import_react25.useCallback((t) => {
     setToolState(t);
     setDraft(null);
     setRubber(null);
     setPageDraft(null);
-    setMenu(null);
   }, []);
-  const ctxRef = import_react21.useRef({ doc, cam: V.camRef.current, page, tool, selected, draft, rubber, pageDraft, hoverWall, cursorWorld });
-  ctxRef.current = { doc, cam: V.camRef.current, page, tool: effTool, selected, draft, rubber, pageDraft, hoverWall, cursorWorld };
-  const input = import_react21.useMemo(() => createInput({
+  const ctxRef = import_react25.useRef({ doc, cam: V.camRef.current, page, tool, selected, draft, rubber, pageDraft, hoverWall, snapPoint, cursorWorld });
+  ctxRef.current = { doc, cam: V.camRef.current, page, tool: effTool, selected, draft, rubber, pageDraft, hoverWall, snapPoint, cursorWorld };
+  const input = import_react25.useMemo(() => createInput({
     get: () => ctxRef.current,
     snapD: (v, axis) => snapOnCanvas(v, D.doc, V.camRef.current.zoom, axis),
     snapW: (v, axis) => snapInPage(v, D.doc, activePage(D.doc), V.camRef.current.zoom, axis),
@@ -33731,6 +40693,8 @@ function Editor(_props) {
     setPageDraft: (d) => setPageDraft(d),
     setHoverWall: (id) => setHoverWall(id),
     setCursorWorld: (p) => setCursorWorld(p),
+    setSnapPoint: (p) => setSnapPoint(p),
+    setPoint: (pid, x, y, undo = true) => D.setPoint(pid, x, y, undo),
     panTo: (ox, oy) => {
       V.camRef.current = { ...V.camRef.current, ox, oy };
       V.redraw();
@@ -33752,16 +40716,16 @@ function Editor(_props) {
       D.setDoc((dd) => ({ ...dd, zoom: stepZoomPct(dd.zoom, dir) }));
     }
   }), [V.camRef, doc.sw, doc.activePage]);
-  import_react21.useEffect(() => {
+  import_react25.useEffect(() => {
     const cv = canvasRef.current;
     if (!cv || !size.W || !size.H)
       return;
-    const ov = { hoverWall, selected, draftLine: draft, rubber, pageDraft };
+    const ov = { hoverWall, selected, draftLine: draft, rubber, pageDraft, snapPoint };
     render(cv, size.W, size.H, doc, V.camRef.current, ov);
     if (miniRef.current)
       renderMini(miniRef.current, doc, V.camRef.current, size.W, size.H);
   });
-  import_react21.useEffect(() => {
+  import_react25.useEffect(() => {
     const st = stageRef.current;
     if (!st)
       return;
@@ -33769,12 +40733,22 @@ function Editor(_props) {
     st.addEventListener("wheel", h, { passive: false });
     return () => st.removeEventListener("wheel", h);
   }, [input]);
-  import_react21.useEffect(() => {
+  import_react25.useEffect(() => {
     const onKey = (e) => {
       const tag = e.target?.tagName ?? "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT")
         return;
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+      if (mod && (e.key === "P" || e.key === "p") && e.shiftKey) {
+        e.preventDefault();
+        setPalette((v) => !v);
+        return;
+      }
+      if (mod && (k === "k" || k === "p" && e.shiftKey)) {
+        e.preventDefault();
+        setPalette((v) => !v);
+        return;
+      }
       if (mod && k === "z") {
         e.preventDefault();
         if (e.shiftKey)
@@ -33800,7 +40774,6 @@ function Editor(_props) {
         setDraft(null);
         setRubber(null);
         setPageDraft(null);
-        setMenu(null);
         setStatus("İptal");
         return;
       }
@@ -33809,7 +40782,6 @@ function Editor(_props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [D, selected]);
   const onDown = (e) => {
-    setMenu(null);
     setPanelTab(null);
     const cv = canvasRef.current;
     if (!cv)
@@ -33833,10 +40805,49 @@ function Editor(_props) {
     input.onUp({ sx: e.clientX - r.left, sy: e.clientY - r.top, ctrl: e.ctrlKey });
   };
   const toolName = TOOLS.find((t) => t.id === tool)?.label ?? "";
-  return /* @__PURE__ */ jsx_runtime21.jsxs("div", {
+  const menuPlaceholder = null;
+  const commands = [
+    { id: "t-select", label: "Araç: Seç", hint: "V", run: () => setTool("select") },
+    { id: "t-draw", label: "Araç: Kalem (çizgi)", hint: "P", run: () => {
+      setTool("draw");
+      setShapeMode("line");
+    } },
+    { id: "t-rect", label: "Araç: Kalem → Dikdörtgen", run: () => {
+      setTool("draw");
+      setShapeMode("rect");
+    } },
+    { id: "t-circle", label: "Araç: Kalem → Daire", run: () => {
+      setTool("draw");
+      setShapeMode("circle");
+    } },
+    { id: "t-eraser", label: "Araç: Silgi", hint: "E", run: () => setTool("eraser") },
+    { id: "t-page", label: "Araç: Sayfa (yeni sayfa çiz)", run: () => setTool("page") },
+    { id: "t-pan", label: "Araç: Kaydır", hint: "H", run: () => setTool("pan") },
+    { id: "undo", label: "Geri al", hint: "Ctrl+Z", run: () => D.undo() },
+    { id: "redo", label: "İleri al", hint: "Ctrl+Y", run: () => D.redo() },
+    { id: "fit", label: "Tam sayfa (sayfayı sığdır)", run: () => V.fit(D.doc, D.setDoc) },
+    { id: "zin", label: "Yakınlaş", hint: "Ctrl+tekerlek ↑", run: () => input.onWheel({ deltaY: -1, ctrl: true, preventDefault: () => {} }) },
+    { id: "zout", label: "Uzaklaş", hint: "Ctrl+tekerlek ↓", run: () => input.onWheel({ deltaY: 1, ctrl: true, preventDefault: () => {} }) },
+    { id: "settings", label: "Ayarlar (grid, hücre, sayfa)", run: () => setPanelTab("settings") },
+    { id: "help", label: "Yardım / kısa rehber", run: () => setPanelTab("help") },
+    { id: "clear", label: "Sayfayı temizle", run: () => {
+      D.clearActive();
+      setSelected(new Set);
+    } },
+    { id: "dup", label: "Sayfayı kopyala", run: () => D.duplicatePage(page.id) },
+    { id: "delpage", label: "Sayfayı sil", run: () => {
+      D.removePage(page.id);
+      setSelected(new Set);
+    } },
+    { id: "grid", label: "Grid aç/kapa", run: () => D.setDoc((dd) => ({ ...dd, grid: { ...dd.grid, on: !dd.grid.on } })) },
+    { id: "snap", label: "Yapıştır aç/kapa", run: () => D.setDoc((dd) => ({ ...dd, grid: { ...dd.grid, snap: !dd.grid.snap } })) },
+    { id: "export-svg", label: "SVG indir", run: () => exportSVG(page, doc.sw) },
+    { id: "export-png", label: "PNG indir", run: () => exportPNG(page, doc.sw) }
+  ];
+  return /* @__PURE__ */ jsx_runtime22.jsxs("div", {
     className: "geo-edit",
     children: [
-      /* @__PURE__ */ jsx_runtime21.jsx(Bar, {
+      /* @__PURE__ */ jsx_runtime22.jsx(Bar, {
         doc,
         setDoc: D.setDoc,
         tool,
@@ -33870,40 +40881,154 @@ function Editor(_props) {
         shapeMode,
         setShapeMode
       }),
-      /* @__PURE__ */ jsx_runtime21.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime22.jsxs("div", {
         style: { flex: 1, display: "flex", minHeight: 0, position: "relative" },
         children: [
-          /* @__PURE__ */ jsx_runtime21.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime22.jsxs("div", {
             ref: stageRef,
             style: { flex: 1, position: "relative", minWidth: 0, overflow: "hidden" },
             children: [
-              toast && /* @__PURE__ */ jsx_runtime21.jsxs("div", {
+              toast && /* @__PURE__ */ jsx_runtime22.jsxs("div", {
                 className: "geo-toast",
                 children: [
-                  /* @__PURE__ */ jsx_runtime21.jsx("b", {
+                  /* @__PURE__ */ jsx_runtime22.jsx("b", {
                     children: toast.title
                   }),
-                  /* @__PURE__ */ jsx_runtime21.jsx("span", {
+                  /* @__PURE__ */ jsx_runtime22.jsx("span", {
                     children: toast.hint
                   })
                 ]
               }, toast.id),
-              /* @__PURE__ */ jsx_runtime21.jsx("canvas", {
-                ref: canvasRef,
-                style: { display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" },
-                onPointerDown: onDown,
-                onPointerMove: onMove,
-                onPointerUp: onUp,
-                onPointerCancel: onUp,
-                onContextMenu: (e) => {
-                  e.preventDefault();
-                  setMenu({ x: e.clientX, y: e.clientY });
-                }
+              /* @__PURE__ */ jsx_runtime22.jsxs(ContextMenu, {
+                children: [
+                  /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuTrigger, {
+                    asChild: true,
+                    children: /* @__PURE__ */ jsx_runtime22.jsx("canvas", {
+                      ref: canvasRef,
+                      style: { display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" },
+                      onPointerDown: onDown,
+                      onPointerMove: onMove,
+                      onPointerUp: onUp,
+                      onPointerCancel: onUp
+                    })
+                  }),
+                  /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuPortal, {
+                    children: /* @__PURE__ */ jsx_runtime22.jsxs(ContextMenuContent, {
+                      className: "geo-menu geo-menu-radix",
+                      collisionPadding: 8,
+                      onPointerDown: (e) => e.stopPropagation(),
+                      children: [
+                        selected.size > 0 && /* @__PURE__ */ jsx_runtime22.jsxs(jsx_runtime22.Fragment, {
+                          children: [
+                            /* @__PURE__ */ jsx_runtime22.jsxs(ContextMenuItem, {
+                              className: "geo-menu-item",
+                              onSelect: () => {
+                                D.removeWalls(new Set(selected));
+                                setSelected(new Set);
+                              },
+                              children: [
+                                "Sil ",
+                                /* @__PURE__ */ jsx_runtime22.jsx("span", {
+                                  children: "Del"
+                                })
+                              ]
+                            }),
+                            /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuItem, {
+                              className: "geo-menu-item",
+                              onSelect: () => setSelected(new Set),
+                              children: "Seçimi bırak"
+                            }),
+                            /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuSeparator, {
+                              className: "geo-menu-sep"
+                            })
+                          ]
+                        }),
+                        /* @__PURE__ */ jsx_runtime22.jsxs(ContextMenuItem, {
+                          className: "geo-menu-item",
+                          onSelect: () => D.undo(),
+                          children: [
+                            "Geri ",
+                            /* @__PURE__ */ jsx_runtime22.jsx("span", {
+                              children: "Ctrl+Z"
+                            })
+                          ]
+                        }),
+                        /* @__PURE__ */ jsx_runtime22.jsxs(ContextMenuItem, {
+                          className: "geo-menu-item",
+                          onSelect: () => D.redo(),
+                          children: [
+                            "İleri ",
+                            /* @__PURE__ */ jsx_runtime22.jsx("span", {
+                              children: "Ctrl+Y"
+                            })
+                          ]
+                        }),
+                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuItem, {
+                          className: "geo-menu-item",
+                          onSelect: () => {
+                            D.clearActive();
+                            setSelected(new Set);
+                          },
+                          children: "Sayfayı temizle"
+                        }),
+                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuItem, {
+                          className: "geo-menu-item",
+                          onSelect: () => D.duplicatePage(page.id),
+                          children: "Sayfayı kopyala"
+                        }),
+                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuItem, {
+                          className: "geo-menu-item",
+                          onSelect: () => {
+                            D.removePage(page.id);
+                            setSelected(new Set);
+                          },
+                          children: "Sayfayı sil"
+                        }),
+                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuSeparator, {
+                          className: "geo-menu-sep"
+                        }),
+                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuItem, {
+                          className: "geo-menu-item",
+                          onSelect: () => D.setDoc((dd) => ({ ...dd, zoom: stepZoomPct(dd.zoom, 1) })),
+                          children: "Yakınlaş"
+                        }),
+                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuItem, {
+                          className: "geo-menu-item",
+                          onSelect: () => D.setDoc((dd) => ({ ...dd, zoom: stepZoomPct(dd.zoom, -1) })),
+                          children: "Uzaklaş"
+                        }),
+                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuItem, {
+                          className: "geo-menu-item",
+                          onSelect: () => V.fit(D.doc, D.setDoc),
+                          children: "Tam sayfa"
+                        }),
+                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuSeparator, {
+                          className: "geo-menu-sep"
+                        }),
+                        /* @__PURE__ */ jsx_runtime22.jsxs(ContextMenuItem, {
+                          className: "geo-menu-item",
+                          onSelect: () => setPalette(true),
+                          children: [
+                            "Komut paleti ",
+                            /* @__PURE__ */ jsx_runtime22.jsx("span", {
+                              children: "Ctrl+Shift+P"
+                            })
+                          ]
+                        }),
+                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuItem, {
+                          className: "geo-menu-item",
+                          onSelect: () => setPanelTab("settings"),
+                          children: "Ayarlar"
+                        })
+                      ]
+                    })
+                  })
+                ]
               }),
-              /* @__PURE__ */ jsx_runtime21.jsx("div", {
+              /* @__PURE__ */ jsx_runtime22.jsx("div", {
                 className: "geo-mini",
                 title: "Mini harita — tıkla: oraya kaydır",
-                children: /* @__PURE__ */ jsx_runtime21.jsx("canvas", {
+                children: /* @__PURE__ */ jsx_runtime22.jsx("canvas", {
                   ref: miniRef,
                   width: 230,
                   height: 140,
@@ -33922,7 +41047,8 @@ function Editor(_props) {
               })
             ]
           }),
-          panelTab && /* @__PURE__ */ jsx_runtime21.jsx(SidePanel, {
+          menuPlaceholder,
+          panelTab && /* @__PURE__ */ jsx_runtime22.jsx(SidePanel, {
             tab: panelTab,
             setTab: setPanelTab,
             doc,
@@ -33931,144 +41057,34 @@ function Editor(_props) {
           })
         ]
       }),
-      menu && /* @__PURE__ */ jsx_runtime21.jsxs("div", {
-        className: "geo-menu",
-        style: { left: menu.x, top: menu.y },
-        onPointerDown: (e) => e.stopPropagation(),
-        children: [
-          selected.size > 0 && /* @__PURE__ */ jsx_runtime21.jsxs(jsx_runtime21.Fragment, {
-            children: [
-              /* @__PURE__ */ jsx_runtime21.jsxs("button", {
-                type: "button",
-                className: "geo-menu-item",
-                onClick: () => {
-                  D.removeWalls(new Set(selected));
-                  setSelected(new Set);
-                  setMenu(null);
-                },
-                children: [
-                  "Sil ",
-                  /* @__PURE__ */ jsx_runtime21.jsx("span", {
-                    children: "Del"
-                  })
-                ]
-              }),
-              /* @__PURE__ */ jsx_runtime21.jsx("button", {
-                type: "button",
-                className: "geo-menu-item",
-                onClick: () => {
-                  setSelected(new Set);
-                  setMenu(null);
-                },
-                children: "Seçimi bırak"
-              }),
-              /* @__PURE__ */ jsx_runtime21.jsx("div", {
-                className: "geo-menu-sep"
-              })
-            ]
-          }),
-          /* @__PURE__ */ jsx_runtime21.jsx("button", {
-            type: "button",
-            className: "geo-menu-item",
-            onClick: () => {
-              D.undo();
-              setMenu(null);
-            },
-            children: "Geri"
-          }),
-          /* @__PURE__ */ jsx_runtime21.jsx("button", {
-            type: "button",
-            className: "geo-menu-item",
-            onClick: () => {
-              D.redo();
-              setMenu(null);
-            },
-            children: "İleri"
-          }),
-          /* @__PURE__ */ jsx_runtime21.jsx("button", {
-            type: "button",
-            className: "geo-menu-item",
-            onClick: () => {
-              D.clearActive();
-              setSelected(new Set);
-              setMenu(null);
-            },
-            children: "Sayfayı temizle"
-          }),
-          /* @__PURE__ */ jsx_runtime21.jsx("button", {
-            type: "button",
-            className: "geo-menu-item",
-            onClick: () => {
-              D.duplicatePage(page.id);
-              setMenu(null);
-            },
-            children: "Sayfayı kopyala"
-          }),
-          /* @__PURE__ */ jsx_runtime21.jsx("button", {
-            type: "button",
-            className: "geo-menu-item",
-            onClick: () => {
-              D.removePage(page.id);
-              setSelected(new Set);
-              setMenu(null);
-            },
-            children: "Sayfayı sil"
-          }),
-          /* @__PURE__ */ jsx_runtime21.jsx("div", {
-            className: "geo-menu-sep"
-          }),
-          /* @__PURE__ */ jsx_runtime21.jsx("button", {
-            type: "button",
-            className: "geo-menu-item",
-            onClick: () => {
-              D.setDoc((dd) => ({ ...dd, zoom: stepZoomPct(dd.zoom, 1) }));
-              setMenu(null);
-            },
-            children: "Yakınlaş"
-          }),
-          /* @__PURE__ */ jsx_runtime21.jsx("button", {
-            type: "button",
-            className: "geo-menu-item",
-            onClick: () => {
-              D.setDoc((dd) => ({ ...dd, zoom: stepZoomPct(dd.zoom, -1) }));
-              setMenu(null);
-            },
-            children: "Uzaklaş"
-          }),
-          /* @__PURE__ */ jsx_runtime21.jsx("button", {
-            type: "button",
-            className: "geo-menu-item",
-            onClick: () => {
-              V.fit(D.doc, D.setDoc);
-              setMenu(null);
-            },
-            children: "Tam sayfa"
-          })
-        ]
+      /* @__PURE__ */ jsx_runtime22.jsx(CommandPalette, {
+        open: palette,
+        onClose: () => setPalette(false),
+        commands
       }),
-      /* @__PURE__ */ jsx_runtime21.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime22.jsxs("div", {
         className: "geo-status",
         children: [
-          /* @__PURE__ */ jsx_runtime21.jsxs("span", {
+          /* @__PURE__ */ jsx_runtime22.jsxs("span", {
             children: [
               "X ",
-              /* @__PURE__ */ jsx_runtime21.jsx("b", {
+              /* @__PURE__ */ jsx_runtime22.jsx("b", {
                 children: cursorWorld.x
               }),
               " Y ",
-              /* @__PURE__ */ jsx_runtime21.jsx("b", {
+              /* @__PURE__ */ jsx_runtime22.jsx("b", {
                 children: cursorWorld.y
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime21.jsx("span", {
+          /* @__PURE__ */ jsx_runtime22.jsx("span", {
             className: "geo-status-msg",
             children: status || toolName
           }, flash),
-          /* @__PURE__ */ jsx_runtime21.jsx("span", {
+          /* @__PURE__ */ jsx_runtime22.jsx("span", {
             style: { flex: 1 }
           }),
-          /* @__PURE__ */ jsx_runtime21.jsxs("span", {
+          /* @__PURE__ */ jsx_runtime22.jsxs("span", {
             children: [
               page.name,
               " · ",
@@ -34077,7 +41093,7 @@ function Editor(_props) {
               Math.round(page.h)
             ]
           }),
-          /* @__PURE__ */ jsx_runtime21.jsxs("span", {
+          /* @__PURE__ */ jsx_runtime22.jsxs("span", {
             children: [
               doc.zoom,
               "%"
@@ -34090,8 +41106,8 @@ function Editor(_props) {
 }
 
 // apps/web/src/devmode.tsx
-var import_react22 = __toESM(require_react(), 1);
-var jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
+var import_react26 = __toESM(require_react(), 1);
+var jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
 var GLOBAL_OLAYLAR = [];
 var DINLEYENLER = new Set;
 function devOlay(seviye, kaynak, mesaj) {
@@ -34136,10 +41152,10 @@ function devYakala() {
 }
 var RENK = { hata: "var(--bad)", uyari: "var(--warn)", bilgi: "var(--muted)" };
 function DevModeView() {
-  const [olaylar, setOlaylar] = import_react22.useState(() => [...GLOBAL_OLAYLAR]);
-  const [filtre, setFiltre] = import_react22.useState("hepsi");
-  const [dev, setDev] = import_react22.useState(false);
-  import_react22.useEffect(() => {
+  const [olaylar, setOlaylar] = import_react26.useState(() => [...GLOBAL_OLAYLAR]);
+  const [filtre, setFiltre] = import_react26.useState("hepsi");
+  const [dev, setDev] = import_react26.useState(false);
+  import_react26.useEffect(() => {
     const yenile = () => setOlaylar([...GLOBAL_OLAYLAR]);
     DINLEYENLER.add(yenile);
     fetch("/__dev").then((r) => r.ok ? r.json() : { dev: false }).then((j) => setDev(Boolean(j?.dev))).catch(() => {});
@@ -34149,24 +41165,24 @@ function DevModeView() {
   }, []);
   const g = olaylar.filter((o) => filtre === "hepsi" || o.seviye === filtre).reverse();
   const say = (s) => olaylar.filter((o) => o.seviye === s).length;
-  return /* @__PURE__ */ jsx_runtime22.jsxs("div", {
+  return /* @__PURE__ */ jsx_runtime23.jsxs("div", {
     style: { display: "flex", flexDirection: "column", height: "100%", background: "var(--bg)", color: "var(--text)", fontFamily: "var(--mono)", fontSize: 12 },
     children: [
-      /* @__PURE__ */ jsx_runtime22.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime23.jsxs("div", {
         style: { display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderBottom: "1px solid var(--line)", flexWrap: "wrap" },
         children: [
-          /* @__PURE__ */ jsx_runtime22.jsx("span", {
+          /* @__PURE__ */ jsx_runtime23.jsx("span", {
             style: { fontWeight: 600, letterSpacing: ".08em" },
             children: "DEV MODE"
           }),
-          /* @__PURE__ */ jsx_runtime22.jsx("span", {
+          /* @__PURE__ */ jsx_runtime23.jsx("span", {
             style: { color: "var(--faint)", fontSize: 11 },
             children: dev ? "development sunucusu açık" : "production (dev sunucusu yok)"
           }),
-          /* @__PURE__ */ jsx_runtime22.jsx("span", {
+          /* @__PURE__ */ jsx_runtime23.jsx("span", {
             style: { flex: 1 }
           }),
-          ["hepsi", "hata", "uyari", "bilgi"].map((k) => /* @__PURE__ */ jsx_runtime22.jsxs("button", {
+          ["hepsi", "hata", "uyari", "bilgi"].map((k) => /* @__PURE__ */ jsx_runtime23.jsxs("button", {
             type: "button",
             className: "btn ghost mini",
             onClick: () => setFiltre(k),
@@ -34178,13 +41194,13 @@ function DevModeView() {
               ")"
             ]
           }, k)),
-          /* @__PURE__ */ jsx_runtime22.jsx("button", {
+          /* @__PURE__ */ jsx_runtime23.jsx("button", {
             type: "button",
             className: "btn ghost mini",
             onClick: devTemizle,
             children: "Temizle"
           }),
-          /* @__PURE__ */ jsx_runtime22.jsx("button", {
+          /* @__PURE__ */ jsx_runtime23.jsx("button", {
             type: "button",
             className: "btn ghost mini",
             onClick: () => location.reload(),
@@ -34192,29 +41208,29 @@ function DevModeView() {
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime22.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime23.jsxs("div", {
         style: { flex: 1, overflowY: "auto", padding: "8px 12px" },
         children: [
-          !g.length && /* @__PURE__ */ jsx_runtime22.jsx("div", {
+          !g.length && /* @__PURE__ */ jsx_runtime23.jsx("div", {
             style: { color: "var(--faint)", padding: 12 },
             children: "Kayıt yok. Hatalar ve uyarılar burada görünecek."
           }),
-          g.map((o, i) => /* @__PURE__ */ jsx_runtime22.jsxs("div", {
+          g.map((o, i) => /* @__PURE__ */ jsx_runtime23.jsxs("div", {
             style: { display: "flex", gap: 10, padding: "6px 8px", borderLeft: `2px solid ${RENK[o.seviye]}`, background: "var(--panel)", borderRadius: 4, marginBottom: 4 },
             children: [
-              /* @__PURE__ */ jsx_runtime22.jsx("span", {
+              /* @__PURE__ */ jsx_runtime23.jsx("span", {
                 style: { color: "var(--faint)", fontSize: 10.5, flex: "0 0 68px" },
                 children: new Date(o.t).toLocaleTimeString("tr-TR")
               }),
-              /* @__PURE__ */ jsx_runtime22.jsx("span", {
+              /* @__PURE__ */ jsx_runtime23.jsx("span", {
                 style: { color: RENK[o.seviye], fontSize: 10.5, flex: "0 0 64px", textTransform: "uppercase" },
                 children: o.seviye
               }),
-              /* @__PURE__ */ jsx_runtime22.jsx("span", {
+              /* @__PURE__ */ jsx_runtime23.jsx("span", {
                 style: { color: "var(--muted)", fontSize: 10.5, flex: "0 0 64px" },
                 children: o.kaynak
               }),
-              /* @__PURE__ */ jsx_runtime22.jsx("span", {
+              /* @__PURE__ */ jsx_runtime23.jsx("span", {
                 style: { flex: 1, whiteSpace: "pre-wrap", wordBreak: "break-word", color: o.seviye === "bilgi" ? "var(--text)" : "var(--text)" },
                 children: o.mesaj
               })
@@ -34227,70 +41243,70 @@ function DevModeView() {
 }
 
 // apps/web/src/home.tsx
-var jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
+var jsx_runtime24 = __toESM(require_jsx_runtime(), 1);
 function HomeView(props) {
   const { t } = props;
   const eylemler = [
-    { k: "chat", ad: t("tab.chat"), ikon: /* @__PURE__ */ jsx_runtime23.jsx(ChatIcon, {
+    { k: "chat", ad: t("tab.chat"), ikon: /* @__PURE__ */ jsx_runtime24.jsx(ChatIcon, {
       size: 16
     }), ai: true },
-    { k: "browser", ad: t("tab.browser"), ikon: /* @__PURE__ */ jsx_runtime23.jsx(Globe2, {
+    { k: "browser", ad: t("tab.browser"), ikon: /* @__PURE__ */ jsx_runtime24.jsx(Globe2, {
       size: 16
     }) },
-    { k: "terminal", ad: t("tab.terminal"), ikon: /* @__PURE__ */ jsx_runtime23.jsx(TerminalIcon, {
+    { k: "terminal", ad: t("tab.terminal"), ikon: /* @__PURE__ */ jsx_runtime24.jsx(TerminalIcon, {
       size: 16
     }) },
-    { k: "files", ad: t("tab.files"), ikon: /* @__PURE__ */ jsx_runtime23.jsx(FolderIcon, {
+    { k: "files", ad: t("tab.files"), ikon: /* @__PURE__ */ jsx_runtime24.jsx(FolderIcon, {
       size: 16
     }) }
   ];
   const gorunen = eylemler.filter((e) => props.ai || !e.ai);
-  return /* @__PURE__ */ jsx_runtime23.jsx("div", {
+  return /* @__PURE__ */ jsx_runtime24.jsx("div", {
     className: "panel-kaydir",
-    children: /* @__PURE__ */ jsx_runtime23.jsxs("div", {
+    children: /* @__PURE__ */ jsx_runtime24.jsxs("div", {
       className: "ev-sayfa",
       children: [
-        /* @__PURE__ */ jsx_runtime23.jsxs("header", {
+        /* @__PURE__ */ jsx_runtime24.jsxs("header", {
           className: "ev-bas2",
           children: [
-            /* @__PURE__ */ jsx_runtime23.jsx("h1", {
+            /* @__PURE__ */ jsx_runtime24.jsx("h1", {
               children: t("home.title")
             }),
-            /* @__PURE__ */ jsx_runtime23.jsx("p", {
+            /* @__PURE__ */ jsx_runtime24.jsx("p", {
               children: t("home.sub")
             })
           ]
         }),
-        /* @__PURE__ */ jsx_runtime23.jsx("div", {
+        /* @__PURE__ */ jsx_runtime24.jsx("div", {
           className: "ev-hizli",
           "data-adet": gorunen.length,
-          children: gorunen.map((e) => /* @__PURE__ */ jsx_runtime23.jsxs("button", {
+          children: gorunen.map((e) => /* @__PURE__ */ jsx_runtime24.jsxs("button", {
             type: "button",
             onClick: () => props.onOpen(e.k),
             children: [
               e.ikon,
-              /* @__PURE__ */ jsx_runtime23.jsx("span", {
+              /* @__PURE__ */ jsx_runtime24.jsx("span", {
                 children: e.ad
               })
             ]
           }, e.k))
         }),
-        props.ai && props.threads.length > 0 && /* @__PURE__ */ jsx_runtime23.jsxs("section", {
+        props.ai && props.threads.length > 0 && /* @__PURE__ */ jsx_runtime24.jsxs("section", {
           className: "ev-bolum",
           children: [
-            /* @__PURE__ */ jsx_runtime23.jsx("h2", {
+            /* @__PURE__ */ jsx_runtime24.jsx("h2", {
               children: t("home.recent")
             }),
-            /* @__PURE__ */ jsx_runtime23.jsx("div", {
+            /* @__PURE__ */ jsx_runtime24.jsx("div", {
               className: "ev-oturumlar",
-              children: props.threads.slice(0, 3).map((o) => /* @__PURE__ */ jsx_runtime23.jsxs("button", {
+              children: props.threads.slice(0, 3).map((o) => /* @__PURE__ */ jsx_runtime24.jsxs("button", {
                 type: "button",
                 onClick: () => props.onOpenThread(o.id),
                 children: [
-                  /* @__PURE__ */ jsx_runtime23.jsx("span", {
+                  /* @__PURE__ */ jsx_runtime24.jsx("span", {
                     children: o.title || t("session.untitled")
                   }),
-                  /* @__PURE__ */ jsx_runtime23.jsxs("small", {
+                  /* @__PURE__ */ jsx_runtime24.jsxs("small", {
                     children: [
                       o.count,
                       " ",
@@ -34304,24 +41320,24 @@ function HomeView(props) {
             })
           ]
         }),
-        props.gezinti.length > 0 && /* @__PURE__ */ jsx_runtime23.jsxs("section", {
+        props.gezinti.length > 0 && /* @__PURE__ */ jsx_runtime24.jsxs("section", {
           className: "ev-bolum",
           children: [
-            /* @__PURE__ */ jsx_runtime23.jsx("h2", {
+            /* @__PURE__ */ jsx_runtime24.jsx("h2", {
               children: t("home.sites")
             }),
-            /* @__PURE__ */ jsx_runtime23.jsx("div", {
+            /* @__PURE__ */ jsx_runtime24.jsx("div", {
               className: "ev-siteler",
-              children: props.gezinti.map((g) => /* @__PURE__ */ jsx_runtime23.jsxs("button", {
+              children: props.gezinti.map((g) => /* @__PURE__ */ jsx_runtime24.jsxs("button", {
                 type: "button",
                 className: "ev-site",
                 title: g.url,
                 onClick: () => props.onOpenSite(g.url),
                 children: [
-                  /* @__PURE__ */ jsx_runtime23.jsx(Globe2, {
+                  /* @__PURE__ */ jsx_runtime24.jsx(Globe2, {
                     size: 11
                   }),
-                  /* @__PURE__ */ jsx_runtime23.jsx("span", {
+                  /* @__PURE__ */ jsx_runtime24.jsx("span", {
                     children: g.ad
                   })
                 ]
@@ -34359,22 +41375,22 @@ AI can be turned off in Settings > General: Home, Browser, Terminal and Files st
 Limits: localhost only and no auth; no installer or auto-update; agents/workflows/swarms are definitions without a runner; no artifact preview; no cost tracking; the whole message list is sent as context; terminal is a real PTY but the app has no PTY session restore.`;
 
 // apps/web/src/info.tsx
-var import_react23 = __toESM(require_react(), 1);
-var jsx_runtime24 = __toESM(require_jsx_runtime(), 1);
+var import_react27 = __toESM(require_react(), 1);
+var jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
 function Kapat({ onClose }) {
-  return /* @__PURE__ */ jsx_runtime24.jsx("button", {
+  return /* @__PURE__ */ jsx_runtime25.jsx("button", {
     type: "button",
     className: "diyalog-kapat",
     onClick: onClose,
     "aria-label": "close",
-    children: /* @__PURE__ */ jsx_runtime24.jsx(Close, {
+    children: /* @__PURE__ */ jsx_runtime25.jsx(Close, {
       size: 13
     })
   });
 }
 function InfoDialog(props) {
   const { t, open } = props;
-  import_react23.useEffect(() => {
+  import_react27.useEffect(() => {
     if (!open)
       return;
     const esc = (e) => {
@@ -34392,129 +41408,129 @@ function InfoDialog(props) {
     [t("info.database"), "data/" + APP_DATA_FILE],
     [t("info.data"), "data/"]
   ];
-  return /* @__PURE__ */ jsx_runtime24.jsx("div", {
+  return /* @__PURE__ */ jsx_runtime25.jsx("div", {
     className: "perde",
     onClick: props.onClose,
-    children: /* @__PURE__ */ jsx_runtime24.jsxs("div", {
+    children: /* @__PURE__ */ jsx_runtime25.jsxs("div", {
       className: "diyalog hakkinda",
       onClick: (e) => e.stopPropagation(),
       role: "dialog",
       children: [
-        /* @__PURE__ */ jsx_runtime24.jsx(Kapat, {
+        /* @__PURE__ */ jsx_runtime25.jsx(Kapat, {
           onClose: props.onClose
         }),
-        /* @__PURE__ */ jsx_runtime24.jsx(Wordmark, {
+        /* @__PURE__ */ jsx_runtime25.jsx(Wordmark, {
           width: 152,
           className: "hakkinda-logo"
         }),
-        /* @__PURE__ */ jsx_runtime24.jsx("p", {
+        /* @__PURE__ */ jsx_runtime25.jsx("p", {
           className: "hakkinda-not",
           children: t("info.note")
         }),
-        /* @__PURE__ */ jsx_runtime24.jsx("div", {
+        /* @__PURE__ */ jsx_runtime25.jsx("div", {
           className: "hakkinda-tablo",
-          children: satirlar.map(([ad, deger]) => /* @__PURE__ */ jsx_runtime24.jsxs("div", {
+          children: satirlar.map(([ad, deger]) => /* @__PURE__ */ jsx_runtime25.jsxs("div", {
             children: [
-              /* @__PURE__ */ jsx_runtime24.jsx("span", {
+              /* @__PURE__ */ jsx_runtime25.jsx("span", {
                 children: ad
               }),
-              /* @__PURE__ */ jsx_runtime24.jsx("span", {
+              /* @__PURE__ */ jsx_runtime25.jsx("span", {
                 className: "mono",
                 children: deger
               })
             ]
           }, ad))
         }),
-        /* @__PURE__ */ jsx_runtime24.jsxs("div", {
+        /* @__PURE__ */ jsx_runtime25.jsxs("div", {
           className: "hakkinda-kisa",
           children: [
-            /* @__PURE__ */ jsx_runtime24.jsx("span", {
+            /* @__PURE__ */ jsx_runtime25.jsx("span", {
               className: "hakkinda-bas",
               children: t("info.shortcuts")
             }),
-            /* @__PURE__ */ jsx_runtime24.jsxs("div", {
+            /* @__PURE__ */ jsx_runtime25.jsxs("div", {
               className: "kisa-izgara",
               children: [
-                /* @__PURE__ */ jsx_runtime24.jsxs("span", {
+                /* @__PURE__ */ jsx_runtime25.jsxs("span", {
                   children: [
-                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
                       children: "Ctrl"
                     }),
                     " ",
-                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
                       children: "K"
                     }),
                     " ",
                     t("info.command")
                   ]
                 }),
-                /* @__PURE__ */ jsx_runtime24.jsxs("span", {
+                /* @__PURE__ */ jsx_runtime25.jsxs("span", {
                   children: [
-                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
                       children: "Ctrl"
                     }),
                     " ",
-                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
                       children: "T"
                     }),
                     " ",
                     t("tab.newChat")
                   ]
                 }),
-                /* @__PURE__ */ jsx_runtime24.jsxs("span", {
+                /* @__PURE__ */ jsx_runtime25.jsxs("span", {
                   children: [
-                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
                       children: "Ctrl"
                     }),
                     " ",
-                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
                       children: "W"
                     }),
                     " ",
                     t("info.closeTab")
                   ]
                 }),
-                /* @__PURE__ */ jsx_runtime24.jsxs("span", {
+                /* @__PURE__ */ jsx_runtime25.jsxs("span", {
                   children: [
-                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
                       children: "Ctrl"
                     }),
                     " ",
-                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
                       children: ","
                     }),
                     " ",
                     t("tab.settings")
                   ]
                 }),
-                /* @__PURE__ */ jsx_runtime24.jsxs("span", {
+                /* @__PURE__ */ jsx_runtime25.jsxs("span", {
                   children: [
-                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
                       children: "Ctrl"
                     }),
                     " ",
-                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
                       children: "Shift"
                     }),
                     " ",
-                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
                       children: "S"
                     }),
                     " ",
                     t("tab.sessions")
                   ]
                 }),
-                /* @__PURE__ */ jsx_runtime24.jsxs("span", {
+                /* @__PURE__ */ jsx_runtime25.jsxs("span", {
                   children: [
-                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
                       children: "Ctrl"
                     }),
                     " ",
-                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
                       children: "Shift"
                     }),
                     " ",
-                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
                       children: "E"
                     }),
                     " ",
@@ -34531,7 +41547,7 @@ function InfoDialog(props) {
 }
 function ConfirmDialog(props) {
   const { onay, t } = props;
-  import_react23.useEffect(() => {
+  import_react27.useEffect(() => {
     if (!onay)
       return;
     const esc = (e) => {
@@ -34543,30 +41559,30 @@ function ConfirmDialog(props) {
   }, [onay, props]);
   if (!onay)
     return null;
-  return /* @__PURE__ */ jsx_runtime24.jsx("div", {
+  return /* @__PURE__ */ jsx_runtime25.jsx("div", {
     className: "perde",
     onClick: props.onClose,
-    children: /* @__PURE__ */ jsx_runtime24.jsxs("div", {
+    children: /* @__PURE__ */ jsx_runtime25.jsxs("div", {
       className: "diyalog kucuk",
       onClick: (e) => e.stopPropagation(),
       role: "dialog",
       children: [
-        /* @__PURE__ */ jsx_runtime24.jsx("h3", {
+        /* @__PURE__ */ jsx_runtime25.jsx("h3", {
           children: onay.baslik
         }),
-        onay.metin && /* @__PURE__ */ jsx_runtime24.jsx("p", {
+        onay.metin && /* @__PURE__ */ jsx_runtime25.jsx("p", {
           children: onay.metin
         }),
-        /* @__PURE__ */ jsx_runtime24.jsxs("div", {
+        /* @__PURE__ */ jsx_runtime25.jsxs("div", {
           className: "diyalog-eylem",
           children: [
-            /* @__PURE__ */ jsx_runtime24.jsx("button", {
+            /* @__PURE__ */ jsx_runtime25.jsx("button", {
               type: "button",
               className: "sayfa-btn",
               onClick: props.onClose,
               children: t("dialog.cancel")
             }),
-            /* @__PURE__ */ jsx_runtime24.jsx("button", {
+            /* @__PURE__ */ jsx_runtime25.jsx("button", {
               type: "button",
               className: `sayfa-btn ${onay.tehlike === false ? "dolu" : "tehlike"}`,
               onClick: () => {
@@ -34583,7 +41599,7 @@ function ConfirmDialog(props) {
 }
 
 // apps/web/src/app.tsx
-var jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
+var jsx_runtime26 = __toESM(require_jsx_runtime(), 1);
 var SURUM = "v1.0";
 function oku(anahtar, ilk) {
   try {
@@ -34633,11 +41649,11 @@ function kimlik() {
 }
 function PencereKontrol({ t }) {
   const api = winApi();
-  const [acik, setAcik] = import_react24.useState(false);
-  const [max, setMax] = import_react24.useState(false);
-  const [dev, setDev] = import_react24.useState(false);
-  const [yapiyor, setYapiyor] = import_react24.useState(false);
-  import_react24.useEffect(() => {
+  const [acik, setAcik] = import_react28.useState(false);
+  const [max, setMax] = import_react28.useState(false);
+  const [dev, setDev] = import_react28.useState(false);
+  const [yapiyor, setYapiyor] = import_react28.useState(false);
+  import_react28.useEffect(() => {
     let iptal = false;
     fetch("/__dev").then((r) => r.ok ? r.json() : { dev: false }).then((j) => {
       if (!iptal)
@@ -34656,13 +41672,13 @@ function PencereKontrol({ t }) {
     } catch {}
     location.reload();
   }
-  import_react24.useEffect(() => {
+  import_react28.useEffect(() => {
     if (!api)
       return;
     api.isMax().then(setMax).catch(() => {});
     return api.onState(setMax);
   }, [api]);
-  import_react24.useEffect(() => {
+  import_react28.useEffect(() => {
     if (!acik)
       return;
     const esc = (e) => {
@@ -34674,12 +41690,12 @@ function PencereKontrol({ t }) {
   }, [acik]);
   if (!api)
     return null;
-  return /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+  return /* @__PURE__ */ jsx_runtime26.jsxs("div", {
     className: `pencere ${acik ? "acik" : ""}`,
     children: [
-      dev && /* @__PURE__ */ jsx_runtime25.jsxs(jsx_runtime25.Fragment, {
+      dev && /* @__PURE__ */ jsx_runtime26.jsxs(jsx_runtime26.Fragment, {
         children: [
-          /* @__PURE__ */ jsx_runtime25.jsx("button", {
+          /* @__PURE__ */ jsx_runtime26.jsx("button", {
             type: "button",
             title: "Değişiklikleri derle ve sayfayı yenile (dev)",
             onClick: buildReload,
@@ -34687,56 +41703,56 @@ function PencereKontrol({ t }) {
             style: { height: 24, padding: "0 8px", borderRadius: 6, border: "1px solid var(--line-2)", background: yapiyor ? "var(--panel-3)" : "var(--panel-2)", color: "var(--text)", fontSize: 10.5, fontFamily: "var(--mono)", whiteSpace: "nowrap", cursor: yapiyor ? "default" : "pointer" },
             children: yapiyor ? "Derleniyor…" : "Build & Reload"
           }),
-          /* @__PURE__ */ jsx_runtime25.jsx("span", {
+          /* @__PURE__ */ jsx_runtime26.jsx("span", {
             style: { width: 1, height: 16, background: "var(--line-2)", margin: "0 4px" }
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime26.jsxs("div", {
         className: "pencere-grup",
         children: [
-          /* @__PURE__ */ jsx_runtime25.jsx("button", {
+          /* @__PURE__ */ jsx_runtime26.jsx("button", {
             type: "button",
             title: t("window.minimize"),
             onClick: () => {
               api.minimize();
               setAcik(false);
             },
-            children: /* @__PURE__ */ jsx_runtime25.jsx(Minus2, {})
+            children: /* @__PURE__ */ jsx_runtime26.jsx(Minus2, {})
           }),
-          /* @__PURE__ */ jsx_runtime25.jsx("button", {
+          /* @__PURE__ */ jsx_runtime26.jsx("button", {
             type: "button",
             title: max ? t("window.restore") : t("window.maximize"),
             onClick: () => api.toggleMax(),
-            children: /* @__PURE__ */ jsx_runtime25.jsx(Square2, {
+            children: /* @__PURE__ */ jsx_runtime26.jsx(Square2, {
               size: max ? 9 : 11
             })
           }),
-          /* @__PURE__ */ jsx_runtime25.jsx("button", {
+          /* @__PURE__ */ jsx_runtime26.jsx("button", {
             type: "button",
             className: "kapat",
             title: t("window.close"),
             onClick: () => api.close(),
-            children: /* @__PURE__ */ jsx_runtime25.jsx(Close, {
+            children: /* @__PURE__ */ jsx_runtime26.jsx(Close, {
               size: 13
             })
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime25.jsx("button", {
+      /* @__PURE__ */ jsx_runtime26.jsx("button", {
         type: "button",
         className: "pencere-tek",
         title: t("window.controls"),
         onClick: () => setAcik((v) => !v),
-        children: /* @__PURE__ */ jsx_runtime25.jsx(More, {})
+        children: /* @__PURE__ */ jsx_runtime26.jsx(More, {})
       })
     ]
   });
 }
 function PersonaMenu(props) {
-  const [acik, setAcik] = import_react24.useState(false);
-  const ref = import_react24.useRef(null);
-  import_react24.useEffect(() => {
+  const [acik, setAcik] = import_react28.useState(false);
+  const ref = import_react28.useRef(null);
+  import_react28.useEffect(() => {
     if (!acik)
       return;
     const kapat = (e) => {
@@ -34755,34 +41771,34 @@ function PersonaMenu(props) {
     };
   }, [acik]);
   const aktif = props.profiller.find((p) => p.id === props.aktifId) ?? props.profiller[0];
-  return /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+  return /* @__PURE__ */ jsx_runtime26.jsxs("div", {
     className: "durum-menu-kap",
     ref,
     children: [
-      /* @__PURE__ */ jsx_runtime25.jsxs("button", {
+      /* @__PURE__ */ jsx_runtime26.jsxs("button", {
         type: "button",
         className: "durum-kisi",
         title: props.t("persona.pick"),
         "aria-expanded": acik,
         onClick: () => setAcik((v) => !v),
         children: [
-          /* @__PURE__ */ jsx_runtime25.jsx("span", {
+          /* @__PURE__ */ jsx_runtime26.jsx("span", {
             className: "durum-kisi-ad",
             children: aktif?.ad ?? "Default"
           }),
-          /* @__PURE__ */ jsx_runtime25.jsx(ChevronDown2, {
+          /* @__PURE__ */ jsx_runtime26.jsx(ChevronDown2, {
             size: 12
           })
         ]
       }),
-      acik && /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+      acik && /* @__PURE__ */ jsx_runtime26.jsxs("div", {
         className: "durum-menu",
         children: [
-          /* @__PURE__ */ jsx_runtime25.jsx("span", {
+          /* @__PURE__ */ jsx_runtime26.jsx("span", {
             className: "durum-menu-bas",
             children: props.t("persona.pick")
           }),
-          props.profiller.map((p) => /* @__PURE__ */ jsx_runtime25.jsxs("button", {
+          props.profiller.map((p) => /* @__PURE__ */ jsx_runtime26.jsxs("button", {
             type: "button",
             className: p.id === props.aktifId ? "secili" : "",
             onClick: () => {
@@ -34790,24 +41806,24 @@ function PersonaMenu(props) {
               setAcik(false);
             },
             children: [
-              /* @__PURE__ */ jsx_runtime25.jsx("span", {
+              /* @__PURE__ */ jsx_runtime26.jsx("span", {
                 children: p.ad
               }),
-              p.id === props.aktifId && /* @__PURE__ */ jsx_runtime25.jsx(Check2, {
+              p.id === props.aktifId && /* @__PURE__ */ jsx_runtime26.jsx(Check2, {
                 size: 12
               })
             ]
           }, p.id)),
-          /* @__PURE__ */ jsx_runtime25.jsx("div", {
+          /* @__PURE__ */ jsx_runtime26.jsx("div", {
             className: "durum-menu-ayrac"
           }),
-          /* @__PURE__ */ jsx_runtime25.jsx("button", {
+          /* @__PURE__ */ jsx_runtime26.jsx("button", {
             type: "button",
             onClick: () => {
               setAcik(false);
               props.onEdit();
             },
-            children: /* @__PURE__ */ jsx_runtime25.jsx("span", {
+            children: /* @__PURE__ */ jsx_runtime26.jsx("span", {
               children: props.t("persona.manage")
             })
           })
@@ -34817,49 +41833,49 @@ function PersonaMenu(props) {
   });
 }
 function App() {
-  const [gateway, setGateway] = import_react24.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
-  const [acik, setAcik] = import_react24.useState(false);
-  const [modeller, setModeller] = import_react24.useState([]);
-  const [tipler, setTipler] = import_react24.useState(null);
-  const [sayilar, setSayilar] = import_react24.useState({});
-  const [threads, setThreads] = import_react24.useState([]);
-  import_react24.useEffect(() => {
+  const [gateway, setGateway] = import_react28.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
+  const [acik, setAcik] = import_react28.useState(false);
+  const [modeller, setModeller] = import_react28.useState([]);
+  const [tipler, setTipler] = import_react28.useState(null);
+  const [sayilar, setSayilar] = import_react28.useState({});
+  const [threads, setThreads] = import_react28.useState([]);
+  import_react28.useEffect(() => {
     document.title = APP_NAME;
     devYakala();
   }, []);
-  const [isim, setIsim] = import_react24.useState(() => localStorage.getItem("sakai_isim") ?? "");
-  const [profiller, setProfiller] = import_react24.useState(() => oku("sakai_profiller", ilkProfiller()));
-  const [profilId, setProfilId] = import_react24.useState(() => localStorage.getItem("sakai_profil") ?? "default");
-  const [olaylar, setOlaylar] = import_react24.useState(() => {
+  const [isim, setIsim] = import_react28.useState(() => localStorage.getItem("sakai_isim") ?? "");
+  const [profiller, setProfiller] = import_react28.useState(() => oku("sakai_profiller", ilkProfiller()));
+  const [profilId, setProfilId] = import_react28.useState(() => localStorage.getItem("sakai_profil") ?? "default");
+  const [olaylar, setOlaylar] = import_react28.useState(() => {
     const kayit = oku("sakai_olaylar", []);
     return Array.isArray(kayit) ? kayit.filter((x) => typeof x === "string").slice(0, 200) : [];
   });
-  const [bilgi, setBilgi] = import_react24.useState("");
-  const [secilenModel, setSecilenModel] = import_react24.useState("");
-  const [why, setWhy] = import_react24.useState(null);
-  const [dil, setDil] = import_react24.useState(() => oku("sakai_lang", "en"));
-  const [shell, setShell] = import_react24.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
-  const [ai, setAi] = import_react24.useState(() => oku("sakai_ai", true));
-  const [shells, setShells] = import_react24.useState([]);
-  const [ozelTemalar, setOzelTemalar] = import_react24.useState(() => temalariOku(oku("sakai_temalar", [])));
-  const [temaId, setTemaId] = import_react24.useState(() => localStorage.getItem("sakai_tema") ?? "graphite");
-  const [tier, setTier] = import_react24.useState(() => oku("sakai_tier", "auto"));
-  const [effort, setEffort] = import_react24.useState(() => oku("sakai_effort", "low"));
-  const [rounds, setRounds] = import_react24.useState(() => oku("sakai_rounds", "low"));
-  const [medya, setMedya] = import_react24.useState(() => oku("sakai_medya", true));
-  const [boltSec, setBoltSec] = import_react24.useState(() => oku("sakai_bolts", true));
-  const [kapali, setKapali] = import_react24.useState(() => oku("sakai_kapali", {}));
-  const [perModel, setPerModel] = import_react24.useState(() => oku("sakai_perModel", {}));
-  const [arsiv, setArsiv] = import_react24.useState(false);
-  const [infoAcik, setInfoAcik] = import_react24.useState(false);
-  const [onay, setOnay] = import_react24.useState(null);
-  const [gezinti, setGezinti] = import_react24.useState(() => oku("sakai_gezinti", []));
-  const [paletAcik, setPaletAcik] = import_react24.useState(false);
-  const [menuAcik, setMenuAcik] = import_react24.useState(false);
-  const [ayarHedef, setAyarHedef] = import_react24.useState(null);
-  const [ayarMod, setAyarMod] = import_react24.useState(() => oku("sakai_ayar_duzen", "edit"));
-  const [yenile, setYenile] = import_react24.useState(0);
-  const [sekmeler, setSekmeler] = import_react24.useState(() => {
+  const [bilgi, setBilgi] = import_react28.useState("");
+  const [secilenModel, setSecilenModel] = import_react28.useState("");
+  const [why, setWhy] = import_react28.useState(null);
+  const [dil, setDil] = import_react28.useState(() => oku("sakai_lang", "en"));
+  const [shell, setShell] = import_react28.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
+  const [ai, setAi] = import_react28.useState(() => oku("sakai_ai", true));
+  const [shells, setShells] = import_react28.useState([]);
+  const [ozelTemalar, setOzelTemalar] = import_react28.useState(() => temalariOku(oku("sakai_temalar", [])));
+  const [temaId, setTemaId] = import_react28.useState(() => localStorage.getItem("sakai_tema") ?? "graphite");
+  const [tier, setTier] = import_react28.useState(() => oku("sakai_tier", "auto"));
+  const [effort, setEffort] = import_react28.useState(() => oku("sakai_effort", "low"));
+  const [rounds, setRounds] = import_react28.useState(() => oku("sakai_rounds", "low"));
+  const [medya, setMedya] = import_react28.useState(() => oku("sakai_medya", true));
+  const [boltSec, setBoltSec] = import_react28.useState(() => oku("sakai_bolts", true));
+  const [kapali, setKapali] = import_react28.useState(() => oku("sakai_kapali", {}));
+  const [perModel, setPerModel] = import_react28.useState(() => oku("sakai_perModel", {}));
+  const [arsiv, setArsiv] = import_react28.useState(false);
+  const [infoAcik, setInfoAcik] = import_react28.useState(false);
+  const [onay, setOnay] = import_react28.useState(null);
+  const [gezinti, setGezinti] = import_react28.useState(() => oku("sakai_gezinti", []));
+  const [paletAcik, setPaletAcik] = import_react28.useState(false);
+  const [menuAcik, setMenuAcik] = import_react28.useState(false);
+  const [ayarHedef, setAyarHedef] = import_react28.useState(null);
+  const [ayarMod, setAyarMod] = import_react28.useState(() => oku("sakai_ayar_duzen", "edit"));
+  const [yenile, setYenile] = import_react28.useState(0);
+  const [sekmeler, setSekmeler] = import_react28.useState(() => {
     const kayit = oku("sakai_sekmeler", []);
     const liste = Array.isArray(kayit) ? kayit.filter(sekmeGecerli) : [];
     const aiAcik = oku("sakai_ai", true);
@@ -34868,16 +41884,16 @@ function App() {
       return temiz;
     return [{ id: "home", kind: "home" }];
   });
-  const [aktifSekme, setAktifSekme] = import_react24.useState(() => localStorage.getItem("sakai_aktif") ?? "chat-0");
-  const menuRef = import_react24.useRef(null);
-  const dragRef = import_react24.useRef(null);
-  const t = import_react24.useMemo(() => ceviri(dil), [dil]);
-  const temalar = import_react24.useMemo(() => [...HAZIR_TEMALAR, ...ozelTemalar], [ozelTemalar]);
+  const [aktifSekme, setAktifSekme] = import_react28.useState(() => localStorage.getItem("sakai_aktif") ?? "chat-0");
+  const menuRef = import_react28.useRef(null);
+  const dragRef = import_react28.useRef(null);
+  const t = import_react28.useMemo(() => ceviri(dil), [dil]);
+  const temalar = import_react28.useMemo(() => [...HAZIR_TEMALAR, ...ozelTemalar], [ozelTemalar]);
   const aktifTema = temalar.find((x) => x.id === temaId) ?? temalar[0];
-  import_react24.useEffect(() => {
+  import_react28.useEffect(() => {
     temaUygula(aktifTema);
   }, [aktifTema]);
-  import_react24.useEffect(() => {
+  import_react28.useEffect(() => {
     let iptal = false;
     winApi()?.term.shells().then((l) => {
       if (!iptal)
@@ -34887,7 +41903,7 @@ function App() {
       iptal = true;
     };
   }, []);
-  import_react24.useEffect(() => {
+  import_react28.useEffect(() => {
     if (!shells.length)
       return;
     if (!shells.some((s) => s.id === shell)) {
@@ -34896,21 +41912,21 @@ function App() {
       localStorage.setItem("sakai_shell", ilk);
     }
   }, [shells, shell]);
-  import_react24.useEffect(() => {
+  import_react28.useEffect(() => {
     yaz2("sakai_sekmeler", sekmeler);
     localStorage.setItem("sakai_aktif", aktifSekme);
   }, [sekmeler, aktifSekme]);
-  import_react24.useEffect(() => {
+  import_react28.useEffect(() => {
     yaz2("sakai_olaylar", olaylar);
   }, [olaylar]);
-  import_react24.useEffect(() => {
+  import_react28.useEffect(() => {
     if (!sekmeler.some((s) => s.id === aktifSekme))
       setAktifSekme(sekmeler[0].id);
   }, []);
   function olay(yazi) {
     setOlaylar((o) => [`${saat()} ${yazi}`, ...o].slice(0, 200));
   }
-  import_react24.useEffect(() => {
+  import_react28.useEffect(() => {
     let iptal = false;
     async function dene() {
       const ok = await saglik(gateway);
@@ -34932,10 +41948,10 @@ function App() {
       olay(`thread list: ${e.message}`);
     }
   }
-  import_react24.useEffect(() => {
+  import_react28.useEffect(() => {
     threadlerYukle();
   }, [arsiv, gateway]);
-  import_react24.useEffect(() => {
+  import_react28.useEffect(() => {
     let iptal = false;
     async function yukle() {
       try {
@@ -35004,7 +42020,7 @@ function App() {
       iptal = true;
     };
   }, [gateway, yenile]);
-  import_react24.useEffect(() => {
+  import_react28.useEffect(() => {
     if (!menuAcik)
       return;
     const kapat = (e) => {
@@ -35014,7 +42030,7 @@ function App() {
     window.addEventListener("mousedown", kapat);
     return () => window.removeEventListener("mousedown", kapat);
   }, [menuAcik]);
-  import_react24.useEffect(() => {
+  import_react28.useEffect(() => {
     const dinle = (e) => {
       const k = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && k === "k") {
@@ -35049,7 +42065,7 @@ function App() {
     window.addEventListener("keydown", dinle);
     return () => window.removeEventListener("keydown", dinle);
   }, [aktifSekme, sekmeler]);
-  const acikModeller = import_react24.useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
+  const acikModeller = import_react28.useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
   const aktifProfil = profiller.find((p) => p.id === profilId) ?? profiller[0];
   function ayarYaz(anahtar, deger) {
     yaz2(anahtar, deger);
@@ -35316,7 +42332,7 @@ function App() {
     setGateway(temiz);
     olay(`gateway: ${temiz}`);
   }
-  const komutlar = import_react24.useMemo(() => {
+  const komutlar = import_react28.useMemo(() => {
     const liste = [
       { id: "chat", label: t("cmd.newChat"), run: yeniSohbet },
       { id: "models", label: t("cmd.models"), hint: `${modeller.length}`, run: () => ayarAc("models") },
@@ -35422,50 +42438,50 @@ function App() {
   }
   function sekmeIkon(s) {
     if (s.kind === "home")
-      return /* @__PURE__ */ jsx_runtime25.jsx(HomeIcon, {
+      return /* @__PURE__ */ jsx_runtime26.jsx(HomeIcon, {
         size: 12
       });
     if (s.kind === "chat")
-      return /* @__PURE__ */ jsx_runtime25.jsx(ChatIcon, {
+      return /* @__PURE__ */ jsx_runtime26.jsx(ChatIcon, {
         size: 12
       });
     if (s.kind === "browser")
-      return /* @__PURE__ */ jsx_runtime25.jsx(Globe2, {
+      return /* @__PURE__ */ jsx_runtime26.jsx(Globe2, {
         size: 12
       });
     if (s.kind === "profile")
-      return /* @__PURE__ */ jsx_runtime25.jsx(UserIcon, {
+      return /* @__PURE__ */ jsx_runtime26.jsx(UserIcon, {
         size: 12
       });
     if (s.kind === "sessions")
-      return /* @__PURE__ */ jsx_runtime25.jsx(ChatIcon, {
+      return /* @__PURE__ */ jsx_runtime26.jsx(ChatIcon, {
         size: 12
       });
     if (s.kind === "logs")
-      return /* @__PURE__ */ jsx_runtime25.jsx(LogIcon, {
+      return /* @__PURE__ */ jsx_runtime26.jsx(LogIcon, {
         size: 12
       });
     if (s.kind === "api")
-      return /* @__PURE__ */ jsx_runtime25.jsx(Plug2, {
+      return /* @__PURE__ */ jsx_runtime26.jsx(Plug2, {
         size: 12
       });
     if (s.kind === "terminal")
-      return /* @__PURE__ */ jsx_runtime25.jsx(TerminalIcon, {
+      return /* @__PURE__ */ jsx_runtime26.jsx(TerminalIcon, {
         size: 12
       });
     if (s.kind === "files")
-      return /* @__PURE__ */ jsx_runtime25.jsx(FileIcon, {
+      return /* @__PURE__ */ jsx_runtime26.jsx(FileIcon, {
         size: 12
       });
     if (s.kind === "svg")
-      return /* @__PURE__ */ jsx_runtime25.jsx(FileIcon, {
+      return /* @__PURE__ */ jsx_runtime26.jsx(FileIcon, {
         size: 12
       });
     if (s.kind === "dev")
-      return /* @__PURE__ */ jsx_runtime25.jsx(Settings, {
+      return /* @__PURE__ */ jsx_runtime26.jsx(Settings, {
         size: 12
       });
-    return /* @__PURE__ */ jsx_runtime25.jsx(Settings, {
+    return /* @__PURE__ */ jsx_runtime26.jsx(Settings, {
       size: 12
     });
   }
@@ -35482,24 +42498,24 @@ function App() {
 ${SAKAI_BILGI}`,
     isim
   };
-  return /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+  return /* @__PURE__ */ jsx_runtime26.jsxs("div", {
     className: "uygulama",
     children: [
-      /* @__PURE__ */ jsx_runtime25.jsxs("header", {
+      /* @__PURE__ */ jsx_runtime26.jsxs("header", {
         className: "baslik",
         children: [
-          /* @__PURE__ */ jsx_runtime25.jsx("button", {
+          /* @__PURE__ */ jsx_runtime26.jsx("button", {
             type: "button",
             className: "baslik-marka",
             title: t("tab.home"),
             onClick: () => sekmeAc("home"),
-            children: /* @__PURE__ */ jsx_runtime25.jsx(Wordmark, {
+            children: /* @__PURE__ */ jsx_runtime26.jsx(Wordmark, {
               width: 78
             })
           }),
-          /* @__PURE__ */ jsx_runtime25.jsx("div", {
+          /* @__PURE__ */ jsx_runtime26.jsx("div", {
             className: "baslik-sekmeler",
-            children: sekmeler.map((s) => /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+            children: sekmeler.map((s) => /* @__PURE__ */ jsx_runtime26.jsxs("div", {
               className: `sekme ${s.id === aktifSekme ? "aktif" : ""}`,
               draggable: true,
               onDragStart: (e) => {
@@ -35533,42 +42549,42 @@ ${SAKAI_BILGI}`,
                 }
               },
               children: [
-                /* @__PURE__ */ jsx_runtime25.jsx("span", {
+                /* @__PURE__ */ jsx_runtime26.jsx("span", {
                   className: "sekme-ikon",
                   children: sekmeIkon(s)
                 }),
-                /* @__PURE__ */ jsx_runtime25.jsx("span", {
+                /* @__PURE__ */ jsx_runtime26.jsx("span", {
                   className: "sekme-ad",
                   children: sekmeAd(s)
                 }),
-                /* @__PURE__ */ jsx_runtime25.jsx("button", {
+                /* @__PURE__ */ jsx_runtime26.jsx("button", {
                   type: "button",
                   className: "sekme-kapat",
                   onClick: (e) => {
                     e.stopPropagation();
                     sekmeKapat(s.id);
                   },
-                  children: /* @__PURE__ */ jsx_runtime25.jsx(Close, {
+                  children: /* @__PURE__ */ jsx_runtime26.jsx(Close, {
                     size: 10
                   })
                 })
               ]
             }, s.id))
           }),
-          /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime26.jsxs("div", {
             className: "sekme-ekle-kap",
             ref: menuRef,
             children: [
-              /* @__PURE__ */ jsx_runtime25.jsx("button", {
+              /* @__PURE__ */ jsx_runtime26.jsx("button", {
                 type: "button",
                 className: `sekme-ekle ${menuAcik ? "acik" : ""}`,
                 title: t("tab.menu"),
                 onClick: () => setMenuAcik((v) => !v),
-                children: /* @__PURE__ */ jsx_runtime25.jsx(Plus2, {
+                children: /* @__PURE__ */ jsx_runtime26.jsx(Plus2, {
                   size: 13
                 })
               }),
-              menuAcik && /* @__PURE__ */ jsx_runtime25.jsx("div", {
+              menuAcik && /* @__PURE__ */ jsx_runtime26.jsx("div", {
                 className: "sekme-menu",
                 children: [
                   ["home", t("home.title")],
@@ -35581,7 +42597,7 @@ ${SAKAI_BILGI}`,
                   ["dev", t("tab.dev")],
                   ["logs", t("tab.logs")],
                   ["settings", t("tab.settings")]
-                ].filter(([k]) => ai || !["chat", "sessions", "logs"].includes(k)).map(([kind, label]) => /* @__PURE__ */ jsx_runtime25.jsx("button", {
+                ].filter(([k]) => ai || !["chat", "sessions", "logs"].includes(k)).map(([kind, label]) => /* @__PURE__ */ jsx_runtime26.jsx("button", {
                   type: "button",
                   onClick: () => kind === "settings" ? ayarAc("general") : sekmeAc(kind),
                   children: label
@@ -35589,23 +42605,23 @@ ${SAKAI_BILGI}`,
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime25.jsx("div", {
+          /* @__PURE__ */ jsx_runtime26.jsx("div", {
             className: "baslik-sag",
-            children: /* @__PURE__ */ jsx_runtime25.jsx(PencereKontrol, {
+            children: /* @__PURE__ */ jsx_runtime26.jsx(PencereKontrol, {
               t
             })
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime26.jsxs("div", {
         className: "icerik",
         children: [
           sekmeler.map((s) => {
             if (s.kind !== "chat")
               return null;
-            return /* @__PURE__ */ jsx_runtime25.jsx("div", {
+            return /* @__PURE__ */ jsx_runtime26.jsx("div", {
               className: `panel ${s.id === aktifSekme ? "" : "gizli"}`,
-              children: /* @__PURE__ */ jsx_runtime25.jsx(ChatPane, {
+              children: /* @__PURE__ */ jsx_runtime26.jsx(ChatPane, {
                 gateway,
                 threadId: s.threadId,
                 taslak: s.taslak,
@@ -35626,9 +42642,9 @@ ${SAKAI_BILGI}`,
               })
             }, s.id);
           }),
-          aktif.kind === "settings" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
+          aktif.kind === "settings" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
             className: "panel",
-            children: /* @__PURE__ */ jsx_runtime25.jsx(SettingsView, {
+            children: /* @__PURE__ */ jsx_runtime26.jsx(SettingsView, {
               gateway,
               onGateway: kaydetAdres,
               name: isim,
@@ -35661,7 +42677,7 @@ ${SAKAI_BILGI}`,
               hedefAnahtar: ayarHedef?.n ?? 0,
               mod: ayarMod,
               onMod: ayarModSec,
-              models: /* @__PURE__ */ jsx_runtime25.jsx(ModelsPanel, {
+              models: /* @__PURE__ */ jsx_runtime26.jsx(ModelsPanel, {
                 models: modeller,
                 off: kapali,
                 onOff: kapat,
@@ -35671,7 +42687,7 @@ ${SAKAI_BILGI}`,
                 duzenle: ayarMod === "edit",
                 t
               }),
-              account: /* @__PURE__ */ jsx_runtime25.jsx(ProfileView, {
+              account: /* @__PURE__ */ jsx_runtime26.jsx(ProfileView, {
                 name: isim,
                 persona: aktifProfil?.ad ?? "Default",
                 lang: dil,
@@ -35686,18 +42702,18 @@ ${SAKAI_BILGI}`,
                 swarms: sayilar.swarms ?? 0,
                 t
               }),
-              api: /* @__PURE__ */ jsx_runtime25.jsx(ApiView, {
+              api: /* @__PURE__ */ jsx_runtime26.jsx(ApiView, {
                 gateway,
                 acik,
                 t
               }),
-              purposes: /* @__PURE__ */ jsx_runtime25.jsx(PurposesView, {
+              purposes: /* @__PURE__ */ jsx_runtime26.jsx(PurposesView, {
                 gateway,
                 models: modeller,
                 duzenle: ayarMod === "edit",
                 t
               }),
-              themes: /* @__PURE__ */ jsx_runtime25.jsx(ThemesView, {
+              themes: /* @__PURE__ */ jsx_runtime26.jsx(ThemesView, {
                 temalar,
                 aktifId: aktifTema.id,
                 duzenle: ayarMod === "edit",
@@ -35711,13 +42727,13 @@ ${SAKAI_BILGI}`,
                 }),
                 t
               }),
-              connections: /* @__PURE__ */ jsx_runtime25.jsx(ConnectionsView, {
+              connections: /* @__PURE__ */ jsx_runtime26.jsx(ConnectionsView, {
                 gateway,
                 onChanged: () => setYenile((n) => n + 1),
                 duzenle: ayarMod === "edit",
                 t
               }),
-              persona: /* @__PURE__ */ jsx_runtime25.jsx(PersonaView, {
+              persona: /* @__PURE__ */ jsx_runtime26.jsx(PersonaView, {
                 profiller,
                 aktifId: profilId,
                 onSec: (id) => {
@@ -35733,11 +42749,11 @@ ${SAKAI_BILGI}`,
               t
             })
           }),
-          aktif.kind === "profile" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
+          aktif.kind === "profile" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
             className: "panel panel-kaydir",
-            children: /* @__PURE__ */ jsx_runtime25.jsx("div", {
+            children: /* @__PURE__ */ jsx_runtime26.jsx("div", {
               className: "sayfa-icerik",
-              children: /* @__PURE__ */ jsx_runtime25.jsx(ProfileView, {
+              children: /* @__PURE__ */ jsx_runtime26.jsx(ProfileView, {
                 name: isim,
                 persona: aktifProfil?.ad ?? "Default",
                 lang: dil,
@@ -35757,9 +42773,9 @@ ${SAKAI_BILGI}`,
           sekmeler.map((s) => {
             if (s.kind !== "browser")
               return null;
-            return /* @__PURE__ */ jsx_runtime25.jsx("div", {
+            return /* @__PURE__ */ jsx_runtime26.jsx("div", {
               className: `panel ${s.id === aktifSekme ? "" : "gizli"}`,
-              children: /* @__PURE__ */ jsx_runtime25.jsx(BrowserView, {
+              children: /* @__PURE__ */ jsx_runtime26.jsx(BrowserView, {
                 url: s.url,
                 onUrl: (u, ad) => {
                   setSekmeler((l) => l.map((x) => x.id === s.id ? { ...x, url: u } : x));
@@ -35772,9 +42788,9 @@ ${SAKAI_BILGI}`,
           sekmeler.map((s) => {
             if (s.kind !== "terminal")
               return null;
-            return /* @__PURE__ */ jsx_runtime25.jsx("div", {
+            return /* @__PURE__ */ jsx_runtime26.jsx("div", {
               className: `panel ${s.id === aktifSekme ? "" : "gizli"}`,
-              children: /* @__PURE__ */ jsx_runtime25.jsx(TerminalView, {
+              children: /* @__PURE__ */ jsx_runtime26.jsx(TerminalView, {
                 id: s.id,
                 shell: s.shell ?? shell,
                 nesil: s.nesil ?? 0,
@@ -35784,9 +42800,9 @@ ${SAKAI_BILGI}`,
               })
             }, s.id);
           }),
-          aktif.kind === "sessions" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
+          aktif.kind === "sessions" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
             className: "panel",
-            children: /* @__PURE__ */ jsx_runtime25.jsx(SessionsView, {
+            children: /* @__PURE__ */ jsx_runtime26.jsx(SessionsView, {
               threads,
               arsiv,
               onArsiv: setArsiv,
@@ -35797,9 +42813,9 @@ ${SAKAI_BILGI}`,
               t
             })
           }),
-          aktif.kind === "logs" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
+          aktif.kind === "logs" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
             className: "panel",
-            children: /* @__PURE__ */ jsx_runtime25.jsx(LogsView, {
+            children: /* @__PURE__ */ jsx_runtime26.jsx(LogsView, {
               olaylar,
               bilgi,
               why,
@@ -35808,36 +42824,36 @@ ${SAKAI_BILGI}`,
               t
             })
           }),
-          aktif.kind === "api" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
+          aktif.kind === "api" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
             className: "panel panel-kaydir",
-            children: /* @__PURE__ */ jsx_runtime25.jsx("div", {
+            children: /* @__PURE__ */ jsx_runtime26.jsx("div", {
               className: "sayfa-icerik",
-              children: /* @__PURE__ */ jsx_runtime25.jsx(ApiView, {
+              children: /* @__PURE__ */ jsx_runtime26.jsx(ApiView, {
                 gateway,
                 acik,
                 t
               })
             })
           }),
-          aktif.kind === "files" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
+          aktif.kind === "files" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
             className: "panel",
-            children: /* @__PURE__ */ jsx_runtime25.jsx(FilesView, {
+            children: /* @__PURE__ */ jsx_runtime26.jsx(FilesView, {
               t
             })
           }),
-          aktif.kind === "svg" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
+          aktif.kind === "svg" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
             className: "panel",
-            children: /* @__PURE__ */ jsx_runtime25.jsx(Editor, {
+            children: /* @__PURE__ */ jsx_runtime26.jsx(Editor, {
               t
             })
           }),
-          aktif.kind === "dev" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
+          aktif.kind === "dev" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
             className: "panel",
-            children: /* @__PURE__ */ jsx_runtime25.jsx(DevModeView, {})
+            children: /* @__PURE__ */ jsx_runtime26.jsx(DevModeView, {})
           }),
-          aktif.kind === "home" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
+          aktif.kind === "home" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
             className: "panel",
-            children: /* @__PURE__ */ jsx_runtime25.jsx(HomeView, {
+            children: /* @__PURE__ */ jsx_runtime26.jsx(HomeView, {
               ai,
               threads,
               gezinti,
@@ -35849,40 +42865,40 @@ ${SAKAI_BILGI}`,
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime25.jsxs("footer", {
+      /* @__PURE__ */ jsx_runtime26.jsxs("footer", {
         className: `durum ${ai ? "" : "ai-yok"}`,
         children: [
-          /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime26.jsxs("div", {
             className: "durum-sol",
             children: [
-              /* @__PURE__ */ jsx_runtime25.jsx("button", {
+              /* @__PURE__ */ jsx_runtime26.jsx("button", {
                 type: "button",
                 className: "durum-nokta",
                 title: `${acik ? t("status.connected") : t("status.offline")} · ${t("tab.api")}`,
                 onClick: () => ayarAc("api"),
-                children: /* @__PURE__ */ jsx_runtime25.jsx("span", {
+                children: /* @__PURE__ */ jsx_runtime26.jsx("span", {
                   className: `nokta ${acik ? "iyi" : "kotu"}`
                 })
               }),
-              aktif.kind === "terminal" && shells.length > 0 && /* @__PURE__ */ jsx_runtime25.jsxs("span", {
+              aktif.kind === "terminal" && shells.length > 0 && /* @__PURE__ */ jsx_runtime26.jsxs("span", {
                 className: "durum-term",
                 children: [
-                  /* @__PURE__ */ jsx_runtime25.jsx("select", {
+                  /* @__PURE__ */ jsx_runtime26.jsx("select", {
                     className: "durum-sec",
                     value: aktif.shell ?? shell,
                     title: t("terminal.shell"),
                     onChange: (e) => setSekmeler((l) => l.map((x) => x.id === aktif.id ? { ...x, kind: "terminal", shell: e.target.value } : x)),
-                    children: shells.map((s) => /* @__PURE__ */ jsx_runtime25.jsx("option", {
+                    children: shells.map((s) => /* @__PURE__ */ jsx_runtime26.jsx("option", {
                       value: s.id,
                       children: s.ad
                     }, s.id))
                   }),
-                  /* @__PURE__ */ jsx_runtime25.jsx("button", {
+                  /* @__PURE__ */ jsx_runtime26.jsx("button", {
                     type: "button",
                     className: "durum-term-btn",
                     title: t("terminal.restart"),
                     onClick: () => setSekmeler((l) => l.map((x) => x.id === aktif.id && x.kind === "terminal" ? { ...x, nesil: (x.nesil ?? 0) + 1 } : x)),
-                    children: /* @__PURE__ */ jsx_runtime25.jsx(RotateCw2, {
+                    children: /* @__PURE__ */ jsx_runtime26.jsx(RotateCw2, {
                       size: 12
                     })
                   })
@@ -35890,10 +42906,10 @@ ${SAKAI_BILGI}`,
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime26.jsxs("div", {
             className: "durum-orta",
             children: [
-              /* @__PURE__ */ jsx_runtime25.jsx(Cycle, {
+              /* @__PURE__ */ jsx_runtime26.jsx(Cycle, {
                 label: t("intelligence"),
                 value: tier,
                 options: [
@@ -35904,7 +42920,7 @@ ${SAKAI_BILGI}`,
                 ],
                 onChange: tierSec
               }),
-              /* @__PURE__ */ jsx_runtime25.jsx(Cycle, {
+              /* @__PURE__ */ jsx_runtime26.jsx(Cycle, {
                 label: t("effort"),
                 value: effort,
                 options: ["auto", "low", "medium", "high"].map((lv) => ({
@@ -35913,7 +42929,7 @@ ${SAKAI_BILGI}`,
                 })),
                 onChange: (v) => secildi(v, setEffort, "sakai_effort")
               }),
-              /* @__PURE__ */ jsx_runtime25.jsx(Cycle, {
+              /* @__PURE__ */ jsx_runtime26.jsx(Cycle, {
                 label: t("turns"),
                 value: rounds,
                 options: ["auto", "low", "medium", "high"].map((lv) => ({
@@ -35922,10 +42938,10 @@ ${SAKAI_BILGI}`,
                 })),
                 onChange: (v) => secildi(v, setRounds, "sakai_rounds")
               }),
-              /* @__PURE__ */ jsx_runtime25.jsx("span", {
+              /* @__PURE__ */ jsx_runtime26.jsx("span", {
                 className: "durum-mod",
                 title: t("modality"),
-                children: /* @__PURE__ */ jsx_runtime25.jsx(Switch, {
+                children: /* @__PURE__ */ jsx_runtime26.jsx(Switch, {
                   checked: medya,
                   onChange: (v) => {
                     setMedya(v);
@@ -35935,38 +42951,38 @@ ${SAKAI_BILGI}`,
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime26.jsxs("div", {
             className: "durum-sag",
             children: [
-              /* @__PURE__ */ jsx_runtime25.jsx(PersonaMenu, {
+              /* @__PURE__ */ jsx_runtime26.jsx(PersonaMenu, {
                 profiller,
                 aktifId: profilId,
                 onSec: profilSec,
                 onEdit: () => ayarAc("persona"),
                 t
               }),
-              /* @__PURE__ */ jsx_runtime25.jsx(IconBtn, {
+              /* @__PURE__ */ jsx_runtime26.jsx(IconBtn, {
                 title: t("info.shortcuts"),
                 onClick: () => setInfoAcik(true),
-                children: /* @__PURE__ */ jsx_runtime25.jsx(InfoIcon, {})
+                children: /* @__PURE__ */ jsx_runtime26.jsx(InfoIcon, {})
               })
             ]
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime25.jsx(InfoDialog, {
+      /* @__PURE__ */ jsx_runtime26.jsx(InfoDialog, {
         open: infoAcik,
         onClose: () => setInfoAcik(false),
         gateway,
         version: SURUM,
         t
       }),
-      /* @__PURE__ */ jsx_runtime25.jsx(ConfirmDialog, {
+      /* @__PURE__ */ jsx_runtime26.jsx(ConfirmDialog, {
         onay,
         onClose: () => setOnay(null),
         t
       }),
-      /* @__PURE__ */ jsx_runtime25.jsx(Palette, {
+      /* @__PURE__ */ jsx_runtime26.jsx(Palette, {
         open: paletAcik,
         onClose: () => setPaletAcik(false),
         commands: komutlar,
@@ -35980,7 +42996,7 @@ if (kok) {
   const baslangic = [...HAZIR_TEMALAR, ...temalariOku(oku("sakai_temalar", []))];
   const secili = localStorage.getItem("sakai_tema") ?? "graphite";
   temaUygula(baslangic.find((x) => x.id === secili) ?? HAZIR_TEMALAR[0]);
-  import_client.createRoot(kok).render(/* @__PURE__ */ jsx_runtime25.jsx(App, {}));
+  import_client.createRoot(kok).render(/* @__PURE__ */ jsx_runtime26.jsx(App, {}));
 }
 export {
   App

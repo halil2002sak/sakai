@@ -49,6 +49,11 @@ export function useDoc() {
   const addCircle = useCallback((cx: number, cy: number, r: number, sw?: number) =>
     addObject((n) => `Daire ${n}`, () => circleItem(cx, cy, r, sw)), [addObject]);
 
+  /** nokta taşı (tutamaç sürükleme) — sayfa-yerel konum; undo meta'da bir kez */
+  const setPoint = useCallback((pid: string, x: number, y: number, undo = true) => {
+    if (undo) pushUndo();
+    updateActive((pg) => ({ ...pg, points: pg.points.map((q) => (q.id === pid ? { ...q, x, y } : q)) }));
+  }, [pushUndo, updateActive]);
   /** duvar sil (silgi) — tek undo */
   const removeWall = useCallback((wid: string) => { pushUndo(); updateActive((pg) => prune({ ...pg, walls: pg.walls.filter((w) => w.id !== wid) })); }, [pushUndo, updateActive]);
   /** seçili duvarları sil */
@@ -92,7 +97,7 @@ export function useDoc() {
   void pageOf; void snap;
   return {
     doc, setDoc, undo, redo, redraw, canUndo: past.current.length > 0, canRedo: future.current.length > 0, pushUndo,
-    addLine, addRect, addCircle, removeWall, removeWalls, clearActive,
+    addLine, addRect, addCircle, setPoint, removeWall, removeWalls, clearActive,
     openPage, addPageRect, removePage, duplicatePage, movePage, sizePage, patchPage,
     setGrid, setZoom, setSw, setFill,
   };

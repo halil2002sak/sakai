@@ -15,6 +15,7 @@ export const COL = {
 export type Overlay = {
   hoverWall?: string | null;
   selected?: Set<string>;
+  snapPoint?: { x: number; y: number } | null; // yapıştığı hedef (sayfa-yerel)
   draftLine?: { x0: number; y0: number; x1: number; y1: number } | null; // sayfa-yerel
   rubber?: { x0: number; y0: number; x1: number; y1: number } | null;   // kutu seçimi (sayfa-yerel)
   pageDraft?: { x0: number; y0: number; x1: number; y1: number } | null; // dünya — yeni sayfa
@@ -104,14 +105,23 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
     c.lineCap = "round"; c.stroke();
   }
 
-  // seçili duvarların uç noktaları (tutamaç)
+  // seçili şeklin tutamakları (uç noktalar) — beyaz halka, sürüklenebilir
   if (ov.selected?.size) {
-    c.fillStyle = COL.sel;
+    const seen = new Set<string>();
     for (const w of page.walls) {
       if (!ov.selected.has(w.id)) continue;
       const pp = wallEnds(page, w); if (!pp) continue;
-      for (const p of [pp.a, pp.b]) { c.beginPath(); c.arc(p.x, p.y, lw(4), 0, 6.2832); c.fill(); }
+      for (const p of [pp.a, pp.b]) {
+        if (seen.has(p.id)) continue; seen.add(p.id);
+        c.beginPath(); c.arc(p.x, p.y, lw(5.5), 0, 6.2832); c.fillStyle = "#0e1116"; c.fill();
+        c.lineWidth = lw(1.8); c.strokeStyle = COL.sel; c.stroke();
+        c.beginPath(); c.arc(p.x, p.y, lw(2.2), 0, 6.2832); c.fillStyle = "#ffffff"; c.fill();
+      }
     }
+  }
+  // snap vurgusu (yapıştığı hedef)
+  if (ov.snapPoint) {
+    c.beginPath(); c.arc(ov.snapPoint.x, ov.snapPoint.y, lw(9), 0, 6.2832); c.lineWidth = lw(1.6); c.strokeStyle = COL.snap; c.stroke();
   }
 
   // ---- 4) ÖNİZLEMELER ----
