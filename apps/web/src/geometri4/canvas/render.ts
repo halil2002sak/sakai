@@ -1,0 +1,134 @@
+// geometri4/canvas/render.ts - TUVAL ÇİZİMİ (saf görsel; durum yönetmez)
+import type { Doc, Page, Pt, Wall } from "../core/model";
+import { activePage, wallEnds } from "../core/model";
+import type { Camera } from "../core/view";
+import { toScreen } from "../core/view";
+import { gridStep } from "../core/grid";
+import { findLoops, loopPoints } from "../core/loops";
+import { curveAt } from "../core/model";
+
+export const COL = {
+  bg: "#0a0b0d", pageDark: "#111216", pageLight: "#f4f2ec", line: "#1e1e22",
+  text: "#ececef", muted: "#8b8b93", faint: "#5f5f68", sel: "#7fb4ff", warn: "#ffb86b", snap: "#ff5da2",
+};
+
+export type Overlay = {
+  hoverWall?: string | null;
+  selected?: Set<string>;
+  draftLine?: { x0: number; y0: number; x1: number; y1: number } | null; // sayfa-yerel
+  rubber?: { x0: number; y0: number; x1: number; y1: number } | null;   // kutu seçimi (sayfa-yerel)
+  pageDraft?: { x0: number; y0: number; x1: number; y1: number } | null; // dünya — yeni sayfa
+};
+
+export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, cam: Camera, ov: Overlay) {
+  const dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const c = cv.getContext("2d")!;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = COL.bg; c.fillRect(0, 0, W, H);
+  const page = activePage(doc);
+  const z = cam.zoom;
+
+  // ---- 1) SONSUZ GRID (en altta, sayfa dışı) ----
+  if (doc.grid.on) {
+    const step = gridStep(doc.grid.cell, z, 12) * z;
+    c.save(); c.strokeStyle = "#ffffff"; c.globalAlpha = 0.14; c.lineWidth = 1;
+    c.beginPath();
+    const x0 = ((cam.ox % step) + step) % step;
+    for (let x = x0; x < W; x += step) { const px = Math.round(x) + 0.5; c.moveTo(px, 0); c.lineTo(px, H); }
+    const y0 = ((cam.oy % step) + step) % step;
+    for (let y = y0; y < H; y += step) { const py = Math.round(y) + 0.5; c.moveTo(0, py); c.lineTo(W, py); }
+    c.stroke(); c.restore();
+  }
+
+  // ---- 2) SAYFALAR (temiz zemin; grid içinde görünmez) ----
+  for (const pg of doc.pages) {
+    const s = toScreen(cam, pg.x, pg.y), e = toScreen(cam, pg.x + pg.w, pg.y + pg.h);
+    const act = pg.id === page.id;
+    c.fillStyle = pg.bg === "white" ? COL.pageLight : COL.pageDark;
+    c.globalAlpha = act ? 1 : 0.55;
+    c.fillRect(s.x, s.y, e.x - s.x, e.y - s.y);
+    c.strokeStyle = act ? "#5b6a86" : "#2a2e37"; c.lineWidth = act ? 1.5 : 1;
+    c.strokeRect(s.x + 0.5, s.y + 0.5, e.x - s.x - 1, e.y - s.y - 1);
+    // etiket (dünyada sayfa.x, sayfa.y - 22/zoom)
+    c.fillStyle = act ? COL.text : COL.faint; c.globalAlpha = 1;
+    c.font = "11px 'Segoe UI', system-ui, sans-serif";
+    c.fillText(`${pg.name} · ${pg.w}×${pg.h}`, s.x + 4, s.y - 7);
+  }
+
+  // ---- 3) AKTİF SAYFANIN İÇERİĞİ (sayfa-yerel → ekran) ----
+  c.save();
+  const ps = toScreen(cam, page.x, page.y);
+  c.translate(ps.x, ps.y); c.scale(z, z);
+  const clip = { x: 0, y: 0, w: page.w, h: page.h };
+  c.beginPath(); c.rect(clip.x, clip.y, clip.w, clip.h); c.clip();
+
+  // dolgulu (fill'li) kapalı döngüler → renkli alan
+  for (const lp of findLoops(page)) {
+    let col: string | null = null, ok = true;
+    for (let i = 0; i < lp.length && ok; i++) {
+      const a = lp[i]!, b = lp[(i + 1) % lp.length]!;
+      const w = page.walls.find((q) => (q.a === a && q.b === b) || (q.a === b && q.b === a));
+      if (!w || !w.fill) ok = false; else col = w.fill;
+    }
+    if (!ok || !col) continue;
+    c.beginPath();
+    for (let i = 0; i < lp.length; i++) {
+      const a = lp[i]!, b = lp[(i + 1) % lp.length]!;
+      const w = page.walls.find((q) => (q.a === a && q.b === b) || (q.a === b && q.b === a)); if (!w) continue;
+      const pp = wallEnds(page, w); if (!pp) continue;
+      if (i === 0) c.moveTo(pp.a.x, pp.a.y);
+      if (w.ctrl) c.quadraticCurveTo(w.ctrl[0], w.ctrl[1], pp.b.x, pp.b.y); else c.lineTo(pp.b.x, pp.b.y);
+    }
+    c.closePath(); c.globalAlpha = 0.5; c.fillStyle = col; c.fill("evenodd");
+  }
+  c.globalAlpha = 1;
+
+  // çizgiler
+  const lw = (px: number) => px / z;
+  for (const w of page.walls) {
+    const pp = wallEnds(page, w); if (!pp) continue;
+    if (w.fill) continue; // dolgulu şeklin sınırı gösterilmez
+    const sel = ov.selected?.has(w.id), hov = ov.hoverWall === w.id;
+    c.beginPath(); c.moveTo(pp.a.x, pp.a.y);
+    if (w.ctrl) c.quadraticCurveTo(w.ctrl[0], w.ctrl[1], pp.b.x, pp.b.y); else c.lineTo(pp.b.x, pp.b.y);
+    c.strokeStyle = sel ? COL.sel : hov ? COL.warn : "#e6e8ec";
+    c.lineWidth = lw(w.sw && w.sw > 0 ? w.sw : doc.sw);
+    c.lineCap = "round"; c.stroke();
+  }
+
+  // seçili duvarların uç noktaları (tutamaç)
+  if (ov.selected?.size) {
+    c.fillStyle = COL.sel;
+    for (const w of page.walls) {
+      if (!ov.selected.has(w.id)) continue;
+      const pp = wallEnds(page, w); if (!pp) continue;
+      for (const p of [pp.a, pp.b]) { c.beginPath(); c.arc(p.x, p.y, lw(4), 0, 6.2832); c.fill(); }
+    }
+  }
+
+  // ---- 4) ÖNİZLEMELER ----
+  if (ov.draftLine) {
+    c.save(); c.setLineDash([6 / z, 4 / z]); c.strokeStyle = COL.snap; c.lineWidth = lw(1.5);
+    c.beginPath(); c.moveTo(ov.draftLine.x0, ov.draftLine.y0); c.lineTo(ov.draftLine.x1, ov.draftLine.y1); c.stroke(); c.restore();
+  }
+  if (ov.rubber) {
+    const r = ov.rubber;
+    c.save(); c.setLineDash([5 / z, 4 / z]); c.strokeStyle = COL.sel; c.fillStyle = "rgba(127,180,255,0.08)"; c.lineWidth = lw(1.2);
+    const x = Math.min(r.x0, r.x1), y = Math.min(r.y0, r.y1), ww = Math.abs(r.x1 - r.x0), hh = Math.abs(r.y1 - r.y0);
+    c.fillRect(x, y, ww, hh); c.strokeRect(x, y, ww, hh); c.restore();
+  }
+  c.restore();
+
+  // yeni sayfa sürükleme (dünya)
+  if (ov.pageDraft) {
+    const { x0, y0, x1, y1 } = ov.pageDraft;
+    const a = toScreen(cam, Math.min(x0, x1), Math.min(y0, y1)), b = toScreen(cam, Math.max(x0, x1), Math.max(y0, y1));
+    c.save(); c.setLineDash([8, 5]); c.strokeStyle = COL.sel; c.lineWidth = 1.6; c.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    c.setLineDash([]); c.fillStyle = COL.sel; c.font = "11px 'Segoe UI', system-ui, sans-serif";
+    c.fillText(`${Math.round(Math.abs(x1 - x0))}×${Math.round(Math.abs(y1 - y0))}`, a.x + 4, a.y - 6);
+    c.restore();
+  }
+}
+
+void (null as unknown as Pt); void (null as unknown as Wall); void (null as unknown as Page); void loopPoints; void curveAt;

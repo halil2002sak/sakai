@@ -1,0 +1,218 @@
+// geometri4/canvas/input.ts - FARE → KOMUT (araç durum makinesi; React yok, html canvas yok)
+import type { Doc, Page } from "../core/model";
+import { activePage, findPoint } from "../core/model";
+import { type Camera, toWorld } from "../core/view";
+import { snapWorld, gridStep, lockAngle } from "../core/grid";
+import { componentOf, shapeAt } from "../core/loops";
+import { curveClosest } from "../core/model";
+
+export type Tool = "select" | "draw" | "rect" | "circle" | "eraser" | "page" | "pan";
+
+export type Ui = {
+  doc: Doc; cam: Camera; page: Page; tool: Tool;
+  selected: Set<string>;
+  draft: { x0: number; y0: number; x1: number; y1: number } | null; // sayfa-yerel
+  rubber: { x0: number; y0: number; x1: number; y1: number } | null;
+  pageDraft: { x0: number; y0: number; x1: number; y1: number } | null; // dünya
+  hoverWall: string | null;
+  cursorWorld: { x: number; y: number };
+};
+
+type Ctx = {
+  get(): Ui;
+  snapW: (v: number, axis: "x" | "y") => number; // sayfa-yerel girdi→sayfa-yerel çıktı
+  snapD: (v: number, axis: "x" | "y") => number; // DÜNYA koordinatı snap (sayfa taşıma/boyut için)
+  status: (msg: string) => void;
+  redraw: () => void;
+  setSelected: (s: Set<string>) => void;
+  setDraft: (d: Ui["draft"]) => void;
+  setRubber: (r: Ui["rubber"]) => void;
+  setPageDraft: (d: Ui["pageDraft"]) => void;
+  setHoverWall: (id: string | null) => void;
+  setCursorWorld: (p: { x: number; y: number }) => void;
+  panTo: (ox: number, oy: number) => void;
+  openPage: (id: string) => void;
+  addLine: (ax: number, ay: number, bx: number, by: number) => void;
+  addRect: (x0: number, y0: number, x1: number, y1: number) => void;
+  addCircle: (cx: number, cy: number, r: number) => void;
+  addPageRect: (x0: number, y0: number, x1: number, y1: number) => void;
+  removeWall: (id: string) => void;
+  removeWalls: (ids: Set<string>) => void;
+  movePage: (pid: string, x: number, y: number) => void;
+  sizePage: (pid: string, w: number, h: number) => void;
+  stepZoom: (dir: number) => void;
+};
+
+type Drag =
+  | { kind: "pan"; sx: number; sy: number; ox: number; oy: number; moved: boolean }
+  | { kind: "line"; x0: number; y0: number }                     // sayfa-yerel
+  | { kind: "rect" | "circle"; x0: number; y0: number }          // sayfa-yerel
+  | { kind: "rubber"; x0: number; y0: number }                   // sayfa-yerel
+  | { kind: "page"; x0: number; y0: number }                     // dünya
+  | { kind: "movePage" | "sizePage"; pid: string; wx: number; wy: number; px: number; py: number; w: number; h: number };
+
+export function createInput(ctx: Ctx) {
+  let drag: Drag | null = null;
+
+  const tol = (z: number) => Math.max(0.8, 8 / z);
+  const hits = (ui: Ui, x: number, y: number) => {
+    const z = ui.cam.zoom, t = tol(z);
+    let np: { id: string; d: number } | null = null;
+    for (const p of ui.page.points) { if (p.layer && !(ui.page.layers.find((l) => l.id === p.layer)?.visible ?? true)) continue; const d = Math.hypot(p.x - x, p.y - y); if (d <= t * 1.2 && (!np || d < np.d)) np = { id: p.id, d }; }
+    let nw: { id: string; d: number; cx: number; cy: number; t: number } | null = null;
+    for (const w of ui.page.walls) {
+      if (w.layer && !(ui.page.layers.find((l) => l.id === w.layer)?.visible ?? true)) continue;
+      const a = findPoint(ui.page, w.a), b = findPoint(ui.page, w.b); if (!a || !b) continue;
+      const cl = curveClosest(a, b, w.ctrl, x, y); if (cl.d <= t && (!nw || cl.d < nw.d)) nw = { id: w.id, d: cl.d, cx: cl.x, cy: cl.y, t: cl.t };
+    }
+    // sayfa etiketi (dünya): sayfa.y - 22/zoom .. sayfa.y, sayfa.x .. +max(w, 90)
+    const wu = toWorld(ui.cam, 0, 0); void wu;
+    const wx = ui.page.x + (x), wy = ui.page.y + (y);
+    const et = 22 / ui.cam.zoom;
+    const byLabel = [...ui.doc.pages].reverse().find((pg) => ui.page.x + x >= pg.x && ui.page.x + x <= pg.x + Math.max(pg.w, 90) && ui.page.y + y >= pg.y - et && ui.page.y + y <= pg.y);
+    void wx; void wy;
+    return { np, nw, label: byLabel, wx: ui.page.x + x, wy: ui.page.y + y };
+  };
+
+  const local = (ui: Ui, sx: number, sy: number) => { const w = toWorld(ui.cam, sx, sy); return { x: w.x - ui.page.x, y: w.y - ui.page.y, wx: w.x, wy: w.y }; };
+
+  const onDown = (e: { sx: number; sy: number; button: number; alt: boolean }) => {
+    const ui = ctx.get();
+    const q = local(ui, e.sx, e.sy);
+    const z = ui.cam.zoom;
+    if (e.button === 1 || e.alt || ui.tool === "pan") {
+      // Kaydır: etiket = sayfa taşı, kenar = boyut, aksi = pan
+      if (ui.tool === "pan" && e.button === 0 && !e.alt) {
+        const h = hits(ui, q.x, q.y);
+        if (h.label && h.label.id !== ui.page.id) { ctx.openPage(h.label.id); ctx.status(`Sayfa seçildi: ${h.label.name}`); return; }
+        if (h.label) { drag = { kind: "movePage", pid: h.label.id, wx: q.wx, wy: q.wy, px: h.label.x, py: h.label.y, w: h.label.w, h: h.label.h }; return; }
+        const edge = 10 / z;
+        const pg = ui.page;
+        const onR = Math.abs(h.wx - (pg.x + pg.w)) <= edge && h.wy >= pg.y && h.wy <= pg.y + pg.h;
+        const onB = Math.abs(h.wy - (pg.y + pg.h)) <= edge && h.wx >= pg.x && h.wx <= pg.x + pg.w;
+        if (onR || onB) { drag = { kind: "sizePage", pid: pg.id, wx: q.wx, wy: q.wy, px: 0, py: 0, w: pg.w, h: pg.h }; return; }
+      }
+      drag = { kind: "pan", sx: e.sx, sy: e.sy, ox: ui.cam.ox, oy: ui.cam.oy, moved: false };
+      return;
+    }
+    if (e.button !== 0) return;
+    const h = hits(ui, q.x, q.y);
+
+    // HER ARAÇTA etiket: sayfaya tıkla/taşı
+    if (h.label && ui.tool !== "page") {
+      if (h.label.id !== ui.page.id) { ctx.openPage(h.label.id); ctx.status(`Sayfa seçildi: ${h.label.name}`); return; }
+      drag = { kind: "movePage", pid: h.label.id, wx: q.wx, wy: q.wy, px: h.label.x, py: h.label.y, w: h.label.w, h: h.label.h }; return;
+    }
+
+    if (ui.tool === "eraser") {
+      if (h.nw) { ctx.removeWall(h.nw.id); ctx.status("Silindi"); return; }
+      ctx.status("Silmek için çizgiye tıkla"); return;
+    }
+
+    if (ui.tool === "select") {
+      const sp = shapeAt(ui.page, q.x, q.y);
+      const comp = sp ?? (h.nw ? componentOf(ui.page, h.nw.id)?.walls ?? null : null);
+      if (comp) {
+        const same = comp.size === ui.selected.size && [...comp].every((w) => ui.selected.has(w));
+        ctx.setSelected(same ? new Set() : new Set(comp));
+        ctx.status(same ? "Seçim bırakıldı" : "Şekil seçildi");
+      } else { drag = { kind: "rubber", x0: q.x, y0: q.y }; }
+      return;
+    }
+
+    if (ui.tool === "page") { drag = { kind: "page", x0: q.wx, y0: q.wy }; return; }
+    if (ui.tool === "rect") { drag = { kind: "rect", x0: ctx.snapW(q.x, "x"), y0: ctx.snapW(q.y, "y") }; return; }
+    if (ui.tool === "circle") { drag = { kind: "circle", x0: ctx.snapW(q.x, "x"), y0: ctx.snapW(q.y, "y") }; return; }
+    // Kalem: satır başı → hedefe snap'li duvar
+    const fromPt = ui.tool === "draw" && h.np ? qi(ui.page, h.np.id) : null;
+    drag = fromPt ? { kind: "line", x0: fromPt.x, y0: fromPt.y } : { kind: "line", x0: ctx.snapW(q.x, "x"), y0: ctx.snapW(q.y, "y") };
+  };
+
+  const qi = (pg: Page, id: string) => findPoint(pg, id)!;
+
+  const onMove = (e: { sx: number; sy: number; ctrl: boolean }) => {
+    const ui = ctx.get();
+    const q = local(ui, e.sx, e.sy);
+    const z = ui.cam.zoom;
+    ctx.setCursorWorld({ x: Math.round(q.wx), y: Math.round(q.wy) });
+    if (!drag) {
+      const h = hits(ui, q.x, q.y);
+      ctx.setHoverWall(h.np ? null : h.nw?.id ?? null);
+      return;
+    }
+    const d: Drag = drag;
+    if (d.kind === "pan") { d.moved = true; ctx.panTo(d.ox + (e.sx - d.sx), d.oy + (e.sy - d.sy)); return; }
+    if (d.kind === "movePage") {
+      // sayfa da grid'e oturur: yeni konum dünya snap ile
+      let nx = d.px + (q.wx - d.wx), ny = d.py + (q.wy - d.wy);
+      nx = ctx.snapD(nx, "x"); ny = ctx.snapD(ny, "y");
+      ctx.movePage(d.pid, nx, ny); ctx.status("Sayfa taşındı"); return;
+    }
+    if (d.kind === "sizePage") {
+      let w = d.w + (q.wx - d.wx), h = d.h + (q.wy - d.wy);
+      // boyut: sağ/alt kenar grid'e oturur (konum + boyut = snap değerleri)
+      const right = ctx.snapD(d.px + w, "x"), bottom = ctx.snapD(d.py + h, "y");
+      w = right - d.px; h = bottom - d.py;
+      ctx.sizePage(d.pid, w, h); ctx.status("Sayfa boyutu"); return;
+    }
+    if (d.kind === "page") { ctx.setPageDraft({ x0: d.x0, y0: d.y0, x1: q.wx, y1: q.wy }); return; }
+    if (d.kind === "rubber") { ctx.setRubber({ x0: d.x0, y0: d.y0, x1: q.x, y1: q.y }); return; }
+    // çizim hedefleri (snap + açı kilidi)
+    if (d.kind !== "line" && d.kind !== "rect" && d.kind !== "circle") return;
+    let tx = ctx.snapW(q.x, "x"), ty = ctx.snapW(q.y, "y");
+    if (ui.tool === "draw" && !e.ctrl) {
+      const [lx, ly] = lockAngle(d.x0, d.y0, tx, ty, z, ui.doc.grid.angle);
+      tx = ctx.snapW(lx, "x"); ty = ctx.snapW(ly, "y");
+    }
+    ctx.setDraft({ x0: d.x0, y0: d.y0, x1: tx, y1: ty });
+  };
+
+  const onUp = (e: { sx: number; sy: number; ctrl: boolean }) => {
+    const ui = ctx.get();
+    const q = local(ui, e.sx, e.sy);
+    const z = ui.cam.zoom;
+    const d = drag; drag = null;
+    if (!d) return;
+    if (d.kind === "pan") {
+      if (!d.moved && ui.tool === "pan") {
+        const hit = ui.doc.pages.find((pg) => q.wx >= pg.x && q.wy >= pg.y && q.wx <= pg.x + pg.w && q.wy <= pg.y + pg.h);
+        if (hit && hit.id !== ui.page.id) { ctx.openPage(hit.id); ctx.status(`Sayfa seçildi: ${hit.name}`); }
+      }
+      return;
+    }
+    if (d.kind === "movePage") { ctx.status("Sayfa taşındı"); return; }
+    if (d.kind === "sizePage") { ctx.status("Sayfa boyutu değişti"); return; }
+    if (d.kind === "page") {
+      ctx.setPageDraft(null);
+      if (Math.hypot(q.wx - d.x0, q.wy - d.y0) * z <= 6) return;
+      ctx.addPageRect(Math.min(d.x0, q.wx), Math.min(d.y0, q.wy), Math.max(d.x0, q.wx), Math.max(d.y0, q.wy));
+      ctx.status("Yeni sayfa eklendi"); return;
+    }
+    if (d.kind === "rubber") {
+      const r = { x0: d.x0, y0: d.y0, x1: q.x, y1: q.y }; ctx.setRubber(null);
+      if (Math.hypot(r.x1 - r.x0, r.y1 - r.y0) * z <= 4) { if (ui.selected.size) { ctx.setSelected(new Set()); ctx.status("Seçim bırakıldı"); } return; }
+      // kutu içindeki duvarlar (iki ucu da içinde)
+      const xa = Math.min(r.x0, r.x1), xb = Math.max(r.x0, r.x1), ya = Math.min(r.y0, r.y1), yb = Math.max(r.y0, r.y1);
+      const inBox = (p: { x: number; y: number }) => p.x >= xa && p.x <= xb && p.y >= ya && p.y <= yb;
+      const sel = new Set<string>();
+      for (const w of ui.page.walls) { const a = findPoint(ui.page, w.a), b = findPoint(ui.page, w.b); if (a && b && inBox(a) && inBox(b)) sel.add(w.id); }
+      ctx.setSelected(sel); ctx.status(`Kutu seçimi: ${sel.size} duvar`); return;
+    }
+    // çizim
+    ctx.setDraft(null);
+    if (d.kind !== "line" && d.kind !== "rect" && d.kind !== "circle") return;
+    let tx = ctx.snapW(q.x, "x"), ty = ctx.snapW(q.y, "y");
+    if (ui.tool === "draw" && !e.ctrl) { const [lx, ly] = lockAngle(d.x0, d.y0, tx, ty, z, ui.doc.grid.angle); tx = ctx.snapW(lx, "x"); ty = ctx.snapW(ly, "y"); }
+    const moved = Math.hypot(tx - d.x0, ty - d.y0) * z;
+    if (moved <= 4) { ctx.status("Sürükleyerek çiz"); return; }
+    if (d.kind === "line") { ctx.addLine(d.x0, d.y0, tx, ty); ctx.status("Çizgi eklendi"); }
+    else if (d.kind === "rect") { ctx.addRect(Math.min(d.x0, tx), Math.min(d.y0, ty), Math.max(d.x0, tx), Math.max(d.y0, ty)); ctx.status("Dikdörtgen eklendi"); }
+    else if (d.kind === "circle") {
+      const r = Math.round(Math.hypot(tx - d.x0, ty - d.y0)); if (r < 2) return;
+      ctx.addCircle(d.x0, d.y0, r); ctx.status(`Daire (r=${r})`);
+    }
+  };
+
+  void gridStep; void activePage;
+  return { onDown, onMove, onUp, onWheel: (e: { deltaY: number; ctrl: boolean; preventDefault: () => void }) => { if (e.ctrl) { e.preventDefault(); ctx.stepZoom(e.deltaY < 0 ? 1 : -1); } } };
+}

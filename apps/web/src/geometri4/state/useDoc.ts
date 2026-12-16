@@ -1,0 +1,99 @@
+// geometri4/state/useDoc.ts - BELGE durumu: sayfa/nesne komutları + geri/ileri + localStorage
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Doc, Page, Point, Wall } from "../core/model";
+import { activePage, clone, newDoc, newPage, prune, uid, withNewLayer } from "../core/model";
+import { circleItem, lineItem, pageRectItem, rectItem } from "../core/doc";
+
+const LS_KEY = "sakai_geometri4";
+
+export function loadDoc(): Doc {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) { const d = JSON.parse(raw) as Doc; if (d?.pages?.length) return d; }
+  } catch { /* yok */ }
+  return newDoc();
+}
+
+export function useDoc() {
+  const [doc, setDoc] = useState<Doc>(loadDoc);
+  const past = useRef<string[]>([]);
+  const future = useRef<string[]>([]);
+  const [, force] = useState(0);
+  const redraw = useCallback(() => force((n) => n + 1), []);
+
+  useEffect(() => { try { localStorage.setItem(LS_KEY, JSON.stringify(doc)); } catch { /* dolu */ } }, [doc]);
+
+  const snap = () => JSON.stringify(doc);
+  const pushUndo = useCallback((s?: string) => { past.current.push(s ?? JSON.stringify(doc)); if (past.current.length > 150) past.current.shift(); future.current = []; }, [doc]);
+  const undo = useCallback(() => { if (!past.current.length) return; future.current.push(JSON.stringify(doc)); setDoc(JSON.parse(past.current.pop()!) as Doc); }, [doc]);
+  const redo = useCallback(() => { if (!future.current.length) return; past.current.push(JSON.stringify(doc)); setDoc(JSON.parse(future.current.pop()!) as Doc); }, [doc]);
+
+  const pageOf = (d: Doc) => activePage(d);
+  const updatePage = useCallback((pid: string, fn: (p: Page) => Page) => setDoc((d) => ({ ...d, pages: d.pages.map((p) => (p.id === pid ? fn(p) : p)) })), []);
+  const updateActive = useCallback((fn: (p: Page) => Page) => setDoc((d) => { const id = activePage(d).id; return { ...d, pages: d.pages.map((p) => (p.id === id ? fn(p) : p)) }; }), []);
+
+  // ---- NESNE KOMUTLARI (sayfa aktif) ----
+  /** yeni nesne (çizgi/dikdörtgen/daire) ekle → kendi katmanı ("Çizgi N"…) */
+  const addObject = useCallback((name: (n: number) => string, fn: (pg: Page) => { points: Point[]; walls: Wall[] } | null) => {
+    pushUndo();
+    updateActive((pg) => {
+      const it = fn(pg); if (!it || !it.walls.length) return pg;
+      const n = pg.layers.length + 1;
+      return prune(withNewLayer(pg, name(n), it.points, it.walls));
+    });
+  }, [pushUndo, updateActive]);
+  const addLine = useCallback((ax: number, ay: number, bx: number, by: number, sw?: number) =>
+    addObject((n) => `Çizgi ${n}`, () => { const it = lineItem({ id: "", x: ax, y: ay }, { id: "", x: bx, y: by }, sw); return it; }), [addObject]);
+  const addRect = useCallback((x0: number, y0: number, x1: number, y1: number, sw?: number) =>
+    addObject((n) => `Dikdörtgen ${n}`, () => rectItem(x0, y0, x1, y1, sw)), [addObject]);
+  const addCircle = useCallback((cx: number, cy: number, r: number, sw?: number) =>
+    addObject((n) => `Daire ${n}`, () => circleItem(cx, cy, r, sw)), [addObject]);
+
+  /** duvar sil (silgi) — tek undo */
+  const removeWall = useCallback((wid: string) => { pushUndo(); updateActive((pg) => prune({ ...pg, walls: pg.walls.filter((w) => w.id !== wid) })); }, [pushUndo, updateActive]);
+  /** seçili duvarları sil */
+  const removeWalls = useCallback((ids: Set<string>) => { if (!ids.size) return; pushUndo(); updateActive((pg) => prune({ ...pg, walls: pg.walls.filter((w) => !ids.has(w.id)) })); }, [pushUndo, updateActive]);
+  /** sayfayı temizle */
+  const clearActive = useCallback(() => { pushUndo(); updateActive((pg) => ({ ...pg, points: [], walls: [], layers: [], activeLayer: undefined })); }, [pushUndo, updateActive]);
+
+  // ---- SAYFA KOMUTLARI ----
+  const openPage = useCallback((pid: string) => setDoc((d) => ({ ...d, activePage: pid })), []);
+  const addPageRect = useCallback((x0: number, y0: number, x1: number, y1: number) => {
+    pushUndo();
+    setDoc((d) => { const p = pageRectItem(d, x0, y0, x1, y1); return { ...d, pages: [...d.pages, p], activePage: p.id }; });
+  }, [pushUndo]);
+  const removePage = useCallback((pid: string) => {
+    pushUndo();
+    setDoc((d) => {
+      let pages = d.pages.filter((p) => p.id !== pid);
+      if (!pages.length) pages = [newPage(1)];
+      const activePage = d.activePage === pid || !pages.some((p) => p.id === d.activePage) ? pages[pages.length - 1]!.id : d.activePage;
+      return { ...d, pages, activePage };
+    });
+  }, [pushUndo]);
+  const duplicatePage = useCallback((pid: string) => {
+    pushUndo();
+    setDoc((d) => {
+      const src = d.pages.find((p) => p.id === pid); if (!src) return d;
+      const cp = clone(src); cp.id = uid("p"); cp.name = `${src.name} kopya`;
+      cp.x = Math.max(...d.pages.map((p) => p.x + p.w)) + 160;
+      return { ...d, pages: [...d.pages, cp], activePage: cp.id };
+    });
+  }, [pushUndo]);
+  const movePage = useCallback((pid: string, x: number, y: number) => updatePage(pid, (p) => ({ ...p, x, y })), [updatePage]);
+  const sizePage = useCallback((pid: string, w: number, h: number) => updatePage(pid, (p) => ({ ...p, w: Math.max(60, Math.round(w)), h: Math.max(60, Math.round(h)) })), [updatePage]);
+  const patchPage = useCallback((pid: string, patch: Partial<Page>) => updatePage(pid, (p) => ({ ...p, ...patch })), [updatePage]);
+
+  const setGrid = useCallback((patch: Partial<Doc["grid"]>) => setDoc((d) => ({ ...d, grid: { ...d.grid, ...patch } })), []);
+  const setZoom = useCallback((z: number) => setDoc((d) => ({ ...d, zoom: z })), []);
+  const setSw = useCallback((sw: number) => setDoc((d) => ({ ...d, sw })), []);
+  const setFill = useCallback((fillColor: string) => setDoc((d) => ({ ...d, fillColor })), []);
+
+  void pageOf; void snap;
+  return {
+    doc, setDoc, undo, redo, redraw, canUndo: past.current.length > 0, canRedo: future.current.length > 0, pushUndo,
+    addLine, addRect, addCircle, removeWall, removeWalls, clearActive,
+    openPage, addPageRect, removePage, duplicatePage, movePage, sizePage, patchPage,
+    setGrid, setZoom, setSw, setFill,
+  };
+}

@@ -1,4 +1,5 @@
 // app.tsx - sakai kabugu: pencere basligi, sekmeler, durum cubugu
+import { APP_NAME } from "./brand";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -57,6 +58,8 @@ import { LogsView } from "./logs";
 import { ApiView } from "./api-view";
 import { TerminalView } from "./terminal";
 import { FilesView } from "./files";
+import { Editor } from "./geometri4/Editor";
+import { DevModeView, devYakala } from "./devmode";
 import { HomeView } from "./home";
 import { SAKAI_BILGI } from "./knowledge";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
@@ -111,11 +114,13 @@ type Sekme =
   | { id: string; kind: "api" }
   | { id: string; kind: "terminal"; shell?: string; nesil?: number }
   | { id: string; kind: "files" }
+  | { id: string; kind: "svg" }
+  | { id: string; kind: "dev" }
   | { id: string; kind: "home" };
 
 type Gezinti = { url: string; ad: string };
 
-const SEKME_TURLERI = ["chat", "settings", "profile", "browser", "sessions", "logs", "api", "terminal", "files", "home"];
+const SEKME_TURLERI = ["chat", "settings", "profile", "browser", "sessions", "logs", "api", "terminal", "files", "svg", "dev", "home"];
 
 function sekmeGecerli(x: unknown): x is Sekme {
   if (typeof x !== "object" || x === null) return false;
@@ -136,6 +141,21 @@ function PencereKontrol({ t }: { t: (k: string) => string }) {
   const api = winApi();
   const [acik, setAcik] = useState(false);
   const [max, setMax] = useState(false);
+  const [dev, setDev] = useState(false);
+  const [yapiyor, setYapiyor] = useState(false);
+
+  useEffect(() => {
+    let iptal = false;
+    void fetch("/__dev").then((r) => (r.ok ? r.json() : { dev: false })).then((j) => { if (!iptal) setDev(Boolean(j?.dev)); }).catch(() => {});
+    return () => { iptal = true; };
+  }, []);
+
+  async function buildReload() {
+    if (yapiyor) return;
+    setYapiyor(true);
+    try { await fetch("/__build", { method: "POST" }); } catch { /* dev yoksa */ }
+    location.reload();
+  }
 
   useEffect(() => {
     if (!api) return;
@@ -156,6 +176,20 @@ function PencereKontrol({ t }: { t: (k: string) => string }) {
 
   return (
     <div className={`pencere ${acik ? "acik" : ""}`}>
+      {dev && (
+        <>
+          <button
+            type="button"
+            title="Değişiklikleri derle ve sayfayı yenile (dev)"
+            onClick={buildReload}
+            disabled={yapiyor}
+            style={{ height: 24, padding: "0 8px", borderRadius: 6, border: "1px solid var(--line-2)", background: yapiyor ? "var(--panel-3)" : "var(--panel-2)", color: "var(--text)", fontSize: 10.5, fontFamily: "var(--mono)", whiteSpace: "nowrap", cursor: yapiyor ? "default" : "pointer" }}
+          >
+            {yapiyor ? "Derleniyor…" : "Build & Reload"}
+          </button>
+          <span style={{ width: 1, height: 16, background: "var(--line-2)", margin: "0 4px" }} />
+        </>
+      )}
       <div className="pencere-grup">
         <button
           type="button"
@@ -271,6 +305,11 @@ export function App() {
   const [sayilar, setSayilar] = useState<Record<string, number>>({});
 
   const [threads, setThreads] = useState<ThreadSatir[]>([]);
+  useEffect(() => {
+    document.title = APP_NAME;
+    devYakala();
+  }, []);
+
   const [isim, setIsim] = useState(() => localStorage.getItem("sakai_isim") ?? "");
   const [profiller, setProfiller] = useState<Profil[]>(() =>
     oku<Profil[]>("sakai_profiller", ilkProfiller()),
@@ -616,7 +655,7 @@ export function App() {
   }
 
   function sekmeAc(
-    kind: "chat" | "settings" | "profile" | "browser" | "sessions" | "logs" | "api" | "terminal" | "files" | "home",
+    kind: "chat" | "settings" | "profile" | "browser" | "sessions" | "logs" | "api" | "terminal" | "files" | "svg" | "dev" | "home",
     ek = "",
   ) {
     setMenuAcik(false);
@@ -644,6 +683,18 @@ export function App() {
     if (kind === "files") {
       const id = "files";
       setSekmeler((l) => (l.some((s) => s.kind === "files") ? l : [...l, { id, kind: "files" }]));
+      setAktifSekme(id);
+      return;
+    }
+    if (kind === "svg") {
+      const id = "svg";
+      setSekmeler((l) => (l.some((s) => s.kind === "svg") ? l : [...l, { id, kind: "svg" }]));
+      setAktifSekme(id);
+      return;
+    }
+    if (kind === "dev") {
+      const id = "dev";
+      setSekmeler((l) => (l.some((s) => s.kind === "dev") ? l : [...l, { id, kind: "dev" }]));
       setAktifSekme(id);
       return;
     }
@@ -911,6 +962,8 @@ export function App() {
     if (s.kind === "api") return t("tab.api");
     if (s.kind === "terminal") return t("tab.terminal");
     if (s.kind === "files") return t("tab.files");
+    if (s.kind === "svg") return t("tab.svg");
+    if (s.kind === "dev") return t("tab.dev");
     if (s.url) {
       try {
         return new URL(s.url).host.replace(/^www\./, "");
@@ -931,6 +984,8 @@ export function App() {
     if (s.kind === "api") return <Plug size={12} />;
     if (s.kind === "terminal") return <TerminalIcon size={12} />;
     if (s.kind === "files") return <FileIcon size={12} />;
+    if (s.kind === "svg") return <FileIcon size={12} />;
+    if (s.kind === "dev") return <SettingsIcon size={12} />;
     return <SettingsIcon size={12} />;
   }
 
@@ -1029,6 +1084,8 @@ export function App() {
                   ["browser", t("tab.browser")],
                   ["terminal", t("tab.terminal")],
                   ["files", t("tab.files")],
+                  ["svg", t("tab.svg")],
+                  ["dev", t("tab.dev")],
                   ["logs", t("tab.logs")],
                   ["settings", t("tab.settings")],
                 ] as const
@@ -1298,6 +1355,18 @@ export function App() {
         {aktif.kind === "files" && (
           <div className="panel">
             <FilesView t={t} />
+          </div>
+        )}
+
+        {aktif.kind === "svg" && (
+          <div className="panel">
+            <Editor t={t} />
+          </div>
+        )}
+
+        {aktif.kind === "dev" && (
+          <div className="panel">
+            <DevModeView />
           </div>
         )}
 
