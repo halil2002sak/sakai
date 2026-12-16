@@ -9,7 +9,7 @@ import { useDoc } from "./state/useDoc";
 import { useView } from "./state/useView";
 import { createInput, type Tool, type Ui } from "./canvas/input";
 import { render, type Overlay } from "./canvas/render";
-import { Bar, TOOLS } from "./ui/Chrome";
+import { BarV2, TOOLS } from "./ui/BarV2";
 import { SidePanel } from "./ui/SidePanel";
 import { renderMini, miniTransform } from "./canvas/minimap";
 import { exportPNG, exportSVG } from "./export";
@@ -175,7 +175,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   }, [commands]);
   return (
     <div className="geo-edit">
-      <Bar
+      <BarV2
         doc={doc} setDoc={D.setDoc} tool={tool} setTool={setTool}
         canUndo={D.canUndo} canRedo={D.canRedo} undo={D.undo} redo={D.redo}
         onClear={() => { D.clearActive(); setSelected(new Set()); setStatus("Sayfayı temizle"); }}
@@ -184,9 +184,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
         onStepZoom={(dir) => input.onWheel({ deltaY: dir > 0 ? -1 : 1, ctrl: true, preventDefault: () => {} })}
         onFit={() => V.fit(doc, D.setDoc)}
         openPage={(id) => { D.openPage(id); setSelected(new Set()); }}
-        onDuplicate={() => D.duplicatePage(page.id)}
-        onRemovePage={() => { D.removePage(page.id); setSelected(new Set()); }}
-        onToast={showToast} toast={toast}
+        onToast={showToast}
         panelTab={panelTab} openPanel={setPanelTab}
         shapeMode={shapeMode} setShapeMode={setShapeMode}
       />
