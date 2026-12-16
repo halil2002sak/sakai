@@ -70,6 +70,7 @@ import { oku, yaz, saat, kimlik, adOf } from "./shell/storage";
 import { useSekmeler } from "./shell/useSekmeler";
 import { buildCommands } from "./shell/komutlar";
 import { useHotkeys } from "./shell/useHotkeys";
+import { useThreads } from "./shell/useThreads";
 
 const SURUM = "v1.0";
 
@@ -240,7 +241,6 @@ export function App() {
   const [tipler, setTipler] = useState<TiersInfo | null>(null);
   const [sayilar, setSayilar] = useState<Record<string, number>>({});
 
-  const [threads, setThreads] = useState<ThreadSatir[]>([]);
   useEffect(() => {
     document.title = APP_NAME;
     devYakala();
@@ -338,6 +338,9 @@ export function App() {
   function olay(yazi: string) {
     setOlaylar((o) => [`${saat()} ${yazi}`, ...o].slice(0, 200));
   }
+  const T = useThreads(gateway, arsiv, olay);
+  const threads = T.threads;
+  const threadlerYukle = T.yukle;
 
   useEffect(() => {
     let iptal = false;
@@ -353,58 +356,16 @@ export function App() {
     };
   }, [gateway]);
 
-  async function threadlerYukle() {
-    try {
-      const r = await threadApi.liste(gateway, arsiv);
-      setThreads(r.items ?? []);
-    } catch (e) {
-      olay(`thread list: ${(e as Error).message}`);
-    }
-  }
-
-  useEffect(() => {
-    threadlerYukle();
-  }, [arsiv, gateway]);
-
   useEffect(() => {
     let iptal = false;
     async function yukle() {
       try {
-        const [m, ti, tl] = await Promise.all([
-          havuz.modeller(gateway),
-          tiers(gateway),
-          threadApi.liste(gateway),
-        ]);
+        const [m, ti] = await Promise.all([havuz.modeller(gateway), tiers(gateway)]);
         if (iptal) return;
 
         setModeller(m.items ?? []);
         setTipler(ti);
-
-        let liste = tl.items ?? [];
-
-        // eski tarayici oturumlarini bir kez ice aktar
-        if (!liste.length) {
-          const eski = oku<Oturum[]>("sakai_oturumlar", []);
-          const eskiMesaj = oku<Mesaj[]>("sakai_history", []);
-          const items: { title: string; messages: { role: string; content: Blok[] }[] }[] = [];
-
-          for (const o of eski) {
-            if (o.mesajlar?.length) items.push({ title: o.ad, messages: o.mesajlar });
-          }
-          if (!items.length && eskiMesaj.length) {
-            items.push({ title: adOf(eskiMesaj) || "Eski sohbet", messages: eskiMesaj });
-          }
-
-          if (items.length) {
-            await threadApi.iceAktar(gateway, items);
-            localStorage.removeItem("sakai_oturumlar");
-            localStorage.removeItem("sakai_history");
-            liste = (await threadApi.liste(gateway)).items ?? [];
-            olay(`imported ${items.length} threads`);
-          }
-        }
-
-        if (!iptal) setThreads(liste);
+        const liste = T.threads;
 
         // profiller: sunucudan; eski tarayici kaydi varsa bir kez tasi
         let plist = (await profilApi.liste(gateway).catch(() => ({ items: [] }))).items ?? [];
@@ -584,9 +545,8 @@ export function App() {
   }
 
   async function silOnay(id: string) {
-    try {
-      await threadApi.sil(gateway, id, arsiv);
-      setThreads((l) => l.filter((x) => x.id !== id));
+    const ok = await T.sil(id);
+    if (ok) {
       if (!arsiv) {
         const kalan = sekmeler.filter((s) => !(s.kind === "chat" && s.threadId === id));
         if (!kalan.length) {
@@ -600,21 +560,10 @@ export function App() {
           }
         }
       }
-      olay(arsiv ? "thread deleted" : "thread archived");
-    } catch (e) {
-      olay(`delete error: ${(e as Error).message}`);
     }
   }
 
-  async function oturumGeriAl(id: string) {
-    try {
-      await threadApi.geriAl(gateway, id);
-      setThreads((l) => l.filter((x) => x.id !== id));
-      olay("thread restored");
-    } catch (e) {
-      olay(`restore error: ${(e as Error).message}`);
-    }
-  }
+  async function oturumGeriAl(id: string) { await T.geriAl(id); }
 
   function siteAc(url: string) {
     const id = `br-${kimlik()}`;

@@ -12484,7 +12484,7 @@ var APP_DESCRIPTION = `${APP_NAME} - local model gateway`;
 var APP_DATA_FILE = "sakai.db";
 
 // apps/web/src/app.tsx
-var import_react29 = __toESM(require_react(), 1);
+var import_react30 = __toESM(require_react(), 1);
 var import_client = __toESM(require_client(), 1);
 
 // apps/web/src/api.ts
@@ -41157,16 +41157,78 @@ function useHotkeys(c) {
   }, [c.togglePalette, c.openSettings, c.newChat, c.closeActiveTab, c.openSessions, c.openLogs, c.openApi]);
 }
 
+// apps/web/src/shell/useThreads.ts
+var import_react29 = __toESM(require_react(), 1);
+function useThreads(gateway, arsiv, olay) {
+  const [threads, setThreads] = import_react29.useState([]);
+  const olayRef = import_react29.useRef(olay);
+  olayRef.current = olay;
+  const yukle = import_react29.useCallback(async (iceAktar = false) => {
+    try {
+      const r = await threadApi.liste(gateway, arsiv);
+      let liste = r.items ?? [];
+      if (iceAktar && !liste.length) {
+        const eski = oku("sakai_oturumlar", []);
+        const eskiMesaj = oku("sakai_history", []);
+        const items = [];
+        for (const o of eski)
+          if (o.mesajlar?.length)
+            items.push({ title: o.ad, messages: o.mesajlar });
+        if (!items.length && eskiMesaj.length)
+          items.push({ title: adOf(eskiMesaj) || "Eski sohbet", messages: eskiMesaj });
+        if (items.length) {
+          await threadApi.iceAktar(gateway, items);
+          localStorage.removeItem("sakai_oturumlar");
+          localStorage.removeItem("sakai_history");
+          liste = (await threadApi.liste(gateway, arsiv)).items ?? [];
+          olayRef.current(`imported ${items.length} threads`);
+        }
+      }
+      setThreads(liste);
+      return liste;
+    } catch (e) {
+      olayRef.current(`thread list: ${e.message}`);
+      return [];
+    }
+  }, [gateway, arsiv]);
+  import_react29.useEffect(() => {
+    yukle(false);
+  }, [yukle]);
+  const sil = import_react29.useCallback(async (id) => {
+    try {
+      await threadApi.sil(gateway, id, arsiv);
+      setThreads((l) => l.filter((x) => x.id !== id));
+      olayRef.current(arsiv ? "thread archived" : "thread deleted");
+      return true;
+    } catch (e) {
+      olayRef.current(`delete error: ${e.message}`);
+      return false;
+    }
+  }, [gateway, arsiv]);
+  const geriAl = import_react29.useCallback(async (id) => {
+    try {
+      await threadApi.geriAl(gateway, id);
+      setThreads((l) => l.filter((x) => x.id !== id));
+      olayRef.current("thread restored");
+      return true;
+    } catch (e) {
+      olayRef.current(`restore error: ${e.message}`);
+      return false;
+    }
+  }, [gateway]);
+  return { threads, setThreads, yukle, sil, geriAl };
+}
+
 // apps/web/src/app.tsx
 var jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
 var SURUM = "v1.0";
 function PencereKontrol({ t }) {
   const api = winApi();
-  const [acik, setAcik] = import_react29.useState(false);
-  const [max, setMax] = import_react29.useState(false);
-  const [dev, setDev] = import_react29.useState(false);
-  const [yapiyor, setYapiyor] = import_react29.useState(false);
-  import_react29.useEffect(() => {
+  const [acik, setAcik] = import_react30.useState(false);
+  const [max, setMax] = import_react30.useState(false);
+  const [dev, setDev] = import_react30.useState(false);
+  const [yapiyor, setYapiyor] = import_react30.useState(false);
+  import_react30.useEffect(() => {
     let iptal = false;
     fetch("/__dev").then((r) => r.ok ? r.json() : { dev: false }).then((j) => {
       if (!iptal)
@@ -41185,13 +41247,13 @@ function PencereKontrol({ t }) {
     } catch {}
     location.reload();
   }
-  import_react29.useEffect(() => {
+  import_react30.useEffect(() => {
     if (!api)
       return;
     api.isMax().then(setMax).catch(() => {});
     return api.onState(setMax);
   }, [api]);
-  import_react29.useEffect(() => {
+  import_react30.useEffect(() => {
     if (!acik)
       return;
     const esc = (e) => {
@@ -41263,9 +41325,9 @@ function PencereKontrol({ t }) {
   });
 }
 function PersonaMenu(props) {
-  const [acik, setAcik] = import_react29.useState(false);
-  const ref = import_react29.useRef(null);
-  import_react29.useEffect(() => {
+  const [acik, setAcik] = import_react30.useState(false);
+  const ref = import_react30.useRef(null);
+  import_react30.useEffect(() => {
     if (!acik)
       return;
     const kapat = (e) => {
@@ -41346,58 +41408,57 @@ function PersonaMenu(props) {
   });
 }
 function App() {
-  const [gateway, setGateway] = import_react29.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
-  const [acik, setAcik] = import_react29.useState(false);
-  const [modeller, setModeller] = import_react29.useState([]);
-  const [tipler, setTipler] = import_react29.useState(null);
-  const [sayilar, setSayilar] = import_react29.useState({});
-  const [threads, setThreads] = import_react29.useState([]);
-  import_react29.useEffect(() => {
+  const [gateway, setGateway] = import_react30.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
+  const [acik, setAcik] = import_react30.useState(false);
+  const [modeller, setModeller] = import_react30.useState([]);
+  const [tipler, setTipler] = import_react30.useState(null);
+  const [sayilar, setSayilar] = import_react30.useState({});
+  import_react30.useEffect(() => {
     document.title = APP_NAME;
     devYakala();
   }, []);
-  const [isim, setIsim] = import_react29.useState(() => localStorage.getItem("sakai_isim") ?? "");
-  const [profiller, setProfiller] = import_react29.useState(() => oku("sakai_profiller", ilkProfiller()));
-  const [profilId, setProfilId] = import_react29.useState(() => localStorage.getItem("sakai_profil") ?? "default");
-  const [olaylar, setOlaylar] = import_react29.useState(() => {
+  const [isim, setIsim] = import_react30.useState(() => localStorage.getItem("sakai_isim") ?? "");
+  const [profiller, setProfiller] = import_react30.useState(() => oku("sakai_profiller", ilkProfiller()));
+  const [profilId, setProfilId] = import_react30.useState(() => localStorage.getItem("sakai_profil") ?? "default");
+  const [olaylar, setOlaylar] = import_react30.useState(() => {
     const kayit = oku("sakai_olaylar", []);
     return Array.isArray(kayit) ? kayit.filter((x) => typeof x === "string").slice(0, 200) : [];
   });
-  const [bilgi, setBilgi] = import_react29.useState("");
-  const [secilenModel, setSecilenModel] = import_react29.useState("");
-  const [why, setWhy] = import_react29.useState(null);
-  const [dil, setDil] = import_react29.useState(() => oku("sakai_lang", "en"));
-  const [shell, setShell] = import_react29.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
-  const [ai, setAi] = import_react29.useState(() => oku("sakai_ai", true));
-  const [shells, setShells] = import_react29.useState([]);
-  const [ozelTemalar, setOzelTemalar] = import_react29.useState(() => temalariOku(oku("sakai_temalar", [])));
-  const [temaId, setTemaId] = import_react29.useState(() => localStorage.getItem("sakai_tema") ?? "graphite");
-  const [tier, setTier] = import_react29.useState(() => oku("sakai_tier", "auto"));
-  const [effort, setEffort] = import_react29.useState(() => oku("sakai_effort", "low"));
-  const [rounds, setRounds] = import_react29.useState(() => oku("sakai_rounds", "low"));
-  const [medya, setMedya] = import_react29.useState(() => oku("sakai_medya", true));
-  const [boltSec, setBoltSec] = import_react29.useState(() => oku("sakai_bolts", true));
-  const [kapali, setKapali] = import_react29.useState(() => oku("sakai_kapali", {}));
-  const [perModel, setPerModel] = import_react29.useState(() => oku("sakai_perModel", {}));
-  const [arsiv, setArsiv] = import_react29.useState(false);
-  const [infoAcik, setInfoAcik] = import_react29.useState(false);
-  const [onay, setOnay] = import_react29.useState(null);
-  const [gezinti, setGezinti] = import_react29.useState(() => oku("sakai_gezinti", []));
-  const [paletAcik, setPaletAcik] = import_react29.useState(false);
-  const [menuAcik, setMenuAcik] = import_react29.useState(false);
-  const [ayarHedef, setAyarHedef] = import_react29.useState(null);
-  const [ayarMod, setAyarMod] = import_react29.useState(() => oku("sakai_ayar_duzen", "edit"));
-  const [yenile, setYenile] = import_react29.useState(0);
+  const [bilgi, setBilgi] = import_react30.useState("");
+  const [secilenModel, setSecilenModel] = import_react30.useState("");
+  const [why, setWhy] = import_react30.useState(null);
+  const [dil, setDil] = import_react30.useState(() => oku("sakai_lang", "en"));
+  const [shell, setShell] = import_react30.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
+  const [ai, setAi] = import_react30.useState(() => oku("sakai_ai", true));
+  const [shells, setShells] = import_react30.useState([]);
+  const [ozelTemalar, setOzelTemalar] = import_react30.useState(() => temalariOku(oku("sakai_temalar", [])));
+  const [temaId, setTemaId] = import_react30.useState(() => localStorage.getItem("sakai_tema") ?? "graphite");
+  const [tier, setTier] = import_react30.useState(() => oku("sakai_tier", "auto"));
+  const [effort, setEffort] = import_react30.useState(() => oku("sakai_effort", "low"));
+  const [rounds, setRounds] = import_react30.useState(() => oku("sakai_rounds", "low"));
+  const [medya, setMedya] = import_react30.useState(() => oku("sakai_medya", true));
+  const [boltSec, setBoltSec] = import_react30.useState(() => oku("sakai_bolts", true));
+  const [kapali, setKapali] = import_react30.useState(() => oku("sakai_kapali", {}));
+  const [perModel, setPerModel] = import_react30.useState(() => oku("sakai_perModel", {}));
+  const [arsiv, setArsiv] = import_react30.useState(false);
+  const [infoAcik, setInfoAcik] = import_react30.useState(false);
+  const [onay, setOnay] = import_react30.useState(null);
+  const [gezinti, setGezinti] = import_react30.useState(() => oku("sakai_gezinti", []));
+  const [paletAcik, setPaletAcik] = import_react30.useState(false);
+  const [menuAcik, setMenuAcik] = import_react30.useState(false);
+  const [ayarHedef, setAyarHedef] = import_react30.useState(null);
+  const [ayarMod, setAyarMod] = import_react30.useState(() => oku("sakai_ayar_duzen", "edit"));
+  const [yenile, setYenile] = import_react30.useState(0);
   const { sekmeler, setSekmeler, aktifSekme, setAktifSekme, sekmeAc, sekmeKapat, sohbetAc } = useSekmeler(ai);
-  const menuRef = import_react29.useRef(null);
-  const dragRef = import_react29.useRef(null);
-  const t = import_react29.useMemo(() => ceviri(dil), [dil]);
-  const temalar = import_react29.useMemo(() => [...HAZIR_TEMALAR, ...ozelTemalar], [ozelTemalar]);
+  const menuRef = import_react30.useRef(null);
+  const dragRef = import_react30.useRef(null);
+  const t = import_react30.useMemo(() => ceviri(dil), [dil]);
+  const temalar = import_react30.useMemo(() => [...HAZIR_TEMALAR, ...ozelTemalar], [ozelTemalar]);
   const aktifTema = temalar.find((x) => x.id === temaId) ?? temalar[0];
-  import_react29.useEffect(() => {
+  import_react30.useEffect(() => {
     temaUygula(aktifTema);
   }, [aktifTema]);
-  import_react29.useEffect(() => {
+  import_react30.useEffect(() => {
     let iptal = false;
     winApi()?.term.shells().then((l) => {
       if (!iptal)
@@ -41407,7 +41468,7 @@ function App() {
       iptal = true;
     };
   }, []);
-  import_react29.useEffect(() => {
+  import_react30.useEffect(() => {
     if (!shells.length)
       return;
     if (!shells.some((s) => s.id === shell)) {
@@ -41416,13 +41477,16 @@ function App() {
       localStorage.setItem("sakai_shell", ilk);
     }
   }, [shells, shell]);
-  import_react29.useEffect(() => {
+  import_react30.useEffect(() => {
     yaz2("sakai_olaylar", olaylar);
   }, [olaylar]);
   function olay(yazi) {
     setOlaylar((o) => [`${saat()} ${yazi}`, ...o].slice(0, 200));
   }
-  import_react29.useEffect(() => {
+  const T = useThreads(gateway, arsiv, olay);
+  const threads = T.threads;
+  const threadlerYukle = T.yukle;
+  import_react30.useEffect(() => {
     let iptal = false;
     async function dene() {
       const ok = await saglik(gateway);
@@ -41436,52 +41500,16 @@ function App() {
       clearInterval(z);
     };
   }, [gateway]);
-  async function threadlerYukle() {
-    try {
-      const r = await threadApi.liste(gateway, arsiv);
-      setThreads(r.items ?? []);
-    } catch (e) {
-      olay(`thread list: ${e.message}`);
-    }
-  }
-  import_react29.useEffect(() => {
-    threadlerYukle();
-  }, [arsiv, gateway]);
-  import_react29.useEffect(() => {
+  import_react30.useEffect(() => {
     let iptal = false;
     async function yukle() {
       try {
-        const [m, ti, tl] = await Promise.all([
-          havuz.modeller(gateway),
-          tiers(gateway),
-          threadApi.liste(gateway)
-        ]);
+        const [m, ti] = await Promise.all([havuz.modeller(gateway), tiers(gateway)]);
         if (iptal)
           return;
         setModeller(m.items ?? []);
         setTipler(ti);
-        let liste = tl.items ?? [];
-        if (!liste.length) {
-          const eski = oku("sakai_oturumlar", []);
-          const eskiMesaj = oku("sakai_history", []);
-          const items = [];
-          for (const o of eski) {
-            if (o.mesajlar?.length)
-              items.push({ title: o.ad, messages: o.mesajlar });
-          }
-          if (!items.length && eskiMesaj.length) {
-            items.push({ title: adOf(eskiMesaj) || "Eski sohbet", messages: eskiMesaj });
-          }
-          if (items.length) {
-            await threadApi.iceAktar(gateway, items);
-            localStorage.removeItem("sakai_oturumlar");
-            localStorage.removeItem("sakai_history");
-            liste = (await threadApi.liste(gateway)).items ?? [];
-            olay(`imported ${items.length} threads`);
-          }
-        }
-        if (!iptal)
-          setThreads(liste);
+        const liste = T.threads;
         let plist = (await profilApi.liste(gateway).catch(() => ({ items: [] }))).items ?? [];
         if (!plist.length) {
           const eski = oku("sakai_profiller", []).filter((p) => p.id !== "default" && p.not.trim());
@@ -41516,7 +41544,7 @@ function App() {
       iptal = true;
     };
   }, [gateway, yenile]);
-  import_react29.useEffect(() => {
+  import_react30.useEffect(() => {
     if (!menuAcik)
       return;
     const kapat = (e) => {
@@ -41535,7 +41563,7 @@ function App() {
     openLogs: () => sekmeAc("logs"),
     openApi: () => sekmeAc("api")
   });
-  const acikModeller = import_react29.useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
+  const acikModeller = import_react30.useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
   const aktifProfil = profiller.find((p) => p.id === profilId) ?? profiller[0];
   const aktifSekmeKind = sekmeler.find((x) => x.id === aktifSekme)?.kind;
   function ayarYaz(anahtar, deger) {
@@ -41641,9 +41669,8 @@ function App() {
     });
   }
   async function silOnay(id) {
-    try {
-      await threadApi.sil(gateway, id, arsiv);
-      setThreads((l) => l.filter((x) => x.id !== id));
+    const ok = await T.sil(id);
+    if (ok) {
       if (!arsiv) {
         const kalan = sekmeler.filter((s) => !(s.kind === "chat" && s.threadId === id));
         if (!kalan.length) {
@@ -41657,19 +41684,10 @@ function App() {
           }
         }
       }
-      olay(arsiv ? "thread deleted" : "thread archived");
-    } catch (e) {
-      olay(`delete error: ${e.message}`);
     }
   }
   async function oturumGeriAl(id) {
-    try {
-      await threadApi.geriAl(gateway, id);
-      setThreads((l) => l.filter((x) => x.id !== id));
-      olay("thread restored");
-    } catch (e) {
-      olay(`restore error: ${e.message}`);
-    }
+    await T.geriAl(id);
   }
   function siteAc(url) {
     const id = `br-${kimlik()}`;
@@ -41718,8 +41736,8 @@ function App() {
     setGateway(temiz);
     olay(`gateway: ${temiz}`);
   }
-  const [geoKomutlar, setGeoKomutlar] = import_react29.useState([]);
-  import_react29.useEffect(() => {
+  const [geoKomutlar, setGeoKomutlar] = import_react30.useState([]);
+  import_react30.useEffect(() => {
     const al = () => {
       const list = window.__geoCommands ?? [];
       setGeoKomutlar(list.map((c) => ({ id: `geo-${c.id}`, label: c.label, hint: c.hint, run: c.run })));
@@ -41728,13 +41746,13 @@ function App() {
     const t1 = setInterval(al, 500);
     return () => clearInterval(t1);
   }, []);
-  import_react29.useEffect(() => {
+  import_react30.useEffect(() => {
     window.__geoOpenPalette = () => setPaletAcik(true);
     return () => {
       delete window.__geoOpenPalette;
     };
   }, []);
-  const komutlar = import_react29.useMemo(() => {
+  const komutlar = import_react30.useMemo(() => {
     const liste = buildCommands({
       t,
       dil,
