@@ -33498,26 +33498,29 @@ function SidePanel({ tab, setTab, doc, setDoc, page }) {
 }
 
 // apps/web/src/geometri4/canvas/minimap.ts
-function worldBBox(doc) {
+function worldBBox(doc, cam, W = 0, H = 0) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const add = (a, b, c, d) => {
+    x0 = Math.min(x0, a);
+    y0 = Math.min(y0, b);
+    x1 = Math.max(x1, c);
+    y1 = Math.max(y1, d);
+  };
   for (const p of doc.pages) {
-    x0 = Math.min(x0, p.x);
-    y0 = Math.min(y0, p.y);
-    x1 = Math.max(x1, p.x + p.w);
-    y1 = Math.max(y1, p.y + p.h);
-    for (const pt of p.points) {
-      x0 = Math.min(x0, p.x + pt.x);
-      y0 = Math.min(y0, p.y + pt.y);
-      x1 = Math.max(x1, p.x + pt.x);
-      y1 = Math.max(y1, p.y + pt.y);
-    }
+    add(p.x, p.y, p.x + p.w, p.y + p.h);
+    for (const pt of p.points)
+      add(p.x + pt.x, p.y + pt.y, p.x + pt.x, p.y + pt.y);
+    for (const w of p.walls)
+      if (w.ctrl) {
+        add(p.x + w.ctrl[0], p.y + w.ctrl[1], p.x + w.ctrl[0], p.y + w.ctrl[1]);
+      }
   }
   if (!isFinite(x0))
     return [0, 0, 1920, 1080];
   return [x0, y0, x1, y1];
 }
-function miniTransform(doc, mw, mh) {
-  const [x0, y0, x1, y1] = worldBBox(doc);
+function miniTransform(doc, mw, mh, cam, W = 0, H = 0) {
+  const [x0, y0, x1, y1] = worldBBox(doc, cam, W, H);
   const bw = Math.max(1, x1 - x0), bh = Math.max(1, y1 - y0);
   const sc = Math.min(mw / bw, mh / bh);
   const ox = (mw - bw * sc) / 2 - x0 * sc, oy = (mh - bh * sc) / 2 - y0 * sc;
@@ -33529,11 +33532,11 @@ function renderMini(cv, doc, cam, W, H) {
   c.clearRect(0, 0, mw, mh);
   c.fillStyle = "#0a0b0d";
   c.fillRect(0, 0, mw, mh);
-  const { sc, ox, oy } = miniTransform(doc, mw, mh);
+  const { sc, ox, oy } = miniTransform(doc, mw, mh, cam, W, H);
   const page = activePage(doc);
   for (const pg of doc.pages) {
     const act = pg.id === page.id;
-    c.fillStyle = pg.bg === "white" ? "#c9c6bd" : "#1a1c22";
+    c.fillStyle = pg.bg === "white" ? "#c9c6bd" : "#252a35";
     c.fillRect(ox + pg.x * sc, oy + pg.y * sc, pg.w * sc, pg.h * sc);
     c.strokeStyle = act ? "#7fb4ff" : "#3a3f4b";
     c.lineWidth = act ? 1.2 : 0.8;
@@ -33555,9 +33558,14 @@ function renderMini(cv, doc, cam, W, H) {
   }
   const vx = -cam.ox / cam.zoom * sc + ox, vy = -cam.oy / cam.zoom * sc + oy;
   const vw = W / cam.zoom * sc, vh = H / cam.zoom * sc;
+  c.save();
+  c.beginPath();
+  c.rect(0, 0, mw, mh);
+  c.clip();
   c.strokeStyle = "#ff5da2";
   c.lineWidth = 1;
   c.strokeRect(vx + 0.5, vy + 0.5, vw, vh);
+  c.restore();
 }
 
 // apps/web/src/geometri4/export.ts
@@ -33897,15 +33905,15 @@ function Editor(_props) {
                 title: "Mini harita — tıkla: oraya kaydır",
                 children: /* @__PURE__ */ jsx_runtime21.jsx("canvas", {
                   ref: miniRef,
-                  width: 190,
-                  height: 110,
+                  width: 230,
+                  height: 140,
                   onClick: (e) => {
                     const cv = miniRef.current;
                     if (!cv)
                       return;
                     const r = cv.getBoundingClientRect();
                     const mx = (e.clientX - r.left) / r.width * cv.width, my = (e.clientY - r.top) / r.height * cv.height;
-                    const { sc, ox, oy } = miniTransform(doc, cv.width, cv.height);
+                    const { sc, ox, oy } = miniTransform(doc, cv.width, cv.height, V.camRef.current, size.W, size.H);
                     const wx = (mx - ox) / sc, wy = (my - oy) / sc;
                     V.camRef.current = { ...V.camRef.current, ox: size.W / 2 - wx * V.camRef.current.zoom, oy: size.H / 2 - wy * V.camRef.current.zoom };
                     V.redraw();

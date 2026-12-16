@@ -165,12 +165,12 @@ export function Editor(_props: { t?: (k: string) => string }) {
             onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }} />
       {/* MİNİMAP */}
       <div className="geo-mini" title="Mini harita — tıkla: oraya kaydır">
-        <canvas ref={miniRef} width={190} height={110}
+        <canvas ref={miniRef} width={230} height={140}
           onClick={(e) => {
             const cv = miniRef.current; if (!cv) return;
             const r = cv.getBoundingClientRect();
             const mx = ((e.clientX - r.left) / r.width) * cv.width, my = ((e.clientY - r.top) / r.height) * cv.height;
-            const { sc, ox, oy } = miniTransform(doc, cv.width, cv.height);
+            const { sc, ox, oy } = miniTransform(doc, cv.width, cv.height, V.camRef.current, size.W, size.H);
             const wx = (mx - ox) / sc, wy = (my - oy) / sc;
             V.camRef.current = { ...V.camRef.current, ox: size.W / 2 - wx * V.camRef.current.zoom, oy: size.H / 2 - wy * V.camRef.current.zoom };
             V.redraw();
