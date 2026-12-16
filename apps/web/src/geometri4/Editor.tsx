@@ -151,9 +151,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
           <canvas ref={canvasRef} style={{ display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" }}
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
             onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }} />
-        </div>
-        {panelTab && <SidePanel tab={panelTab} setTab={setPanelTab} doc={doc} setDoc={D.setDoc} page={page} />}
-      </div>
       {/* MİNİMAP */}
       <div className="geo-mini" title="Mini harita — tıkla: oraya kaydır">
         <canvas ref={miniRef} width={190} height={110}
@@ -166,6 +163,9 @@ export function Editor(_props: { t?: (k: string) => string }) {
             V.camRef.current = { ...V.camRef.current, ox: size.W / 2 - wx * V.camRef.current.zoom, oy: size.H / 2 - wy * V.camRef.current.zoom };
             V.redraw();
           }} />
+      </div>
+        </div>
+        {panelTab && <SidePanel tab={panelTab} setTab={setPanelTab} doc={doc} setDoc={D.setDoc} page={page} />}
       </div>
       {menu && (
         <div className="geo-menu" style={{ left: menu.x, top: menu.y }} onPointerDown={(e) => e.stopPropagation()}>

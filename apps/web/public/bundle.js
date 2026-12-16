@@ -33874,6 +33874,26 @@ function Editor(_props) {
                   e.preventDefault();
                   setMenu({ x: e.clientX, y: e.clientY });
                 }
+              }),
+              /* @__PURE__ */ jsx_runtime21.jsx("div", {
+                className: "geo-mini",
+                title: "Mini harita — tıkla: oraya kaydır",
+                children: /* @__PURE__ */ jsx_runtime21.jsx("canvas", {
+                  ref: miniRef,
+                  width: 190,
+                  height: 110,
+                  onClick: (e) => {
+                    const cv = miniRef.current;
+                    if (!cv)
+                      return;
+                    const r = cv.getBoundingClientRect();
+                    const mx = (e.clientX - r.left) / r.width * cv.width, my = (e.clientY - r.top) / r.height * cv.height;
+                    const { sc, ox, oy } = miniTransform(doc, cv.width, cv.height);
+                    const wx = (mx - ox) / sc, wy = (my - oy) / sc;
+                    V.camRef.current = { ...V.camRef.current, ox: size.W / 2 - wx * V.camRef.current.zoom, oy: size.H / 2 - wy * V.camRef.current.zoom };
+                    V.redraw();
+                  }
+                })
               })
             ]
           }),
@@ -33885,26 +33905,6 @@ function Editor(_props) {
             page
           })
         ]
-      }),
-      /* @__PURE__ */ jsx_runtime21.jsx("div", {
-        className: "geo-mini",
-        title: "Mini harita — tıkla: oraya kaydır",
-        children: /* @__PURE__ */ jsx_runtime21.jsx("canvas", {
-          ref: miniRef,
-          width: 190,
-          height: 110,
-          onClick: (e) => {
-            const cv = miniRef.current;
-            if (!cv)
-              return;
-            const r = cv.getBoundingClientRect();
-            const mx = (e.clientX - r.left) / r.width * cv.width, my = (e.clientY - r.top) / r.height * cv.height;
-            const { sc, ox, oy } = miniTransform(doc, cv.width, cv.height);
-            const wx = (mx - ox) / sc, wy = (my - oy) / sc;
-            V.camRef.current = { ...V.camRef.current, ox: size.W / 2 - wx * V.camRef.current.zoom, oy: size.H / 2 - wy * V.camRef.current.zoom };
-            V.redraw();
-          }
-        })
       }),
       menu && /* @__PURE__ */ jsx_runtime21.jsxs("div", {
         className: "geo-menu",
