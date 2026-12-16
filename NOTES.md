@@ -1,0 +1,134 @@
+# Çalışma Notları — sakai / SVG Editör
+
+> Benim (asistan) kalıcı hafızam. Kullanıcı yeni şeyler söylese de önce buraya bak,
+> sonra söyleneni buraya ekleyip işe devam et. Harita: `ANA-FIKIR.md`.
+
+## 2026-12-16 — durum
+
+**Proje:** `C:/Users/h2002s/Workspace/projects/sakai` (tek doğru proje, baştan başlama yok).
+**Dev:** `bun run dev` → gateway 8520 + web 8522 (`data/desktop/dev.log`). Aç: `http://127.0.0.1:8522/`.
+**Doğrulama:** `bunx tsc --noEmit` temiz, `bun test` 50/50, `bun run apps/web/build.ts` (Tailwind + bundle).
+
+### SVG Editör (eski adı Geometri)
+- Sekme: **SVG Editör** (`kind: "svg"`), `apps/web/src/geometri/GeometriView.tsx`.
+- Eski `apps/web/public/geometri.html` ve `apps/web/src/geometri.tsx` silindi.
+- Modüller: `types.ts`, `storage.ts`, `view.ts`, `geom.ts`, `pen.ts`, `render.ts`, `draw.ts`, `export.ts`,
+  `snap.ts`, `theme.ts`, `useGeometri.ts` (durum), `interact.ts` (pointer/klavye),
+  `ui/Toolbar.tsx`, `ui/SidePanel.tsx`, `ui/StatusBar.tsx` (Stage + MiniMap + durum çubuğu).
+- Kentli kararlar:
+  - Sayfa 1920×1080, siyah/beyaz; `x/y` sonsuz düzlemde; Dosya alanı = sonsuz editör, Sayfa alanı = aynı
+    düzlemde aktif sayfa + komşuları soluk.
+  - Zoom %5–%100, %5 adım; **%100 = tam sayfa**, **%5 = sayfanın %5'i**.
+  - Grid: edit modunda yarı şeffaf wireframe; tasarıma/export'a girmez. 1 kutu = 1 px;
+    `evenColumns` ile kenarlara tam bölünen eşit parçalar. `paintGrid` ekran px 1–2 kalınlık.
+  - Edit: şekiller yarı şeffaf **wireframe** (renksiz, seçim rahat). Önizleme: gerçek renk + opaklık (%5 adım), gridsiz.
+  - Kalem: Serbest/Çizgi/Kare/Daire. **Daire: tıklanan iki nokta çapın iki ucu**.
+  - Araçlar: Seç (V), Kalem (P), Değnek (E, alan sil — boolean basit), Ctrl+A/Z/Y, Delete, Esc.
+  - Sayfalar "şekil gibi": Dosya alanında seç (Shift), taşı, tutamaçlardan boyutlandır, ↑↓ sıra, sil, Ac, nested ekle.
+  - Gridler "şekil gibi": `+ Grid ekle`; Grid Edit'te grid kutusu seç/taşı/boyutlandır; yan panelde hücre px,
+    konum, boyut, renk, sıra, sil. Traşırken hücreye + kenar/merkez snap.
+  - Snap (`snap.ts`): sayfa/grid kenar+merkez hedefleri + 0 çizgisi; pembe kılavuz çizgileri; tolerans 10/zoom.
+    Sayfa taşımada ayrıca `gridW×gridH` hücreye kaba yapışma.
+  - Dışa aktarma: SVG + PNG, aktif sayfa, grid hariç, sayfa boyutları.
+  - **Tasarım dili: sakai teması** (`--bg/--panel/--line/--text/--muted/--mono`) `theme.ts` + `src/styles/app.css`.
+  - Public API notu: `t` prop'u kullanılmıyor (i18n sadece sekme adı için).
+
+### Tailwind v4 — geçiş yapıldı (otomatik + elle)
+- Kurulu: `tailwindcss@4.3.5`, `@tailwindcss/cli@4.3.5` (devDeps, kök).
+- Kaynak: `apps/web/src/styles/app.css` → `@import "tailwindcss"; @import "./legacy-tw.css"; @theme {...}; @layer components{...}`.
+- `apps/web/src/styles/legacy-tw.css` = eski `legacy.css`'in **dönüştürülmüş** hali: 580 kuraldan basit class'lar `@apply`
+  ile Tailwind utility'lerine çevrildi; pseudo (`:hover`, `:focus`), çoklu seçici, `>`/`*`, keyframes, @media ve boşluklu
+  arbitrary değerler ham CSS olarak kaldı (doğru çalışıyor). Orijinal yedek: `legacy.css.bak`, eski app: `app.css.bak`.
+- Dönüştürücü: `scripts/legacy_to_tailwind.py <src> <out>` (tekrar çalıştırılabilir; kaynağı legacy.css bak).
+- Çıktı: `apps/web/public/style.css` (minify ~63KB). Derleyen: `apps/web/build.ts` **ve** `apps/web/dev.ts` (watch içinde de Tailwind çalışır).
+- Editörün kendi stilleri (`geo-*`) `app.css` `@layer components` içinde `@apply` ile; seçili buton `data-on=1` → `--panel-3` (beyaz değil).
+- Güncellemeler: `bun update` yapıldı (marked 18.4.2 vb.). Tailwind 4.3.5, React 19.3.1, lucide-react 1.90.0, Electron 45.7.0.
+
+### Açık işler (benim sırayla yapacağım şeyler)
+1. ~~Toolbar/SidePanel'de kalan inline style'ları `geo-*` sınıflarına çek~~ (yapıldı: SidePanel yeniden yazıldı).
+2. ~~`dev.ts`: Tailwind derlemesi eklendi~~ (yapıldı).
+3. Grid Edit'te "Grid ciz" (ek serbest çizgi) ile grid nesneleri ayrımını netleştir; gerekiyorsa grid çizgisini kaldır.
+4. Değnek: gerçek boolean (polygon-clipping) alan sil/birleştir — `polygon-clipping.js` public'te duruyor, bağlanacak.
+5. Palet editörü (renk ekle/sil/sırala) + hazır renkler.
+6. Minimap tıklayınca gitme, sayfa listesinde nested gösterimi.
+7. Legacy CSS'i Tailwind'e kademeli taşıma (büyük iş; tek oturumda tek ekran).
+8. `ANA-FIKIR.md` günlüğüne işleyip commit (kullanıcı istemeden commit yok — not düş).
+
+
+## Marka tek noktada (2026-12-16)
+- Web gorunen ad: `apps/web/src/brand.ts` (`APP_NAME`, `APP_ID`, `APP_DESCRIPTION`, `APP_DATA_FILE`).
+  `i18n.ts`, `knowledge.ts`, `persona.tsx`, `info.tsx`, `icons.tsx` (aria) ve `app.tsx` (document.title) oradan okur.
+- Electron: `apps/desktop/electron/main.cjs` basinda `const BRAND = { name, appId, dbFile }`; title/tray/AppUserModelId/db oradan.
+- Teknik isimler (API yolu `/sakai/v1`, `@sakai/*` paketleri, `SAKAI_*` env, `sakai_*` localStorage, `sakai.db`) kasitli olarak
+  DEGISMEDI (uyumluluk). Isim degisince: APP_NAME + BRAND + index.html title yeterli; istenirse API/localStorage tasima ayri is.
+
+
+## SVG Editör v2 (geometri2) — 2026-12-16
+- Eski `apps/web/src/geometri/` SILINDI. Yeni: `apps/web/src/geometri2/` (tek editör, Adobe mantığı).
+- Dosyalar: `model.ts` (Shape/Page/Layer/Grid/Doc + geometri), `view.ts` (zoom/evenColumns/snapVal), `snap.ts` (snapBox/snapPoint),
+  `draw.ts` (tuval: sayfa kartları + aktif sayfa + grid + wireframe/önizleme + seçim + snap + minimap), `export.ts` (SVG/PNG),
+  `boolean.ts` (polygon-clipping: union/difference/intersection/xor; çıktı poly), `useSvgEditor.ts` (durum kancası),
+  `interact.ts` (pointer/klavye), `ui/Bar.tsx` (araç çubuğu), `ui/Panel.tsx` (Sayfalar/Katmanlar/Stil/Palet/Grid), `SvgEditor.tsx`.
+- localStorage: `sakai_svg_editor_v2`. Tab: "SVG Editör" (`app.tsx` → `<SvgEditor />`).
+- Kalem: Serbest (tıklayarak nokta), Dikdörtgen, Daire (merkez+yarıçap), Elips, Çizgi, Poligon. Hücreye yapışır.
+- Taşıma/boyutlandırmada snapBox: sayfa kenar/merkez + diğer şekiller bbox kenar/merkez; pembe kılavuz çizgisi.
+- Boolean: 2+ şekil seçince bar'da Birleştir/Çıkar/Kes (xor da var). Çıktı: poly (delikler atılır).
+- Düzeltilen tuzak: polygon-clipping çıktısı = MultiPolygon; polygon = [outerRing, ...holes]; dış ring `poly[0]`.
+- Kalan rötuş: sayfa kartı sürükleme/kenar tutamaçları, panel taşma (scroll) ince ayarı, ufak kullanılmayan import temizliği.
+
+---
+
+## SVG Editör v3 (geometri3) — AKTİF EDİTÖR (2026-12-17)
+- `apps/web/src/geometri2/` artık **KULLANILMIYOR** (diskte duruyor; silmek için kullanıcı onayı bekliyor).
+- `apps/web/src/geometri/` (v1) **SİLİNDİ**. `app.tsx` → `<CadEditor t={t} />` (`geometri3/CadEditor.tsx`).
+- Dosyalar: `model.ts`, `draw.ts`, `view.ts`, `useCad.ts`, `interact.ts`, `export.ts`, `CadEditor.tsx`.
+- localStorage: **`sakai_svg_cad_v3`** → Doc `{ pages, activePage, grid{on,cellW,cellH,snap,color}, zoom, color, sw }`;
+  Page `{ id, name, w:1920, h:1080, x, y, bg, points, walls }`, Point `{id,x,y}`, Wall `{id,a,b,bulge?,ctrl?}`.
+- **Model: sadece Nokta + Duvar** (şekil/poly/layer/seçim kutusu yok). Duvar = iki nokta arası;
+  `ctrl?: Pt` = quadratic bezier kontrol noktası (serbest, dik değil); `bulge` eski kayıt uyumu (`wallCtrl` = `2*mid-(a+b)/2`).
+  `wallMid` = eğim tutamağı (ctrl varsa o, yoksa duvar ortası).
+- Araçlar (soldaki ray, klavye mod kısayolu YOK): **Kalem / Duvar / Silgi / Kaydır**.
+  - Kalem: boş alana tık = nokta (hemen); noktayı sürükle = taşı (taslak→Onayla); duvara tık = duvar ortasına nokta;
+    **köşeye (2 duvarın birleştiği nokta) çift tık = köşe yuvarlat (fillet)**, yarıçap = panel `Köşe yuvarlatma px` (vars. 48,
+    en fazla kenarın yarısı); köşe noktası 2 yeni noktayla değişir + araya `ctrl` yay duvarı eklenir.
+  - Duvar: nokta→nokta sürükle = **taslak duvar**; ortadaki daireyi sürükle = **ctrl (bezier kontrol noktası) serbest taşı**.
+  - Silgi: nokta → nokta+bağlı duvarlar; duvar → duvar.
+  - Kaydır: hand / orta tuş / Alt. Çark+Ctrl = zoom; teker = pan.
+- **Taslak (pending) akışı**: `Pending[]` liste birikiyor (çoklu taslak), `Onayla`/Enter hepsini **tek undo** ile uygular, `İptal`/Esc hepsi;
+  boş yere tıklamak otomatik onaylamaz. Aynı duvar iki kez taslaklanırsa günceller.
+- **Tolerans**: `tolW(scale) = max(0.8, 6/scale)`; **duvar bırakma hedefi `tolW(z)*2.2` (~ekran 13 px)** — noktanın yakınına bırakmak yeter.
+- Grid: `paintGrid` kenara tam bölen eşit parçalar; `gridStep`; `snapVal(v,len,g,axis,scale,12)` ekrandaki adıma snap.
+  **Yapış kapalıyken her şey serbest (çapraz nokta/daire/bulge)**, açıkken hücreye oturur. `cellW/cellH` 1..256 + özel.
+- Görsel: nokta yarıçapı = duvar kalınlığı (`sw/2`), hover sarı, duvar ortası tutamağı sadece Duvar aracında; edit=gerçek görünüm (soluk değil).
+- **Bug fix (kritik): `.geo-bar` sabit yükseklik 34px, `flex-wrap: nowrap; overflow-x:auto`** — Onayla/İptal çıkınca bar 2 satır olup
+  tuvali 30px aşağı itiyordu (ekran koordinatları kayıyor, 2. taslak eski yere basılıyordu). Sabit yükseklik bunu çözdü.
+- **Kritik tuzak:** build komutu repo kökünden: `bun run apps/web/build.ts` (alt klasörden çalıştırırsan "Module not found").
+- Test deseni: `probe.tmp.cjs` + playwright-core (`C:/Program Files/Google/Chrome/Application/chrome.exe`, headless, `--no-sandbox`),
+  `http://127.0.0.1:8522/`, `button[title="New tab"]` → `.sekme-menu button` "SVG", localStorage `sakai_svg_cad_v3` sil.
+  Tool: `.geo-rail .geo-tool` (0 Kalem, 1 Duvar, 2 Silgi, 3 Kaydır); bar: `.geo-bar`; ekran görüntüleri `data/desktop/`.
+
+## Dev deneyimi + Tailwind + marka (durum)
+- `dev.ts` artık watch/auto-rebuild YAPMIYOR (tek build sonra server). `server.ts`: `/__dev`, `POST /__build`, `setBuild(fn)`.
+  Başlıkta **Build & Reload** düğmesi (sadece dev) + yeni **Dev Mode** sekmesi (`apps/web/src/devmode.tsx`: hata/uyarı listesi, filtre, temizle, yenile).
+- `app.tsx` tab türleri: `svg`, `dev` dahil; `document.title = APP_NAME`; `devYakala()` mount'ta.
+- Tailwind v4 + `geo-*` sınıfları (`styles/app.css`, `legacy-tw.css`), brand `brand.ts` + `BRAND` (`main.cjs`).
+
+## v3 büyük tur (2026-12-18): seçim · kılavuz · boolean · grup · katman
+- **Duvar seçimi**: `nearestWall` artık görünen quadratic bezier'e gerçek mesafe (`bezierDist` 16 örnek + rafine); tolerans ekran **8 px** (nokta/duvar/tutamak eşit). `wallClosest`/`wallAt` eklendi.
+- **Yumuşak snap**: `snapVal` grid çizgisi ekranda 8 px içindeyse oturur, uzaksa serbest. `snapStep`/`gridStepFor`.
+- **Hizalama kılavuzları**: `grid.guides` (panel düğmesi **Hizalama**); `snapW` önce sayfa kenar/merkez + mevcut nokta x/y hizalama hedeflerine (7 px) bakar; `draw.ts` pembe kesikli çizgi çizer (`cursorWorld`).
+- **Seçim**: `selPts`/`selWalls`; **Sil / Bırak**; `Delete`/`Backspace` = `deleteSel`; **kutu seçimi** (Kalem'de boş alanda sürükle; tık = nokta); **Shift+tık** = ekle/çıkar; seçili noktayı sürükle = **çoklu taşıma** (`Pending {kind:"movemany"}`); `boxSelect` model'de.
+- **Grup**: `Point/Wall.groupId`; `expandGroups` (bir elemana tık = grubun tamamı seçilir); `Grupla`/`Grup çöz`; `GroupStyle {fill, fillAlpha, hidden}` → `Page.groupStyles[gid]`; **Doldur** (kapalı döngü, `groupLoops`/`groupMP`, evenodd, `fillAlpha` 0.35); **Grup aç/kapa** (`hidden`: çizilmez + seçilemez); renk seçici `doc.fillColor`.
+- **Katmanlar**: `Layer {id,name,visible,locked}`, `Page.layers[]`, `Page.activeLayer`; `Point/Wall.layer`. `migratePage` (eski kayıt) → Katman 1. Görünür değilse çizilmez/seçilmez; kilitli soluk çizilir, seçilemez (`selectablePoints/Walls`, `nearestPoint/nearestWall/boxSelect` filtreli; `isGroupHidden`). Panel: **Katmanlar** (● aktif, isim, Gör/Giz, Açık/Kilit, ×, `+ Katman`, `Seçileni bu katmana ∧`). Yeni nokta/duvar aktif katmana.
+- **Boolean**: `boolean.ts` — `findLoops` (her noktada 2 duvar döngüsü), `loopRing` (bezier 10 örnek), `pageToMP`, `applyBool(union/minus/xor)` (polygon-clipping), `mpToWalls`; panel "Şekil (boolean)": başka sayfa seç → Birleştir/Çıkar/Kesiştir → bu sayfaya yaz (tek undo). Test: 300² + 200² → 6 nokta 6 duvar L.
+- **UI sadeleşti**: bar'dan seçim düğmeleri kaldırıldı (sadece özet); sağ panel `ui/Panels.tsx`: **LayersPanel** + **SelectionPanel** (Grupla/Grup çöz/Grup aç/kapa/Doldur/renk/Sil/Bırak). `.geo-list` CSS eklendi.
+- Test deseni aynı (`probe.tmp.cjs`, ekran görüntüleri `data/desktop/cad-*.png`). Son doğrulama: tsc temiz, test 50/50, build OK.
+
+## Sıradaki işler (öncelik sırası)
+1. (Kullanıcı isteğine göre) SVG Editör ince ayarlar: daire/kavis için serbest çizim kolaylığı, yuvarlatma hissi.
+2. Sunucuyu uygulamanın içine al (Electron tek process; gateway `fetch` → Node `http`, statik web; spawn/waitForPort kaldır) — **0%**.
+3. Legacy CSS'i Tailwind'e kademeli taşıma (devam).
+4. `geometri2/` sil (onay sonrası); logo değerlendirmesi açık (`Desktop/geometri.svg`).
+5. `ANA-FIKIR.md` güncelle + commit (kullanıcı demeden commit YOK).
+- Değişiklik sonrası her seferinde: `bunx tsc --noEmit` + `bun test` + `bun run apps/web/build.ts`.
+- Yeni dosya kuralı: kısa yaz, küçük modüllere böl; refactor/güvenlik en sonda.
