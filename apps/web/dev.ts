@@ -1,8 +1,7 @@
-// dev.ts - gelistirme dongusu: derle, izle, yeniden derle.
-// Gateway kapaliysa acar; web sunucusu canli yenileme ile calisir.
+// dev.ts - gelistirme dongusu: acilista derle, gateway kapaliysa ac.
+// Degisiklikler header'daki "Build & Reload" dugmesi (POST /__build) ile derlenir; otomatik reload yok.
 
 import { join } from "node:path";
-import { watch } from "node:fs";
 import { spawn } from "bun";
 
 const dir = import.meta.dir;
@@ -31,6 +30,14 @@ if (!(await saglik("http://127.0.0.1:8520/health"))) {
 
 async function derle(): Promise<boolean> {
   const t0 = performance.now();
+  // 1) Tailwind CSS: src/styles/app.css -> public/style.css
+  const css = await Bun.$`bunx @tailwindcss/cli -i ${join(dir, "src/styles/app.css")} -o ${join(dir, "public/style.css")} --minify`
+    .nothrow()
+    .quiet();
+  if (css.exitCode !== 0) {
+    console.error("css derleme hatasi\n" + css.stderr.toString());
+    return false;
+  }
   const sonuc = await Bun.build({
     entrypoints: [join(dir, "src", "app.tsx")],
     outdir: join(dir, "public"),
@@ -57,19 +64,8 @@ if (await saglik("http://127.0.0.1:8522/")) {
 }
 
 process.env.SAKAI_DEV = "1";
-await import("./server");
-
-let zaman: ReturnType<typeof setTimeout> | null = null;
-let sayi = 0;
-
-watch(join(dir, "src"), { recursive: true }, () => {
-  if (zaman) clearTimeout(zaman);
-  zaman = setTimeout(async () => {
-    sayi += 1;
-    console.log(`degisiklik #${sayi}`);
-    await derle();
-  }, 120);
-});
+const srv = await import("./server");
+srv.setBuild(derle);
 
 function kapat() {
   gateway?.kill();
@@ -79,4 +75,4 @@ function kapat() {
 process.on("SIGINT", kapat);
 process.on("SIGTERM", kapat);
 
-console.log("izleniyor: apps/web/src  (Ctrl+C ile cik)");
+console.log("dev: acilista derlendi; degisiklikler icin header'daki Build & Reload dugmesini kullan (Ctrl+C ile cik)");
