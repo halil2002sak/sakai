@@ -12484,7 +12484,7 @@ var APP_DESCRIPTION = `${APP_NAME} - local model gateway`;
 var APP_DATA_FILE = "sakai.db";
 
 // apps/web/src/app.tsx
-var import_react30 = __toESM(require_react(), 1);
+var import_react31 = __toESM(require_react(), 1);
 var import_client = __toESM(require_client(), 1);
 
 // apps/web/src/api.ts
@@ -41219,16 +41219,67 @@ function useThreads(gateway, arsiv, olay) {
   return { threads, setThreads, yukle, sil, geriAl };
 }
 
+// apps/web/src/shell/useAyarlar.ts
+var import_react30 = __toESM(require_react(), 1);
+function useAyarlar() {
+  const [dil, setDil] = import_react30.useState(() => oku("sakai_lang", "en"));
+  const [ozelTemalar, setOzelTemalar] = import_react30.useState(() => temalariOku(oku("sakai_temalar", [])));
+  const [temaId, setTemaId] = import_react30.useState(() => localStorage.getItem("sakai_tema") ?? "graphite");
+  const [tier, setTier] = import_react30.useState(() => oku("sakai_tier", "auto"));
+  const [effort, setEffort] = import_react30.useState(() => oku("sakai_effort", "low"));
+  const [rounds, setRounds] = import_react30.useState(() => oku("sakai_rounds", "low"));
+  const [medya, setMedya] = import_react30.useState(() => oku("sakai_medya", true));
+  const [boltSec, setBoltSec] = import_react30.useState(() => oku("sakai_bolts", true));
+  const [kapali, setKapali] = import_react30.useState(() => oku("sakai_kapali", {}));
+  const [perModel, setPerModel] = import_react30.useState(() => oku("sakai_perModel", {}));
+  const [ai, setAi] = import_react30.useState(() => oku("sakai_ai", true));
+  const temalar = import_react30.useMemo(() => [...HAZIR_TEMALAR, ...ozelTemalar], [ozelTemalar]);
+  const aktifTema = temalar.find((x) => x.id === temaId) ?? temalar[0];
+  import_react30.useEffect(() => {
+    temaUygula(aktifTema);
+  }, [aktifTema]);
+  const yazTercih = (anahtar, deger) => {
+    yaz2(anahtar, deger);
+  };
+  return {
+    dil,
+    setDil,
+    ozelTemalar,
+    setOzelTemalar,
+    temaId,
+    setTemaId,
+    temalar,
+    aktifTema,
+    tier,
+    setTier,
+    effort,
+    setEffort,
+    rounds,
+    setRounds,
+    medya,
+    setMedya,
+    boltSec,
+    setBoltSec,
+    kapali,
+    setKapali,
+    perModel,
+    setPerModel,
+    ai,
+    setAi,
+    yazTercih
+  };
+}
+
 // apps/web/src/app.tsx
 var jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
 var SURUM = "v1.0";
 function PencereKontrol({ t }) {
   const api = winApi();
-  const [acik, setAcik] = import_react30.useState(false);
-  const [max, setMax] = import_react30.useState(false);
-  const [dev, setDev] = import_react30.useState(false);
-  const [yapiyor, setYapiyor] = import_react30.useState(false);
-  import_react30.useEffect(() => {
+  const [acik, setAcik] = import_react31.useState(false);
+  const [max, setMax] = import_react31.useState(false);
+  const [dev, setDev] = import_react31.useState(false);
+  const [yapiyor, setYapiyor] = import_react31.useState(false);
+  import_react31.useEffect(() => {
     let iptal = false;
     fetch("/__dev").then((r) => r.ok ? r.json() : { dev: false }).then((j) => {
       if (!iptal)
@@ -41247,13 +41298,13 @@ function PencereKontrol({ t }) {
     } catch {}
     location.reload();
   }
-  import_react30.useEffect(() => {
+  import_react31.useEffect(() => {
     if (!api)
       return;
     api.isMax().then(setMax).catch(() => {});
     return api.onState(setMax);
   }, [api]);
-  import_react30.useEffect(() => {
+  import_react31.useEffect(() => {
     if (!acik)
       return;
     const esc = (e) => {
@@ -41325,9 +41376,9 @@ function PencereKontrol({ t }) {
   });
 }
 function PersonaMenu(props) {
-  const [acik, setAcik] = import_react30.useState(false);
-  const ref = import_react30.useRef(null);
-  import_react30.useEffect(() => {
+  const [acik, setAcik] = import_react31.useState(false);
+  const ref = import_react31.useRef(null);
+  import_react31.useEffect(() => {
     if (!acik)
       return;
     const kapat = (e) => {
@@ -41408,57 +41459,43 @@ function PersonaMenu(props) {
   });
 }
 function App() {
-  const [gateway, setGateway] = import_react30.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
-  const [acik, setAcik] = import_react30.useState(false);
-  const [modeller, setModeller] = import_react30.useState([]);
-  const [tipler, setTipler] = import_react30.useState(null);
-  const [sayilar, setSayilar] = import_react30.useState({});
-  import_react30.useEffect(() => {
+  const A = useAyarlar();
+  const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, tier, setTier, effort, setEffort, rounds, setRounds, medya, setMedya, boltSec, setBoltSec, kapali, setKapali, perModel, setPerModel } = A;
+  const [gateway, setGateway] = import_react31.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
+  const [acik, setAcik] = import_react31.useState(false);
+  const [modeller, setModeller] = import_react31.useState([]);
+  const [tipler, setTipler] = import_react31.useState(null);
+  const [sayilar, setSayilar] = import_react31.useState({});
+  import_react31.useEffect(() => {
     document.title = APP_NAME;
     devYakala();
   }, []);
-  const [isim, setIsim] = import_react30.useState(() => localStorage.getItem("sakai_isim") ?? "");
-  const [profiller, setProfiller] = import_react30.useState(() => oku("sakai_profiller", ilkProfiller()));
-  const [profilId, setProfilId] = import_react30.useState(() => localStorage.getItem("sakai_profil") ?? "default");
-  const [olaylar, setOlaylar] = import_react30.useState(() => {
+  const [isim, setIsim] = import_react31.useState(() => localStorage.getItem("sakai_isim") ?? "");
+  const [profiller, setProfiller] = import_react31.useState(() => oku("sakai_profiller", ilkProfiller()));
+  const [profilId, setProfilId] = import_react31.useState(() => localStorage.getItem("sakai_profil") ?? "default");
+  const [olaylar, setOlaylar] = import_react31.useState(() => {
     const kayit = oku("sakai_olaylar", []);
     return Array.isArray(kayit) ? kayit.filter((x) => typeof x === "string").slice(0, 200) : [];
   });
-  const [bilgi, setBilgi] = import_react30.useState("");
-  const [secilenModel, setSecilenModel] = import_react30.useState("");
-  const [why, setWhy] = import_react30.useState(null);
-  const [dil, setDil] = import_react30.useState(() => oku("sakai_lang", "en"));
-  const [shell, setShell] = import_react30.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
-  const [ai, setAi] = import_react30.useState(() => oku("sakai_ai", true));
-  const [shells, setShells] = import_react30.useState([]);
-  const [ozelTemalar, setOzelTemalar] = import_react30.useState(() => temalariOku(oku("sakai_temalar", [])));
-  const [temaId, setTemaId] = import_react30.useState(() => localStorage.getItem("sakai_tema") ?? "graphite");
-  const [tier, setTier] = import_react30.useState(() => oku("sakai_tier", "auto"));
-  const [effort, setEffort] = import_react30.useState(() => oku("sakai_effort", "low"));
-  const [rounds, setRounds] = import_react30.useState(() => oku("sakai_rounds", "low"));
-  const [medya, setMedya] = import_react30.useState(() => oku("sakai_medya", true));
-  const [boltSec, setBoltSec] = import_react30.useState(() => oku("sakai_bolts", true));
-  const [kapali, setKapali] = import_react30.useState(() => oku("sakai_kapali", {}));
-  const [perModel, setPerModel] = import_react30.useState(() => oku("sakai_perModel", {}));
-  const [arsiv, setArsiv] = import_react30.useState(false);
-  const [infoAcik, setInfoAcik] = import_react30.useState(false);
-  const [onay, setOnay] = import_react30.useState(null);
-  const [gezinti, setGezinti] = import_react30.useState(() => oku("sakai_gezinti", []));
-  const [paletAcik, setPaletAcik] = import_react30.useState(false);
-  const [menuAcik, setMenuAcik] = import_react30.useState(false);
-  const [ayarHedef, setAyarHedef] = import_react30.useState(null);
-  const [ayarMod, setAyarMod] = import_react30.useState(() => oku("sakai_ayar_duzen", "edit"));
-  const [yenile, setYenile] = import_react30.useState(0);
+  const [bilgi, setBilgi] = import_react31.useState("");
+  const [secilenModel, setSecilenModel] = import_react31.useState("");
+  const [why, setWhy] = import_react31.useState(null);
+  const [shell, setShell] = import_react31.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
+  const [shells, setShells] = import_react31.useState([]);
+  const [arsiv, setArsiv] = import_react31.useState(false);
+  const [infoAcik, setInfoAcik] = import_react31.useState(false);
+  const [onay, setOnay] = import_react31.useState(null);
+  const [gezinti, setGezinti] = import_react31.useState(() => oku("sakai_gezinti", []));
+  const [paletAcik, setPaletAcik] = import_react31.useState(false);
+  const [menuAcik, setMenuAcik] = import_react31.useState(false);
+  const [ayarHedef, setAyarHedef] = import_react31.useState(null);
+  const [ayarMod, setAyarMod] = import_react31.useState(() => oku("sakai_ayar_duzen", "edit"));
+  const [yenile, setYenile] = import_react31.useState(0);
   const { sekmeler, setSekmeler, aktifSekme, setAktifSekme, sekmeAc, sekmeKapat, sohbetAc } = useSekmeler(ai);
-  const menuRef = import_react30.useRef(null);
-  const dragRef = import_react30.useRef(null);
-  const t = import_react30.useMemo(() => ceviri(dil), [dil]);
-  const temalar = import_react30.useMemo(() => [...HAZIR_TEMALAR, ...ozelTemalar], [ozelTemalar]);
-  const aktifTema = temalar.find((x) => x.id === temaId) ?? temalar[0];
-  import_react30.useEffect(() => {
-    temaUygula(aktifTema);
-  }, [aktifTema]);
-  import_react30.useEffect(() => {
+  const menuRef = import_react31.useRef(null);
+  const dragRef = import_react31.useRef(null);
+  const t = import_react31.useMemo(() => ceviri(dil), [dil]);
+  import_react31.useEffect(() => {
     let iptal = false;
     winApi()?.term.shells().then((l) => {
       if (!iptal)
@@ -41468,7 +41505,7 @@ function App() {
       iptal = true;
     };
   }, []);
-  import_react30.useEffect(() => {
+  import_react31.useEffect(() => {
     if (!shells.length)
       return;
     if (!shells.some((s) => s.id === shell)) {
@@ -41477,7 +41514,7 @@ function App() {
       localStorage.setItem("sakai_shell", ilk);
     }
   }, [shells, shell]);
-  import_react30.useEffect(() => {
+  import_react31.useEffect(() => {
     yaz2("sakai_olaylar", olaylar);
   }, [olaylar]);
   function olay(yazi) {
@@ -41486,7 +41523,7 @@ function App() {
   const T = useThreads(gateway, arsiv, olay);
   const threads = T.threads;
   const threadlerYukle = T.yukle;
-  import_react30.useEffect(() => {
+  import_react31.useEffect(() => {
     let iptal = false;
     async function dene() {
       const ok = await saglik(gateway);
@@ -41500,7 +41537,7 @@ function App() {
       clearInterval(z);
     };
   }, [gateway]);
-  import_react30.useEffect(() => {
+  import_react31.useEffect(() => {
     let iptal = false;
     async function yukle() {
       try {
@@ -41544,7 +41581,7 @@ function App() {
       iptal = true;
     };
   }, [gateway, yenile]);
-  import_react30.useEffect(() => {
+  import_react31.useEffect(() => {
     if (!menuAcik)
       return;
     const kapat = (e) => {
@@ -41563,7 +41600,7 @@ function App() {
     openLogs: () => sekmeAc("logs"),
     openApi: () => sekmeAc("api")
   });
-  const acikModeller = import_react30.useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
+  const acikModeller = import_react31.useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
   const aktifProfil = profiller.find((p) => p.id === profilId) ?? profiller[0];
   const aktifSekmeKind = sekmeler.find((x) => x.id === aktifSekme)?.kind;
   function ayarYaz(anahtar, deger) {
@@ -41736,8 +41773,8 @@ function App() {
     setGateway(temiz);
     olay(`gateway: ${temiz}`);
   }
-  const [geoKomutlar, setGeoKomutlar] = import_react30.useState([]);
-  import_react30.useEffect(() => {
+  const [geoKomutlar, setGeoKomutlar] = import_react31.useState([]);
+  import_react31.useEffect(() => {
     const al = () => {
       const list = window.__geoCommands ?? [];
       setGeoKomutlar(list.map((c) => ({ id: `geo-${c.id}`, label: c.label, hint: c.hint, run: c.run })));
@@ -41746,13 +41783,13 @@ function App() {
     const t1 = setInterval(al, 500);
     return () => clearInterval(t1);
   }, []);
-  import_react30.useEffect(() => {
+  import_react31.useEffect(() => {
     window.__geoOpenPalette = () => setPaletAcik(true);
     return () => {
       delete window.__geoOpenPalette;
     };
   }, []);
-  const komutlar = import_react30.useMemo(() => {
+  const komutlar = import_react31.useMemo(() => {
     const liste = buildCommands({
       t,
       dil,

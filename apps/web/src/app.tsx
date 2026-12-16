@@ -71,6 +71,7 @@ import { useSekmeler } from "./shell/useSekmeler";
 import { buildCommands } from "./shell/komutlar";
 import { useHotkeys } from "./shell/useHotkeys";
 import { useThreads } from "./shell/useThreads";
+import { useAyarlar } from "./shell/useAyarlar";
 
 const SURUM = "v1.0";
 
@@ -235,6 +236,8 @@ function PersonaMenu(props: {
 }
 
 export function App() {
+  const A = useAyarlar();
+  const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, tier, setTier, effort, setEffort, rounds, setRounds, medya, setMedya, boltSec, setBoltSec, kapali, setKapali, perModel, setPerModel } = A;
   const [gateway, setGateway] = useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
   const [acik, setAcik] = useState(false);
   const [modeller, setModeller] = useState<ModelSatir[]>([]);
@@ -264,25 +267,8 @@ export function App() {
   const [secilenModel, setSecilenModel] = useState("");
   const [why, setWhy] = useState<{ mesajlar: Mesaj[]; index: number } | null>(null);
 
-  const [dil, setDil] = useState<Dil>(() => oku<Dil>("sakai_lang", "en"));
   const [shell, setShell] = useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
-  const [ai, setAi] = useState(() => oku<boolean>("sakai_ai", true));
   const [shells, setShells] = useState<ShellDef[]>([]);
-  const [ozelTemalar, setOzelTemalar] = useState<Tema[]>(() =>
-    temalariOku(oku<unknown>("sakai_temalar", [])),
-  );
-  const [temaId, setTemaId] = useState(() => localStorage.getItem("sakai_tema") ?? "graphite");
-  const [tier, setTier] = useState<Tier>(() => oku<Tier>("sakai_tier", "auto"));
-  const [effort, setEffort] = useState<Secim>(() => oku<Secim>("sakai_effort", "low"));
-  const [rounds, setRounds] = useState<Secim>(() => oku<Secim>("sakai_rounds", "low"));
-  const [medya, setMedya] = useState<boolean>(() => oku<boolean>("sakai_medya", true));
-  const [boltSec, setBoltSec] = useState<boolean>(() => oku<boolean>("sakai_bolts", true));
-  const [kapali, setKapali] = useState<Record<string, boolean>>(() =>
-    oku<Record<string, boolean>>("sakai_kapali", {}),
-  );
-  const [perModel, setPerModel] = useState<Record<string, Level>>(() =>
-    oku<Record<string, Level>>("sakai_perModel", {}),
-  );
 
   const [arsiv, setArsiv] = useState(false);
   const [infoAcik, setInfoAcik] = useState(false);
@@ -302,12 +288,6 @@ export function App() {
   const dragRef = useRef<string | null>(null);
 
   const t = useMemo(() => ceviri(dil), [dil]);
-  const temalar = useMemo(() => [...HAZIR_TEMALAR, ...ozelTemalar], [ozelTemalar]);
-  const aktifTema = temalar.find((x) => x.id === temaId) ?? temalar[0]!;
-
-  useEffect(() => {
-    temaUygula(aktifTema);
-  }, [aktifTema]);
 
   useEffect(() => {
     let iptal = false;
