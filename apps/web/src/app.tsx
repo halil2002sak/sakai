@@ -74,6 +74,7 @@ import { useThreads } from "./shell/useThreads";
 import { useAyarlar } from "./shell/useAyarlar";
 import { PencereKontrol } from "./shell/PencereKontrol";
 import { PersonaMenu } from "./shell/PersonaMenu";
+import { Ray } from "./shell/Ray";
 
 const SURUM = "v1.0";
 
@@ -636,7 +637,9 @@ export function App() {
         </div>
       </header>
 
-      <div className="icerik">
+      <div className="kabuk-govde">
+        <Ray aktif={aktifSekmeKind} ai={ai} onOpen={(k) => (k === "settings" ? ayarAc("general") : sekmeAc(k))} t={t} />
+        <div className="icerik">
         {sekmeler.map((s) => {
           if (s.kind !== "chat") return null;
           return (
@@ -910,6 +913,7 @@ export function App() {
             />
           </div>
         )}
+        </div>
       </div>
 
       <footer className={`durum ${ai ? "" : "ai-yok"}`}>

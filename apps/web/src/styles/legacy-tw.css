@@ -1590,8 +1590,6 @@ select {
 /* icerik + paneller */
 
 .icerik {
-  grid-column: 1;
-  grid-row: 2;
   display: flex;
   min-width: 0;
   min-height: 0;
@@ -2763,4 +2761,49 @@ kbd {
   background: var(--panel-2);
   border: 1px solid var(--line-2);
   border-radius: 6px;
+}
+
+/* --- kabuk: VS Code aktivite rayı --- */
+.kabuk-govde {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  min-width: 0;
+  min-height: 0;
+}
+.kabuk-ray {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 0;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  overflow: hidden;
+}
+.kabuk-ray-btn {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  position: relative;
+  transition: background .12s ease, color .12s ease;
+}
+.kabuk-ray-btn:hover { background: var(--panel-3); color: var(--text); }
+.kabuk-ray-btn[data-on="1"] { color: var(--text); background: var(--panel-3); }
+.kabuk-ray-btn[data-on="1"]::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent, #7fb4ff);
 }

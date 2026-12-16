@@ -5,6 +5,7 @@ import {
   X as LX,
   Trash2 as LTrash,
   Settings2 as LSettings,
+  Settings2 as LSettings2,
   ArrowUp as LSend,
   Image as LImage,
   Video as LVideo,
@@ -41,6 +42,7 @@ import {
   Folder as LFolder,
   FolderOpen as LFolderOpen,
   Save as LSave,
+  PenLine as LPen,
 } from "lucide-react";
 
 type P = { size?: number; className?: string };
@@ -238,4 +240,12 @@ export function HomeIcon({ size = 14 }: P) {
 
 export function TerminalIcon({ size = 14 }: P) {
   return <LTerminal size={size} strokeWidth={s} />;
+}
+
+export function PenIcon({ size = 15 }: P) {
+  return <LPen size={size} strokeWidth={s} />;
+}
+
+export function Settings2Icon({ size = 15 }: P) {
+  return <LSettings2 size={size} strokeWidth={s} />;
 }
