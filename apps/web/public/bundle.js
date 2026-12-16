@@ -32109,26 +32109,25 @@ function gridStep(cell, zoom, minPx = 12) {
     s *= 2;
   return s;
 }
-function snapAxis(v, g, zoom, axis) {
+function snapGrid(v, g, zoom) {
   if (!g.snap)
     return v;
   const step = gridStep(g.cell, zoom, 12);
   return Math.round(v / step) * step;
 }
-function alignTargets(doc, page, axis) {
-  const t = axis === "x" ? [page.x, page.x + page.w / 2, page.x + page.w] : [page.y, page.y + page.h / 2, page.y + page.h];
-  for (const pg of doc.pages)
-    for (const pt of pg.points)
-      t.push(axis === "x" ? pt.x + pg.x : pt.y + pg.y);
+function alignTargetsPage(page, axis) {
+  const t = axis === "x" ? [0, page.w / 2, page.w] : [0, page.h / 2, page.h];
+  for (const pt of page.points)
+    t.push(axis === "x" ? pt.x : pt.y);
   return t;
 }
-function snapWorld(v, doc, page, zoom, axis) {
+function snapInPage(v, doc, page, zoom, axis) {
   const g = doc.grid;
   if (!g.snap)
     return v;
   if (g.guides) {
     let best = Infinity, bv = v;
-    for (const t of alignTargets(doc, page, axis)) {
+    for (const t of alignTargetsPage(page, axis)) {
       const d = Math.abs(t - v);
       if (d < best) {
         best = d;
@@ -32138,7 +32137,35 @@ function snapWorld(v, doc, page, zoom, axis) {
     if (best * zoom <= 7)
       return bv;
   }
-  return snapAxis(v, g, zoom, axis);
+  return snapGrid(v, g, zoom);
+}
+function alignTargetsCanvas(doc, axis) {
+  const t = [0];
+  for (const p of doc.pages) {
+    if (axis === "x")
+      t.push(p.x, p.x + p.w / 2, p.x + p.w);
+    else
+      t.push(p.y, p.y + p.h / 2, p.y + p.h);
+  }
+  return t;
+}
+function snapOnCanvas(v, doc, zoom, axis) {
+  const g = doc.grid;
+  if (!g.snap)
+    return v;
+  if (g.guides) {
+    let best = Infinity, bv = v;
+    for (const t of alignTargetsCanvas(doc, axis)) {
+      const d = Math.abs(t - v);
+      if (d < best) {
+        best = d;
+        bv = t;
+      }
+    }
+    if (best * zoom <= 7)
+      return bv;
+  }
+  return snapGrid(v, g, zoom);
 }
 function lockAngle(x0, y0, x, y, zoom, stepDeg, tolDeg = 6) {
   if (!stepDeg || stepDeg <= 0)
@@ -32211,8 +32238,8 @@ function circleItem(cx, cy, r, sw) {
 }
 function pageRectItem(doc, x0, y0, x1, y1) {
   const z = doc.zoom / 100;
-  const xa = snapAxis(Math.min(x0, x1), doc.grid, z, "x"), xb = snapAxis(Math.max(x0, x1), doc.grid, z, "x");
-  const ya = snapAxis(Math.min(y0, y1), doc.grid, z, "y"), yb = snapAxis(Math.max(y0, y1), doc.grid, z, "y");
+  const xa = snapGrid(Math.min(x0, x1), doc.grid, z), xb = snapGrid(Math.max(x0, x1), doc.grid, z);
+  const ya = snapGrid(Math.min(y0, y1), doc.grid, z), yb = snapGrid(Math.max(y0, y1), doc.grid, z);
   return newPage(doc.pages.length + 1, Math.round(xa), Math.round(ya), Math.max(60, Math.round(xb - xa)), Math.max(60, Math.round(yb - ya)));
 }
 
@@ -32837,6 +32864,24 @@ function render(cv, W, H, doc, cam, ov) {
   c.beginPath();
   c.rect(clip.x, clip.y, clip.w, clip.h);
   c.clip();
+  if (doc.grid.on) {
+    const step = gridStep(doc.grid.cell, z, 12);
+    c.save();
+    c.strokeStyle = page.bg === "white" ? "#000" : "#ffffff";
+    c.globalAlpha = 0.13;
+    c.lineWidth = 1 / z;
+    c.beginPath();
+    for (let x = 0;x <= page.w; x += step) {
+      c.moveTo(x, 0);
+      c.lineTo(x, page.h);
+    }
+    for (let y = 0;y <= page.h; y += step) {
+      c.moveTo(0, y);
+      c.lineTo(page.w, y);
+    }
+    c.stroke();
+    c.restore();
+  }
   for (const lp of findLoops(page)) {
     let col = null, ok = true;
     for (let i = 0;i < lp.length && ok; i++) {
@@ -33554,17 +33599,8 @@ function Editor(_props) {
   ctxRef.current = { doc, cam: V.camRef.current, page, tool, selected, draft, rubber, pageDraft, hoverWall, cursorWorld };
   const input = import_react21.useMemo(() => createInput({
     get: () => ctxRef.current,
-    snapD: (v, axis) => {
-      const c = V.camRef.current;
-      const pg = activePage(D.doc);
-      return snapWorld(v, D.doc, pg, c.zoom, axis);
-    },
-    snapW: (v, axis) => {
-      const c = V.camRef.current;
-      const pg = activePage(D.doc);
-      const wv = snapWorld(v + (axis === "x" ? pg.x : pg.y), D.doc, pg, c.zoom, axis);
-      return wv - (axis === "x" ? pg.x : pg.y);
-    },
+    snapD: (v, axis) => snapOnCanvas(v, D.doc, V.camRef.current.zoom, axis),
+    snapW: (v, axis) => snapInPage(v, D.doc, activePage(D.doc), V.camRef.current.zoom, axis),
     status: (m) => setStatus(m),
     redraw: () => V.redraw(),
     setSelected: (s) => setSelected(s),

@@ -2,7 +2,7 @@
 import type { Doc, Page } from "../core/model";
 import { activePage, findPoint } from "../core/model";
 import { type Camera, toWorld } from "../core/view";
-import { snapWorld, gridStep, lockAngle } from "../core/grid";
+import { gridStep, lockAngle } from "../core/grid";
 import { componentOf, shapeAt } from "../core/loops";
 import { curveClosest } from "../core/model";
 

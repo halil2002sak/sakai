@@ -1,7 +1,7 @@
 // geometri4/core/shapes.ts - NESNE ÜRETİMİ (saf): çizgi, dikdörtgen, daire, sayfa kutusu
 import type { Page, Point, Wall, Doc, Pt } from "./model";
 import { uid, newPage } from "./model";
-import { snapAxis } from "./grid";
+import { snapGrid } from "./grid";
 
 export function lineItem(a: Point, b: Point, sw?: number): { points: Point[]; walls: Wall[] } {
   const p: Point = { id: uid("n"), x: a.x, y: a.y }, q: Point = { id: uid("n"), x: b.x, y: b.y };
@@ -36,7 +36,7 @@ export function circleItem(cx: number, cy: number, r: number, sw?: number) {
 /** Sayfa kutusu (dünya) — grid'e oturur. */
 export function pageRectItem(doc: Doc, x0: number, y0: number, x1: number, y1: number): Page {
   const z = doc.zoom / 100;
-  const xa = snapAxis(Math.min(x0, x1), doc.grid, z, "x"), xb = snapAxis(Math.max(x0, x1), doc.grid, z, "x");
-  const ya = snapAxis(Math.min(y0, y1), doc.grid, z, "y"), yb = snapAxis(Math.max(y0, y1), doc.grid, z, "y");
+  const xa = snapGrid(Math.min(x0, x1), doc.grid, z), xb = snapGrid(Math.max(x0, x1), doc.grid, z);
+  const ya = snapGrid(Math.min(y0, y1), doc.grid, z), yb = snapGrid(Math.max(y0, y1), doc.grid, z);
   return newPage(doc.pages.length + 1, Math.round(xa), Math.round(ya), Math.max(60, Math.round(xb - xa)), Math.max(60, Math.round(yb - ya)));
 }

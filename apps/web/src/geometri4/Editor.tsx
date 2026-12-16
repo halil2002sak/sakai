@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { activePage } from "./core/model";
 import type { Doc } from "./core/model";
-import { snapWorld } from "./core/grid";
+import { snapInPage, snapOnCanvas } from "./core/grid";
 import { toWorld, stepZoomPct } from "./core/view";
 import { useDoc } from "./state/useDoc";
 import { useView } from "./state/useView";
@@ -57,13 +57,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
   ctxRef.current = { doc, cam: V.camRef.current, page, tool, selected, draft, rubber, pageDraft, hoverWall, cursorWorld };
   const input = useMemo(() => createInput({
     get: () => ctxRef.current,
-    snapD: (v, axis) => { const c = V.camRef.current; const pg = activePage(D.doc); return snapWorld(v, D.doc, pg, c.zoom, axis); },
-    snapW: (v, axis) => {
-      const c = V.camRef.current; const pg = activePage(D.doc);
-      // sayfa-yerel → dünya → snap → sayfa-yerel
-      const wv = snapWorld(v + (axis === "x" ? pg.x : pg.y), D.doc, pg, c.zoom, axis);
-      return wv - (axis === "x" ? pg.x : pg.y);
-    },
+    // TUVAL düzeyi (sayfa taşıma/boyut): dünya hedefleri — sayfa kenarları + grid
+    snapD: (v, axis) => snapOnCanvas(v, D.doc, V.camRef.current.zoom, axis),
+    // SAYFA içi (içerik): sayfa kenarları/merkezi + sayfanın noktaları + grid (sayfa-yerel)
+    snapW: (v, axis) => snapInPage(v, D.doc, activePage(D.doc), V.camRef.current.zoom, axis),
     status: (m) => setStatus(m),
     redraw: () => V.redraw(),
     setSelected: (s) => setSelected(s),
