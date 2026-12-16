@@ -5,7 +5,7 @@ import type { Doc, Page } from "../core/model";
 import { activePage } from "../core/model";
 import { ZOOMS } from "../core/model";
 
-export type Tool = "select" | "draw" | "rect" | "circle" | "eraser" | "page" | "pan";
+export type Tool = "select" | "shape" | "draw" | "rect" | "circle" | "eraser" | "page" | "pan";
 export const TOOLS: { id: Tool; label: string; hint: string; icon: React.ReactNode }[] = [
   { id: "select", label: "Seç", hint: "Şeklin içine tıkla = seç · tekrar tıkla = bırak · boş sürükle = kutu seçimi · boş tık = bırak", icon: <MousePointer size={16} /> },
   { id: "draw", label: "Kalem", hint: "Sürükle = seçili şekil (Çizgi / Dikdörtgen / Daire) · serbest çizgi 15° kilidi", icon: <PenLine size={16} /> },

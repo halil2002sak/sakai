@@ -1,6 +1,6 @@
 // geometri4/ui/BarV2.tsx - SVG Editör üst barı (2 satır, kapsüllü gruplar, taşmaz/scroll yok)
 import { useEffect } from "react";
-import { PenLine, Eraser, Hand, Circle, Square, MousePointer, Undo2, Redo2, Trash2, FilePlus, Settings2, Minus, Plus, Maximize2, HelpCircle } from "lucide-react";
+import { PenLine, Eraser, Hand, Circle, Square, MousePointer, Undo2, Redo2, Trash2, FilePlus, Settings2, Minus, Plus, Maximize2, HelpCircle, Combine, PaintBucket } from "lucide-react";
 import type { Doc, Page } from "../core/model";
 import { activePage, ZOOMS } from "../core/model";
 import type { Tool } from "./Chrome";
@@ -8,6 +8,7 @@ import type { Tool } from "./Chrome";
 export const TOOLS: { id: Tool; label: string; hint: string; icon: React.ReactNode }[] = [
   { id: "select", label: "Seç", hint: "Şeklin içine tıkla = seç · tekrar tıkla = bırak · boş sürükle = kutu seçimi", icon: <MousePointer size={15} /> },
   { id: "draw", label: "Kalem", hint: "Sürükle = seçili şekil (Çizgi/Dikdörtgen/Daire)", icon: <PenLine size={15} /> },
+  { id: "shape", label: "Shape Builder", hint: "Bölgelere tıkla (seç) → Birleştir ya da renklendir", icon: <Combine size={15} /> },
   { id: "eraser", label: "Silgi", hint: "Çizgiye tıkla = sil", icon: <Eraser size={15} /> },
   { id: "page", label: "Sayfa", hint: "Sürükle = yeni sayfa kutusu", icon: <FilePlus size={15} /> },
   { id: "pan", label: "Kaydır", hint: "Sürükle = kaydır · sayfaya tıkla = seç", icon: <Hand size={15} /> },
@@ -25,7 +26,13 @@ type Props = {
   panelTab: "settings" | "help" | null;
   openPanel: (t: "settings" | "help" | null) => void;
   shapeMode: "line" | "rect" | "circle"; setShapeMode: (m: "line" | "rect" | "circle") => void;
+  selected: Set<string>;
+  fillColor: string; setFillColor: (c: string) => void;
+  onFill: (c: string | undefined) => void;
+  onUnion: () => void;
 };
+
+const PALETTE = ["#4a7fc0", "#e05a5a", "#4caf50", "#f0a030", "#9b59b6", "#22b8cf", "#f1efe8", "#2b2f3a"];
 
 export function BarV2(p: Props) {
   const s = p.doc; const page = activePage(s);
@@ -59,6 +66,19 @@ export function BarV2(p: Props) {
           <span className="geo-optnote geo-hide-sm">{page.walls.length ? `${page.walls.length} duvar · ${page.layers.length} katman` : "boş sayfa"}</span>
         </div>
         <span className="flex-1" />
+        {p.selected.size > 0 && (
+          <div className="geo-pill geo-pill-pad geo-pal">
+            {PALETTE.map((c) => (
+              <button key={c} type="button" className="geo-swatch" style={{ background: c, borderColor: p.fillColor === c ? "#fff" : undefined }} title={c}
+                onClick={() => { p.setFillColor(c); p.onFill(c); }} />
+            ))}
+            <input type="color" className="geo-swatch-input" value={p.fillColor} onChange={(e) => { p.setFillColor(e.target.value); p.onFill(e.target.value); }} title="Özel renk" />
+            <button type="button" className="geo-tool" onClick={() => p.onFill(undefined)} title="Dolguyu kaldır" aria-label="Dolguyu kaldır"><PaintBucket size={14} /></button>
+            {p.tool === "shape" && (
+              <button type="button" className="geo-btn geo-btn-ghost" onClick={p.onUnion} title="Seçili bölgeleri birleştir (Shape Builder)">Birleştir</button>
+            )}
+          </div>
+        )}
         <div className="geo-pill">
           <button type="button" className="geo-tool" onClick={p.undo} disabled={!p.canUndo} title="Geri al (Ctrl+Z)" aria-label="Geri al"><Undo2 size={15} /></button>
           <button type="button" className="geo-tool" onClick={p.redo} disabled={!p.canRedo} title="İleri al (Ctrl+Y)" aria-label="İleri al"><Redo2 size={15} /></button>

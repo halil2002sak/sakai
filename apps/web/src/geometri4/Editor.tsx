@@ -27,6 +27,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [hoverWall, setHoverWall] = useState<string | null>(null);
   const [cursorWorld, setCursorWorld] = useState({ x: 0, y: 0 });
   const [snapPoint, setSnapPoint] = useState<{ x: number; y: number } | null>(null);
+  const [fillColor, setFillColor] = useState("#4a7fc0");
   const [status, setStatus] = useState("");
   const [flash, setFlash] = useState(0);
   const [toast, setToast] = useState<{ id: number; title: string; hint: string } | null>(null);
@@ -116,6 +117,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
       if (mod && k === "z") { e.preventDefault(); if (e.shiftKey) D.redo(); else D.undo(); return; }
       if (mod && k === "y") { e.preventDefault(); D.redo(); return; }
+      if (mod && k === "a") { e.preventDefault(); setSelected(new Set(page.walls.map((w) => w.id))); setStatus("Hepsi seçildi"); return; }
       if ((k === "delete" || k === "backspace") && selected.size) { e.preventDefault(); D.removeWalls(new Set(selected)); setSelected(new Set()); setStatus("Seçilenler silindi"); return; }
       if (k === "escape") { setSelected(new Set()); setDraft(null); setRubber(null); setPageDraft(null); setStatus("İptal"); return; }
     };
@@ -187,6 +189,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
         onToast={showToast}
         panelTab={panelTab} openPanel={setPanelTab}
         shapeMode={shapeMode} setShapeMode={setShapeMode}
+        selected={selected}
+        fillColor={fillColor} setFillColor={setFillColor}
+        onFill={(c) => { if (selected.size) D.fillWalls(selected, c); }}
+        onUnion={() => { if (D.unionSelection(selected)) { setSelected(new Set()); setStatus("Birleştirildi"); } else setStatus("En az 2 kapalı bölge seç"); }}
       />
       <div style={{ flex: 1, display: "flex", minHeight: 0, position: "relative" }}>
         <div ref={stageRef} style={{ flex: 1, position: "relative", minWidth: 0, overflow: "hidden" }}>

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Doc, Page, Point, Wall } from "../core/model";
 import { activePage, clone, newDoc, newPage, prune, uid, withNewLayer } from "../core/model";
 import { circleItem, lineItem, pageRectItem, rectItem } from "../core/doc";
+import { selectedLoops, unionShapes } from "../core/shapes";
 
 const LS_KEY = "sakai_geometri4";
 
@@ -16,6 +17,7 @@ export function loadDoc(): Doc {
 
 export function useDoc() {
   const [doc, setDoc] = useState<Doc>(loadDoc);
+  const docRef = useRef(doc); docRef.current = doc;
   const past = useRef<string[]>([]);
   const future = useRef<string[]>([]);
   const [, force] = useState(0);
@@ -53,6 +55,29 @@ export function useDoc() {
   const setPoint = useCallback((pid: string, x: number, y: number, undo = true) => {
     if (undo) pushUndo();
     updateActive((pg) => ({ ...pg, points: pg.points.map((q) => (q.id === pid ? { ...q, x, y } : q)) }));
+  }, [pushUndo, updateActive]);
+  /** seçili duvarların dolgusunu ayarla (renk) / kaldır */
+  const fillWalls = useCallback((ids: Set<string>, color: string | undefined) => {
+    if (!ids.size) return;
+    pushUndo();
+    updateActive((pg) => ({ ...pg, walls: pg.walls.map((w) => (ids.has(w.id) ? { ...w, fill: color } : w)) }));
+  }, [pushUndo, updateActive]);
+  /** seçili döngüleri birleştir (shape builder) — yeni birleşik döngü ekler, eskileri siler */
+  const unionSelection = useCallback((ids: Set<string>): boolean => {
+    const pg = activePage(docRef.current);
+    const loops = selectedLoops(pg, ids);
+    const res = unionShapes(pg, loops);
+    if (!res) return false;
+    // renk koruma: seçili duvarlarda bir dolgu varsa birleşik sonuca da uygula
+    const col = pg.walls.find((w) => ids.has(w.id) && w.fill)?.fill;
+    const added = col ? res.walls.map((w) => ({ ...w, fill: col })) : res.walls;
+    pushUndo();
+    updateActive((p2) => prune({
+      ...p2,
+      points: [...p2.points, ...res.points],
+      walls: [...p2.walls.filter((w) => !ids.has(w.id)), ...added],
+    }));
+    return true;
   }, [pushUndo, updateActive]);
   /** duvar sil (silgi) — tek undo */
   const removeWall = useCallback((wid: string) => { pushUndo(); updateActive((pg) => prune({ ...pg, walls: pg.walls.filter((w) => w.id !== wid) })); }, [pushUndo, updateActive]);
@@ -97,7 +122,7 @@ export function useDoc() {
   void pageOf; void snap;
   return {
     doc, setDoc, undo, redo, redraw, canUndo: past.current.length > 0, canRedo: future.current.length > 0, pushUndo,
-    addLine, addRect, addCircle, setPoint, removeWall, removeWalls, clearActive,
+    addLine, addRect, addCircle, setPoint, fillWalls, unionSelection, removeWall, removeWalls, clearActive,
     openPage, addPageRect, removePage, duplicatePage, movePage, sizePage, patchPage,
     setGrid, setZoom, setSw, setFill,
   };

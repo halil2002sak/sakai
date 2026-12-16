@@ -73,6 +73,10 @@
   .geo-menu-sep { @apply my-1; height: 1px; background: var(--line); }
   .geo-empty { @apply absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[12px] pointer-events-none; color: var(--faint); }
   .geo-rail { @apply flex flex-col items-center gap-1 py-2 shrink-0; width: 44px; border-right: 1px solid var(--line); background: var(--panel); }
+  .geo-pal { @apply gap-1 py-1 px-1.5; }
+  .geo-swatch { @apply w-4 h-4 rounded-[5px] cursor-pointer shrink-0; border: 1px solid rgba(255,255,255,.15); }
+  .geo-swatch:hover { transform: scale(1.12); }
+  .geo-swatch-input { @apply w-5 h-5 p-0 rounded-[5px] cursor-pointer bg-transparent; border: 1px solid var(--line-2); }
   .geo-bar2 { @apply flex items-center px-2.5 py-1.5; border-bottom: 1px solid var(--line); background: var(--panel); min-height: 44px; flex: 0 0 auto; overflow: hidden; }
   .geo-bar2-r { @apply flex items-center gap-1.5 min-w-0 flex-1; }
   .geo-pill { @apply flex items-center gap-px rounded-lg p-0.5; background: var(--panel-2); border: 1px solid var(--line); }

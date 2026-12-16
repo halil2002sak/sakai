@@ -87,3 +87,25 @@ export function componentOf(pg: Page, wallId: string): { walls: Set<string>; ope
   const openEnds = [...deg.keys()].filter((n) => deg.get(n) === 1);
   return { walls, openEnds };
 }
+
+/** Noktayı içeren TÜM kapalı döngüler, alanı küçükten büyüğe (iç içe şekiller). */
+export function loopsAtPoint(pg: Page, x: number, y: number): { loop: string[]; ring: Pt[]; area: number }[] {
+  const out: { loop: string[]; ring: Pt[]; area: number }[] = [];
+  for (const lp of findLoops(pg)) {
+    const ring = loopRing(pg, lp); if (!ring) continue;
+    if (!pointInRing(ring, x, y)) continue;
+    let a = 0; for (let i = 0; i < ring.length - 1; i++) { const p = ring[i]!, q = ring[i + 1]!; a += p[0] * q[1] - q[0] * p[1]; }
+    out.push({ loop: lp, ring, area: Math.abs(a) / 2 });
+  }
+  out.sort((u, v) => u.area - v.area);
+  return out;
+}
+/** Döngünün duvar id'leri. */
+export function loopWalls(pg: Page, loop: string[]): Set<string> {
+  const ids = new Set<string>();
+  for (let i = 0; i < loop.length; i++) {
+    const w = wallBetween(pg, loop[i]!, loop[(i + 1) % loop.length]!);
+    if (w) ids.add(w.id);
+  }
+  return ids;
+}

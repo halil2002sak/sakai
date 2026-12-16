@@ -3,10 +3,10 @@ import type { Doc, Page } from "../core/model";
 import { activePage, findPoint } from "../core/model";
 import { type Camera, toWorld } from "../core/view";
 import { gridStep, lockAngle } from "../core/grid";
-import { componentOf, shapeAt } from "../core/loops";
+import { componentOf, loopsAtPoint, loopWalls } from "../core/loops";
 import { curveClosest } from "../core/model";
 
-export type Tool = "select" | "draw" | "rect" | "circle" | "eraser" | "page" | "pan";
+export type Tool = "select" | "shape" | "draw" | "rect" | "circle" | "eraser" | "page" | "pan";
 
 export type Ui = {
   doc: Doc; cam: Camera; page: Page; tool: Tool;
@@ -128,15 +128,53 @@ export function createInput(ctx: Ctx) {
       return;
     }
 
-    if (ui.tool === "select") {
-      if (h.handle) { drag = { kind: "handle", pid: h.handle.id, sx: q.x, sy: q.y }; return; }
-      const sp = shapeAt(ui.page, q.x, q.y);
-      const comp = sp ?? (h.nw ? componentOf(ui.page, h.nw.id)?.walls ?? null : null);
-      if (comp) {
-        const same = comp.size === ui.selected.size && [...comp].every((w) => ui.selected.has(w));
-        ctx.setSelected(same ? new Set() : new Set(comp));
-        ctx.status(same ? "Seçim bırakıldı" : "Şekil seçildi");
-      } else { drag = { kind: "rubber", x0: q.x, y0: q.y }; }
+    if (ui.tool === "select" || ui.tool === "shape") {
+      if (ui.tool === "select" && h.handle) { drag = { kind: "handle", pid: h.handle.id, sx: q.x, sy: q.y }; return; }
+      // kademeli seçim: iç içe döngülerde her tıkta bir büyüğe geç (en küçük → ... → hepsi → bırak)
+      if (ui.tool === "select") {
+        const list = loopsAtPoint(ui.page, q.x, q.y);
+        if (list.length) {
+          const cands = list.map((l) => loopWalls(ui.page, l.loop));
+          // mevcut seçimin birebir aynısı olan adayı atla → aynı yer tekrar tıklanınca sıradaki
+          const curIdx = cands.findIndex((c) => c.size === ui.selected.size && [...c].every((w) => ui.selected.has(w)));
+          if (curIdx >= 0 && curIdx + 1 < cands.length) { ctx.setSelected(new Set(cands[curIdx + 1]!)); ctx.status("Sonraki şekil seçildi"); return; }
+          if (curIdx === cands.length - 1) {
+            // son adaydayken tekrar tık: tüm bileşeni seç
+            const w0 = [...cands[curIdx]!][0];
+            const comp = h.nw ? componentOf(ui.page, h.nw.id)?.walls : (w0 ? componentOf(ui.page, w0)?.walls : null);
+            if (comp && comp.size > cands[curIdx]!.size) { ctx.setSelected(new Set(comp)); ctx.status("Tüm şekil seçildi"); return; }
+            ctx.setSelected(new Set()); ctx.status("Seçim bırakıldı"); return;
+          }
+          ctx.setSelected(new Set(cands[0]!)); ctx.status("Şekil seçildi");
+          return;
+        }
+      } else {
+        // SHAPE BUILDER: bölgeye tık = o bölgenin duvarlarını SEÇİME EKLE/ÇIKAR (birleştirmek için)
+        const list = loopsAtPoint(ui.page, q.x, q.y);
+        if (list.length) {
+          // seçimde olmayan en küçük bölgeyi ekle; hepsi seçiliyse en küçüğünü çıkar
+          const adaylar = list.map((l) => loopWalls(ui.page, l.loop));
+          const seciliDegil = adaylar.find((ids) => ![...ids].every((w) => ui.selected.has(w)));
+          const ids = seciliDegil ?? adaylar[0]!;
+          const all = [...ids].every((w) => ui.selected.has(w));
+          const next = new Set(ui.selected);
+          for (const w of ids) { if (all) next.delete(w); else next.add(w); }
+          ctx.setSelected(next);
+          ctx.status(all ? "Bölge seçimden çıkarıldı" : "Bölge seçildi (birleştirmek için başka bölgeye tıkla)");
+          return;
+        }
+      }
+      // döngü değilse: duvar bileşeni
+      if (h.nw) {
+        const comp = componentOf(ui.page, h.nw.id)?.walls ?? null;
+        if (comp) {
+          const same = comp.size === ui.selected.size && [...comp].every((w) => ui.selected.has(w));
+          ctx.setSelected(same ? new Set() : new Set(comp));
+          ctx.status(same ? "Seçim bırakıldı" : "Şekil seçildi");
+          return;
+        }
+      }
+      drag = { kind: "rubber", x0: q.x, y0: q.y };
       return;
     }
 
