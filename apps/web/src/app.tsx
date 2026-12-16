@@ -542,108 +542,37 @@ export function App() {
         >
           <Wordmark width={78} />
         </button>
-        <div className="baslik-sekmeler">
-          {sekmeler.map((s) => (
-            <div
-              key={s.id}
-              className={`sekme ${s.id === aktifSekme ? "aktif" : ""}`}
-              draggable
-              onDragStart={(e) => {
-                dragRef.current = s.id;
-                e.dataTransfer.effectAllowed = "move";
-              }}
-              onDragOver={(e) => {
-                e.preventDefault();
-                const from = dragRef.current;
-                if (!from || from === s.id) return;
-                setSekmeler((l) => {
-                  const i = l.findIndex((x) => x.id === from);
-                  const j = l.findIndex((x) => x.id === s.id);
-                  if (i < 0 || j < 0 || i === j) return l;
-                  const y = [...l];
-                  const [tasan] = y.splice(i, 1);
-                  y.splice(j, 0, tasan!);
-                  return y;
-                });
-              }}
-              onDragEnd={() => {
-                dragRef.current = null;
-              }}
-              onClick={() => setAktifSekme(s.id)}
-              onMouseDown={(e) => {
-                if (e.button === 1) {
-                  e.preventDefault();
-                  sekmeKapat(s.id);
-                }
-              }}
-            >
-              <span className="sekme-ikon">{sekmeIkon(s)}</span>
-              <span className="sekme-ad">{sekmeAd(s)}</span>
-              <button
-                type="button"
-                className="sekme-kapat"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  sekmeKapat(s.id);
-                }}
-              >
-                <Close size={10} />
-              </button>
-            </div>
-          ))}
-        </div>
-
-        <div className="sekme-ekle-kap" ref={menuRef}>
-          <button
-            type="button"
-            className={`sekme-ekle ${menuAcik ? "acik" : ""}`}
-            title={t("tab.menu")}
-            onClick={() => setMenuAcik((v) => !v)}
-          >
-            <Plus size={13} />
-          </button>
-          {menuAcik && (
-            <div className="sekme-menu">
-              {(
-                [
-                  ["home", t("home.title")],
-                  ["chat", t("tab.chat")],
-                  ["sessions", t("tab.sessions")],
-                  ["browser", t("tab.browser")],
-                  ["terminal", t("tab.terminal")],
-                  ["files", t("tab.files")],
-                  ["svg", t("tab.svg")],
-                  ["dev", t("tab.dev")],
-                  ["logs", t("tab.logs")],
-                  ["settings", t("tab.settings")],
-                ] as const
-              )
-                .filter(([k]) => ai || !(["chat", "sessions", "logs"] as readonly string[]).includes(k))
-                .map(([kind, label]) => (
-                <button
-                  key={kind}
-                  type="button"
-                  onClick={() => (kind === "settings" ? ayarAc("general") : sekmeAc(kind))}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
         <div className="baslik-sag">
           <PencereKontrol t={t} />
         </div>
       </header>
 
       <div className="kabuk-govde">
-        <Ray aktif={aktifSekmeKind} ai={ai} onOpen={(k) => (k === "settings" ? ayarAc("general") : sekmeAc(k))} t={t} />
+        <Ray aktif={aktifSekmeKind} ai={ai} onOpen={(k) => {
+          if (k === "settings") { ayarAc("general"); return; }
+          if (k === "chat") { const son = [...sekmeler].reverse().find((x) => x.kind === "chat"); if (son) setAktifSekme(son.id); else sekmeAc("chat"); return; }
+          sekmeAc(k);
+        }} t={t} />
         <div className="icerik">
         {sekmeler.map((s) => {
           if (s.kind !== "chat") return null;
           return (
             <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
+              <div className="chat-sekmeler">
+                <div className="chat-sekmeler-liste">
+                  {sekmeler.filter((x) => x.kind === "chat").map((c) => {
+                    const th = c.kind === "chat" ? threads.find((x) => x.id === c.threadId) : undefined;
+                    const ad = !c.threadId ? t("tab.chat") : th?.title || t("session.untitled");
+                    return (
+                      <div key={c.id} className={`chat-sekme ${c.id === aktifSekme ? "aktif" : ""}`} onClick={() => setAktifSekme(c.id)} title={ad}>
+                        <span className="chat-sekme-ad">{ad}</span>
+                        <button type="button" className="chat-sekme-kapat" onClick={(e) => { e.stopPropagation(); sekmeKapat(c.id); }} aria-label="Kapat"><Close size={10} /></button>
+                      </div>
+                    );
+                  })}
+                </div>
+                <button type="button" className="chat-sekme-ekle" title="Yeni sohbet" onClick={() => { sekmeAc("chat"); }}><Plus size={13} /></button>
+              </div>
               <ChatPane
                 gateway={gateway}
                 threadId={s.threadId}

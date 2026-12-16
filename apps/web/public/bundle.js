@@ -42005,98 +42005,6 @@ ${SAKAI_BILGI}`,
             })
           }),
           /* @__PURE__ */ jsx_runtime28.jsx("div", {
-            className: "baslik-sekmeler",
-            children: sekmeler.map((s) => /* @__PURE__ */ jsx_runtime28.jsxs("div", {
-              className: `sekme ${s.id === aktifSekme ? "aktif" : ""}`,
-              draggable: true,
-              onDragStart: (e) => {
-                dragRef.current = s.id;
-                e.dataTransfer.effectAllowed = "move";
-              },
-              onDragOver: (e) => {
-                e.preventDefault();
-                const from = dragRef.current;
-                if (!from || from === s.id)
-                  return;
-                setSekmeler((l) => {
-                  const i = l.findIndex((x) => x.id === from);
-                  const j = l.findIndex((x) => x.id === s.id);
-                  if (i < 0 || j < 0 || i === j)
-                    return l;
-                  const y = [...l];
-                  const [tasan] = y.splice(i, 1);
-                  y.splice(j, 0, tasan);
-                  return y;
-                });
-              },
-              onDragEnd: () => {
-                dragRef.current = null;
-              },
-              onClick: () => setAktifSekme(s.id),
-              onMouseDown: (e) => {
-                if (e.button === 1) {
-                  e.preventDefault();
-                  sekmeKapat(s.id);
-                }
-              },
-              children: [
-                /* @__PURE__ */ jsx_runtime28.jsx("span", {
-                  className: "sekme-ikon",
-                  children: sekmeIkon(s)
-                }),
-                /* @__PURE__ */ jsx_runtime28.jsx("span", {
-                  className: "sekme-ad",
-                  children: sekmeAd(s)
-                }),
-                /* @__PURE__ */ jsx_runtime28.jsx("button", {
-                  type: "button",
-                  className: "sekme-kapat",
-                  onClick: (e) => {
-                    e.stopPropagation();
-                    sekmeKapat(s.id);
-                  },
-                  children: /* @__PURE__ */ jsx_runtime28.jsx(Close, {
-                    size: 10
-                  })
-                })
-              ]
-            }, s.id))
-          }),
-          /* @__PURE__ */ jsx_runtime28.jsxs("div", {
-            className: "sekme-ekle-kap",
-            ref: menuRef,
-            children: [
-              /* @__PURE__ */ jsx_runtime28.jsx("button", {
-                type: "button",
-                className: `sekme-ekle ${menuAcik ? "acik" : ""}`,
-                title: t("tab.menu"),
-                onClick: () => setMenuAcik((v) => !v),
-                children: /* @__PURE__ */ jsx_runtime28.jsx(Plus2, {
-                  size: 13
-                })
-              }),
-              menuAcik && /* @__PURE__ */ jsx_runtime28.jsx("div", {
-                className: "sekme-menu",
-                children: [
-                  ["home", t("home.title")],
-                  ["chat", t("tab.chat")],
-                  ["sessions", t("tab.sessions")],
-                  ["browser", t("tab.browser")],
-                  ["terminal", t("tab.terminal")],
-                  ["files", t("tab.files")],
-                  ["svg", t("tab.svg")],
-                  ["dev", t("tab.dev")],
-                  ["logs", t("tab.logs")],
-                  ["settings", t("tab.settings")]
-                ].filter(([k]) => ai || !["chat", "sessions", "logs"].includes(k)).map(([kind, label]) => /* @__PURE__ */ jsx_runtime28.jsx("button", {
-                  type: "button",
-                  onClick: () => kind === "settings" ? ayarAc("general") : sekmeAc(kind),
-                  children: label
-                }, kind))
-              })
-            ]
-          }),
-          /* @__PURE__ */ jsx_runtime28.jsx("div", {
             className: "baslik-sag",
             children: /* @__PURE__ */ jsx_runtime28.jsx(PencereKontrol, {
               t
@@ -42110,7 +42018,21 @@ ${SAKAI_BILGI}`,
           /* @__PURE__ */ jsx_runtime28.jsx(Ray, {
             aktif: aktifSekmeKind,
             ai,
-            onOpen: (k) => k === "settings" ? ayarAc("general") : sekmeAc(k),
+            onOpen: (k) => {
+              if (k === "settings") {
+                ayarAc("general");
+                return;
+              }
+              if (k === "chat") {
+                const son = [...sekmeler].reverse().find((x) => x.kind === "chat");
+                if (son)
+                  setAktifSekme(son.id);
+                else
+                  sekmeAc("chat");
+                return;
+              }
+              sekmeAc(k);
+            },
             t
           }),
           /* @__PURE__ */ jsx_runtime28.jsxs("div", {
@@ -42119,27 +42041,75 @@ ${SAKAI_BILGI}`,
               sekmeler.map((s) => {
                 if (s.kind !== "chat")
                   return null;
-                return /* @__PURE__ */ jsx_runtime28.jsx("div", {
+                return /* @__PURE__ */ jsx_runtime28.jsxs("div", {
                   className: `panel ${s.id === aktifSekme ? "" : "gizli"}`,
-                  children: /* @__PURE__ */ jsx_runtime28.jsx(ChatPane, {
-                    gateway,
-                    threadId: s.threadId,
-                    taslak: s.taslak,
-                    ayar,
-                    t,
-                    gezinti,
-                    onOpenSite: siteAc,
-                    onThread: (id) => {
-                      sekmeThread(s.id, id);
-                      threadlerYukle();
-                    },
-                    onThreads: threadlerYukle,
-                    onPick: setSecilenModel,
-                    onEvent: olay,
-                    onInfo: setBilgi,
-                    onWhy: (mesajlar, index) => setWhy({ mesajlar, index }),
-                    onOpenLog: () => sekmeAc("logs")
-                  })
+                  children: [
+                    /* @__PURE__ */ jsx_runtime28.jsxs("div", {
+                      className: "chat-sekmeler",
+                      children: [
+                        /* @__PURE__ */ jsx_runtime28.jsx("div", {
+                          className: "chat-sekmeler-liste",
+                          children: sekmeler.filter((x) => x.kind === "chat").map((c) => {
+                            const th = c.kind === "chat" ? threads.find((x) => x.id === c.threadId) : undefined;
+                            const ad = !c.threadId ? t("tab.chat") : th?.title || t("session.untitled");
+                            return /* @__PURE__ */ jsx_runtime28.jsxs("div", {
+                              className: `chat-sekme ${c.id === aktifSekme ? "aktif" : ""}`,
+                              onClick: () => setAktifSekme(c.id),
+                              title: ad,
+                              children: [
+                                /* @__PURE__ */ jsx_runtime28.jsx("span", {
+                                  className: "chat-sekme-ad",
+                                  children: ad
+                                }),
+                                /* @__PURE__ */ jsx_runtime28.jsx("button", {
+                                  type: "button",
+                                  className: "chat-sekme-kapat",
+                                  onClick: (e) => {
+                                    e.stopPropagation();
+                                    sekmeKapat(c.id);
+                                  },
+                                  "aria-label": "Kapat",
+                                  children: /* @__PURE__ */ jsx_runtime28.jsx(Close, {
+                                    size: 10
+                                  })
+                                })
+                              ]
+                            }, c.id);
+                          })
+                        }),
+                        /* @__PURE__ */ jsx_runtime28.jsx("button", {
+                          type: "button",
+                          className: "chat-sekme-ekle",
+                          title: "Yeni sohbet",
+                          onClick: () => {
+                            sekmeAc("chat");
+                          },
+                          children: /* @__PURE__ */ jsx_runtime28.jsx(Plus2, {
+                            size: 13
+                          })
+                        })
+                      ]
+                    }),
+                    /* @__PURE__ */ jsx_runtime28.jsx(ChatPane, {
+                      gateway,
+                      threadId: s.threadId,
+                      taslak: s.taslak,
+                      ayar,
+                      t,
+                      gezinti,
+                      onOpenSite: siteAc,
+                      onThread: (id) => {
+                        sekmeThread(s.id, id);
+                        threadlerYukle();
+                      },
+                      onThreads: threadlerYukle,
+                      onPick: setSecilenModel,
+                      onEvent: olay,
+                      onInfo: setBilgi,
+                      onWhy: (mesajlar, index) => setWhy({ mesajlar, index }),
+                      onOpenLog: () => sekmeAc("logs")
+                    })
+                  ]
                 }, s.id);
               }),
               aktif.kind === "settings" && /* @__PURE__ */ jsx_runtime28.jsx("div", {
