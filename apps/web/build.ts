@@ -1,9 +1,18 @@
-// build.ts - arayuzu derler. Cikti: public/bundle.js
-
+// build.ts - arayuzu derler: Tailwind CSS + bundle.js
 import { join } from "node:path";
 
 const dir = import.meta.dir;
 
+// 1) Tailwind CSS: src/styles/app.css -> public/style.css
+const css = await Bun.$`bunx @tailwindcss/cli -i ${join(dir, "src/styles/app.css")} -o ${join(dir, "public/style.css")} --minify`
+  .nothrow()
+  .quiet();
+if (css.exitCode !== 0) {
+  console.error("css derleme hatasi:\n" + css.stderr.toString());
+  process.exit(1);
+}
+
+// 2) TSX: src/app.tsx -> public/bundle.js
 const sonuc = await Bun.build({
   entrypoints: [join(dir, "src", "app.tsx")],
   outdir: join(dir, "public"),
@@ -19,4 +28,4 @@ if (!sonuc.success) {
   process.exit(1);
 }
 
-console.log("bundle yazildi: public/bundle.js");
+console.log("bundle yazildi: public/bundle.js (+ style.css)");

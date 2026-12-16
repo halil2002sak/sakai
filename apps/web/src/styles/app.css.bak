@@ -1,0 +1,65 @@
+/* sakai - Tailwind v4 giris dosyasi.
+   public/style.css bu dosyadan derlenir:
+   bunx @tailwindcss/cli -i src/styles/app.css -o public/style.css --minify */
+
+@import "tailwindcss";
+@import "./legacy.css";
+
+@theme {
+  --color-bg: #050505;
+  --color-bg-2: #0a0a0b;
+  --color-panel: #0c0c0e;
+  --color-panel-2: #111114;
+  --color-panel-3: #17171b;
+  --color-line: #1e1e22;
+  --color-line-2: #2a2a30;
+  --color-text: #ececef;
+  --color-muted: #8b8b93;
+  --color-faint: #5f5f68;
+  --color-accent: #b9b9c2;
+  --color-accent-soft: #2a2a33;
+  --color-ok: #6fd08c;
+  --color-bad: #ff7b72;
+  --color-warn: #e3b341;
+  --color-canvas: #0a0b0d;
+  --color-ink: #f1efe8;
+  --color-sel: #7fb4ff;
+  --color-snap: #ff5da2;
+  --color-gridline: #ffb86b;
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+}
+
+
+@layer components {
+  /* SVG Editor */
+  .geo-edit { @apply flex flex-col h-full min-h-0 font-mono text-xs select-none; background: var(--bg); color: var(--text); }
+  .geo-bar { @apply flex items-center flex-wrap gap-1.5 px-2.5 py-1.5; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .geo-panel { @apply shrink-0 overflow-y-auto px-2.5 py-2; width: 252px; border-left: 1px solid var(--line); background: var(--panel); }
+  .geo-h { @apply text-[10.5px] tracking-widest uppercase mb-1.5; color: var(--muted); }
+  .geo-status { @apply flex items-center gap-3.5 px-2.5 text-[11px]; height: 26px; flex: 0 0 26px; border-top: 1px solid var(--line); background: var(--panel); color: var(--muted); font-family: var(--mono); }
+  .geo-sep { @apply w-px h-[18px] mx-1; background: var(--line-2); }
+  .geo-btn { @apply inline-flex items-center justify-center gap-1.5 h-6 px-2 rounded-[7px] text-[10.5px] whitespace-nowrap border cursor-pointer; border-color: var(--line); background: transparent; color: var(--muted); }
+  .geo-btn:hover { background: var(--panel); color: var(--text); }
+  .geo-btn[data-on="1"] { background: var(--panel-3); border-color: var(--line-2); color: var(--text); }
+  .geo-btn:disabled { opacity: 0.45; cursor: default; }
+  .geo-input { @apply h-6 px-1.5 rounded-md text-[11px] outline-none; background: var(--panel); border: 1px solid var(--line-2); color: var(--text); font-family: var(--mono); }
+  .geo-input:focus { border-color: var(--accent); }
+  .geo-color { @apply h-6 w-7 p-0.5 rounded-md; background: var(--panel); border: 1px solid var(--line-2); }
+  .geo-note { @apply text-[10.5px] leading-relaxed; color: var(--faint); }
+  .geo-row { @apply flex items-center gap-1.5 mb-1; }
+  .geo-row2 { @apply flex gap-1 mb-1.5; }
+  .geo-lbl { @apply text-[10.5px]; color: var(--muted); }
+  .geo-lbl-faint { @apply text-[10.5px]; color: var(--faint); }
+  .geo-grow { @apply flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap; }
+  .geo-note-sm { @apply text-[10.5px] mt-1.5; color: var(--faint); line-height: 1.5; }
+  .geo-listitem { @apply flex items-center gap-1 px-1.5 py-1 rounded-md cursor-pointer mb-0.5 text-[11.5px]; }
+  .geo-listitem:hover { background: var(--panel); }
+  .geo-listitem[data-sel="1"] { background: var(--panel-3); }
+  .geo-swatch { @apply w-5 h-5 rounded cursor-pointer shrink-0; }
+  .geo-input-sm { @apply h-6 rounded-md text-[11px] outline-none; background: var(--panel); border: 1px solid var(--line-2); color: var(--text); }
+  .geo-hint { @apply absolute left-2.5 bottom-2 px-2 py-0.5 rounded-md text-[10.5px] pointer-events-none; color: var(--muted); background: rgba(5,5,5,.72); border: 1px solid var(--line); }
+  .geo-mini { @apply absolute right-2.5 bottom-2.5 rounded-md overflow-hidden; width: 150px; height: 90px; border: 1px solid var(--line); background: var(--panel); }
+}
