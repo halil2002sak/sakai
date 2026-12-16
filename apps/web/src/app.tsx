@@ -61,6 +61,7 @@ import { FilesView } from "./files";
 import { Editor } from "./geometri4/Editor";
 import { DevModeView, devYakala } from "./devmode";
 import { HomeView } from "./home";
+import { BoardShell, ConsoleShell, ChatShell } from "./shell/layout";
 import { SAKAI_BILGI } from "./knowledge";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
 import { Cycle, IconBtn, Switch } from "./ui";
@@ -798,14 +799,24 @@ export function App() {
 
         {aktif.kind === "logs" && (
           <div className="panel">
-            <LogsView
-              olaylar={olaylar}
-              bilgi={bilgi}
-              why={why}
-              onCloseWhy={() => setWhy(null)}
-              onClear={() => setOlaylar([])}
-              t={t}
-            />
+            <ConsoleShell
+              ust={<>
+                <span className="uk-baslik">{t("tab.logs")}</span>
+                <span className="uk-aciklama">{olaylar.length} {t("logs.events")}</span>
+                <span style={{ flex: 1 }} />
+                <button type="button" className="uk-aksiyon" onClick={() => setOlaylar([])}>{t("cmd.clearLog")}</button>
+              </>}
+              alt={<span className="uk-aciklama">gateway: {gateway}</span>}
+            >
+              <LogsView
+                olaylar={olaylar}
+                bilgi={bilgi}
+                why={why}
+                onCloseWhy={() => setWhy(null)}
+                onClear={() => setOlaylar([])}
+                t={t}
+              />
+            </ConsoleShell>
           </div>
         )}
 
@@ -837,15 +848,23 @@ export function App() {
 
         {aktif.kind === "home" && (
           <div className="panel">
-            <HomeView
-              ai={ai}
-              threads={threads}
-              gezinti={gezinti}
-              onOpen={(k) => sekmeAc(k)}
-              onOpenSite={siteAc}
-              onOpenThread={sohbetAc}
-              t={t}
-            />
+            <BoardShell ust={<>
+              <span className="uk-baslik">{t("home.title")}</span>
+              <span className="uk-aciklama">{t("home.sub")}</span>
+              <span style={{ flex: 1 }} />
+              <button type="button" className="uk-aksiyon" onClick={() => sekmeAc("chat")} disabled={!ai}>{t("tab.chat")}</button>
+              <button type="button" className="uk-aksiyon" onClick={() => sekmeAc("svg")}>{t("tab.svg")}</button>
+            </>}>
+              <HomeView
+                ai={ai}
+                threads={threads}
+                gezinti={gezinti}
+                onOpen={(k) => sekmeAc(k)}
+                onOpenSite={siteAc}
+                onOpenThread={sohbetAc}
+                t={t}
+              />
+            </BoardShell>
           </div>
         )}
         </div>
