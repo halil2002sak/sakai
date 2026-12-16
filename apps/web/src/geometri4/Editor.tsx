@@ -9,6 +9,8 @@ import { useView } from "./state/useView";
 import { createInput, type Tool, type Ui } from "./canvas/input";
 import { render, type Overlay } from "./canvas/render";
 import { Bar, TOOLS } from "./ui/Chrome";
+import { SidePanel } from "./ui/SidePanel";
+import { renderMini, miniTransform } from "./canvas/minimap";
 import { exportPNG, exportSVG } from "./export";
 
 export function Editor(_props: { t?: (k: string) => string }) {
@@ -25,6 +27,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [flash, setFlash] = useState(0);
   const [toast, setToast] = useState<{ id: number; title: string; hint: string } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [panelTab, setPanelTab] = useState<"settings" | "help" | null>(null);
+  const miniRef = useRef<HTMLCanvasElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
@@ -88,6 +92,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     const cv = canvasRef.current; if (!cv || !size.W || !size.H) return;
     const ov: Overlay = { hoverWall, selected, draftLine: draft, rubber, pageDraft };
     render(cv, size.W, size.H, doc, V.camRef.current, ov);
+    if (miniRef.current) renderMini(miniRef.current, doc, V.camRef.current, size.W, size.H);
   });
 
   // klavye
@@ -106,7 +111,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   }, [D, selected]);
 
   const onDown = (e: React.PointerEvent) => {
-    setMenu(null);
+    setMenu(null); setPanelTab(null);
     const cv = canvasRef.current; if (!cv) return;
     cv.setPointerCapture(e.pointerId);
     const r = cv.getBoundingClientRect();
@@ -138,6 +143,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
         onDuplicate={() => D.duplicatePage(page.id)}
         onRemovePage={() => { D.removePage(page.id); setSelected(new Set()); }}
         onToast={showToast} toast={toast}
+        panelTab={panelTab} openPanel={setPanelTab}
       />
       <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
         <div ref={stageRef} style={{ flex: 1, position: "relative", minWidth: 0, overflow: "hidden" }} onWheel={(e) => input.onWheel({ deltaY: e.deltaY, ctrl: e.ctrlKey || e.metaKey, preventDefault: () => e.preventDefault() })}>
@@ -146,6 +152,20 @@ export function Editor(_props: { t?: (k: string) => string }) {
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
             onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }} />
         </div>
+        {panelTab && <SidePanel tab={panelTab} setTab={setPanelTab} doc={doc} setDoc={D.setDoc} page={page} />}
+      </div>
+      {/* MİNİMAP */}
+      <div className="geo-mini" title="Mini harita — tıkla: oraya kaydır">
+        <canvas ref={miniRef} width={190} height={110}
+          onClick={(e) => {
+            const cv = miniRef.current; if (!cv) return;
+            const r = cv.getBoundingClientRect();
+            const mx = ((e.clientX - r.left) / r.width) * cv.width, my = ((e.clientY - r.top) / r.height) * cv.height;
+            const { sc, ox, oy } = miniTransform(doc, cv.width, cv.height);
+            const wx = (mx - ox) / sc, wy = (my - oy) / sc;
+            V.camRef.current = { ...V.camRef.current, ox: size.W / 2 - wx * V.camRef.current.zoom, oy: size.H / 2 - wy * V.camRef.current.zoom };
+            V.redraw();
+          }} />
       </div>
       {menu && (
         <div className="geo-menu" style={{ left: menu.x, top: menu.y }} onPointerDown={(e) => e.stopPropagation()}>

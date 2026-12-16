@@ -26,11 +26,11 @@ type Props = {
   openPage: (id: string) => void; onDuplicate: () => void; onRemovePage: () => void;
   onToast: (t: { title: string; hint: string }) => void;
   toast: { id: number; title: string; hint: string } | null;
+  panelTab: "settings" | "help" | null;
+  openPanel: (t: "settings" | "help" | null) => void;
 };
 
 export function Bar(p: Props) {
-  const [gear, setGear] = useState(false);
-  const [help, setHelp] = useState(false);
   const s = p.doc; const page = activePage(s);
   useEffect(() => { const t = TOOLS.find((x) => x.id === p.tool); if (t) p.onToast({ title: t.label, hint: t.hint }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [p.tool]);
 
@@ -39,7 +39,7 @@ export function Bar(p: Props) {
       <div className="geo-tools">
         {TOOLS.map((t) => (
           <button key={t.id} type="button" className="geo-tool" data-on={p.tool === t.id ? 1 : 0} title={`${t.label} — ${t.hint}`} aria-label={t.label}
-            onClick={() => { p.setTool(t.id); setGear(false); setHelp(false); }}>{t.icon}</button>
+            onClick={() => { p.setTool(t.id); p.openPanel(null); }}>{t.icon}</button>
         ))}
       </div>
       <span className="geo-sep" />
@@ -62,62 +62,9 @@ export function Bar(p: Props) {
       </select>
       <button type="button" className="geo-btn" onClick={() => p.onStepZoom(1)} title="Yakınlaş" aria-label="Yakınlaş">+</button>
       <button type="button" className="geo-btn" onClick={p.onFit} title="Tam sayfa (sayfayı ekrana sığdır)" aria-label="Tam sayfa">⤢</button>
-      <button type="button" className="geo-btn" data-on={help ? 1 : 0} onClick={() => { setHelp(!help); setGear(false); }} title="Yardım" aria-label="Yardım">?</button>
-      <button type="button" className="geo-btn" data-on={gear ? 1 : 0} onClick={() => { setGear(!gear); setHelp(false); }} title="Ayarlar" aria-label="Ayarlar"><Settings2 size={15} /></button>
+      <button type="button" className="geo-btn" data-on={p.panelTab === "help" ? 1 : 0} onClick={() => p.openPanel(p.panelTab === "help" ? null : "help")} title="Yardım" aria-label="Yardım">?</button>
+      <button type="button" className="geo-btn" data-on={p.panelTab === "settings" ? 1 : 0} onClick={() => p.openPanel(p.panelTab === "settings" ? null : "settings")} title="Ayarlar" aria-label="Ayarlar"><Settings2 size={15} /></button>
 
-      {help && (
-        <div className="geo-help" onPointerDown={(e) => e.stopPropagation()}>
-          <div className="geo-h">Hızlı rehber</div>
-          <div className="geo-help-row"><b>Seç</b> şeklin içine tıkla → seç · tekrar tıkla → bırak · boş sürükle → kutu seçimi</div>
-          <div className="geo-help-row"><b>Kalem</b> sürükle → tek çizgi (bırakınca biter)</div>
-          <div className="geo-help-row"><b>Dikdörtgen</b> sürükle → kutu · <b>Yuvarlak</b> merkez + sürükle → daire</div>
-          <div className="geo-help-row"><b>Silgi</b> çizgiye tıkla → sil · <b>Sayfa</b> sürükle → yeni sayfa</div>
-          <div className="geo-help-row"><b>Sayfa seç</b> etiketine tıkla · etiket sürükle → taşı · kenar sürükle → boyut</div>
-          <div className="geo-help-row"><b>Geri</b> Ctrl+Z · <b>Sil</b> seçiliyken Delete · <b>Zoom</b> Ctrl+tekerlek · ⤢ tam sayfa</div>
-        </div>
-      )}
-      {gear && (
-        <div className="geo-gear" onPointerDown={(e) => e.stopPropagation()}>
-          <div className="geo-h">Grid</div>
-          <div className="geo-row">
-            <button type="button" className="geo-btn" data-on={s.grid.on ? 1 : 0} onClick={() => p.setDoc((d) => ({ ...d, grid: { ...d.grid, on: !d.grid.on } }))}>Grid</button>
-            <button type="button" className="geo-btn" data-on={s.grid.snap ? 1 : 0} onClick={() => p.setDoc((d) => ({ ...d, grid: { ...d.grid, snap: !d.grid.snap } }))}>Yapıştır</button>
-            <button type="button" className="geo-btn" data-on={s.grid.guides ? 1 : 0} onClick={() => p.setDoc((d) => ({ ...d, grid: { ...d.grid, guides: !d.grid.guides } }))}>Kılavuz</button>
-          </div>
-          <div className="geo-row">
-            <span className="geo-lbl">Hücre</span>
-            <select className="geo-input" value={[8, 16, 32, 64, 128, 256].includes(s.grid.cell) ? s.grid.cell : "ozel"} onChange={(e) => { const v = Number(e.target.value); if (v) p.setDoc((d) => ({ ...d, grid: { ...d.grid, cell: v } })); }}>
-              {[8, 16, 32, 64, 128, 256].map((v) => <option key={v} value={v}>{v} px</option>)}
-              {![8, 16, 32, 64, 128, 256].includes(s.grid.cell) && <option value="ozel">Özel</option>}
-            </select>
-            <input className="geo-input" style={{ width: 54 }} type="number" min={1} step={1} value={s.grid.cell} onChange={(e) => p.setDoc((d) => ({ ...d, grid: { ...d.grid, cell: Math.max(1, Number(e.target.value) || 1) } }))} title="Özel hücre (px)" />
-          </div>
-          <div className="geo-row">
-            <span className="geo-lbl">Açı</span>
-            <select className="geo-input" value={s.grid.angle} onChange={(e) => p.setDoc((d) => ({ ...d, grid: { ...d.grid, angle: Number(e.target.value) } }))} title="Kalem yön kilidi (0 = serbest)">
-              <option value={0}>Serbest</option>
-              {[45, 30, 15, 10, 5].map((v) => <option key={v} value={v}>{v}°</option>)}
-            </select>
-          </div>
-          <div className="geo-h mt-2">Çizgi</div>
-          <div className="geo-row">
-            <span className="geo-lbl">Kalınlık</span>
-            <input className="geo-input" style={{ width: 54 }} type="number" min={0.5} max={80} step={0.5} value={s.sw} onChange={(e) => p.setDoc((d) => ({ ...d, sw: Math.max(0.5, Number(e.target.value) || 2) }))} />
-          </div>
-          <div className="geo-h mt-2">Sayfa</div>
-          <div className="geo-row">
-            <select className="geo-input flex-1" value={page.bg} onChange={(e) => p.setDoc((d) => ({ ...d, pages: d.pages.map((x) => (x.id === page.id ? { ...x, bg: e.target.value as "black" | "white" } : x)) }))}>
-              <option value="black">Siyah zemin</option><option value="white">Beyaz zemin</option>
-            </select>
-          </div>
-          <div className="geo-row">
-            <span className="geo-lbl">Boyut</span>
-            <input className="geo-input" style={{ width: 62 }} type="number" value={Math.round(page.w)} onChange={(e) => p.setDoc((d) => ({ ...d, pages: d.pages.map((x) => (x.id === page.id ? { ...x, w: Math.max(1, Number(e.target.value) || 1) } : x)) }))} />
-            <span className="geo-lbl">×</span>
-            <input className="geo-input" style={{ width: 62 }} type="number" value={Math.round(page.h)} onChange={(e) => p.setDoc((d) => ({ ...d, pages: d.pages.map((x) => (x.id === page.id ? { ...x, h: Math.max(1, Number(e.target.value) || 1) } : x)) }))} />
-          </div>
-        </div>
-      )}
     </div>
   );
 }

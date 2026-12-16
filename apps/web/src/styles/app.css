@@ -49,6 +49,12 @@
   .geo-help { @apply absolute flex flex-col gap-1.5 p-3 z-40 rounded-lg text-[12px]; right: 10px; top: 46px; width: 340px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.55); }
   .geo-help-row { color: var(--muted); line-height: 1.45; }
   .geo-help-row b { color: var(--text); font-weight: 600; }
+  .geo-side { @apply flex flex-col shrink-0 overflow-hidden; width: 270px; border-left: 1px solid var(--line); background: var(--panel); }
+  .geo-side-head { @apply flex items-center gap-1 px-2 pt-2 pb-1; border-bottom: 1px solid var(--line); }
+  .geo-side-tabs { @apply flex flex-1 gap-1; }
+  .geo-side-x { @apply w-7 h-7 rounded-md cursor-pointer; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; }
+  .geo-side-x:hover { background: var(--panel-3); color: var(--text); }
+  .geo-side-body { @apply flex flex-col gap-1 p-2.5 overflow-y-auto text-[12px]; }
   .geo-gear { @apply absolute flex flex-col gap-1 p-2.5 z-40 rounded-lg text-[12px]; right: 10px; top: 46px; width: 266px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.55); }
   .geo-menu { @apply flex flex-col p-1 fixed z-50 text-[12px]; min-width: 170px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
   .geo-menu-item { @apply flex items-center justify-between gap-6 px-2.5 py-1.5 rounded-md text-left cursor-pointer; background: transparent; color: var(--text); }

@@ -60,10 +60,7 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
   c.save();
   const ps = toScreen(cam, page.x, page.y);
   c.translate(ps.x, ps.y); c.scale(z, z);
-  const clip = { x: 0, y: 0, w: page.w, h: page.h };
-  c.beginPath(); c.rect(clip.x, clip.y, clip.w, clip.h); c.clip();
-
-  // sayfa içi grid (sayfa-yerel; içerik snap'i bu adıma oturur)
+  // sayfa içi grid (clip yok: sayfa dışına taşan çizim de görünür — tuval serbest) (sayfa-yerel; içerik snap'i bu adıma oturur)
   if (doc.grid.on) {
     const step = gridStep(doc.grid.cell, z, 12);
     c.save(); c.strokeStyle = page.bg === "white" ? "#000" : "#ffffff"; c.globalAlpha = 0.13; c.lineWidth = 1 / z;
