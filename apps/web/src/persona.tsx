@@ -1,9 +1,10 @@
 // persona.tsx - kisilik profilleri
 import { Plus, Trash } from "./icons";
+import { APP_NAME } from "./brand";
 
 export type Profil = { id: string; ad: string; not: string };
 
-export const TEMEL = `You are sakai, a local AI assistant. Be direct and accurate. Answer in the user's language. Do not invent facts; say when you are unsure. Use tools when they help.`;
+export const TEMEL = `You are ${APP_NAME}, a local AI assistant. Be direct and accurate. Answer in the user's language. Do not invent facts; say when you are unsure. Use tools when they help.`;
 
 export function ilkProfiller(): Profil[] {
   return [{ id: "default", ad: "Default", not: "" }];

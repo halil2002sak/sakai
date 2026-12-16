@@ -1,9 +1,8 @@
-// knowledge.ts - modelin sakai hakkinda bilmesi gereken kisa baglam.
-export const SAKAI_BILGI = `# About sakai v1.0
+// knowledge.ts - modelin uygulama hakkinda bilmesi gereken kisa baglam.
+import { APP_NAME } from "./brand";
+export const SAKAI_BILGI = `# About ${APP_NAME} v1.0\n\n${APP_NAME} is a local AI studio: a model gateway plus a desktop UI. The only public model name is "auto"; the system picks the model from the pool using tier, capabilities and purpose. Providers are called directly (NVIDIA, OpenCode Go).
 
-sakai is a local AI studio: a model gateway plus a desktop UI. The only public model name is "auto"; the system picks the model from the pool using tier, capabilities and purpose. Providers are called directly (NVIDIA, OpenCode Go).
-
-Layout: top bar has the SAKAI wordmark (click = Home) and tabs (Home, Chat, Sessions, Browser, Terminal, Files, Logs, Settings). Status bar has the connection dot (opens Settings > API), Intelligence/Reasoning/Passes cycles, modality switch, persona menu and the info button. Tabs can be closed, dragged to reorder, and the list is saved.
+Layout: top bar has the ${APP_NAME.toUpperCase()} wordmark (click = Home) and tabs (Home, Chat, Sessions, Browser, Terminal, Files, Logs, Settings). Status bar has the connection dot (opens Settings > API), Intelligence/Reasoning/Passes cycles, modality switch, persona menu and the info button. Tabs can be closed, dragged to reorder, and the list is saved.
 
 - Home: workstation board. Quick actions (Chat, Browser, Terminal, Files), three recent sessions, recent sites.
 - Chat: composer, streaming answers, markdown, code copy, regenerate.

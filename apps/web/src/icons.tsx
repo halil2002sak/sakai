@@ -1,4 +1,5 @@
 // icons.tsx - hazir ikon paketi (lucide). logo bize ait.
+import { APP_NAME } from "./brand";
 import {
   Plus as LPlus,
   X as LX,
@@ -74,7 +75,7 @@ export function Wordmark({ width = 88, className }: { width?: number; className?
       className={className ? `kelime-logo ${className}` : "kelime-logo"}
       style={{ width }}
       role="img"
-      aria-label="sakai"
+      aria-label={APP_NAME}
     />
   );
 }

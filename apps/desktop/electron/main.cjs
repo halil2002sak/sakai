@@ -1,4 +1,6 @@
 // sakai desktop shell (Electron)
+// Marka (isim degisince SADECE burasi + apps/web/src/brand.ts)
+const BRAND = { name: "sakai", appId: "com.halilsak.sakai", dbFile: "sakai.db" };
 // Starts the local gateway and web server if they are not running,
 // then shows the app in a native window.
 
@@ -84,7 +86,7 @@ async function waitForPort(port, timeoutMs) {
 
 function servisEnv() {
   const env = { ...process.env };
-  env.SAKAI_DATA = path.join(DATA, "sakai.db");
+  env.SAKAI_DATA = path.join(DATA, BRAND.dbFile);
   env.SAKAI_POOLS = PAKET ? path.join(process.resourcesPath, "pools") : path.join(KAYNAK, "pools");
   if (PAKET) env.SAKAI_PUBLIC = path.join(process.resourcesPath, "web");
   return env;
@@ -223,7 +225,7 @@ async function boot() {
     const missing = [!gw && "gateway (8520)", !web && "web (8522)"].filter(Boolean).join(", ");
     log(`services not ready: ${missing}`);
     if (SMOKE) return smokeDone(1, `FAIL services not ready: ${missing}`);
-    dialog.showErrorBox("sakai", `Yerel servis açılmadı: ${missing}`);
+    dialog.showErrorBox(BRAND.name, `Yerel servis açılmadı: ${missing}`);
     return;
   }
 
@@ -244,7 +246,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     backgroundColor: "#0a0a0a",
-    title: "sakai",
+    title: BRAND.name,
     icon: path.join(__dirname, "icon.png"),
     frame: false,
     autoHideMenuBar: true,
@@ -366,10 +368,10 @@ function createTray(win) {
   try {
     const img = trayImage();
     tray = new Tray(img.isEmpty() ? path.join(__dirname, "icon.png") : img);
-    tray.setToolTip("sakai");
+    tray.setToolTip(BRAND.name);
     tray.setContextMenu(
       Menu.buildFromTemplate([
-        { label: "sakai'yi Aç", click: () => trayGoster(winRef) },
+        { label: `${BRAND.name}'yi Aç`, click: () => trayGoster(winRef) },
         { type: "separator" },
         {
           label: "Çıkış",
@@ -677,7 +679,7 @@ const gotLock = app.requestSingleInstanceLock();if (!gotLock) {
     win.focus();
   });
 
-  app.setAppUserModelId("com.halilsak.sakai");
+  app.setAppUserModelId(BRAND.appId);
 
   if (SMOKE) {
     setTimeout(() => smokeDone(1, "FAIL timeout"), 120000);
@@ -689,7 +691,7 @@ const gotLock = app.requestSingleInstanceLock();if (!gotLock) {
     boot().catch((err) => {
       log(`boot error: ${err && err.stack ? err.stack : err}`);
       if (SMOKE) smokeDone(1, `FAIL ${err && err.message}`);
-      else dialog.showErrorBox("sakai", String(err && err.message));
+      else dialog.showErrorBox(BRAND.name, String(err && err.message));
     });
   });
 

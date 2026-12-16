@@ -1,5 +1,6 @@
 // info.tsx - hakkinda penceresi ve uygulama ici onay diyalogu.
 import { useEffect } from "react";
+import { APP_DATA_FILE } from "./brand";
 import { Close, Wordmark } from "./icons";
 
 export type Onay = {
@@ -41,7 +42,7 @@ export function InfoDialog(props: {
   const satirlar: [string, string][] = [
     [t("info.version"), props.version],
     [t("info.gateway"), props.gateway.replace(/^https?:\/\//, "")],
-    [t("info.database"), "data/sakai.db"],
+    [t("info.database"), "data/" + APP_DATA_FILE],
     [t("info.data"), "data/"],
   ];
 
