@@ -75,6 +75,7 @@ import { useAyarlar } from "./shell/useAyarlar";
 import { PencereKontrol } from "./shell/PencereKontrol";
 import { PersonaMenu } from "./shell/PersonaMenu";
 import { Ray } from "./shell/Ray";
+import { CommandCenter } from "./shell/CommandCenter";
 
 const SURUM = "v1.0";
 
@@ -542,6 +543,9 @@ export function App() {
         >
           <Wordmark width={78} />
         </button>
+        <div className="baslik-orta">
+          <CommandCenter onOpen={() => setPaletAcik(true)} label={t("cmd.search")} hint="Ctrl+K" />
+        </div>
         <div className="baslik-sag">
           <PencereKontrol t={t} />
         </div>

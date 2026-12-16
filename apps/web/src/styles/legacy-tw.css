@@ -2833,3 +2833,39 @@ kbd {
 .chat-sekme-kapat:hover { color: var(--text); background: var(--panel-2); }
 .chat-sekme-ekle { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; border: none; background: transparent; color: var(--muted); cursor: pointer; }
 .chat-sekme-ekle:hover { background: var(--panel-3); color: var(--text); }
+
+/* --- VS Code tarzı komut merkezi (başlık ortası) --- */
+.baslik-orta {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 16px;
+  -webkit-app-region: no-drag;
+}
+.komut-merkez {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  width: min(420px, 100%);
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color .12s ease, background .12s ease, color .12s ease;
+}
+.komut-merkez:hover { border-color: var(--accent, #7fb4ff); color: var(--text); background: var(--panel-3); }
+.komut-merkez-yazi { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.komut-merkez kbd {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  color: var(--faint);
+  font-family: var(--mono);
+}
