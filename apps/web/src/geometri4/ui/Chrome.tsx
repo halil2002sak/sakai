@@ -8,9 +8,7 @@ import { ZOOMS } from "../core/model";
 export type Tool = "select" | "draw" | "rect" | "circle" | "eraser" | "page" | "pan";
 export const TOOLS: { id: Tool; label: string; hint: string; icon: React.ReactNode }[] = [
   { id: "select", label: "Seç", hint: "Şeklin içine tıkla = seç · tekrar tıkla = bırak · boş sürükle = kutu seçimi · boş tık = bırak", icon: <MousePointer size={16} /> },
-  { id: "draw", label: "Kalem", hint: "Sürükle = çizgi (bırak = biter) · 15° açı kilidi", icon: <PenLine size={16} /> },
-  { id: "rect", label: "Dikdörtgen", hint: "Sürükle = dikdörtgen çiz (grid'e oturur)", icon: <Square size={16} /> },
-  { id: "circle", label: "Yuvarlak", hint: "Merkeze bas, sürükle = yarıçap → daire", icon: <Circle size={16} /> },
+  { id: "draw", label: "Kalem", hint: "Sürükle = seçili şekil (Çizgi / Dikdörtgen / Daire) · serbest çizgi 15° kilidi", icon: <PenLine size={16} /> },
   { id: "eraser", label: "Silgi", hint: "Çizgiye tıkla = sil", icon: <Eraser size={16} /> },
   { id: "page", label: "Sayfa", hint: "Sürükle = yeni sayfa kutusu (grid'e oturur)", icon: <FilePlus size={16} /> },
   { id: "pan", label: "Kaydır", hint: "Sürükle = tuvali kaydır · sayfaya tıkla = sayfayı seç · etiket sürükle = taşı · kenar = boyut", icon: <Hand size={16} /> },
@@ -28,6 +26,7 @@ type Props = {
   toast: { id: number; title: string; hint: string } | null;
   panelTab: "settings" | "help" | null;
   openPanel: (t: "settings" | "help" | null) => void;
+  shapeMode: "line" | "rect" | "circle"; setShapeMode: (m: "line" | "rect" | "circle") => void;
 };
 
 export function Bar(p: Props) {
@@ -42,6 +41,15 @@ export function Bar(p: Props) {
             onClick={() => { p.setTool(t.id); p.openPanel(null); }}>{t.icon}</button>
         ))}
       </div>
+      {p.tool === "draw" && (<>
+        <span className="geo-sep" />
+        {(["line", "rect", "circle"] as const).map((m) => (
+          <button key={m} type="button" className="geo-btn" data-on={p.shapeMode === m ? 1 : 0} onClick={() => p.setShapeMode(m)}
+            title={m === "line" ? "Çizgi (sürükle)" : m === "rect" ? "Dikdörtgen (sürükle)" : "Daire (merkez + sürükle)"}>
+            {m === "line" ? "Çizgi" : m === "rect" ? "Dikdörtgen" : "Daire"}
+          </button>
+        ))}
+      </>)}
       <span className="geo-sep" />
       <select className="geo-input" value={page.id} onChange={(e) => p.openPage(e.target.value)} title="Sayfa seç" aria-label="Sayfa seç" style={{ maxWidth: 110 }}>
         {s.pages.map((pg) => <option key={pg.id} value={pg.id}>{pg.name}</option>)}

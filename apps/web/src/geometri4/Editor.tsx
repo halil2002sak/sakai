@@ -17,6 +17,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const D = useDoc();
   const [size, setSize] = useState({ W: 0, H: 0 });
   const [tool, setToolState] = useState<Tool>("draw");
+  const [shapeMode, setShapeMode] = useState<"line" | "rect" | "circle">("line");
+  const effTool: Tool = tool === "draw" && shapeMode !== "line" ? shapeMode : tool;
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [draft, setDraft] = useState<Ui["draft"]>(null);
   const [rubber, setRubber] = useState<Ui["rubber"]>(null);
@@ -58,7 +60,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
 
   // fare → komut bağlantısı (her render taze)
   const ctxRef = useRef({ doc, cam: V.camRef.current, page, tool, selected, draft, rubber, pageDraft, hoverWall, cursorWorld } as Ui);
-  ctxRef.current = { doc, cam: V.camRef.current, page, tool, selected, draft, rubber, pageDraft, hoverWall, cursorWorld };
+  ctxRef.current = { doc, cam: V.camRef.current, page, tool: effTool, selected, draft, rubber, pageDraft, hoverWall, cursorWorld };
   const input = useMemo(() => createInput({
     get: () => ctxRef.current,
     // TUVAL düzeyi (sayfa taşıma/boyut): dünya hedefleri — sayfa kenarları + grid
@@ -95,6 +97,14 @@ export function Editor(_props: { t?: (k: string) => string }) {
     if (miniRef.current) renderMini(miniRef.current, doc, V.camRef.current, size.W, size.H);
   });
 
+  // tekerlek / touchpad: non-passive listener (preventDefault için)
+  useEffect(() => {
+    const st = stageRef.current; if (!st) return;
+    const h = (e: WheelEvent) => input.onWheel({ deltaX: e.deltaX, deltaY: e.deltaY, ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey, preventDefault: () => e.preventDefault() });
+    st.addEventListener("wheel", h, { passive: false });
+    return () => st.removeEventListener("wheel", h);
+  }, [input]);
+
   // klavye
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -129,6 +139,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   };
 
   const toolName = TOOLS.find((t) => t.id === tool)?.label ?? "";
+
   return (
     <div className="geo-edit">
       <Bar
@@ -144,9 +155,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
         onRemovePage={() => { D.removePage(page.id); setSelected(new Set()); }}
         onToast={showToast} toast={toast}
         panelTab={panelTab} openPanel={setPanelTab}
+        shapeMode={shapeMode} setShapeMode={setShapeMode}
       />
       <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
-        <div ref={stageRef} style={{ flex: 1, position: "relative", minWidth: 0, overflow: "hidden" }} onWheel={(e) => input.onWheel({ deltaY: e.deltaY, ctrl: e.ctrlKey || e.metaKey, preventDefault: () => e.preventDefault() })}>
+        <div ref={stageRef} style={{ flex: 1, position: "relative", minWidth: 0, overflow: "hidden" }}>
           {toast && <div key={toast.id} className="geo-toast"><b>{toast.title}</b><span>{toast.hint}</span></div>}
           <canvas ref={canvasRef} style={{ display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" }}
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}

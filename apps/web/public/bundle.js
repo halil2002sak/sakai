@@ -13596,16 +13596,8 @@ var __iconData12 = {
 };
 __iconData12.node;
 var ChevronDown = createLucideIcon(__iconData12);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/circle.mjs
-var __iconData13 = {
-  name: "circle",
-  size: 24,
-  node: [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]]
-};
-__iconData13.node;
-var Circle = createLucideIcon(__iconData13);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/copy.mjs
-var __iconData14 = {
+var __iconData13 = {
   name: "copy",
   size: 24,
   node: [
@@ -13613,10 +13605,10 @@ var __iconData14 = {
     ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
   ]
 };
-__iconData14.node;
-var Copy = createLucideIcon(__iconData14);
+__iconData13.node;
+var Copy = createLucideIcon(__iconData13);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/eraser.mjs
-var __iconData15 = {
+var __iconData14 = {
   name: "eraser",
   size: 24,
   node: [
@@ -13630,10 +13622,10 @@ var __iconData15 = {
     ["path", { d: "m5.082 11.09 8.828 8.828", key: "1wx5vj" }]
   ]
 };
-__iconData15.node;
-var Eraser = createLucideIcon(__iconData15);
+__iconData14.node;
+var Eraser = createLucideIcon(__iconData14);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/external-link.mjs
-var __iconData16 = {
+var __iconData15 = {
   name: "external-link",
   size: 24,
   node: [
@@ -13642,10 +13634,10 @@ var __iconData16 = {
     ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
   ]
 };
-__iconData16.node;
-var ExternalLink = createLucideIcon(__iconData16);
+__iconData15.node;
+var ExternalLink = createLucideIcon(__iconData15);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/file-plus.mjs
-var __iconData17 = {
+var __iconData16 = {
   name: "file-plus",
   size: 24,
   node: [
@@ -13661,10 +13653,10 @@ var __iconData17 = {
     ["path", { d: "M12 18v-6", key: "17g6i2" }]
   ]
 };
-__iconData17.node;
-var FilePlus = createLucideIcon(__iconData17);
+__iconData16.node;
+var FilePlus = createLucideIcon(__iconData16);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/file.mjs
-var __iconData18 = {
+var __iconData17 = {
   name: "file",
   size: 24,
   node: [
@@ -13678,10 +13670,10 @@ var __iconData18 = {
     ["path", { d: "M14 2v5a1 1 0 0 0 1 1h5", key: "wfsgrz" }]
   ]
 };
-__iconData18.node;
-var File = createLucideIcon(__iconData18);
+__iconData17.node;
+var File = createLucideIcon(__iconData17);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/folder-open.mjs
-var __iconData19 = {
+var __iconData18 = {
   name: "folder-open",
   size: 24,
   node: [
@@ -13694,10 +13686,10 @@ var __iconData19 = {
     ]
   ]
 };
-__iconData19.node;
-var FolderOpen = createLucideIcon(__iconData19);
+__iconData18.node;
+var FolderOpen = createLucideIcon(__iconData18);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/folder.mjs
-var __iconData20 = {
+var __iconData19 = {
   name: "folder",
   size: 24,
   node: [
@@ -13710,10 +13702,10 @@ var __iconData20 = {
     ]
   ]
 };
-__iconData20.node;
-var Folder = createLucideIcon(__iconData20);
+__iconData19.node;
+var Folder = createLucideIcon(__iconData19);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/globe.mjs
-var __iconData21 = {
+var __iconData20 = {
   name: "globe",
   size: 24,
   node: [
@@ -13722,10 +13714,10 @@ var __iconData21 = {
     ["path", { d: "M2 12h20", key: "9i4pu4" }]
   ]
 };
-__iconData21.node;
-var Globe = createLucideIcon(__iconData21);
+__iconData20.node;
+var Globe = createLucideIcon(__iconData20);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/hand.mjs
-var __iconData22 = {
+var __iconData21 = {
   name: "hand",
   size: 24,
   node: [
@@ -13741,10 +13733,10 @@ var __iconData22 = {
     ]
   ]
 };
-__iconData22.node;
-var Hand = createLucideIcon(__iconData22);
+__iconData21.node;
+var Hand = createLucideIcon(__iconData21);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/image.mjs
-var __iconData23 = {
+var __iconData22 = {
   name: "image",
   size: 24,
   node: [
@@ -13753,10 +13745,10 @@ var __iconData23 = {
     ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
   ]
 };
-__iconData23.node;
-var Image = createLucideIcon(__iconData23);
+__iconData22.node;
+var Image = createLucideIcon(__iconData22);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/info.mjs
-var __iconData24 = {
+var __iconData23 = {
   name: "info",
   size: 24,
   node: [
@@ -13765,10 +13757,10 @@ var __iconData24 = {
     ["path", { d: "M12 8h.01", key: "e9boi3" }]
   ]
 };
-__iconData24.node;
-var Info = createLucideIcon(__iconData24);
+__iconData23.node;
+var Info = createLucideIcon(__iconData23);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/lock.mjs
-var __iconData25 = {
+var __iconData24 = {
   name: "lock",
   size: 24,
   node: [
@@ -13776,10 +13768,10 @@ var __iconData25 = {
     ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
   ]
 };
-__iconData25.node;
-var Lock = createLucideIcon(__iconData25);
+__iconData24.node;
+var Lock = createLucideIcon(__iconData24);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/message-square.mjs
-var __iconData26 = {
+var __iconData25 = {
   name: "message-square",
   size: 24,
   node: [
@@ -13792,18 +13784,18 @@ var __iconData26 = {
     ]
   ]
 };
-__iconData26.node;
-var MessageSquare = createLucideIcon(__iconData26);
+__iconData25.node;
+var MessageSquare = createLucideIcon(__iconData25);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/minus.mjs
-var __iconData27 = {
+var __iconData26 = {
   name: "minus",
   size: 24,
   node: [["path", { d: "M5 12h14", key: "1ays0h" }]]
 };
-__iconData27.node;
-var Minus = createLucideIcon(__iconData27);
+__iconData26.node;
+var Minus = createLucideIcon(__iconData26);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/mouse-pointer.mjs
-var __iconData28 = {
+var __iconData27 = {
   name: "mouse-pointer",
   size: 24,
   node: [
@@ -13817,10 +13809,10 @@ var __iconData28 = {
     ["path", { d: "M13.47 13.47 21 21", key: "runhp3" }]
   ]
 };
-__iconData28.node;
-var MousePointer = createLucideIcon(__iconData28);
+__iconData27.node;
+var MousePointer = createLucideIcon(__iconData27);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/plug.mjs
-var __iconData29 = {
+var __iconData28 = {
   name: "plug",
   size: 24,
   node: [
@@ -13833,10 +13825,10 @@ var __iconData29 = {
     ["path", { d: "M9 8V2", key: "14iosj" }]
   ]
 };
-__iconData29.node;
-var Plug = createLucideIcon(__iconData29);
+__iconData28.node;
+var Plug = createLucideIcon(__iconData28);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData30 = {
+var __iconData29 = {
   name: "plus",
   size: 24,
   node: [
@@ -13844,10 +13836,10 @@ var __iconData30 = {
     ["path", { d: "M12 5v14", key: "s699le" }]
   ]
 };
-__iconData30.node;
-var Plus = createLucideIcon(__iconData30);
+__iconData29.node;
+var Plus = createLucideIcon(__iconData29);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/redo-2.mjs
-var __iconData31 = {
+var __iconData30 = {
   name: "redo-2",
   size: 24,
   node: [
@@ -13855,10 +13847,10 @@ var __iconData31 = {
     ["path", { d: "M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13", key: "130331" }]
   ]
 };
-__iconData31.node;
-var Redo2 = createLucideIcon(__iconData31);
+__iconData30.node;
+var Redo2 = createLucideIcon(__iconData30);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
-var __iconData32 = {
+var __iconData31 = {
   name: "rotate-cw",
   size: 24,
   node: [
@@ -13866,10 +13858,10 @@ var __iconData32 = {
     ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
   ]
 };
-__iconData32.node;
-var RotateCw = createLucideIcon(__iconData32);
+__iconData31.node;
+var RotateCw = createLucideIcon(__iconData31);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/save.mjs
-var __iconData33 = {
+var __iconData32 = {
   name: "save",
   size: 24,
   node: [
@@ -13884,10 +13876,10 @@ var __iconData33 = {
     ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7", key: "t51u73" }]
   ]
 };
-__iconData33.node;
-var Save = createLucideIcon(__iconData33);
+__iconData32.node;
+var Save = createLucideIcon(__iconData32);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/scroll-text.mjs
-var __iconData34 = {
+var __iconData33 = {
   name: "scroll-text",
   size: 24,
   node: [
@@ -13903,10 +13895,10 @@ var __iconData34 = {
     ]
   ]
 };
-__iconData34.node;
-var ScrollText = createLucideIcon(__iconData34);
+__iconData33.node;
+var ScrollText = createLucideIcon(__iconData33);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData35 = {
+var __iconData34 = {
   name: "search",
   size: 24,
   node: [
@@ -13914,10 +13906,10 @@ var __iconData35 = {
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
   ]
 };
-__iconData35.node;
-var Search = createLucideIcon(__iconData35);
+__iconData34.node;
+var Search = createLucideIcon(__iconData34);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/settings-2.mjs
-var __iconData36 = {
+var __iconData35 = {
   name: "settings-2",
   size: 24,
   node: [
@@ -13927,18 +13919,18 @@ var __iconData36 = {
     ["circle", { cx: "7", cy: "7", r: "3", key: "dfmy0x" }]
   ]
 };
-__iconData36.node;
-var Settings2 = createLucideIcon(__iconData36);
+__iconData35.node;
+var Settings2 = createLucideIcon(__iconData35);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/square.mjs
-var __iconData37 = {
+var __iconData36 = {
   name: "square",
   size: 24,
   node: [["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]]
 };
-__iconData37.node;
-var Square = createLucideIcon(__iconData37);
+__iconData36.node;
+var Square = createLucideIcon(__iconData36);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/terminal.mjs
-var __iconData38 = {
+var __iconData37 = {
   name: "terminal",
   size: 24,
   node: [
@@ -13946,10 +13938,10 @@ var __iconData38 = {
     ["path", { d: "m4 17 6-6-6-6", key: "1yngyt" }]
   ]
 };
-__iconData38.node;
-var Terminal = createLucideIcon(__iconData38);
+__iconData37.node;
+var Terminal = createLucideIcon(__iconData37);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/undo-2.mjs
-var __iconData39 = {
+var __iconData38 = {
   name: "undo-2",
   size: 24,
   node: [
@@ -13957,10 +13949,10 @@ var __iconData39 = {
     ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11", key: "1hiwst" }]
   ]
 };
-__iconData39.node;
-var Undo2 = createLucideIcon(__iconData39);
+__iconData38.node;
+var Undo2 = createLucideIcon(__iconData38);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/user.mjs
-var __iconData40 = {
+var __iconData39 = {
   name: "user",
   size: 24,
   node: [
@@ -13968,10 +13960,10 @@ var __iconData40 = {
     ["circle", { cx: "12", cy: "7", r: "4", key: "17ys0d" }]
   ]
 };
-__iconData40.node;
-var User = createLucideIcon(__iconData40);
+__iconData39.node;
+var User = createLucideIcon(__iconData39);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/video.mjs
-var __iconData41 = {
+var __iconData40 = {
   name: "video",
   size: 24,
   node: [
@@ -13985,10 +13977,10 @@ var __iconData41 = {
     ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2", key: "158x01" }]
   ]
 };
-__iconData41.node;
-var Video = createLucideIcon(__iconData41);
+__iconData40.node;
+var Video = createLucideIcon(__iconData40);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData42 = {
+var __iconData41 = {
   name: "x",
   size: 24,
   node: [
@@ -13996,8 +13988,8 @@ var __iconData42 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData42.node;
-var X = createLucideIcon(__iconData42);
+__iconData41.node;
+var X = createLucideIcon(__iconData41);
 // apps/web/src/icons.tsx
 var jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var s = 1.7;
@@ -32788,10 +32780,15 @@ function createInput(ctx) {
     }
   };
   return { onDown, onMove, onUp, onWheel: (e) => {
+    const ui = ctx.get();
     if (e.ctrl) {
       e.preventDefault();
       ctx.stepZoom(e.deltaY < 0 ? 1 : -1);
+      return;
     }
+    e.preventDefault();
+    const dx = e.shift ? e.deltaY : e.deltaX ?? 0, dy = e.shift ? 0 : e.deltaY;
+    ctx.panTo(ui.cam.ox - dx, ui.cam.oy - dy);
   } };
 }
 
@@ -32993,13 +32990,7 @@ var TOOLS = [
   { id: "select", label: "Seç", hint: "Şeklin içine tıkla = seç · tekrar tıkla = bırak · boş sürükle = kutu seçimi · boş tık = bırak", icon: /* @__PURE__ */ jsx_runtime19.jsx(MousePointer, {
     size: 16
   }) },
-  { id: "draw", label: "Kalem", hint: "Sürükle = çizgi (bırak = biter) · 15° açı kilidi", icon: /* @__PURE__ */ jsx_runtime19.jsx(PenLine, {
-    size: 16
-  }) },
-  { id: "rect", label: "Dikdörtgen", hint: "Sürükle = dikdörtgen çiz (grid'e oturur)", icon: /* @__PURE__ */ jsx_runtime19.jsx(Square, {
-    size: 16
-  }) },
-  { id: "circle", label: "Yuvarlak", hint: "Merkeze bas, sürükle = yarıçap → daire", icon: /* @__PURE__ */ jsx_runtime19.jsx(Circle, {
+  { id: "draw", label: "Kalem", hint: "Sürükle = seçili şekil (Çizgi / Dikdörtgen / Daire) · serbest çizgi 15° kilidi", icon: /* @__PURE__ */ jsx_runtime19.jsx(PenLine, {
     size: 16
   }) },
   { id: "eraser", label: "Silgi", hint: "Çizgiye tıkla = sil", icon: /* @__PURE__ */ jsx_runtime19.jsx(Eraser, {
@@ -33037,6 +33028,21 @@ function Bar(p) {
           },
           children: t.icon
         }, t.id))
+      }),
+      p.tool === "draw" && /* @__PURE__ */ jsx_runtime19.jsxs(jsx_runtime19.Fragment, {
+        children: [
+          /* @__PURE__ */ jsx_runtime19.jsx("span", {
+            className: "geo-sep"
+          }),
+          ["line", "rect", "circle"].map((m) => /* @__PURE__ */ jsx_runtime19.jsx("button", {
+            type: "button",
+            className: "geo-btn",
+            "data-on": p.shapeMode === m ? 1 : 0,
+            onClick: () => p.setShapeMode(m),
+            title: m === "line" ? "Çizgi (sürükle)" : m === "rect" ? "Dikdörtgen (sürükle)" : "Daire (merkez + sürükle)",
+            children: m === "line" ? "Çizgi" : m === "rect" ? "Dikdörtgen" : "Daire"
+          }, m))
+        ]
       }),
       /* @__PURE__ */ jsx_runtime19.jsx("span", {
         className: "geo-sep"
@@ -33651,6 +33657,8 @@ function Editor(_props) {
   const D = useDoc();
   const [size, setSize] = import_react21.useState({ W: 0, H: 0 });
   const [tool, setToolState] = import_react21.useState("draw");
+  const [shapeMode, setShapeMode] = import_react21.useState("line");
+  const effTool = tool === "draw" && shapeMode !== "line" ? shapeMode : tool;
   const [selected, setSelected] = import_react21.useState(new Set);
   const [draft, setDraft] = import_react21.useState(null);
   const [rubber, setRubber] = import_react21.useState(null);
@@ -33702,7 +33710,7 @@ function Editor(_props) {
     setMenu(null);
   }, []);
   const ctxRef = import_react21.useRef({ doc, cam: V.camRef.current, page, tool, selected, draft, rubber, pageDraft, hoverWall, cursorWorld });
-  ctxRef.current = { doc, cam: V.camRef.current, page, tool, selected, draft, rubber, pageDraft, hoverWall, cursorWorld };
+  ctxRef.current = { doc, cam: V.camRef.current, page, tool: effTool, selected, draft, rubber, pageDraft, hoverWall, cursorWorld };
   const input = import_react21.useMemo(() => createInput({
     get: () => ctxRef.current,
     snapD: (v, axis) => snapOnCanvas(v, D.doc, V.camRef.current.zoom, axis),
@@ -33745,6 +33753,14 @@ function Editor(_props) {
     if (miniRef.current)
       renderMini(miniRef.current, doc, V.camRef.current, size.W, size.H);
   });
+  import_react21.useEffect(() => {
+    const st = stageRef.current;
+    if (!st)
+      return;
+    const h = (e) => input.onWheel({ deltaX: e.deltaX, deltaY: e.deltaY, ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey, preventDefault: () => e.preventDefault() });
+    st.addEventListener("wheel", h, { passive: false });
+    return () => st.removeEventListener("wheel", h);
+  }, [input]);
   import_react21.useEffect(() => {
     const onKey = (e) => {
       const tag = e.target?.tagName ?? "";
@@ -33842,7 +33858,9 @@ function Editor(_props) {
         onToast: showToast,
         toast,
         panelTab,
-        openPanel: setPanelTab
+        openPanel: setPanelTab,
+        shapeMode,
+        setShapeMode
       }),
       /* @__PURE__ */ jsx_runtime21.jsxs("div", {
         style: { flex: 1, display: "flex", minHeight: 0 },
@@ -33850,7 +33868,6 @@ function Editor(_props) {
           /* @__PURE__ */ jsx_runtime21.jsxs("div", {
             ref: stageRef,
             style: { flex: 1, position: "relative", minWidth: 0, overflow: "hidden" },
-            onWheel: (e) => input.onWheel({ deltaY: e.deltaY, ctrl: e.ctrlKey || e.metaKey, preventDefault: () => e.preventDefault() }),
             children: [
               toast && /* @__PURE__ */ jsx_runtime21.jsxs("div", {
                 className: "geo-toast",

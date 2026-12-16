@@ -214,5 +214,15 @@ export function createInput(ctx: Ctx) {
   };
 
   void gridStep; void activePage;
-  return { onDown, onMove, onUp, onWheel: (e: { deltaY: number; ctrl: boolean; preventDefault: () => void }) => { if (e.ctrl) { e.preventDefault(); ctx.stepZoom(e.deltaY < 0 ? 1 : -1); } } };
+  // Fare / touchpad:
+  //  - Ctrl+tekerlek veya pinch (ctrlKey=true) → imleç merkezli ZOOM (yukarı = yakınlaş)
+  //  - Shift+tekerlek → yatay kaydırma
+  //  - tekerlek → dikey kaydırma (pan): touchpad iki parmak kaydırma da buraya gelir
+  return { onDown, onMove, onUp, onWheel: (e: { deltaX?: number; deltaY: number; ctrl: boolean; shift?: boolean; sx?: number; sy?: number; preventDefault: () => void }) => {
+    const ui = ctx.get();
+    if (e.ctrl) { e.preventDefault(); ctx.stepZoom(e.deltaY < 0 ? 1 : -1); return; }
+    e.preventDefault();
+    const dx = e.shift ? e.deltaY : (e.deltaX ?? 0), dy = e.shift ? 0 : e.deltaY;
+    ctx.panTo(ui.cam.ox - dx, ui.cam.oy - dy);
+  } };
 }
