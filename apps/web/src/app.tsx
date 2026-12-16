@@ -551,6 +551,8 @@ export function App() {
         <Ray aktif={aktifSekmeKind} ai={ai} onOpen={(k) => {
           if (k === "settings") { ayarAc("general"); return; }
           if (k === "chat") { const son = [...sekmeler].reverse().find((x) => x.kind === "chat"); if (son) setAktifSekme(son.id); else sekmeAc("chat"); return; }
+          if (k === "browser") { const vr = sekmeler.find((x) => x.kind === "browser"); if (vr) setAktifSekme(vr.id); else sekmeAc("browser"); return; }
+          if (k === "terminal") { const vr = sekmeler.find((x) => x.kind === "terminal"); if (vr) setAktifSekme(vr.id); else sekmeAc("terminal"); return; }
           sekmeAc(k);
         }} t={t} />
         <div className="icerik">

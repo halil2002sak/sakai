@@ -41488,6 +41488,9 @@ function Ray({ aktif, ai, onOpen, t }) {
     { kind: "svg", icon: /* @__PURE__ */ jsx_runtime27.jsx(PenIcon, {
       size: 17
     }), label: t("tab.svg") },
+    { kind: "browser", icon: /* @__PURE__ */ jsx_runtime27.jsx(Globe2, {
+      size: 17
+    }), label: t("tab.browser") },
     { kind: "terminal", icon: /* @__PURE__ */ jsx_runtime27.jsx(TerminalIcon, {
       size: 17
     }), label: t("tab.terminal") },
@@ -41500,6 +41503,12 @@ function Ray({ aktif, ai, onOpen, t }) {
     { kind: "logs", icon: /* @__PURE__ */ jsx_runtime27.jsx(LogIcon, {
       size: 17
     }), label: t("tab.logs") },
+    { kind: "api", icon: /* @__PURE__ */ jsx_runtime27.jsx(Plug2, {
+      size: 17
+    }), label: t("tab.api") },
+    { kind: "profile", icon: /* @__PURE__ */ jsx_runtime27.jsx(UserIcon, {
+      size: 17
+    }), label: t("profile.title") },
     { kind: "settings", icon: /* @__PURE__ */ jsx_runtime27.jsx(Settings, {
       size: 17
     }), label: t("tab.settings") },
@@ -41510,7 +41519,7 @@ function Ray({ aktif, ai, onOpen, t }) {
   const items = all.filter((x) => ai || !["chat", "sessions", "logs"].includes(x.kind));
   return /* @__PURE__ */ jsx_runtime27.jsx("nav", {
     className: "kabuk-ray",
-    "aria-label": "Bölümler",
+    "aria-label": "Uygulamalar",
     children: items.map((x) => /* @__PURE__ */ jsx_runtime27.jsx("button", {
       type: "button",
       className: "kabuk-ray-btn",
@@ -42029,6 +42038,22 @@ ${SAKAI_BILGI}`,
                   setAktifSekme(son.id);
                 else
                   sekmeAc("chat");
+                return;
+              }
+              if (k === "browser") {
+                const vr = sekmeler.find((x) => x.kind === "browser");
+                if (vr)
+                  setAktifSekme(vr.id);
+                else
+                  sekmeAc("browser");
+                return;
+              }
+              if (k === "terminal") {
+                const vr = sekmeler.find((x) => x.kind === "terminal");
+                if (vr)
+                  setAktifSekme(vr.id);
+                else
+                  sekmeAc("terminal");
                 return;
               }
               sekmeAc(k);
