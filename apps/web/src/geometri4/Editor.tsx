@@ -157,7 +157,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
         panelTab={panelTab} openPanel={setPanelTab}
         shapeMode={shapeMode} setShapeMode={setShapeMode}
       />
-      <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
+      <div style={{ flex: 1, display: "flex", minHeight: 0, position: "relative" }}>
         <div ref={stageRef} style={{ flex: 1, position: "relative", minWidth: 0, overflow: "hidden" }}>
           {toast && <div key={toast.id} className="geo-toast"><b>{toast.title}</b><span>{toast.hint}</span></div>}
           <canvas ref={canvasRef} style={{ display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" }}

@@ -33871,7 +33871,7 @@ function Editor(_props) {
         setShapeMode
       }),
       /* @__PURE__ */ jsx_runtime21.jsxs("div", {
-        style: { flex: 1, display: "flex", minHeight: 0 },
+        style: { flex: 1, display: "flex", minHeight: 0, position: "relative" },
         children: [
           /* @__PURE__ */ jsx_runtime21.jsxs("div", {
             ref: stageRef,
