@@ -102,5 +102,5 @@
   .geo-preview-bar { @apply flex items-center justify-between px-2 h-6 text-[10px] uppercase tracking-widest; color: var(--muted, #8b8b93); border-bottom: 1px solid var(--line, #1e1e22); }
   .geo-preview-bar button { @apply text-[12px] leading-none px-1; color: var(--muted, #8b8b93); }
   .geo-preview canvas { @apply block; width: 240px; height: 135px; }
-  .geo-mini { @apply absolute right-2.5 bottom-2.5 rounded-md overflow-hidden; width: 150px; height: 90px; border: 1px solid var(--line); background: var(--panel); }
+  .geo-mini { @apply absolute right-2.5 bottom-2.5 rounded-md overflow-hidden; width: 230px; height: 140px; border: 1px solid var(--line); background: var(--panel); }
 }
