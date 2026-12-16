@@ -3,7 +3,7 @@ import type { Doc, Page } from "../core/model";
 import { activePage, findPoint } from "../core/model";
 import { type Camera, toWorld } from "../core/view";
 import { gridStep, lockAngle } from "../core/grid";
-import { componentOf, loopsAtPoint, loopWalls } from "../core/loops";
+import { componentOf, loopsAtPoint, loopWalls, shapeAt } from "../core/loops";
 import { curveClosest } from "../core/model";
 
 export type Tool = "select" | "shape" | "draw" | "rect" | "circle" | "eraser" | "page" | "pan";
@@ -33,6 +33,8 @@ type Ctx = {
   setCursorWorld: (p: { x: number; y: number }) => void;
   setSnapPoint: (p: { x: number; y: number } | null) => void;
   setPoint: (pid: string, x: number, y: number, undo?: boolean) => void;
+  movePoints: (ids: string[], dx: number, dy: number) => void;
+  pushUndo: () => void;
   panTo: (ox: number, oy: number) => void;
   openPage: (id: string) => void;
   addLine: (ax: number, ay: number, bx: number, by: number) => void;
@@ -54,7 +56,8 @@ type Drag =
   | { kind: "page"; x0: number; y0: number }                     // dünya
   | { kind: "movePage" | "sizePage"; pid: string; wx: number; wy: number; px: number; py: number; w: number; h: number }
   | { kind: "handle"; pid: string; sx: number; sy: number; u?: boolean }  // nokta tutamağı (sayfa-yerel)
-  | { kind: "erase"; lastX: number; lastY: number };                     // silgi fırçası
+  | { kind: "erase"; lastX: number; lastY: number }                        // silgi fırçası
+  | { kind: "move"; sx: number; sy: number; ids: string[]; orig: Record<string, number[]>; u?: boolean; } // seçim taşıma
 
 export function createInput(ctx: Ctx) {
   let drag: Drag | null = null;
@@ -130,6 +133,19 @@ export function createInput(ctx: Ctx) {
 
     if (ui.tool === "select" || ui.tool === "shape") {
       if (ui.tool === "select" && h.handle) { drag = { kind: "handle", pid: h.handle.id, sx: q.x, sy: q.y }; return; }
+      // seçili şeyin üzerinde (veya içinde) bas → seçimi TAŞI
+      if (ui.tool === "select" && ui.selected.size) {
+        const under = h.nw && ui.selected.has(h.nw.id);
+        const insideSel = !under && h.label === undefined && shapeAt(ui.page, q.x, q.y) && [...shapeAt(ui.page, q.x, q.y)!].some((w) => ui.selected.has(w));
+        if (under || insideSel) {
+          const ids = new Set<string>();
+          for (const w of ui.page.walls) if (ui.selected.has(w.id)) { ids.add(w.a); ids.add(w.b); }
+          const orig: Record<string, number[]> = {};
+          for (const id of ids) { const p = findPoint(ui.page, id); if (p) orig[id] = [p.x, p.y]; }
+          drag = { kind: "move", sx: q.x, sy: q.y, ids: [...ids], orig };
+          return;
+        }
+      }
       // kademeli seçim: iç içe döngülerde her tıkta bir büyüğe geç (en küçük → ... → hepsi → bırak)
       if (ui.tool === "select") {
         const list = loopsAtPoint(ui.page, q.x, q.y);
@@ -213,6 +229,20 @@ export function createInput(ctx: Ctx) {
       w = right - d.px; h = bottom - d.py;
       ctx.sizePage(d.pid, w, h); ctx.status("Sayfa boyutu"); return;
     }
+    if (d.kind === "move") {
+      const dx0 = q.x - d.sx, dy0 = q.y - d.sy;
+      if (!d.u && Math.hypot(dx0, dy0) * z > 3) { d.u = true; ctx.pushUndo(); }
+      if (!d.u) return;
+      // ilk noktanın yeni konumu snap'li; tüm seçim aynı delta ile
+      const firstId = d.ids[0]; const o0 = firstId ? d.orig[firstId] : null; if (!o0) return;
+      const ox0 = o0[0]!, oy0 = o0[1]!;
+      const nx = ctx.snapW(ox0 + dx0, "x"), ny = ctx.snapW(oy0 + dy0, "y");
+      const dx = nx - ox0, dy = ny - oy0;
+      const md = d as unknown as { ldx?: number; ldy?: number };
+      ctx.movePoints(d.ids, dx - (md.ldx ?? 0), dy - (md.ldy ?? 0));
+      md.ldx = dx; md.ldy = dy;
+      return;
+    }
     if (d.kind === "handle") {
       if (!d.u) { d.u = true; }
       const x = ctx.snapW(q.x, "x"), y = ctx.snapW(q.y, "y");
@@ -249,6 +279,20 @@ export function createInput(ctx: Ctx) {
         const hit = ui.doc.pages.find((pg) => q.wx >= pg.x && q.wy >= pg.y && q.wx <= pg.x + pg.w && q.wy <= pg.y + pg.h);
         if (hit && hit.id !== ui.page.id) { ctx.openPage(hit.id); ctx.status(`Sayfa seçildi: ${hit.name}`); }
       }
+      return;
+    }
+    if (d.kind === "move") {
+      const dx0 = q.x - d.sx, dy0 = q.y - d.sy;
+      if (!d.u && Math.hypot(dx0, dy0) * z > 3) { d.u = true; ctx.pushUndo(); }
+      if (!d.u) return;
+      // ilk noktanın yeni konumu snap'li; tüm seçim aynı delta ile
+      const firstId = d.ids[0]; const o0 = firstId ? d.orig[firstId] : null; if (!o0) return;
+      const ox0 = o0[0]!, oy0 = o0[1]!;
+      const nx = ctx.snapW(ox0 + dx0, "x"), ny = ctx.snapW(oy0 + dy0, "y");
+      const dx = nx - ox0, dy = ny - oy0;
+      const md = d as unknown as { ldx?: number; ldy?: number };
+      ctx.movePoints(d.ids, dx - (md.ldx ?? 0), dy - (md.ldy ?? 0));
+      md.ldx = dx; md.ldy = dy;
       return;
     }
     if (d.kind === "handle") { ctx.setSnapPoint(null); ctx.status("Nokta taşındı"); return; }

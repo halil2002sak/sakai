@@ -79,6 +79,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
     setCursorWorld: (p) => setCursorWorld(p),
     setSnapPoint: (p) => setSnapPoint(p),
     setPoint: (pid, x, y, undo = true) => D.setPoint(pid, x, y, undo),
+    movePoints: (ids, dx, dy) => D.movePoints(ids, dx, dy),
+    pushUndo: () => D.pushUndo(),
     panTo: (ox, oy) => { V.camRef.current = { ...V.camRef.current, ox, oy }; V.redraw(); },
     openPage: (id) => { D.openPage(id); setSelected(new Set()); setStatus("Sayfa seçildi"); },
     addLine: (ax, ay, bx, by) => D.addLine(ax, ay, bx, by, doc.sw),

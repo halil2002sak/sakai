@@ -56,6 +56,11 @@ export function useDoc() {
     if (undo) pushUndo();
     updateActive((pg) => ({ ...pg, points: pg.points.map((q) => (q.id === pid ? { ...q, x, y } : q)) }));
   }, [pushUndo, updateActive]);
+  /** nokta kümesini taşı (dx,dy) — canlı; undo meta'da bir kez */
+  const movePoints = useCallback((ids: string[], dx: number, dy: number) => {
+    if (!ids.length) return;
+    updateActive((pg) => ({ ...pg, points: pg.points.map((q) => (ids.includes(q.id) ? { ...q, x: q.x + dx, y: q.y + dy } : q)) }));
+  }, [updateActive]);
   /** seçili duvarların dolgusunu ayarla (renk) / kaldır */
   const fillWalls = useCallback((ids: Set<string>, color: string | undefined) => {
     if (!ids.size) return;
@@ -122,7 +127,7 @@ export function useDoc() {
   void pageOf; void snap;
   return {
     doc, setDoc, undo, redo, redraw, canUndo: past.current.length > 0, canRedo: future.current.length > 0, pushUndo,
-    addLine, addRect, addCircle, setPoint, fillWalls, unionSelection, removeWall, removeWalls, clearActive,
+    addLine, addRect, addCircle, setPoint, movePoints, fillWalls, unionSelection, removeWall, removeWalls, clearActive,
     openPage, addPageRect, removePage, duplicatePage, movePage, sizePage, patchPage,
     setGrid, setZoom, setSw, setFill,
   };

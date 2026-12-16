@@ -40802,6 +40802,22 @@ function pointInRing(ring, x, y) {
   }
   return inside;
 }
+function shapeAt(pg, x, y) {
+  const walls = new Set;
+  for (const lp of findLoops(pg)) {
+    const ring = loopRing(pg, lp);
+    if (!ring)
+      continue;
+    if (!pointInRing(ring, x, y))
+      continue;
+    for (let i = 0;i < lp.length; i++) {
+      const w = wallBetween(pg, lp[i], lp[(i + 1) % lp.length]);
+      if (w)
+        walls.add(w.id);
+    }
+  }
+  return walls.size ? walls : null;
+}
 function componentOf(pg, wallId) {
   const w0 = pg.walls.find((w) => w.id === wallId);
   if (!w0)
@@ -40989,6 +41005,11 @@ function useDoc() {
       pushUndo();
     updateActive((pg) => ({ ...pg, points: pg.points.map((q) => q.id === pid ? { ...q, x, y } : q) }));
   }, [pushUndo, updateActive]);
+  const movePoints = import_react21.useCallback((ids, dx, dy) => {
+    if (!ids.length)
+      return;
+    updateActive((pg) => ({ ...pg, points: pg.points.map((q) => ids.includes(q.id) ? { ...q, x: q.x + dx, y: q.y + dy } : q) }));
+  }, [updateActive]);
   const fillWalls = import_react21.useCallback((ids, color) => {
     if (!ids.size)
       return;
@@ -41076,6 +41097,7 @@ function useDoc() {
     addRect,
     addCircle,
     setPoint,
+    movePoints,
     fillWalls,
     unionSelection,
     removeWall,
@@ -41244,6 +41266,26 @@ function createInput(ctx) {
         drag = { kind: "handle", pid: h.handle.id, sx: q.x, sy: q.y };
         return;
       }
+      if (ui.tool === "select" && ui.selected.size) {
+        const under = h.nw && ui.selected.has(h.nw.id);
+        const insideSel = !under && h.label === undefined && shapeAt(ui.page, q.x, q.y) && [...shapeAt(ui.page, q.x, q.y)].some((w) => ui.selected.has(w));
+        if (under || insideSel) {
+          const ids = new Set;
+          for (const w of ui.page.walls)
+            if (ui.selected.has(w.id)) {
+              ids.add(w.a);
+              ids.add(w.b);
+            }
+          const orig = {};
+          for (const id of ids) {
+            const p = findPoint(ui.page, id);
+            if (p)
+              orig[id] = [p.x, p.y];
+          }
+          drag = { kind: "move", sx: q.x, sy: q.y, ids: [...ids], orig };
+          return;
+        }
+      }
       if (ui.tool === "select") {
         const list = loopsAtPoint(ui.page, q.x, q.y);
         if (list.length) {
@@ -41350,6 +41392,27 @@ function createInput(ctx) {
       ctx.status("Sayfa boyutu");
       return;
     }
+    if (d.kind === "move") {
+      const dx0 = q.x - d.sx, dy0 = q.y - d.sy;
+      if (!d.u && Math.hypot(dx0, dy0) * z > 3) {
+        d.u = true;
+        ctx.pushUndo();
+      }
+      if (!d.u)
+        return;
+      const firstId = d.ids[0];
+      const o0 = firstId ? d.orig[firstId] : null;
+      if (!o0)
+        return;
+      const ox0 = o0[0], oy0 = o0[1];
+      const nx = ctx.snapW(ox0 + dx0, "x"), ny = ctx.snapW(oy0 + dy0, "y");
+      const dx = nx - ox0, dy = ny - oy0;
+      const md = d;
+      ctx.movePoints(d.ids, dx - (md.ldx ?? 0), dy - (md.ldy ?? 0));
+      md.ldx = dx;
+      md.ldy = dy;
+      return;
+    }
     if (d.kind === "handle") {
       if (!d.u) {
         d.u = true;
@@ -41403,6 +41466,27 @@ function createInput(ctx) {
           ctx.status(`Sayfa seçildi: ${hit.name}`);
         }
       }
+      return;
+    }
+    if (d.kind === "move") {
+      const dx0 = q.x - d.sx, dy0 = q.y - d.sy;
+      if (!d.u && Math.hypot(dx0, dy0) * z > 3) {
+        d.u = true;
+        ctx.pushUndo();
+      }
+      if (!d.u)
+        return;
+      const firstId = d.ids[0];
+      const o0 = firstId ? d.orig[firstId] : null;
+      if (!o0)
+        return;
+      const ox0 = o0[0], oy0 = o0[1];
+      const nx = ctx.snapW(ox0 + dx0, "x"), ny = ctx.snapW(oy0 + dy0, "y");
+      const dx = nx - ox0, dy = ny - oy0;
+      const md = d;
+      ctx.movePoints(d.ids, dx - (md.ldx ?? 0), dy - (md.ldy ?? 0));
+      md.ldx = dx;
+      md.ldy = dy;
       return;
     }
     if (d.kind === "handle") {
@@ -42555,6 +42639,8 @@ function Editor(_props) {
     setCursorWorld: (p) => setCursorWorld(p),
     setSnapPoint: (p) => setSnapPoint(p),
     setPoint: (pid, x, y, undo = true) => D.setPoint(pid, x, y, undo),
+    movePoints: (ids, dx, dy) => D.movePoints(ids, dx, dy),
+    pushUndo: () => D.pushUndo(),
     panTo: (ox, oy) => {
       V.camRef.current = { ...V.camRef.current, ox, oy };
       V.redraw();
