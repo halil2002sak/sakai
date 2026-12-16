@@ -16,7 +16,8 @@ export type Overlay = {
   hoverWall?: string | null;
   selected?: Set<string>;
   snapPoint?: { x: number; y: number } | null; // yapıştığı hedef (sayfa-yerel)
-  draftLine?: { x0: number; y0: number; x1: number; y1: number } | null; // sayfa-yerel
+  draftLine?: { x0: number; y0: number; x1: number; y1: number } | null; // sayfa-yerel (çizgi)
+  draftShape?: { kind: "rect" | "circle"; x0: number; y0: number; x1: number; y1: number } | null; // sayfa-yerel (şekil)
   rubber?: { x0: number; y0: number; x1: number; y1: number } | null;   // kutu seçimi (sayfa-yerel)
   pageDraft?: { x0: number; y0: number; x1: number; y1: number } | null; // dünya — yeni sayfa
 };
@@ -125,6 +126,22 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
   }
 
   // ---- 4) ÖNİZLEMELER ----
+  if (ov.draftShape) {
+    const d = ov.draftShape;
+    const x = Math.min(d.x0, d.x1), y = Math.min(d.y0, d.y1), w = Math.abs(d.x1 - d.x0), h = Math.abs(d.y1 - d.y0);
+    c.save(); c.setLineDash([6 / z, 4 / z]); c.strokeStyle = COL.snap; c.lineWidth = lw(1.5); c.fillStyle = "rgba(255,93,162,0.07)";
+    c.beginPath();
+    if (d.kind === "circle") {
+      const rx = w / 2, ry = h / 2, rr = Math.min(rx, ry), cx = x + rx, cy = y + ry;
+      c.arc(cx, cy, rr, 0, 6.2832);
+      c.fill(); c.stroke();
+      // sınır kutusu (daire nereye sığacak belli olsun)
+      c.setLineDash([3 / z, 3 / z]); c.globalAlpha = 0.5; c.strokeRect(x, y, w, h);
+    } else {
+      c.rect(x, y, w, h); c.fill(); c.stroke();
+    }
+    c.restore();
+  }
   if (ov.draftLine) {
     c.save(); c.setLineDash([6 / z, 4 / z]); c.strokeStyle = COL.snap; c.lineWidth = lw(1.5);
     c.beginPath(); c.moveTo(ov.draftLine.x0, ov.draftLine.y0); c.lineTo(ov.draftLine.x1, ov.draftLine.y1); c.stroke(); c.restore();

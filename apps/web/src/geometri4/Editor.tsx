@@ -96,7 +96,13 @@ export function Editor(_props: { t?: (k: string) => string }) {
   // çizim (render)
   useEffect(() => {
     const cv = canvasRef.current; if (!cv || !size.W || !size.H) return;
-    const ov: Overlay = { hoverWall, selected, draftLine: draft, rubber, pageDraft, snapPoint };
+    const shapeKind = tool === "draw" && shapeMode !== "line" ? shapeMode : tool;
+    const isShapeDraft = draft && (shapeKind === "rect" || shapeKind === "circle");
+    const ov: Overlay = {
+      hoverWall, selected, rubber, pageDraft, snapPoint,
+      draftLine: isShapeDraft ? null : draft,
+      draftShape: isShapeDraft ? { kind: shapeKind as "rect" | "circle", ...draft! } : null,
+    };
     render(cv, size.W, size.H, doc, V.camRef.current, ov);
     if (miniRef.current) renderMini(miniRef.current, doc, V.camRef.current, size.W, size.H);
   });

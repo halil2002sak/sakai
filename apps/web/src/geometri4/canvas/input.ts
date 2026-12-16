@@ -281,8 +281,11 @@ export function createInput(ctx: Ctx) {
     if (d.kind === "line") { ctx.addLine(d.x0, d.y0, tx, ty); ctx.status("Çizgi eklendi"); }
     else if (d.kind === "rect") { ctx.addRect(Math.min(d.x0, tx), Math.min(d.y0, ty), Math.max(d.x0, tx), Math.max(d.y0, ty)); ctx.status("Dikdörtgen eklendi"); }
     else if (d.kind === "circle") {
-      const r = Math.round(Math.hypot(tx - d.x0, ty - d.y0)); if (r < 2) return;
-      ctx.addCircle(d.x0, d.y0, r); ctx.status(`Daire (r=${r})`);
+      // köşeden köşeye kutu: daire kutuya sığar (kare kutu → tam daire)
+      const xa = Math.min(d.x0, tx), xb = Math.max(d.x0, tx), ya = Math.min(d.y0, ty), yb = Math.max(d.y0, ty);
+      const w = xb - xa, h = yb - ya;
+      const rC = Math.round(Math.min(w, h) / 2); if (rC < 2) return;
+      ctx.addCircle(Math.round((xa + xb) / 2), Math.round((ya + yb) / 2), rC); ctx.status(`Daire (r=${rC})`);
     }
   };
 

@@ -41474,11 +41474,13 @@ function createInput(ctx) {
       ctx.addRect(Math.min(d.x0, tx), Math.min(d.y0, ty), Math.max(d.x0, tx), Math.max(d.y0, ty));
       ctx.status("Dikdörtgen eklendi");
     } else if (d.kind === "circle") {
-      const r = Math.round(Math.hypot(tx - d.x0, ty - d.y0));
-      if (r < 2)
+      const xa = Math.min(d.x0, tx), xb = Math.max(d.x0, tx), ya = Math.min(d.y0, ty), yb = Math.max(d.y0, ty);
+      const w = xb - xa, h = yb - ya;
+      const rC = Math.round(Math.min(w, h) / 2);
+      if (rC < 2)
         return;
-      ctx.addCircle(d.x0, d.y0, r);
-      ctx.status(`Daire (r=${r})`);
+      ctx.addCircle(Math.round((xa + xb) / 2), Math.round((ya + yb) / 2), rC);
+      ctx.status(`Daire (r=${rC})`);
     }
   };
   return { onDown, onMove, onUp, onWheel: (e) => {
@@ -41662,6 +41664,30 @@ function render(cv, W, H, doc, cam, ov) {
     c.lineWidth = lw(1.6);
     c.strokeStyle = COL.snap;
     c.stroke();
+  }
+  if (ov.draftShape) {
+    const d = ov.draftShape;
+    const x = Math.min(d.x0, d.x1), y = Math.min(d.y0, d.y1), w = Math.abs(d.x1 - d.x0), h = Math.abs(d.y1 - d.y0);
+    c.save();
+    c.setLineDash([6 / z, 4 / z]);
+    c.strokeStyle = COL.snap;
+    c.lineWidth = lw(1.5);
+    c.fillStyle = "rgba(255,93,162,0.07)";
+    c.beginPath();
+    if (d.kind === "circle") {
+      const rx = w / 2, ry = h / 2, rr = Math.min(rx, ry), cx = x + rx, cy = y + ry;
+      c.arc(cx, cy, rr, 0, 6.2832);
+      c.fill();
+      c.stroke();
+      c.setLineDash([3 / z, 3 / z]);
+      c.globalAlpha = 0.5;
+      c.strokeRect(x, y, w, h);
+    } else {
+      c.rect(x, y, w, h);
+      c.fill();
+      c.stroke();
+    }
+    c.restore();
   }
   if (ov.draftLine) {
     c.save();
@@ -42554,7 +42580,17 @@ function Editor(_props) {
     const cv = canvasRef.current;
     if (!cv || !size.W || !size.H)
       return;
-    const ov = { hoverWall, selected, draftLine: draft, rubber, pageDraft, snapPoint };
+    const shapeKind = tool === "draw" && shapeMode !== "line" ? shapeMode : tool;
+    const isShapeDraft = draft && (shapeKind === "rect" || shapeKind === "circle");
+    const ov = {
+      hoverWall,
+      selected,
+      rubber,
+      pageDraft,
+      snapPoint,
+      draftLine: isShapeDraft ? null : draft,
+      draftShape: isShapeDraft ? { kind: shapeKind, ...draft } : null
+    };
     render(cv, size.W, size.H, doc, V.camRef.current, ov);
     if (miniRef.current)
       renderMini(miniRef.current, doc, V.camRef.current, size.W, size.H);
