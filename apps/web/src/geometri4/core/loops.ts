@@ -78,11 +78,12 @@ export function componentOf(pg: Page, wallId: string): { walls: Set<string>; ope
   for (const w of pg.walls) { (adj.get(w.a) ?? adj.set(w.a, []).get(w.a)!).push(w.id); (adj.get(w.b) ?? adj.set(w.b, []).get(w.b)!).push(w.id); }
   const walls = new Set<string>(); const stack = [wallId]; walls.add(wallId);
   while (stack.length) {
-    const w = pg.walls.find((x) => x.id === stack.pop()!)!;
+    const w = pg.walls.find((x) => x.id === stack.pop());
+    if (!w) continue;
     for (const n of [w.a, w.b]) for (const wid of adj.get(n) ?? []) if (!walls.has(wid)) { walls.add(wid); stack.push(wid); }
   }
   const deg = new Map<string, number>();
-  for (const wid of walls) { const w = pg.walls.find((x) => x.id === wid)!; deg.set(w.a, (deg.get(w.a) ?? 0) + 1); deg.set(w.b, (deg.get(w.b) ?? 0) + 1); }
+  for (const wid of walls) { const w = pg.walls.find((x) => x.id === wid); if (!w) continue; deg.set(w.a, (deg.get(w.a) ?? 0) + 1); deg.set(w.b, (deg.get(w.b) ?? 0) + 1); }
   const openEnds = [...deg.keys()].filter((n) => deg.get(n) === 1);
   return { walls, openEnds };
 }

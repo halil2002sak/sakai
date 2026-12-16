@@ -38758,6 +38758,8 @@ function componentOf(pg, wallId) {
   walls.add(wallId);
   while (stack.length) {
     const w = pg.walls.find((x) => x.id === stack.pop());
+    if (!w)
+      continue;
     for (const n of [w.a, w.b])
       for (const wid of adj.get(n) ?? [])
         if (!walls.has(wid)) {
@@ -38768,6 +38770,8 @@ function componentOf(pg, wallId) {
   const deg = new Map;
   for (const wid of walls) {
     const w = pg.walls.find((x) => x.id === wid);
+    if (!w)
+      continue;
     deg.set(w.a, (deg.get(w.a) ?? 0) + 1);
     deg.set(w.b, (deg.get(w.b) ?? 0) + 1);
   }
