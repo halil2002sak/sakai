@@ -68,6 +68,8 @@ import { winApi, type ShellDef } from "./win";
 import { type Sekme, type Oturum, type Gezinti } from "./shell/types";
 import { oku, yaz, saat, kimlik, adOf } from "./shell/storage";
 import { useSekmeler } from "./shell/useSekmeler";
+import { buildCommands } from "./shell/komutlar";
+import { useHotkeys } from "./shell/useHotkeys";
 
 const SURUM = "v1.0";
 
@@ -452,41 +454,15 @@ export function App() {
     return () => window.removeEventListener("mousedown", kapat);
   }, [menuAcik]);
 
-  useEffect(() => {
-    const dinle = (e: KeyboardEvent) => {
-      const k = e.key.toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && k === "k") {
-        e.preventDefault();
-        setPaletAcik((v) => !v);
-      }
-      if ((e.ctrlKey || e.metaKey) && k === ",") {
-        e.preventDefault();
-        ayarAc("general");
-      }
-      if ((e.ctrlKey || e.metaKey) && k === "t") {
-        e.preventDefault();
-        sekmeAc("chat");
-      }
-      if ((e.ctrlKey || e.metaKey) && k === "w") {
-        e.preventDefault();
-        sekmeKapat(aktifSekme);
-      }
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey) {
-        if (k === "s") {
-          e.preventDefault();
-          sekmeAc("sessions");
-        } else if (k === "e") {
-          e.preventDefault();
-          sekmeAc("logs");
-        } else if (k === "a") {
-          e.preventDefault();
-          sekmeAc("api");
-        }
-      }
-    };
-    window.addEventListener("keydown", dinle);
-    return () => window.removeEventListener("keydown", dinle);
-  }, [aktifSekme, sekmeler]);
+  useHotkeys({
+    togglePalette: () => setPaletAcik((v) => !v),
+    openSettings: () => ayarAc("general"),
+    newChat: () => sekmeAc("chat"),
+    closeActiveTab: () => sekmeKapat(aktifSekme),
+    openSessions: () => sekmeAc("sessions"),
+    openLogs: () => sekmeAc("logs"),
+    openApi: () => sekmeAc("api"),
+  });
 
   const acikModeller = useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
   const aktifProfil = profiller.find((p) => p.id === profilId) ?? profiller[0];
@@ -711,74 +687,15 @@ export function App() {
   }, []);
 
   const komutlar: Komut[] = useMemo(() => {
-    const liste: Komut[] = [
-      { id: "chat", label: t("cmd.newChat"), run: yeniSohbet },
-      { id: "models", label: t("cmd.models"), hint: `${modeller.length}`, run: () => ayarAc("models") },
-      { id: "purposes", label: t("purposes.title"), run: () => ayarAc("purposes") },
-      { id: "appearance", label: t("theme.title"), run: () => ayarAc("appearance") },
-      { id: "connections", label: t("cmd.connections"), run: () => ayarAc("connections") },
-      { id: "settings", label: t("cmd.settings"), run: () => ayarAc("general") },
-      { id: "persona", label: t("persona.title"), run: () => ayarAc("persona") },
-      { id: "profile", label: t("profile.title"), run: () => ayarAc("account") },
-      { id: "browser", label: t("tab.browser"), run: () => sekmeAc("browser") },
-      { id: "terminal", label: t("tab.terminal"), run: () => sekmeAc("terminal") },
-      { id: "files", label: t("tab.files"), run: () => sekmeAc("files") },
-      { id: "sessions", label: t("session.list"), run: () => sekmeAc("sessions") },
-      { id: "log", label: t("cmd.log"), run: () => sekmeAc("logs") },
-      { id: "api", label: t("tab.api"), run: () => ayarAc("api") },
-      { id: "info", label: t("info.shortcuts"), run: () => setInfoAcik(true) },
-      { id: "clear", label: t("cmd.clearLog"), run: () => setOlaylar([]) },
-    ];
-    for (const lv of ["low", "medium", "high"] as Level[]) {
-      liste.push({
-        id: `int-${lv}`,
-        label: `${t("cmd.intel")} ${t(`level.${lv}`)}`,
-        hint: tier === lv ? "●" : "",
-        run: () => secildi(lv, setTier, "sakai_tier"),
-      });
-      liste.push({
-        id: `eff-${lv}`,
-        label: `${t("cmd.effort")} ${t(`effort.${lv}`)}`,
-        hint: effort === lv ? "●" : "",
-        run: () => secildi(lv, setEffort, "sakai_effort"),
-      });
-      liste.push({
-        id: `turn-${lv}`,
-        label: `${t("cmd.turns")} ${t(`turns.${lv}`)}`,
-        hint: rounds === lv ? "●" : "",
-        run: () => secildi(lv, setRounds, "sakai_rounds"),
-      });
-    }
-    liste.push({
-      id: "lang-en",
-      label: `${t("cmd.lang")} English`,
-      hint: dil === "en" ? "●" : "",
-      run: () => dilSec("en"),
-    });
-    liste.push({
-      id: "lang-tr",
-      label: `${t("cmd.lang")} Türkçe`,
-      hint: dil === "tr" ? "●" : "",
-      run: () => dilSec("tr"),
-    });
-    liste.push({
-      id: "mod",
-      label: medya ? t("cmd.modalityOff") : t("cmd.modalityOn"),
-      run: () => {
-        const y = !medya;
-        setMedya(y);
-        yaz("sakai_medya", y);
-      },
+    const liste = buildCommands({
+      t, dil, tier, effort, rounds, medya, kapali, models: modeller,
+      yeniSohbet, ayarAc, sekmeAc, setInfoAcik, setOlaylar, secildi,
+      setTier, setEffort, setRounds, dilSec,
+      medyaToggle: () => { const y = !medya; setMedya(y); yaz("sakai_medya", y); },
     });
     if (!ai) {
       const gizli = ["chat", "models", "connections", "persona", "sessions", "log", "mod"];
-      return liste.filter(
-        (c) =>
-          !gizli.includes(c.id) &&
-          !c.id.startsWith("int-") &&
-          !c.id.startsWith("eff-") &&
-          !c.id.startsWith("turn-"),
-      );
+      return liste.filter((c) => !gizli.includes(c.id) && !c.id.startsWith("int-") && !c.id.startsWith("eff-") && !c.id.startsWith("turn-"));
     }
     return liste;
   }, [t, tier, effort, rounds, dil, medya, modeller.length, sekmeler, aktifSekme, ai]);
