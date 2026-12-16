@@ -578,6 +578,7 @@ export function App() {
 
   const acikModeller = useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
   const aktifProfil = profiller.find((p) => p.id === profilId) ?? profiller[0];
+  const aktifSekmeKind = sekmeler.find((x) => x.id === aktifSekme)?.kind;
 
   function ayarYaz(anahtar: string, deger: unknown) {
     yaz(anahtar, deger);
@@ -871,6 +872,22 @@ export function App() {
     setGateway(temiz);
     olay(`gateway: ${temiz}`);
   }
+
+  // SVG Editör sekmesindeki komutlar (window.__geoCommands) — tek Ctrl+K paletinde birleşir
+  const [geoKomutlar, setGeoKomutlar] = useState<Komut[]>([]);
+  useEffect(() => {
+    const al = () => {
+      const list = (window as unknown as { __geoCommands?: { id: string; label: string; hint?: string; run: () => void }[] }).__geoCommands ?? [];
+      setGeoKomutlar(list.map((c) => ({ id: `geo-${c.id}`, label: c.label, hint: c.hint, run: c.run })));
+    };
+    al();
+    const t1 = setInterval(al, 500);
+    return () => clearInterval(t1);
+  }, []);
+  useEffect(() => {
+    (window as unknown as { __geoOpenPalette?: () => void }).__geoOpenPalette = () => setPaletAcik(true);
+    return () => { delete (window as unknown as { __geoOpenPalette?: () => void }).__geoOpenPalette; };
+  }, []);
 
   const komutlar: Komut[] = useMemo(() => {
     const liste: Komut[] = [
@@ -1497,7 +1514,7 @@ export function App() {
       />
       <ConfirmDialog onay={onay} onClose={() => setOnay(null)} t={t} />
 
-      <Palette open={paletAcik} onClose={() => setPaletAcik(false)} commands={komutlar} t={t} />
+      <Palette open={paletAcik} onClose={() => setPaletAcik(false)} commands={aktifSekmeKind === "svg" ? [...komutlar, ...geoKomutlar] : komutlar} t={t} />
     </div>
   );
 }

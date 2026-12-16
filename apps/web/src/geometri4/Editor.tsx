@@ -11,7 +11,6 @@ import { createInput, type Tool, type Ui } from "./canvas/input";
 import { render, type Overlay } from "./canvas/render";
 import { Bar, TOOLS } from "./ui/Chrome";
 import { SidePanel } from "./ui/SidePanel";
-import { CommandPalette, type Cmd } from "./ui/CommandPalette";
 import { renderMini, miniTransform } from "./canvas/minimap";
 import { exportPNG, exportSVG } from "./export";
 
@@ -32,7 +31,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [flash, setFlash] = useState(0);
   const [toast, setToast] = useState<{ id: number; title: string; hint: string } | null>(null);
   const [panelTab, setPanelTab] = useState<"settings" | "help" | null>(null);
-  const [palette, setPalette] = useState(false);
   const miniRef = useRef<HTMLCanvasElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -116,8 +114,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
       const tag = (e.target as HTMLElement | null)?.tagName ?? "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
-      if (mod && (e.key === "P" || e.key === "p") && e.shiftKey) { e.preventDefault(); setPalette((v) => !v); return; }
-      if (mod && (k === "k" || (k === "p" && e.shiftKey))) { e.preventDefault(); setPalette((v) => !v); return; }
       if (mod && k === "z") { e.preventDefault(); if (e.shiftKey) D.redo(); else D.undo(); return; }
       if (mod && k === "y") { e.preventDefault(); D.redo(); return; }
       if ((k === "delete" || k === "backspace") && selected.size) { e.preventDefault(); D.removeWalls(new Set(selected)); setSelected(new Set()); setStatus("Seçilenler silindi"); return; }
@@ -148,7 +144,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const toolName = TOOLS.find((t) => t.id === tool)?.label ?? "";
   const menuPlaceholder = null;
 
-  const commands: Cmd[] = [
+  const commands: { id: string; label: string; hint?: string; run: () => void }[] = [
     { id: "t-select", label: "Araç: Seç", hint: "V", run: () => setTool("select") },
     { id: "t-draw", label: "Araç: Kalem (çizgi)", hint: "P", run: () => { setTool("draw"); setShapeMode("line"); } },
     { id: "t-rect", label: "Araç: Kalem → Dikdörtgen", run: () => { setTool("draw"); setShapeMode("rect"); } },
@@ -171,6 +167,12 @@ export function Editor(_props: { t?: (k: string) => string }) {
     { id: "export-svg", label: "SVG indir", run: () => exportSVG(page, doc.sw) },
     { id: "export-png", label: "PNG indir", run: () => exportPNG(page, doc.sw) },
   ];
+  // komutları kabuğa yayınla (tek Ctrl+K paleti için)
+  useEffect(() => {
+    const w = window as unknown as { __geoCommands?: typeof commands; __geoOpenPalette?: () => void };
+    w.__geoCommands = commands;
+    return () => { delete w.__geoCommands; };
+  }, [commands]);
   return (
     <div className="geo-edit">
       <Bar
@@ -213,7 +215,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
                 <CM.Item className="geo-menu-item" onSelect={() => D.setDoc((dd) => ({ ...dd, zoom: stepZoomPct(dd.zoom, -1) }))}>Uzaklaş</CM.Item>
                 <CM.Item className="geo-menu-item" onSelect={() => V.fit(D.doc, D.setDoc)}>Tam sayfa</CM.Item>
                 <CM.Separator className="geo-menu-sep" />
-                <CM.Item className="geo-menu-item" onSelect={() => setPalette(true)}>Komut paleti <span>Ctrl+Shift+P</span></CM.Item>
+                <CM.Item className="geo-menu-item" onSelect={() => { (window as unknown as { __geoOpenPalette?: () => void }).__geoOpenPalette?.(); }}>Komut paleti <span>Ctrl+K</span></CM.Item>
                 <CM.Item className="geo-menu-item" onSelect={() => setPanelTab("settings")}>Ayarlar</CM.Item>
               </CM.Content>
             </CM.Portal>
@@ -235,7 +237,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
         {menuPlaceholder}
       {panelTab && <SidePanel tab={panelTab} setTab={setPanelTab} doc={doc} setDoc={D.setDoc} page={page} />}
       </div>
-      <CommandPalette open={palette} onClose={() => setPalette(false)} commands={commands} />
       <div className="geo-status">
         <span>X <b>{cursorWorld.x}</b> Y <b>{cursorWorld.y}</b></span>
         <span key={flash} className="geo-status-msg">{status || toolName}</span>

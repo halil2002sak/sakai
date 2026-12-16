@@ -12484,7 +12484,7 @@ var APP_DESCRIPTION = `${APP_NAME} - local model gateway`;
 var APP_DATA_FILE = "sakai.db";
 
 // apps/web/src/app.tsx
-var import_react28 = __toESM(require_react(), 1);
+var import_react27 = __toESM(require_react(), 1);
 var import_client = __toESM(require_client(), 1);
 
 // apps/web/src/api.ts
@@ -32002,7 +32002,7 @@ function FilesView({ t }) {
 }
 
 // apps/web/src/geometri4/Editor.tsx
-var import_react25 = __toESM(require_react(), 1);
+var import_react24 = __toESM(require_react(), 1);
 
 // node_modules/.bun/@radix-ui+react-context-menu@2.5.0+f5ec0d97bc8d0039/node_modules/@radix-ui/react-context-menu/dist/index.mjs
 var React37 = __toESM(require_react(), 1);
@@ -39809,660 +39809,6 @@ function SidePanel({ tab, setTab, doc, setDoc, page }) {
   });
 }
 
-// node_modules/.bun/cmdk@1.1.1+f5ec0d97bc8d0039/node_modules/cmdk/dist/chunk-NZJY6EH4.mjs
-var U2 = 1;
-var Y3 = 0.9;
-var H3 = 0.8;
-var J3 = 0.17;
-var p = 0.1;
-var u = 0.999;
-var $2 = 0.9999;
-var k = 0.99;
-var m = /[\\\/_+.#"@\[\(\{&]/;
-var B3 = /[\\\/_+.#"@\[\(\{&]/g;
-var K2 = /[\s-]/;
-var X4 = /[\s-]/g;
-function G2(_, C, h, P, A, f, O) {
-  if (f === C.length)
-    return A === _.length ? U2 : k;
-  var T = `${A},${f}`;
-  if (O[T] !== undefined)
-    return O[T];
-  for (var L = P.charAt(f), c = h.indexOf(L, A), S = 0, E, N, R, M;c >= 0; )
-    E = G2(_, C, h, P, c + 1, f + 1, O), E > S && (c === A ? E *= U2 : m.test(_.charAt(c - 1)) ? (E *= H3, R = _.slice(A, c - 1).match(B3), R && A > 0 && (E *= Math.pow(u, R.length))) : K2.test(_.charAt(c - 1)) ? (E *= Y3, M = _.slice(A, c - 1).match(X4), M && A > 0 && (E *= Math.pow(u, M.length))) : (E *= J3, A > 0 && (E *= Math.pow(u, c - A))), _.charAt(c) !== C.charAt(f) && (E *= $2)), (E < p && h.charAt(c - 1) === P.charAt(f + 1) || P.charAt(f + 1) === P.charAt(f) && h.charAt(c - 1) !== P.charAt(f)) && (N = G2(_, C, h, P, c + 1, f + 2, O), N * p > E && (E = N * p)), E > S && (S = E), c = h.indexOf(L, c + 1);
-  return O[T] = S, S;
-}
-function D2(_) {
-  return _.toLowerCase().replace(X4, " ");
-}
-function W2(_, C, h) {
-  return _ = h && h.length > 0 ? `${_ + " " + h.join(" ")}` : _, G2(_, C, D2(_), D2(C), 0, 0, {});
-}
-
-// node_modules/.bun/@radix-ui+react-dialog@1.3.5+f5ec0d97bc8d0039/node_modules/@radix-ui/react-dialog/dist/index.mjs
-var React38 = __toESM(require_react(), 1);
-var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
-"use client";
-var __defProp28 = Object.defineProperty;
-var __name27 = (target, value) => __defProp28(target, "name", { value, configurable: true });
-var DIALOG_NAME = "Dialog";
-var [createDialogContext, createDialogScope] = createContextScope(DIALOG_NAME);
-var [DialogProvider, useDialogContext] = createDialogContext(DIALOG_NAME);
-var Dialog = /* @__PURE__ */ __name27((props) => {
-  const {
-    __scopeDialog,
-    children,
-    open: openProp,
-    defaultOpen,
-    onOpenChange,
-    modal = true
-  } = props;
-  const triggerRef = React38.useRef(null);
-  const contentRef = React38.useRef(null);
-  const { nodes: branchNodes, registry: branchRegistry } = useFocusScopeBranchRegistry();
-  const [open, setOpen] = useControllableState({
-    prop: openProp,
-    defaultProp: defaultOpen ?? false,
-    onChange: onOpenChange,
-    caller: DIALOG_NAME
-  });
-  const defaultTitleId = useId();
-  const defaultContentId = useId();
-  const [titleId, setTitleId] = React38.useState(defaultTitleId);
-  const [contentId, setContentId] = React38.useState(defaultContentId);
-  const [descriptionIds, setDescriptionIds] = React38.useState(() => /* @__PURE__ */ new Set);
-  const [titleCount, setTitleCount] = React38.useState(0);
-  if (IS_DEVELOPMENT) {
-    const hasMultipleTitles = titleCount > 1;
-    React38.useEffect(() => {
-      warning(!hasMultipleTitles, "Dialog has multiple titles. This is not supported and will lead to accessibility issues.");
-    }, [hasMultipleTitles]);
-  }
-  return /* @__PURE__ */ import_jsx_runtime13.jsx(DialogProvider, {
-    scope: __scopeDialog,
-    triggerRef,
-    contentRef,
-    contentId: contentId || defaultContentId,
-    setContentId,
-    titleId: titleId || defaultTitleId,
-    setTitleId,
-    descriptionIds,
-    setDescriptionIds,
-    titlePresent: titleCount > 0,
-    descriptionPresent: descriptionIds.size > 0,
-    setTitleCount,
-    open,
-    onOpenChange: setOpen,
-    onOpenToggle: React38.useCallback(() => setOpen((prevOpen) => !prevOpen), [setOpen]),
-    modal,
-    branchNodes,
-    branchRegistry,
-    children
-  });
-}, "Dialog");
-var PORTAL_NAME2 = "DialogPortal";
-var [PortalProvider2, usePortalContext2] = createDialogContext(PORTAL_NAME2, {
-  forceMount: undefined
-});
-var DialogPortal = /* @__PURE__ */ __name27((props) => {
-  const { __scopeDialog, forceMount, children, container } = props;
-  const context = useDialogContext(PORTAL_NAME2, __scopeDialog);
-  return /* @__PURE__ */ import_jsx_runtime13.jsx(PortalProvider2, { scope: __scopeDialog, forceMount, children: React38.Children.map(children, (child) => /* @__PURE__ */ import_jsx_runtime13.jsx(Presence, { present: forceMount || context.open, children: /* @__PURE__ */ import_jsx_runtime13.jsx(Portal, { asChild: true, container, children: child }) })) });
-}, "DialogPortal");
-var OVERLAY_NAME = "DialogOverlay";
-var DialogOverlay = /* @__PURE__ */ React38.forwardRef(/* @__PURE__ */ __name27(function DialogOverlay2(props, forwardedRef) {
-  const portalContext = usePortalContext2(OVERLAY_NAME, props.__scopeDialog);
-  const { forceMount = portalContext.forceMount, ...overlayProps } = props;
-  const context = useDialogContext(OVERLAY_NAME, props.__scopeDialog);
-  return context.modal ? /* @__PURE__ */ import_jsx_runtime13.jsx(Presence, { present: forceMount || context.open, children: /* @__PURE__ */ import_jsx_runtime13.jsx(DialogOverlayImpl, { ...overlayProps, ref: forwardedRef }) }) : null;
-}, "DialogOverlay"));
-var Slot2 = createSlot("DialogOverlay.RemoveScroll");
-var DialogOverlayImpl = /* @__PURE__ */ React38.forwardRef(/* @__PURE__ */ __name27(function DialogOverlayImpl2(props, forwardedRef) {
-  const { __scopeDialog, ...overlayProps } = props;
-  const context = useDialogContext(OVERLAY_NAME, __scopeDialog);
-  const registerDismissableSurface = useDismissableLayerSurface();
-  const composedRefs = useComposedRefs(forwardedRef, registerDismissableSurface);
-  return /* @__PURE__ */ import_jsx_runtime13.jsx(Combination_default, {
-    as: Slot2,
-    allowPinchZoom: true,
-    shards: React38.useMemo(() => [context.contentRef, ...context.branchNodes.map((node) => ({ current: node }))], [context.contentRef, context.branchNodes]),
-    children: /* @__PURE__ */ import_jsx_runtime13.jsx(Primitive.div, {
-      "data-state": getState(context.open),
-      ...overlayProps,
-      ref: composedRefs,
-      style: { pointerEvents: "auto", ...overlayProps.style }
-    })
-  });
-}, "DialogOverlayImpl"));
-var CONTENT_NAME4 = "DialogContent";
-var DialogContent = /* @__PURE__ */ React38.forwardRef(/* @__PURE__ */ __name27(function DialogContent2(props, forwardedRef) {
-  const portalContext = usePortalContext2(CONTENT_NAME4, props.__scopeDialog);
-  const { forceMount = portalContext.forceMount, ...contentProps } = props;
-  const context = useDialogContext(CONTENT_NAME4, props.__scopeDialog);
-  return /* @__PURE__ */ import_jsx_runtime13.jsx(Presence, { present: forceMount || context.open, children: context.modal ? /* @__PURE__ */ import_jsx_runtime13.jsx(DialogContentModal, { ...contentProps, ref: forwardedRef }) : /* @__PURE__ */ import_jsx_runtime13.jsx(DialogContentNonModal, { ...contentProps, ref: forwardedRef }) });
-}, "DialogContent"));
-var DialogContentModal = /* @__PURE__ */ React38.forwardRef(/* @__PURE__ */ __name27(function DialogContentModal2(props, forwardedRef) {
-  const context = useDialogContext(CONTENT_NAME4, props.__scopeDialog);
-  const contentRef = React38.useRef(null);
-  const composedRefs = useComposedRefs(forwardedRef, context.contentRef, contentRef);
-  React38.useEffect(() => {
-    const content = contentRef.current;
-    if (content) {
-      const ownerDocument = content.ownerDocument;
-      return hideOthers(/* @__PURE__ */ new Set([content]), ownerDocument.body);
-    }
-  }, []);
-  return /* @__PURE__ */ import_jsx_runtime13.jsx(DialogContentImpl, {
-    ...props,
-    ref: composedRefs,
-    trapFocus: context.open,
-    disableOutsidePointerEvents: context.open,
-    onCloseAutoFocus: composeEventHandlers(props.onCloseAutoFocus, (event) => {
-      event.preventDefault();
-      context.triggerRef.current?.focus();
-    }),
-    onPointerDownOutside: composeEventHandlers(props.onPointerDownOutside, (event) => {
-      const originalEvent = event.detail.originalEvent;
-      const ctrlLeftClick = originalEvent.button === 0 && originalEvent.ctrlKey === true;
-      const isRightClick = originalEvent.button === 2 || ctrlLeftClick;
-      if (isRightClick)
-        event.preventDefault();
-    }),
-    onFocusOutside: composeEventHandlers(props.onFocusOutside, (event) => event.preventDefault())
-  });
-}, "DialogContentModal"));
-var DialogContentNonModal = /* @__PURE__ */ React38.forwardRef(/* @__PURE__ */ __name27(function DialogContentNonModal2(props, forwardedRef) {
-  const context = useDialogContext(CONTENT_NAME4, props.__scopeDialog);
-  const hasInteractedOutsideRef = React38.useRef(false);
-  const hasPointerDownOutsideRef = React38.useRef(false);
-  return /* @__PURE__ */ import_jsx_runtime13.jsx(DialogContentImpl, {
-    ...props,
-    ref: forwardedRef,
-    trapFocus: false,
-    disableOutsidePointerEvents: false,
-    onCloseAutoFocus: (event) => {
-      props.onCloseAutoFocus?.(event);
-      if (!event.defaultPrevented) {
-        if (!hasInteractedOutsideRef.current)
-          context.triggerRef.current?.focus();
-        event.preventDefault();
-      }
-      hasInteractedOutsideRef.current = false;
-      hasPointerDownOutsideRef.current = false;
-    },
-    onInteractOutside: (event) => {
-      props.onInteractOutside?.(event);
-      if (!event.defaultPrevented) {
-        hasInteractedOutsideRef.current = true;
-        if (event.detail.originalEvent.type === "pointerdown") {
-          hasPointerDownOutsideRef.current = true;
-        }
-      }
-      const target = event.target;
-      const targetIsTrigger = context.triggerRef.current?.contains(target);
-      if (targetIsTrigger)
-        event.preventDefault();
-      if (event.detail.originalEvent.type === "focusin" && hasPointerDownOutsideRef.current) {
-        event.preventDefault();
-      }
-    }
-  });
-}, "DialogContentNonModal"));
-var DialogContentImpl = /* @__PURE__ */ React38.forwardRef(/* @__PURE__ */ __name27(function DialogContentImpl2(props, forwardedRef) {
-  const {
-    __scopeDialog,
-    trapFocus,
-    onOpenAutoFocus,
-    onCloseAutoFocus,
-    "aria-describedby": ariaDescribedby,
-    children,
-    id: idProp,
-    ...contentProps
-  } = props;
-  const context = useDialogContext(CONTENT_NAME4, __scopeDialog);
-  useFocusGuards();
-  const { setContentId } = context;
-  useLayoutEffect2(() => {
-    setContentId(toValidId(idProp) || undefined);
-    return () => setContentId(undefined);
-  }, [idProp, setContentId]);
-  return /* @__PURE__ */ import_jsx_runtime13.jsx(FocusScopeBranchProvider, { registry: context.branchRegistry, children: /* @__PURE__ */ import_jsx_runtime13.jsx(FocusScope, {
-    asChild: true,
-    loop: true,
-    trapped: trapFocus,
-    branches: context.branchNodes,
-    onMountAutoFocus: onOpenAutoFocus,
-    onUnmountAutoFocus: onCloseAutoFocus,
-    children: /* @__PURE__ */ import_jsx_runtime13.jsx(DismissableLayer, {
-      role: "dialog",
-      id: context.contentId,
-      "aria-labelledby": context.titlePresent ? context.titleId : undefined,
-      "aria-describedby": context.descriptionPresent ? concatAriaDescribedby2(ariaDescribedby, ...context.descriptionIds) : ariaDescribedby,
-      "data-state": getState(context.open),
-      ...contentProps,
-      ref: forwardedRef,
-      deferPointerDownOutside: true,
-      onDismiss: () => context.onOpenChange(false),
-      children
-    })
-  }) });
-}, "DialogContentImpl"));
-function concatAriaDescribedby2(...values) {
-  const ids = /* @__PURE__ */ new Set;
-  for (const value of values) {
-    if (typeof value !== "string") {
-      continue;
-    }
-    for (const id of value.trim().split(/\s+/)) {
-      if (id) {
-        ids.add(id);
-      }
-    }
-  }
-  return ids.size > 0 ? Array.from(ids).join(" ") : undefined;
-}
-__name27(concatAriaDescribedby2, "concatAriaDescribedby");
-function getState(open) {
-  return open ? "open" : "closed";
-}
-__name27(getState, "getState");
-function toValidId(value) {
-  if (typeof value === "number") {
-    return String(value);
-  }
-  return value;
-}
-__name27(toValidId, "toValidId");
-
-// node_modules/.bun/cmdk@1.1.1+f5ec0d97bc8d0039/node_modules/cmdk/dist/index.mjs
-var t = __toESM(require_react(), 1);
-"use client";
-var N = '[cmdk-group=""]';
-var Y4 = '[cmdk-group-items=""]';
-var be3 = '[cmdk-group-heading=""]';
-var le = '[cmdk-item=""]';
-var ce3 = `${le}:not([aria-disabled="true"])`;
-var Z = "cmdk-item-select";
-var T = "data-value";
-var Re3 = (r, o, n) => W2(r, o, n);
-var ue2 = t.createContext(undefined);
-var K3 = () => t.useContext(ue2);
-var de3 = t.createContext(undefined);
-var ee3 = () => t.useContext(de3);
-var fe3 = t.createContext(undefined);
-var me2 = t.forwardRef((r, o) => {
-  let n = L3(() => {
-    var e, a;
-    return { search: "", value: (a = (e = r.value) != null ? e : r.defaultValue) != null ? a : "", selectedItemId: undefined, filtered: { count: 0, items: new Map, groups: new Set } };
-  }), u = L3(() => new Set), c = L3(() => new Map), d = L3(() => new Map), f = L3(() => new Set), p = pe3(r), { label: b, children: m, value: R, onValueChange: x, filter: C, shouldFilter: S, loop: A, disablePointerSelection: ge = false, vimBindings: j = true, ...O } = r, $ = useId(), q = useId(), _ = useId(), I = t.useRef(null), v = ke3();
-  k2(() => {
-    if (R !== undefined) {
-      let e = R.trim();
-      n.current.value = e, E.emit();
-    }
-  }, [R]), k2(() => {
-    v(6, ne);
-  }, []);
-  let E = t.useMemo(() => ({ subscribe: (e) => (f.current.add(e), () => f.current.delete(e)), snapshot: () => n.current, setState: (e, a, s) => {
-    var i, l, g, y;
-    if (!Object.is(n.current[e], a)) {
-      if (n.current[e] = a, e === "search")
-        J(), z(), v(1, W);
-      else if (e === "value") {
-        if (document.activeElement.hasAttribute("cmdk-input") || document.activeElement.hasAttribute("cmdk-root")) {
-          let h = document.getElementById(_);
-          h ? h.focus() : (i = document.getElementById($)) == null || i.focus();
-        }
-        if (v(7, () => {
-          var h;
-          n.current.selectedItemId = (h = M()) == null ? undefined : h.id, E.emit();
-        }), s || v(5, ne), ((l = p.current) == null ? undefined : l.value) !== undefined) {
-          let h = a != null ? a : "";
-          (y = (g = p.current).onValueChange) == null || y.call(g, h);
-          return;
-        }
-      }
-      E.emit();
-    }
-  }, emit: () => {
-    f.current.forEach((e) => e());
-  } }), []), U = t.useMemo(() => ({ value: (e, a, s) => {
-    var i;
-    a !== ((i = d.current.get(e)) == null ? undefined : i.value) && (d.current.set(e, { value: a, keywords: s }), n.current.filtered.items.set(e, te(a, s)), v(2, () => {
-      z(), E.emit();
-    }));
-  }, item: (e, a) => (u.current.add(e), a && (c.current.has(a) ? c.current.get(a).add(e) : c.current.set(a, new Set([e]))), v(3, () => {
-    J(), z(), n.current.value || W(), E.emit();
-  }), () => {
-    d.current.delete(e), u.current.delete(e), n.current.filtered.items.delete(e);
-    let s = M();
-    v(4, () => {
-      J(), (s == null ? undefined : s.getAttribute("id")) === e && W(), E.emit();
-    });
-  }), group: (e) => (c.current.has(e) || c.current.set(e, new Set), () => {
-    d.current.delete(e), c.current.delete(e);
-  }), filter: () => p.current.shouldFilter, label: b || r["aria-label"], getDisablePointerSelection: () => p.current.disablePointerSelection, listId: $, inputId: _, labelId: q, listInnerRef: I }), []);
-  function te(e, a) {
-    var i, l;
-    let s = (l = (i = p.current) == null ? undefined : i.filter) != null ? l : Re3;
-    return e ? s(e, n.current.search, a) : 0;
-  }
-  function z() {
-    if (!n.current.search || p.current.shouldFilter === false)
-      return;
-    let e = n.current.filtered.items, a = [];
-    n.current.filtered.groups.forEach((i) => {
-      let l = c.current.get(i), g = 0;
-      l.forEach((y) => {
-        let h = e.get(y);
-        g = Math.max(h, g);
-      }), a.push([i, g]);
-    });
-    let s = I.current;
-    V().sort((i, l) => {
-      var h, F;
-      let g = i.getAttribute("id"), y = l.getAttribute("id");
-      return ((h = e.get(y)) != null ? h : 0) - ((F = e.get(g)) != null ? F : 0);
-    }).forEach((i) => {
-      let l = i.closest(Y4);
-      l ? l.appendChild(i.parentElement === l ? i : i.closest(`${Y4} > *`)) : s.appendChild(i.parentElement === s ? i : i.closest(`${Y4} > *`));
-    }), a.sort((i, l) => l[1] - i[1]).forEach((i) => {
-      var g;
-      let l = (g = I.current) == null ? undefined : g.querySelector(`${N}[${T}="${encodeURIComponent(i[0])}"]`);
-      l == null || l.parentElement.appendChild(l);
-    });
-  }
-  function W() {
-    let e = V().find((s) => s.getAttribute("aria-disabled") !== "true"), a = e == null ? undefined : e.getAttribute(T);
-    E.setState("value", a || undefined);
-  }
-  function J() {
-    var a, s, i, l;
-    if (!n.current.search || p.current.shouldFilter === false) {
-      n.current.filtered.count = u.current.size;
-      return;
-    }
-    n.current.filtered.groups = new Set;
-    let e = 0;
-    for (let g of u.current) {
-      let y = (s = (a = d.current.get(g)) == null ? undefined : a.value) != null ? s : "", h = (l = (i = d.current.get(g)) == null ? undefined : i.keywords) != null ? l : [], F = te(y, h);
-      n.current.filtered.items.set(g, F), F > 0 && e++;
-    }
-    for (let [g, y] of c.current)
-      for (let h of y)
-        if (n.current.filtered.items.get(h) > 0) {
-          n.current.filtered.groups.add(g);
-          break;
-        }
-    n.current.filtered.count = e;
-  }
-  function ne() {
-    var a, s, i;
-    let e = M();
-    e && (((a = e.parentElement) == null ? undefined : a.firstChild) === e && ((i = (s = e.closest(N)) == null ? undefined : s.querySelector(be3)) == null || i.scrollIntoView({ block: "nearest" })), e.scrollIntoView({ block: "nearest" }));
-  }
-  function M() {
-    var e;
-    return (e = I.current) == null ? undefined : e.querySelector(`${le}[aria-selected="true"]`);
-  }
-  function V() {
-    var e;
-    return Array.from(((e = I.current) == null ? undefined : e.querySelectorAll(ce3)) || []);
-  }
-  function X(e) {
-    let s = V()[e];
-    s && E.setState("value", s.getAttribute(T));
-  }
-  function Q(e) {
-    var g;
-    let a = M(), s = V(), i = s.findIndex((y) => y === a), l = s[i + e];
-    (g = p.current) != null && g.loop && (l = i + e < 0 ? s[s.length - 1] : i + e === s.length ? s[0] : s[i + e]), l && E.setState("value", l.getAttribute(T));
-  }
-  function re(e) {
-    let a = M(), s = a == null ? undefined : a.closest(N), i;
-    for (;s && !i; )
-      s = e > 0 ? we2(s, N) : De3(s, N), i = s == null ? undefined : s.querySelector(ce3);
-    i ? E.setState("value", i.getAttribute(T)) : Q(e);
-  }
-  let oe = () => X(V().length - 1), ie = (e) => {
-    e.preventDefault(), e.metaKey ? oe() : e.altKey ? re(1) : Q(1);
-  }, se = (e) => {
-    e.preventDefault(), e.metaKey ? X(0) : e.altKey ? re(-1) : Q(-1);
-  };
-  return t.createElement(Primitive.div, { ref: o, tabIndex: -1, ...O, "cmdk-root": "", onKeyDown: (e) => {
-    var s;
-    (s = O.onKeyDown) == null || s.call(O, e);
-    let a = e.nativeEvent.isComposing || e.keyCode === 229;
-    if (!(e.defaultPrevented || a))
-      switch (e.key) {
-        case "n":
-        case "j": {
-          j && e.ctrlKey && ie(e);
-          break;
-        }
-        case "ArrowDown": {
-          ie(e);
-          break;
-        }
-        case "p":
-        case "k": {
-          j && e.ctrlKey && se(e);
-          break;
-        }
-        case "ArrowUp": {
-          se(e);
-          break;
-        }
-        case "Home": {
-          e.preventDefault(), X(0);
-          break;
-        }
-        case "End": {
-          e.preventDefault(), oe();
-          break;
-        }
-        case "Enter": {
-          e.preventDefault();
-          let i = M();
-          if (i) {
-            let l = new Event(Z);
-            i.dispatchEvent(l);
-          }
-        }
-      }
-  } }, t.createElement("label", { "cmdk-label": "", htmlFor: U.inputId, id: U.labelId, style: Te2 }, b), B4(r, (e) => t.createElement(de3.Provider, { value: E }, t.createElement(ue2.Provider, { value: U }, e))));
-});
-var he3 = t.forwardRef((r, o) => {
-  var _, I;
-  let n = useId(), u = t.useRef(null), c = t.useContext(fe3), d = K3(), f = pe3(r), p = (I = (_ = f.current) == null ? undefined : _.forceMount) != null ? I : c == null ? undefined : c.forceMount;
-  k2(() => {
-    if (!p)
-      return d.item(n, c == null ? undefined : c.id);
-  }, [p]);
-  let b = ve3(n, u, [r.value, r.children, u], r.keywords), m = ee3(), R = P2((v) => v.value && v.value === b.current), x = P2((v) => p || d.filter() === false ? true : v.search ? v.filtered.items.get(n) > 0 : true);
-  t.useEffect(() => {
-    let v = u.current;
-    if (!(!v || r.disabled))
-      return v.addEventListener(Z, C), () => v.removeEventListener(Z, C);
-  }, [x, r.onSelect, r.disabled]);
-  function C() {
-    var v, E;
-    S(), (E = (v = f.current).onSelect) == null || E.call(v, b.current);
-  }
-  function S() {
-    m.setState("value", b.current, true);
-  }
-  if (!x)
-    return null;
-  let { disabled: A, value: ge, onSelect: j, forceMount: O, keywords: $, ...q } = r;
-  return t.createElement(Primitive.div, { ref: composeRefs(u, o), ...q, id: n, "cmdk-item": "", role: "option", "aria-disabled": !!A, "aria-selected": !!R, "data-disabled": !!A, "data-selected": !!R, onPointerMove: A || d.getDisablePointerSelection() ? undefined : S, onClick: A ? undefined : C }, r.children);
-});
-var Ee3 = t.forwardRef((r, o) => {
-  let { heading: n, children: u, forceMount: c, ...d } = r, f = useId(), p = t.useRef(null), b = t.useRef(null), m = useId(), R = K3(), x = P2((S) => c || R.filter() === false ? true : S.search ? S.filtered.groups.has(f) : true);
-  k2(() => R.group(f), []), ve3(f, p, [r.value, r.heading, b]);
-  let C = t.useMemo(() => ({ id: f, forceMount: c }), [c]);
-  return t.createElement(Primitive.div, { ref: composeRefs(p, o), ...d, "cmdk-group": "", role: "presentation", hidden: x ? undefined : true }, n && t.createElement("div", { ref: b, "cmdk-group-heading": "", "aria-hidden": true, id: m }, n), B4(r, (S) => t.createElement("div", { "cmdk-group-items": "", role: "group", "aria-labelledby": n ? m : undefined }, t.createElement(fe3.Provider, { value: C }, S))));
-});
-var ye2 = t.forwardRef((r, o) => {
-  let { alwaysRender: n, ...u } = r, c = t.useRef(null), d = P2((f) => !f.search);
-  return !n && !d ? null : t.createElement(Primitive.div, { ref: composeRefs(c, o), ...u, "cmdk-separator": "", role: "separator" });
-});
-var Se3 = t.forwardRef((r, o) => {
-  let { onValueChange: n, ...u } = r, c = r.value != null, d = ee3(), f = P2((m) => m.search), p = P2((m) => m.selectedItemId), b = K3();
-  return t.useEffect(() => {
-    r.value != null && d.setState("search", r.value);
-  }, [r.value]), t.createElement(Primitive.input, { ref: o, ...u, "cmdk-input": "", autoComplete: "off", autoCorrect: "off", spellCheck: false, "aria-autocomplete": "list", role: "combobox", "aria-expanded": true, "aria-controls": b.listId, "aria-labelledby": b.labelId, "aria-activedescendant": p, id: b.inputId, type: "text", value: c ? r.value : f, onChange: (m) => {
-    c || d.setState("search", m.target.value), n == null || n(m.target.value);
-  } });
-});
-var Ce3 = t.forwardRef((r, o) => {
-  let { children: n, label: u = "Suggestions", ...c } = r, d = t.useRef(null), f = t.useRef(null), p = P2((m) => m.selectedItemId), b = K3();
-  return t.useEffect(() => {
-    if (f.current && d.current) {
-      let m = f.current, R = d.current, x, C = new ResizeObserver(() => {
-        x = requestAnimationFrame(() => {
-          let S = m.offsetHeight;
-          R.style.setProperty("--cmdk-list-height", S.toFixed(1) + "px");
-        });
-      });
-      return C.observe(m), () => {
-        cancelAnimationFrame(x), C.unobserve(m);
-      };
-    }
-  }, []), t.createElement(Primitive.div, { ref: composeRefs(d, o), ...c, "cmdk-list": "", role: "listbox", tabIndex: -1, "aria-activedescendant": p, "aria-label": u, id: b.listId }, B4(r, (m) => t.createElement("div", { ref: composeRefs(f, b.listInnerRef), "cmdk-list-sizer": "" }, m)));
-});
-var xe3 = t.forwardRef((r, o) => {
-  let { open: n, onOpenChange: u, overlayClassName: c, contentClassName: d, container: f, ...p } = r;
-  return t.createElement(Dialog, { open: n, onOpenChange: u }, t.createElement(DialogPortal, { container: f }, t.createElement(DialogOverlay, { "cmdk-overlay": "", className: c }), t.createElement(DialogContent, { "aria-label": r.label, "cmdk-dialog": "", className: d }, t.createElement(me2, { ref: o, ...p }))));
-});
-var Ie3 = t.forwardRef((r, o) => P2((u) => u.filtered.count === 0) ? t.createElement(Primitive.div, { ref: o, ...r, "cmdk-empty": "", role: "presentation" }) : null);
-var Pe = t.forwardRef((r, o) => {
-  let { progress: n, children: u, label: c = "Loading...", ...d } = r;
-  return t.createElement(Primitive.div, { ref: o, ...d, "cmdk-loading": "", role: "progressbar", "aria-valuenow": n, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": c }, B4(r, (f) => t.createElement("div", { "aria-hidden": true }, f)));
-});
-var _e3 = Object.assign(me2, { List: Ce3, Item: he3, Input: Se3, Group: Ee3, Separator: ye2, Dialog: xe3, Empty: Ie3, Loading: Pe });
-function we2(r, o) {
-  let n = r.nextElementSibling;
-  for (;n; ) {
-    if (n.matches(o))
-      return n;
-    n = n.nextElementSibling;
-  }
-}
-function De3(r, o) {
-  let n = r.previousElementSibling;
-  for (;n; ) {
-    if (n.matches(o))
-      return n;
-    n = n.previousElementSibling;
-  }
-}
-function pe3(r) {
-  let o = t.useRef(r);
-  return k2(() => {
-    o.current = r;
-  }), o;
-}
-var k2 = typeof window == "undefined" ? t.useEffect : t.useLayoutEffect;
-function L3(r) {
-  let o = t.useRef();
-  return o.current === undefined && (o.current = r()), o;
-}
-function P2(r) {
-  let o = ee3(), n = () => r(o.snapshot());
-  return t.useSyncExternalStore(o.subscribe, n, n);
-}
-function ve3(r, o, n, u = []) {
-  let c = t.useRef(), d = K3();
-  return k2(() => {
-    var b;
-    let f = (() => {
-      var m;
-      for (let R of n) {
-        if (typeof R == "string")
-          return R.trim();
-        if (typeof R == "object" && "current" in R)
-          return R.current ? (m = R.current.textContent) == null ? undefined : m.trim() : c.current;
-      }
-    })(), p = u.map((m) => m.trim());
-    d.value(r, f, p), (b = o.current) == null || b.setAttribute(T, f), c.current = f;
-  }), c;
-}
-var ke3 = () => {
-  let [r, o] = t.useState(), n = L3(() => new Map);
-  return k2(() => {
-    n.current.forEach((u) => u()), n.current = new Map;
-  }, [r]), (u, c) => {
-    n.current.set(u, c), o({});
-  };
-};
-function Me2(r) {
-  let o = r.type;
-  return typeof o == "function" ? o(r.props) : ("render" in o) ? o.render(r.props) : r;
-}
-function B4({ asChild: r, children: o }, n) {
-  return r && t.isValidElement(o) ? t.cloneElement(Me2(o), { ref: o.ref }, n(o.props.children)) : n(o);
-}
-var Te2 = { position: "absolute", width: "1px", height: "1px", padding: "0", margin: "-1px", overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", borderWidth: "0" };
-
-// apps/web/src/geometri4/ui/CommandPalette.tsx
-var import_react24 = __toESM(require_react(), 1);
-var jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
-function CommandPalette({ open, onClose, commands }) {
-  const [q, setQ] = import_react24.useState("");
-  import_react24.useEffect(() => {
-    if (open)
-      setQ("");
-  }, [open]);
-  if (!open)
-    return null;
-  return /* @__PURE__ */ jsx_runtime21.jsx("div", {
-    className: "geo-cmd-back",
-    onPointerDown: (e) => {
-      if (e.target === e.currentTarget)
-        onClose();
-    },
-    children: /* @__PURE__ */ jsx_runtime21.jsxs(_e3, {
-      className: "geo-cmd",
-      label: "Komut paleti",
-      children: [
-        /* @__PURE__ */ jsx_runtime21.jsx(_e3.Input, {
-          autoFocus: true,
-          value: q,
-          onValueChange: setQ,
-          placeholder: "Komut ara… (Esc kapat)",
-          className: "geo-cmd-input"
-        }),
-        /* @__PURE__ */ jsx_runtime21.jsxs(_e3.List, {
-          className: "geo-cmd-list",
-          children: [
-            /* @__PURE__ */ jsx_runtime21.jsx(_e3.Empty, {
-              className: "geo-cmd-empty",
-              children: "Sonuç yok"
-            }),
-            commands.map((c) => /* @__PURE__ */ jsx_runtime21.jsxs(_e3.Item, {
-              value: c.label + (c.hint ?? ""),
-              className: "geo-cmd-item",
-              onSelect: () => {
-                c.run();
-                onClose();
-              },
-              children: [
-                /* @__PURE__ */ jsx_runtime21.jsx("span", {
-                  children: c.label
-                }),
-                c.hint && /* @__PURE__ */ jsx_runtime21.jsx("kbd", {
-                  children: c.hint
-                })
-              ]
-            }, c.id))
-          ]
-        })
-      ]
-    })
-  });
-}
-
 // apps/web/src/geometri4/canvas/minimap.ts
 function worldBBox(doc, cam, W = 0, H = 0) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -40626,39 +39972,38 @@ function exportPNG(page, sw) {
 }
 
 // apps/web/src/geometri4/Editor.tsx
-var jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
+var jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
 function Editor(_props) {
   const D = useDoc();
-  const [size, setSize] = import_react25.useState({ W: 0, H: 0 });
-  const [tool, setToolState] = import_react25.useState("draw");
-  const [shapeMode, setShapeMode] = import_react25.useState("line");
+  const [size, setSize] = import_react24.useState({ W: 0, H: 0 });
+  const [tool, setToolState] = import_react24.useState("draw");
+  const [shapeMode, setShapeMode] = import_react24.useState("line");
   const effTool = tool === "draw" && shapeMode !== "line" ? shapeMode : tool;
-  const [selected, setSelected] = import_react25.useState(new Set);
-  const [draft, setDraft] = import_react25.useState(null);
-  const [rubber, setRubber] = import_react25.useState(null);
-  const [pageDraft, setPageDraft] = import_react25.useState(null);
-  const [hoverWall, setHoverWall] = import_react25.useState(null);
-  const [cursorWorld, setCursorWorld] = import_react25.useState({ x: 0, y: 0 });
-  const [snapPoint, setSnapPoint] = import_react25.useState(null);
-  const [status, setStatus] = import_react25.useState("");
-  const [flash, setFlash] = import_react25.useState(0);
-  const [toast, setToast] = import_react25.useState(null);
-  const [panelTab, setPanelTab] = import_react25.useState(null);
-  const [palette, setPalette] = import_react25.useState(false);
-  const miniRef = import_react25.useRef(null);
-  const canvasRef = import_react25.useRef(null);
-  const stageRef = import_react25.useRef(null);
+  const [selected, setSelected] = import_react24.useState(new Set);
+  const [draft, setDraft] = import_react24.useState(null);
+  const [rubber, setRubber] = import_react24.useState(null);
+  const [pageDraft, setPageDraft] = import_react24.useState(null);
+  const [hoverWall, setHoverWall] = import_react24.useState(null);
+  const [cursorWorld, setCursorWorld] = import_react24.useState({ x: 0, y: 0 });
+  const [snapPoint, setSnapPoint] = import_react24.useState(null);
+  const [status, setStatus] = import_react24.useState("");
+  const [flash, setFlash] = import_react24.useState(0);
+  const [toast, setToast] = import_react24.useState(null);
+  const [panelTab, setPanelTab] = import_react24.useState(null);
+  const miniRef = import_react24.useRef(null);
+  const canvasRef = import_react24.useRef(null);
+  const stageRef = import_react24.useRef(null);
   const doc = D.doc;
   const page = activePage(doc);
   const V = useView(doc, size.W, size.H);
-  const toastTimer = import_react25.useRef(null);
-  import_react25.useEffect(() => {
+  const toastTimer = import_react24.useRef(null);
+  import_react24.useEffect(() => {
     if (status) {
       setStatus(status);
       setFlash((n) => n + 1);
     }
   }, [status]);
-  import_react25.useEffect(() => {
+  import_react24.useEffect(() => {
     const st = stageRef.current;
     if (!st)
       return;
@@ -40667,25 +40012,25 @@ function Editor(_props) {
     setSize({ W: st.clientWidth, H: st.clientHeight });
     return () => ro.disconnect();
   }, []);
-  import_react25.useEffect(() => {
+  import_react24.useEffect(() => {
     if (size.W && size.H)
       V.sync(doc);
   }, [doc.zoom, size.W, size.H, doc.activePage, page.w, page.h, page.x, page.y]);
-  const showToast = import_react25.useCallback((t) => {
+  const showToast = import_react24.useCallback((t) => {
     setToast({ id: Date.now(), ...t });
     if (toastTimer.current)
       clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(null), 2600);
   }, []);
-  const setTool = import_react25.useCallback((t) => {
+  const setTool = import_react24.useCallback((t) => {
     setToolState(t);
     setDraft(null);
     setRubber(null);
     setPageDraft(null);
   }, []);
-  const ctxRef = import_react25.useRef({ doc, cam: V.camRef.current, page, tool, selected, draft, rubber, pageDraft, hoverWall, snapPoint, cursorWorld });
+  const ctxRef = import_react24.useRef({ doc, cam: V.camRef.current, page, tool, selected, draft, rubber, pageDraft, hoverWall, snapPoint, cursorWorld });
   ctxRef.current = { doc, cam: V.camRef.current, page, tool: effTool, selected, draft, rubber, pageDraft, hoverWall, snapPoint, cursorWorld };
-  const input = import_react25.useMemo(() => createInput({
+  const input = import_react24.useMemo(() => createInput({
     get: () => ctxRef.current,
     snapD: (v, axis) => snapOnCanvas(v, D.doc, V.camRef.current.zoom, axis),
     snapW: (v, axis) => snapInPage(v, D.doc, activePage(D.doc), V.camRef.current.zoom, axis),
@@ -40720,7 +40065,7 @@ function Editor(_props) {
       D.setDoc((dd) => ({ ...dd, zoom: stepZoomPct(dd.zoom, dir) }));
     }
   }), [V.camRef, doc.sw, doc.activePage]);
-  import_react25.useEffect(() => {
+  import_react24.useEffect(() => {
     const cv = canvasRef.current;
     if (!cv || !size.W || !size.H)
       return;
@@ -40729,7 +40074,7 @@ function Editor(_props) {
     if (miniRef.current)
       renderMini(miniRef.current, doc, V.camRef.current, size.W, size.H);
   });
-  import_react25.useEffect(() => {
+  import_react24.useEffect(() => {
     const st = stageRef.current;
     if (!st)
       return;
@@ -40737,22 +40082,12 @@ function Editor(_props) {
     st.addEventListener("wheel", h, { passive: false });
     return () => st.removeEventListener("wheel", h);
   }, [input]);
-  import_react25.useEffect(() => {
+  import_react24.useEffect(() => {
     const onKey = (e) => {
       const tag = e.target?.tagName ?? "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT")
         return;
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
-      if (mod && (e.key === "P" || e.key === "p") && e.shiftKey) {
-        e.preventDefault();
-        setPalette((v) => !v);
-        return;
-      }
-      if (mod && (k === "k" || k === "p" && e.shiftKey)) {
-        e.preventDefault();
-        setPalette((v) => !v);
-        return;
-      }
       if (mod && k === "z") {
         e.preventDefault();
         if (e.shiftKey)
@@ -40848,10 +40183,17 @@ function Editor(_props) {
     { id: "export-svg", label: "SVG indir", run: () => exportSVG(page, doc.sw) },
     { id: "export-png", label: "PNG indir", run: () => exportPNG(page, doc.sw) }
   ];
-  return /* @__PURE__ */ jsx_runtime22.jsxs("div", {
+  import_react24.useEffect(() => {
+    const w = window;
+    w.__geoCommands = commands;
+    return () => {
+      delete w.__geoCommands;
+    };
+  }, [commands]);
+  return /* @__PURE__ */ jsx_runtime21.jsxs("div", {
     className: "geo-edit",
     children: [
-      /* @__PURE__ */ jsx_runtime22.jsx(Bar, {
+      /* @__PURE__ */ jsx_runtime21.jsx(Bar, {
         doc,
         setDoc: D.setDoc,
         tool,
@@ -40885,29 +40227,29 @@ function Editor(_props) {
         shapeMode,
         setShapeMode
       }),
-      /* @__PURE__ */ jsx_runtime22.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime21.jsxs("div", {
         style: { flex: 1, display: "flex", minHeight: 0, position: "relative" },
         children: [
-          /* @__PURE__ */ jsx_runtime22.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime21.jsxs("div", {
             ref: stageRef,
             style: { flex: 1, position: "relative", minWidth: 0, overflow: "hidden" },
             children: [
-              toast && /* @__PURE__ */ jsx_runtime22.jsxs("div", {
+              toast && /* @__PURE__ */ jsx_runtime21.jsxs("div", {
                 className: "geo-toast",
                 children: [
-                  /* @__PURE__ */ jsx_runtime22.jsx("b", {
+                  /* @__PURE__ */ jsx_runtime21.jsx("b", {
                     children: toast.title
                   }),
-                  /* @__PURE__ */ jsx_runtime22.jsx("span", {
+                  /* @__PURE__ */ jsx_runtime21.jsx("span", {
                     children: toast.hint
                   })
                 ]
               }, toast.id),
-              /* @__PURE__ */ jsx_runtime22.jsxs(ContextMenu, {
+              /* @__PURE__ */ jsx_runtime21.jsxs(ContextMenu, {
                 children: [
-                  /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuTrigger, {
+                  /* @__PURE__ */ jsx_runtime21.jsx(ContextMenuTrigger, {
                     asChild: true,
-                    children: /* @__PURE__ */ jsx_runtime22.jsx("canvas", {
+                    children: /* @__PURE__ */ jsx_runtime21.jsx("canvas", {
                       ref: canvasRef,
                       style: { display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" },
                       onPointerDown: onDown,
@@ -40916,15 +40258,15 @@ function Editor(_props) {
                       onPointerCancel: onUp
                     })
                   }),
-                  /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuPortal, {
-                    children: /* @__PURE__ */ jsx_runtime22.jsxs(ContextMenuContent, {
+                  /* @__PURE__ */ jsx_runtime21.jsx(ContextMenuPortal, {
+                    children: /* @__PURE__ */ jsx_runtime21.jsxs(ContextMenuContent, {
                       className: "geo-menu geo-menu-radix",
                       collisionPadding: 8,
                       onPointerDown: (e) => e.stopPropagation(),
                       children: [
-                        selected.size > 0 && /* @__PURE__ */ jsx_runtime22.jsxs(jsx_runtime22.Fragment, {
+                        selected.size > 0 && /* @__PURE__ */ jsx_runtime21.jsxs(jsx_runtime21.Fragment, {
                           children: [
-                            /* @__PURE__ */ jsx_runtime22.jsxs(ContextMenuItem, {
+                            /* @__PURE__ */ jsx_runtime21.jsxs(ContextMenuItem, {
                               className: "geo-menu-item",
                               onSelect: () => {
                                 D.removeWalls(new Set(selected));
@@ -40932,42 +40274,42 @@ function Editor(_props) {
                               },
                               children: [
                                 "Sil ",
-                                /* @__PURE__ */ jsx_runtime22.jsx("span", {
+                                /* @__PURE__ */ jsx_runtime21.jsx("span", {
                                   children: "Del"
                                 })
                               ]
                             }),
-                            /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuItem, {
+                            /* @__PURE__ */ jsx_runtime21.jsx(ContextMenuItem, {
                               className: "geo-menu-item",
                               onSelect: () => setSelected(new Set),
                               children: "Seçimi bırak"
                             }),
-                            /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuSeparator, {
+                            /* @__PURE__ */ jsx_runtime21.jsx(ContextMenuSeparator, {
                               className: "geo-menu-sep"
                             })
                           ]
                         }),
-                        /* @__PURE__ */ jsx_runtime22.jsxs(ContextMenuItem, {
+                        /* @__PURE__ */ jsx_runtime21.jsxs(ContextMenuItem, {
                           className: "geo-menu-item",
                           onSelect: () => D.undo(),
                           children: [
                             "Geri ",
-                            /* @__PURE__ */ jsx_runtime22.jsx("span", {
+                            /* @__PURE__ */ jsx_runtime21.jsx("span", {
                               children: "Ctrl+Z"
                             })
                           ]
                         }),
-                        /* @__PURE__ */ jsx_runtime22.jsxs(ContextMenuItem, {
+                        /* @__PURE__ */ jsx_runtime21.jsxs(ContextMenuItem, {
                           className: "geo-menu-item",
                           onSelect: () => D.redo(),
                           children: [
                             "İleri ",
-                            /* @__PURE__ */ jsx_runtime22.jsx("span", {
+                            /* @__PURE__ */ jsx_runtime21.jsx("span", {
                               children: "Ctrl+Y"
                             })
                           ]
                         }),
-                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuItem, {
+                        /* @__PURE__ */ jsx_runtime21.jsx(ContextMenuItem, {
                           className: "geo-menu-item",
                           onSelect: () => {
                             D.clearActive();
@@ -40975,12 +40317,12 @@ function Editor(_props) {
                           },
                           children: "Sayfayı temizle"
                         }),
-                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuItem, {
+                        /* @__PURE__ */ jsx_runtime21.jsx(ContextMenuItem, {
                           className: "geo-menu-item",
                           onSelect: () => D.duplicatePage(page.id),
                           children: "Sayfayı kopyala"
                         }),
-                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuItem, {
+                        /* @__PURE__ */ jsx_runtime21.jsx(ContextMenuItem, {
                           className: "geo-menu-item",
                           onSelect: () => {
                             D.removePage(page.id);
@@ -40988,38 +40330,40 @@ function Editor(_props) {
                           },
                           children: "Sayfayı sil"
                         }),
-                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuSeparator, {
+                        /* @__PURE__ */ jsx_runtime21.jsx(ContextMenuSeparator, {
                           className: "geo-menu-sep"
                         }),
-                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuItem, {
+                        /* @__PURE__ */ jsx_runtime21.jsx(ContextMenuItem, {
                           className: "geo-menu-item",
                           onSelect: () => D.setDoc((dd) => ({ ...dd, zoom: stepZoomPct(dd.zoom, 1) })),
                           children: "Yakınlaş"
                         }),
-                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuItem, {
+                        /* @__PURE__ */ jsx_runtime21.jsx(ContextMenuItem, {
                           className: "geo-menu-item",
                           onSelect: () => D.setDoc((dd) => ({ ...dd, zoom: stepZoomPct(dd.zoom, -1) })),
                           children: "Uzaklaş"
                         }),
-                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuItem, {
+                        /* @__PURE__ */ jsx_runtime21.jsx(ContextMenuItem, {
                           className: "geo-menu-item",
                           onSelect: () => V.fit(D.doc, D.setDoc),
                           children: "Tam sayfa"
                         }),
-                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuSeparator, {
+                        /* @__PURE__ */ jsx_runtime21.jsx(ContextMenuSeparator, {
                           className: "geo-menu-sep"
                         }),
-                        /* @__PURE__ */ jsx_runtime22.jsxs(ContextMenuItem, {
+                        /* @__PURE__ */ jsx_runtime21.jsxs(ContextMenuItem, {
                           className: "geo-menu-item",
-                          onSelect: () => setPalette(true),
+                          onSelect: () => {
+                            window.__geoOpenPalette?.();
+                          },
                           children: [
                             "Komut paleti ",
-                            /* @__PURE__ */ jsx_runtime22.jsx("span", {
-                              children: "Ctrl+Shift+P"
+                            /* @__PURE__ */ jsx_runtime21.jsx("span", {
+                              children: "Ctrl+K"
                             })
                           ]
                         }),
-                        /* @__PURE__ */ jsx_runtime22.jsx(ContextMenuItem, {
+                        /* @__PURE__ */ jsx_runtime21.jsx(ContextMenuItem, {
                           className: "geo-menu-item",
                           onSelect: () => setPanelTab("settings"),
                           children: "Ayarlar"
@@ -41029,10 +40373,10 @@ function Editor(_props) {
                   })
                 ]
               }),
-              /* @__PURE__ */ jsx_runtime22.jsx("div", {
+              /* @__PURE__ */ jsx_runtime21.jsx("div", {
                 className: "geo-mini",
                 title: "Mini harita — tıkla: oraya kaydır",
-                children: /* @__PURE__ */ jsx_runtime22.jsx("canvas", {
+                children: /* @__PURE__ */ jsx_runtime21.jsx("canvas", {
                   ref: miniRef,
                   width: 230,
                   height: 140,
@@ -41052,7 +40396,7 @@ function Editor(_props) {
             ]
           }),
           menuPlaceholder,
-          panelTab && /* @__PURE__ */ jsx_runtime22.jsx(SidePanel, {
+          panelTab && /* @__PURE__ */ jsx_runtime21.jsx(SidePanel, {
             tab: panelTab,
             setTab: setPanelTab,
             doc,
@@ -41061,34 +40405,29 @@ function Editor(_props) {
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime22.jsx(CommandPalette, {
-        open: palette,
-        onClose: () => setPalette(false),
-        commands
-      }),
-      /* @__PURE__ */ jsx_runtime22.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime21.jsxs("div", {
         className: "geo-status",
         children: [
-          /* @__PURE__ */ jsx_runtime22.jsxs("span", {
+          /* @__PURE__ */ jsx_runtime21.jsxs("span", {
             children: [
               "X ",
-              /* @__PURE__ */ jsx_runtime22.jsx("b", {
+              /* @__PURE__ */ jsx_runtime21.jsx("b", {
                 children: cursorWorld.x
               }),
               " Y ",
-              /* @__PURE__ */ jsx_runtime22.jsx("b", {
+              /* @__PURE__ */ jsx_runtime21.jsx("b", {
                 children: cursorWorld.y
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime22.jsx("span", {
+          /* @__PURE__ */ jsx_runtime21.jsx("span", {
             className: "geo-status-msg",
             children: status || toolName
           }, flash),
-          /* @__PURE__ */ jsx_runtime22.jsx("span", {
+          /* @__PURE__ */ jsx_runtime21.jsx("span", {
             style: { flex: 1 }
           }),
-          /* @__PURE__ */ jsx_runtime22.jsxs("span", {
+          /* @__PURE__ */ jsx_runtime21.jsxs("span", {
             children: [
               page.name,
               " · ",
@@ -41097,7 +40436,7 @@ function Editor(_props) {
               Math.round(page.h)
             ]
           }),
-          /* @__PURE__ */ jsx_runtime22.jsxs("span", {
+          /* @__PURE__ */ jsx_runtime21.jsxs("span", {
             children: [
               doc.zoom,
               "%"
@@ -41110,8 +40449,8 @@ function Editor(_props) {
 }
 
 // apps/web/src/devmode.tsx
-var import_react26 = __toESM(require_react(), 1);
-var jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
+var import_react25 = __toESM(require_react(), 1);
+var jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
 var GLOBAL_OLAYLAR = [];
 var DINLEYENLER = new Set;
 function devOlay(seviye, kaynak, mesaj) {
@@ -41156,10 +40495,10 @@ function devYakala() {
 }
 var RENK = { hata: "var(--bad)", uyari: "var(--warn)", bilgi: "var(--muted)" };
 function DevModeView() {
-  const [olaylar, setOlaylar] = import_react26.useState(() => [...GLOBAL_OLAYLAR]);
-  const [filtre, setFiltre] = import_react26.useState("hepsi");
-  const [dev, setDev] = import_react26.useState(false);
-  import_react26.useEffect(() => {
+  const [olaylar, setOlaylar] = import_react25.useState(() => [...GLOBAL_OLAYLAR]);
+  const [filtre, setFiltre] = import_react25.useState("hepsi");
+  const [dev, setDev] = import_react25.useState(false);
+  import_react25.useEffect(() => {
     const yenile = () => setOlaylar([...GLOBAL_OLAYLAR]);
     DINLEYENLER.add(yenile);
     fetch("/__dev").then((r) => r.ok ? r.json() : { dev: false }).then((j) => setDev(Boolean(j?.dev))).catch(() => {});
@@ -41169,24 +40508,24 @@ function DevModeView() {
   }, []);
   const g = olaylar.filter((o) => filtre === "hepsi" || o.seviye === filtre).reverse();
   const say = (s) => olaylar.filter((o) => o.seviye === s).length;
-  return /* @__PURE__ */ jsx_runtime23.jsxs("div", {
+  return /* @__PURE__ */ jsx_runtime22.jsxs("div", {
     style: { display: "flex", flexDirection: "column", height: "100%", background: "var(--bg)", color: "var(--text)", fontFamily: "var(--mono)", fontSize: 12 },
     children: [
-      /* @__PURE__ */ jsx_runtime23.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime22.jsxs("div", {
         style: { display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderBottom: "1px solid var(--line)", flexWrap: "wrap" },
         children: [
-          /* @__PURE__ */ jsx_runtime23.jsx("span", {
+          /* @__PURE__ */ jsx_runtime22.jsx("span", {
             style: { fontWeight: 600, letterSpacing: ".08em" },
             children: "DEV MODE"
           }),
-          /* @__PURE__ */ jsx_runtime23.jsx("span", {
+          /* @__PURE__ */ jsx_runtime22.jsx("span", {
             style: { color: "var(--faint)", fontSize: 11 },
             children: dev ? "development sunucusu açık" : "production (dev sunucusu yok)"
           }),
-          /* @__PURE__ */ jsx_runtime23.jsx("span", {
+          /* @__PURE__ */ jsx_runtime22.jsx("span", {
             style: { flex: 1 }
           }),
-          ["hepsi", "hata", "uyari", "bilgi"].map((k) => /* @__PURE__ */ jsx_runtime23.jsxs("button", {
+          ["hepsi", "hata", "uyari", "bilgi"].map((k) => /* @__PURE__ */ jsx_runtime22.jsxs("button", {
             type: "button",
             className: "btn ghost mini",
             onClick: () => setFiltre(k),
@@ -41198,13 +40537,13 @@ function DevModeView() {
               ")"
             ]
           }, k)),
-          /* @__PURE__ */ jsx_runtime23.jsx("button", {
+          /* @__PURE__ */ jsx_runtime22.jsx("button", {
             type: "button",
             className: "btn ghost mini",
             onClick: devTemizle,
             children: "Temizle"
           }),
-          /* @__PURE__ */ jsx_runtime23.jsx("button", {
+          /* @__PURE__ */ jsx_runtime22.jsx("button", {
             type: "button",
             className: "btn ghost mini",
             onClick: () => location.reload(),
@@ -41212,29 +40551,29 @@ function DevModeView() {
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime23.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime22.jsxs("div", {
         style: { flex: 1, overflowY: "auto", padding: "8px 12px" },
         children: [
-          !g.length && /* @__PURE__ */ jsx_runtime23.jsx("div", {
+          !g.length && /* @__PURE__ */ jsx_runtime22.jsx("div", {
             style: { color: "var(--faint)", padding: 12 },
             children: "Kayıt yok. Hatalar ve uyarılar burada görünecek."
           }),
-          g.map((o, i) => /* @__PURE__ */ jsx_runtime23.jsxs("div", {
+          g.map((o, i) => /* @__PURE__ */ jsx_runtime22.jsxs("div", {
             style: { display: "flex", gap: 10, padding: "6px 8px", borderLeft: `2px solid ${RENK[o.seviye]}`, background: "var(--panel)", borderRadius: 4, marginBottom: 4 },
             children: [
-              /* @__PURE__ */ jsx_runtime23.jsx("span", {
+              /* @__PURE__ */ jsx_runtime22.jsx("span", {
                 style: { color: "var(--faint)", fontSize: 10.5, flex: "0 0 68px" },
                 children: new Date(o.t).toLocaleTimeString("tr-TR")
               }),
-              /* @__PURE__ */ jsx_runtime23.jsx("span", {
+              /* @__PURE__ */ jsx_runtime22.jsx("span", {
                 style: { color: RENK[o.seviye], fontSize: 10.5, flex: "0 0 64px", textTransform: "uppercase" },
                 children: o.seviye
               }),
-              /* @__PURE__ */ jsx_runtime23.jsx("span", {
+              /* @__PURE__ */ jsx_runtime22.jsx("span", {
                 style: { color: "var(--muted)", fontSize: 10.5, flex: "0 0 64px" },
                 children: o.kaynak
               }),
-              /* @__PURE__ */ jsx_runtime23.jsx("span", {
+              /* @__PURE__ */ jsx_runtime22.jsx("span", {
                 style: { flex: 1, whiteSpace: "pre-wrap", wordBreak: "break-word", color: o.seviye === "bilgi" ? "var(--text)" : "var(--text)" },
                 children: o.mesaj
               })
@@ -41247,70 +40586,70 @@ function DevModeView() {
 }
 
 // apps/web/src/home.tsx
-var jsx_runtime24 = __toESM(require_jsx_runtime(), 1);
+var jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
 function HomeView(props) {
   const { t } = props;
   const eylemler = [
-    { k: "chat", ad: t("tab.chat"), ikon: /* @__PURE__ */ jsx_runtime24.jsx(ChatIcon, {
+    { k: "chat", ad: t("tab.chat"), ikon: /* @__PURE__ */ jsx_runtime23.jsx(ChatIcon, {
       size: 16
     }), ai: true },
-    { k: "browser", ad: t("tab.browser"), ikon: /* @__PURE__ */ jsx_runtime24.jsx(Globe2, {
+    { k: "browser", ad: t("tab.browser"), ikon: /* @__PURE__ */ jsx_runtime23.jsx(Globe2, {
       size: 16
     }) },
-    { k: "terminal", ad: t("tab.terminal"), ikon: /* @__PURE__ */ jsx_runtime24.jsx(TerminalIcon, {
+    { k: "terminal", ad: t("tab.terminal"), ikon: /* @__PURE__ */ jsx_runtime23.jsx(TerminalIcon, {
       size: 16
     }) },
-    { k: "files", ad: t("tab.files"), ikon: /* @__PURE__ */ jsx_runtime24.jsx(FolderIcon, {
+    { k: "files", ad: t("tab.files"), ikon: /* @__PURE__ */ jsx_runtime23.jsx(FolderIcon, {
       size: 16
     }) }
   ];
   const gorunen = eylemler.filter((e) => props.ai || !e.ai);
-  return /* @__PURE__ */ jsx_runtime24.jsx("div", {
+  return /* @__PURE__ */ jsx_runtime23.jsx("div", {
     className: "panel-kaydir",
-    children: /* @__PURE__ */ jsx_runtime24.jsxs("div", {
+    children: /* @__PURE__ */ jsx_runtime23.jsxs("div", {
       className: "ev-sayfa",
       children: [
-        /* @__PURE__ */ jsx_runtime24.jsxs("header", {
+        /* @__PURE__ */ jsx_runtime23.jsxs("header", {
           className: "ev-bas2",
           children: [
-            /* @__PURE__ */ jsx_runtime24.jsx("h1", {
+            /* @__PURE__ */ jsx_runtime23.jsx("h1", {
               children: t("home.title")
             }),
-            /* @__PURE__ */ jsx_runtime24.jsx("p", {
+            /* @__PURE__ */ jsx_runtime23.jsx("p", {
               children: t("home.sub")
             })
           ]
         }),
-        /* @__PURE__ */ jsx_runtime24.jsx("div", {
+        /* @__PURE__ */ jsx_runtime23.jsx("div", {
           className: "ev-hizli",
           "data-adet": gorunen.length,
-          children: gorunen.map((e) => /* @__PURE__ */ jsx_runtime24.jsxs("button", {
+          children: gorunen.map((e) => /* @__PURE__ */ jsx_runtime23.jsxs("button", {
             type: "button",
             onClick: () => props.onOpen(e.k),
             children: [
               e.ikon,
-              /* @__PURE__ */ jsx_runtime24.jsx("span", {
+              /* @__PURE__ */ jsx_runtime23.jsx("span", {
                 children: e.ad
               })
             ]
           }, e.k))
         }),
-        props.ai && props.threads.length > 0 && /* @__PURE__ */ jsx_runtime24.jsxs("section", {
+        props.ai && props.threads.length > 0 && /* @__PURE__ */ jsx_runtime23.jsxs("section", {
           className: "ev-bolum",
           children: [
-            /* @__PURE__ */ jsx_runtime24.jsx("h2", {
+            /* @__PURE__ */ jsx_runtime23.jsx("h2", {
               children: t("home.recent")
             }),
-            /* @__PURE__ */ jsx_runtime24.jsx("div", {
+            /* @__PURE__ */ jsx_runtime23.jsx("div", {
               className: "ev-oturumlar",
-              children: props.threads.slice(0, 3).map((o) => /* @__PURE__ */ jsx_runtime24.jsxs("button", {
+              children: props.threads.slice(0, 3).map((o) => /* @__PURE__ */ jsx_runtime23.jsxs("button", {
                 type: "button",
                 onClick: () => props.onOpenThread(o.id),
                 children: [
-                  /* @__PURE__ */ jsx_runtime24.jsx("span", {
+                  /* @__PURE__ */ jsx_runtime23.jsx("span", {
                     children: o.title || t("session.untitled")
                   }),
-                  /* @__PURE__ */ jsx_runtime24.jsxs("small", {
+                  /* @__PURE__ */ jsx_runtime23.jsxs("small", {
                     children: [
                       o.count,
                       " ",
@@ -41324,24 +40663,24 @@ function HomeView(props) {
             })
           ]
         }),
-        props.gezinti.length > 0 && /* @__PURE__ */ jsx_runtime24.jsxs("section", {
+        props.gezinti.length > 0 && /* @__PURE__ */ jsx_runtime23.jsxs("section", {
           className: "ev-bolum",
           children: [
-            /* @__PURE__ */ jsx_runtime24.jsx("h2", {
+            /* @__PURE__ */ jsx_runtime23.jsx("h2", {
               children: t("home.sites")
             }),
-            /* @__PURE__ */ jsx_runtime24.jsx("div", {
+            /* @__PURE__ */ jsx_runtime23.jsx("div", {
               className: "ev-siteler",
-              children: props.gezinti.map((g) => /* @__PURE__ */ jsx_runtime24.jsxs("button", {
+              children: props.gezinti.map((g) => /* @__PURE__ */ jsx_runtime23.jsxs("button", {
                 type: "button",
                 className: "ev-site",
                 title: g.url,
                 onClick: () => props.onOpenSite(g.url),
                 children: [
-                  /* @__PURE__ */ jsx_runtime24.jsx(Globe2, {
+                  /* @__PURE__ */ jsx_runtime23.jsx(Globe2, {
                     size: 11
                   }),
-                  /* @__PURE__ */ jsx_runtime24.jsx("span", {
+                  /* @__PURE__ */ jsx_runtime23.jsx("span", {
                     children: g.ad
                   })
                 ]
@@ -41379,22 +40718,22 @@ AI can be turned off in Settings > General: Home, Browser, Terminal and Files st
 Limits: localhost only and no auth; no installer or auto-update; agents/workflows/swarms are definitions without a runner; no artifact preview; no cost tracking; the whole message list is sent as context; terminal is a real PTY but the app has no PTY session restore.`;
 
 // apps/web/src/info.tsx
-var import_react27 = __toESM(require_react(), 1);
-var jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
+var import_react26 = __toESM(require_react(), 1);
+var jsx_runtime24 = __toESM(require_jsx_runtime(), 1);
 function Kapat({ onClose }) {
-  return /* @__PURE__ */ jsx_runtime25.jsx("button", {
+  return /* @__PURE__ */ jsx_runtime24.jsx("button", {
     type: "button",
     className: "diyalog-kapat",
     onClick: onClose,
     "aria-label": "close",
-    children: /* @__PURE__ */ jsx_runtime25.jsx(Close, {
+    children: /* @__PURE__ */ jsx_runtime24.jsx(Close, {
       size: 13
     })
   });
 }
 function InfoDialog(props) {
   const { t, open } = props;
-  import_react27.useEffect(() => {
+  import_react26.useEffect(() => {
     if (!open)
       return;
     const esc = (e) => {
@@ -41412,129 +40751,129 @@ function InfoDialog(props) {
     [t("info.database"), "data/" + APP_DATA_FILE],
     [t("info.data"), "data/"]
   ];
-  return /* @__PURE__ */ jsx_runtime25.jsx("div", {
+  return /* @__PURE__ */ jsx_runtime24.jsx("div", {
     className: "perde",
     onClick: props.onClose,
-    children: /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+    children: /* @__PURE__ */ jsx_runtime24.jsxs("div", {
       className: "diyalog hakkinda",
       onClick: (e) => e.stopPropagation(),
       role: "dialog",
       children: [
-        /* @__PURE__ */ jsx_runtime25.jsx(Kapat, {
+        /* @__PURE__ */ jsx_runtime24.jsx(Kapat, {
           onClose: props.onClose
         }),
-        /* @__PURE__ */ jsx_runtime25.jsx(Wordmark, {
+        /* @__PURE__ */ jsx_runtime24.jsx(Wordmark, {
           width: 152,
           className: "hakkinda-logo"
         }),
-        /* @__PURE__ */ jsx_runtime25.jsx("p", {
+        /* @__PURE__ */ jsx_runtime24.jsx("p", {
           className: "hakkinda-not",
           children: t("info.note")
         }),
-        /* @__PURE__ */ jsx_runtime25.jsx("div", {
+        /* @__PURE__ */ jsx_runtime24.jsx("div", {
           className: "hakkinda-tablo",
-          children: satirlar.map(([ad, deger]) => /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+          children: satirlar.map(([ad, deger]) => /* @__PURE__ */ jsx_runtime24.jsxs("div", {
             children: [
-              /* @__PURE__ */ jsx_runtime25.jsx("span", {
+              /* @__PURE__ */ jsx_runtime24.jsx("span", {
                 children: ad
               }),
-              /* @__PURE__ */ jsx_runtime25.jsx("span", {
+              /* @__PURE__ */ jsx_runtime24.jsx("span", {
                 className: "mono",
                 children: deger
               })
             ]
           }, ad))
         }),
-        /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+        /* @__PURE__ */ jsx_runtime24.jsxs("div", {
           className: "hakkinda-kisa",
           children: [
-            /* @__PURE__ */ jsx_runtime25.jsx("span", {
+            /* @__PURE__ */ jsx_runtime24.jsx("span", {
               className: "hakkinda-bas",
               children: t("info.shortcuts")
             }),
-            /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+            /* @__PURE__ */ jsx_runtime24.jsxs("div", {
               className: "kisa-izgara",
               children: [
-                /* @__PURE__ */ jsx_runtime25.jsxs("span", {
+                /* @__PURE__ */ jsx_runtime24.jsxs("span", {
                   children: [
-                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
                       children: "Ctrl"
                     }),
                     " ",
-                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
                       children: "K"
                     }),
                     " ",
                     t("info.command")
                   ]
                 }),
-                /* @__PURE__ */ jsx_runtime25.jsxs("span", {
+                /* @__PURE__ */ jsx_runtime24.jsxs("span", {
                   children: [
-                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
                       children: "Ctrl"
                     }),
                     " ",
-                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
                       children: "T"
                     }),
                     " ",
                     t("tab.newChat")
                   ]
                 }),
-                /* @__PURE__ */ jsx_runtime25.jsxs("span", {
+                /* @__PURE__ */ jsx_runtime24.jsxs("span", {
                   children: [
-                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
                       children: "Ctrl"
                     }),
                     " ",
-                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
                       children: "W"
                     }),
                     " ",
                     t("info.closeTab")
                   ]
                 }),
-                /* @__PURE__ */ jsx_runtime25.jsxs("span", {
+                /* @__PURE__ */ jsx_runtime24.jsxs("span", {
                   children: [
-                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
                       children: "Ctrl"
                     }),
                     " ",
-                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
                       children: ","
                     }),
                     " ",
                     t("tab.settings")
                   ]
                 }),
-                /* @__PURE__ */ jsx_runtime25.jsxs("span", {
+                /* @__PURE__ */ jsx_runtime24.jsxs("span", {
                   children: [
-                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
                       children: "Ctrl"
                     }),
                     " ",
-                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
                       children: "Shift"
                     }),
                     " ",
-                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
                       children: "S"
                     }),
                     " ",
                     t("tab.sessions")
                   ]
                 }),
-                /* @__PURE__ */ jsx_runtime25.jsxs("span", {
+                /* @__PURE__ */ jsx_runtime24.jsxs("span", {
                   children: [
-                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
                       children: "Ctrl"
                     }),
                     " ",
-                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
                       children: "Shift"
                     }),
                     " ",
-                    /* @__PURE__ */ jsx_runtime25.jsx("kbd", {
+                    /* @__PURE__ */ jsx_runtime24.jsx("kbd", {
                       children: "E"
                     }),
                     " ",
@@ -41551,7 +40890,7 @@ function InfoDialog(props) {
 }
 function ConfirmDialog(props) {
   const { onay, t } = props;
-  import_react27.useEffect(() => {
+  import_react26.useEffect(() => {
     if (!onay)
       return;
     const esc = (e) => {
@@ -41563,30 +40902,30 @@ function ConfirmDialog(props) {
   }, [onay, props]);
   if (!onay)
     return null;
-  return /* @__PURE__ */ jsx_runtime25.jsx("div", {
+  return /* @__PURE__ */ jsx_runtime24.jsx("div", {
     className: "perde",
     onClick: props.onClose,
-    children: /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+    children: /* @__PURE__ */ jsx_runtime24.jsxs("div", {
       className: "diyalog kucuk",
       onClick: (e) => e.stopPropagation(),
       role: "dialog",
       children: [
-        /* @__PURE__ */ jsx_runtime25.jsx("h3", {
+        /* @__PURE__ */ jsx_runtime24.jsx("h3", {
           children: onay.baslik
         }),
-        onay.metin && /* @__PURE__ */ jsx_runtime25.jsx("p", {
+        onay.metin && /* @__PURE__ */ jsx_runtime24.jsx("p", {
           children: onay.metin
         }),
-        /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+        /* @__PURE__ */ jsx_runtime24.jsxs("div", {
           className: "diyalog-eylem",
           children: [
-            /* @__PURE__ */ jsx_runtime25.jsx("button", {
+            /* @__PURE__ */ jsx_runtime24.jsx("button", {
               type: "button",
               className: "sayfa-btn",
               onClick: props.onClose,
               children: t("dialog.cancel")
             }),
-            /* @__PURE__ */ jsx_runtime25.jsx("button", {
+            /* @__PURE__ */ jsx_runtime24.jsx("button", {
               type: "button",
               className: `sayfa-btn ${onay.tehlike === false ? "dolu" : "tehlike"}`,
               onClick: () => {
@@ -41603,7 +40942,7 @@ function ConfirmDialog(props) {
 }
 
 // apps/web/src/app.tsx
-var jsx_runtime26 = __toESM(require_jsx_runtime(), 1);
+var jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
 var SURUM = "v1.0";
 function oku(anahtar, ilk) {
   try {
@@ -41653,11 +40992,11 @@ function kimlik() {
 }
 function PencereKontrol({ t }) {
   const api = winApi();
-  const [acik, setAcik] = import_react28.useState(false);
-  const [max, setMax] = import_react28.useState(false);
-  const [dev, setDev] = import_react28.useState(false);
-  const [yapiyor, setYapiyor] = import_react28.useState(false);
-  import_react28.useEffect(() => {
+  const [acik, setAcik] = import_react27.useState(false);
+  const [max, setMax] = import_react27.useState(false);
+  const [dev, setDev] = import_react27.useState(false);
+  const [yapiyor, setYapiyor] = import_react27.useState(false);
+  import_react27.useEffect(() => {
     let iptal = false;
     fetch("/__dev").then((r) => r.ok ? r.json() : { dev: false }).then((j) => {
       if (!iptal)
@@ -41676,13 +41015,13 @@ function PencereKontrol({ t }) {
     } catch {}
     location.reload();
   }
-  import_react28.useEffect(() => {
+  import_react27.useEffect(() => {
     if (!api)
       return;
     api.isMax().then(setMax).catch(() => {});
     return api.onState(setMax);
   }, [api]);
-  import_react28.useEffect(() => {
+  import_react27.useEffect(() => {
     if (!acik)
       return;
     const esc = (e) => {
@@ -41694,12 +41033,12 @@ function PencereKontrol({ t }) {
   }, [acik]);
   if (!api)
     return null;
-  return /* @__PURE__ */ jsx_runtime26.jsxs("div", {
+  return /* @__PURE__ */ jsx_runtime25.jsxs("div", {
     className: `pencere ${acik ? "acik" : ""}`,
     children: [
-      dev && /* @__PURE__ */ jsx_runtime26.jsxs(jsx_runtime26.Fragment, {
+      dev && /* @__PURE__ */ jsx_runtime25.jsxs(jsx_runtime25.Fragment, {
         children: [
-          /* @__PURE__ */ jsx_runtime26.jsx("button", {
+          /* @__PURE__ */ jsx_runtime25.jsx("button", {
             type: "button",
             title: "Değişiklikleri derle ve sayfayı yenile (dev)",
             onClick: buildReload,
@@ -41707,56 +41046,56 @@ function PencereKontrol({ t }) {
             style: { height: 24, padding: "0 8px", borderRadius: 6, border: "1px solid var(--line-2)", background: yapiyor ? "var(--panel-3)" : "var(--panel-2)", color: "var(--text)", fontSize: 10.5, fontFamily: "var(--mono)", whiteSpace: "nowrap", cursor: yapiyor ? "default" : "pointer" },
             children: yapiyor ? "Derleniyor…" : "Build & Reload"
           }),
-          /* @__PURE__ */ jsx_runtime26.jsx("span", {
+          /* @__PURE__ */ jsx_runtime25.jsx("span", {
             style: { width: 1, height: 16, background: "var(--line-2)", margin: "0 4px" }
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime26.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime25.jsxs("div", {
         className: "pencere-grup",
         children: [
-          /* @__PURE__ */ jsx_runtime26.jsx("button", {
+          /* @__PURE__ */ jsx_runtime25.jsx("button", {
             type: "button",
             title: t("window.minimize"),
             onClick: () => {
               api.minimize();
               setAcik(false);
             },
-            children: /* @__PURE__ */ jsx_runtime26.jsx(Minus2, {})
+            children: /* @__PURE__ */ jsx_runtime25.jsx(Minus2, {})
           }),
-          /* @__PURE__ */ jsx_runtime26.jsx("button", {
+          /* @__PURE__ */ jsx_runtime25.jsx("button", {
             type: "button",
             title: max ? t("window.restore") : t("window.maximize"),
             onClick: () => api.toggleMax(),
-            children: /* @__PURE__ */ jsx_runtime26.jsx(Square2, {
+            children: /* @__PURE__ */ jsx_runtime25.jsx(Square2, {
               size: max ? 9 : 11
             })
           }),
-          /* @__PURE__ */ jsx_runtime26.jsx("button", {
+          /* @__PURE__ */ jsx_runtime25.jsx("button", {
             type: "button",
             className: "kapat",
             title: t("window.close"),
             onClick: () => api.close(),
-            children: /* @__PURE__ */ jsx_runtime26.jsx(Close, {
+            children: /* @__PURE__ */ jsx_runtime25.jsx(Close, {
               size: 13
             })
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime26.jsx("button", {
+      /* @__PURE__ */ jsx_runtime25.jsx("button", {
         type: "button",
         className: "pencere-tek",
         title: t("window.controls"),
         onClick: () => setAcik((v) => !v),
-        children: /* @__PURE__ */ jsx_runtime26.jsx(More, {})
+        children: /* @__PURE__ */ jsx_runtime25.jsx(More, {})
       })
     ]
   });
 }
 function PersonaMenu(props) {
-  const [acik, setAcik] = import_react28.useState(false);
-  const ref = import_react28.useRef(null);
-  import_react28.useEffect(() => {
+  const [acik, setAcik] = import_react27.useState(false);
+  const ref = import_react27.useRef(null);
+  import_react27.useEffect(() => {
     if (!acik)
       return;
     const kapat = (e) => {
@@ -41775,34 +41114,34 @@ function PersonaMenu(props) {
     };
   }, [acik]);
   const aktif = props.profiller.find((p) => p.id === props.aktifId) ?? props.profiller[0];
-  return /* @__PURE__ */ jsx_runtime26.jsxs("div", {
+  return /* @__PURE__ */ jsx_runtime25.jsxs("div", {
     className: "durum-menu-kap",
     ref,
     children: [
-      /* @__PURE__ */ jsx_runtime26.jsxs("button", {
+      /* @__PURE__ */ jsx_runtime25.jsxs("button", {
         type: "button",
         className: "durum-kisi",
         title: props.t("persona.pick"),
         "aria-expanded": acik,
         onClick: () => setAcik((v) => !v),
         children: [
-          /* @__PURE__ */ jsx_runtime26.jsx("span", {
+          /* @__PURE__ */ jsx_runtime25.jsx("span", {
             className: "durum-kisi-ad",
             children: aktif?.ad ?? "Default"
           }),
-          /* @__PURE__ */ jsx_runtime26.jsx(ChevronDown2, {
+          /* @__PURE__ */ jsx_runtime25.jsx(ChevronDown2, {
             size: 12
           })
         ]
       }),
-      acik && /* @__PURE__ */ jsx_runtime26.jsxs("div", {
+      acik && /* @__PURE__ */ jsx_runtime25.jsxs("div", {
         className: "durum-menu",
         children: [
-          /* @__PURE__ */ jsx_runtime26.jsx("span", {
+          /* @__PURE__ */ jsx_runtime25.jsx("span", {
             className: "durum-menu-bas",
             children: props.t("persona.pick")
           }),
-          props.profiller.map((p) => /* @__PURE__ */ jsx_runtime26.jsxs("button", {
+          props.profiller.map((p) => /* @__PURE__ */ jsx_runtime25.jsxs("button", {
             type: "button",
             className: p.id === props.aktifId ? "secili" : "",
             onClick: () => {
@@ -41810,24 +41149,24 @@ function PersonaMenu(props) {
               setAcik(false);
             },
             children: [
-              /* @__PURE__ */ jsx_runtime26.jsx("span", {
+              /* @__PURE__ */ jsx_runtime25.jsx("span", {
                 children: p.ad
               }),
-              p.id === props.aktifId && /* @__PURE__ */ jsx_runtime26.jsx(Check2, {
+              p.id === props.aktifId && /* @__PURE__ */ jsx_runtime25.jsx(Check2, {
                 size: 12
               })
             ]
           }, p.id)),
-          /* @__PURE__ */ jsx_runtime26.jsx("div", {
+          /* @__PURE__ */ jsx_runtime25.jsx("div", {
             className: "durum-menu-ayrac"
           }),
-          /* @__PURE__ */ jsx_runtime26.jsx("button", {
+          /* @__PURE__ */ jsx_runtime25.jsx("button", {
             type: "button",
             onClick: () => {
               setAcik(false);
               props.onEdit();
             },
-            children: /* @__PURE__ */ jsx_runtime26.jsx("span", {
+            children: /* @__PURE__ */ jsx_runtime25.jsx("span", {
               children: props.t("persona.manage")
             })
           })
@@ -41837,49 +41176,49 @@ function PersonaMenu(props) {
   });
 }
 function App() {
-  const [gateway, setGateway] = import_react28.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
-  const [acik, setAcik] = import_react28.useState(false);
-  const [modeller, setModeller] = import_react28.useState([]);
-  const [tipler, setTipler] = import_react28.useState(null);
-  const [sayilar, setSayilar] = import_react28.useState({});
-  const [threads, setThreads] = import_react28.useState([]);
-  import_react28.useEffect(() => {
+  const [gateway, setGateway] = import_react27.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
+  const [acik, setAcik] = import_react27.useState(false);
+  const [modeller, setModeller] = import_react27.useState([]);
+  const [tipler, setTipler] = import_react27.useState(null);
+  const [sayilar, setSayilar] = import_react27.useState({});
+  const [threads, setThreads] = import_react27.useState([]);
+  import_react27.useEffect(() => {
     document.title = APP_NAME;
     devYakala();
   }, []);
-  const [isim, setIsim] = import_react28.useState(() => localStorage.getItem("sakai_isim") ?? "");
-  const [profiller, setProfiller] = import_react28.useState(() => oku("sakai_profiller", ilkProfiller()));
-  const [profilId, setProfilId] = import_react28.useState(() => localStorage.getItem("sakai_profil") ?? "default");
-  const [olaylar, setOlaylar] = import_react28.useState(() => {
+  const [isim, setIsim] = import_react27.useState(() => localStorage.getItem("sakai_isim") ?? "");
+  const [profiller, setProfiller] = import_react27.useState(() => oku("sakai_profiller", ilkProfiller()));
+  const [profilId, setProfilId] = import_react27.useState(() => localStorage.getItem("sakai_profil") ?? "default");
+  const [olaylar, setOlaylar] = import_react27.useState(() => {
     const kayit = oku("sakai_olaylar", []);
     return Array.isArray(kayit) ? kayit.filter((x) => typeof x === "string").slice(0, 200) : [];
   });
-  const [bilgi, setBilgi] = import_react28.useState("");
-  const [secilenModel, setSecilenModel] = import_react28.useState("");
-  const [why, setWhy] = import_react28.useState(null);
-  const [dil, setDil] = import_react28.useState(() => oku("sakai_lang", "en"));
-  const [shell, setShell] = import_react28.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
-  const [ai, setAi] = import_react28.useState(() => oku("sakai_ai", true));
-  const [shells, setShells] = import_react28.useState([]);
-  const [ozelTemalar, setOzelTemalar] = import_react28.useState(() => temalariOku(oku("sakai_temalar", [])));
-  const [temaId, setTemaId] = import_react28.useState(() => localStorage.getItem("sakai_tema") ?? "graphite");
-  const [tier, setTier] = import_react28.useState(() => oku("sakai_tier", "auto"));
-  const [effort, setEffort] = import_react28.useState(() => oku("sakai_effort", "low"));
-  const [rounds, setRounds] = import_react28.useState(() => oku("sakai_rounds", "low"));
-  const [medya, setMedya] = import_react28.useState(() => oku("sakai_medya", true));
-  const [boltSec, setBoltSec] = import_react28.useState(() => oku("sakai_bolts", true));
-  const [kapali, setKapali] = import_react28.useState(() => oku("sakai_kapali", {}));
-  const [perModel, setPerModel] = import_react28.useState(() => oku("sakai_perModel", {}));
-  const [arsiv, setArsiv] = import_react28.useState(false);
-  const [infoAcik, setInfoAcik] = import_react28.useState(false);
-  const [onay, setOnay] = import_react28.useState(null);
-  const [gezinti, setGezinti] = import_react28.useState(() => oku("sakai_gezinti", []));
-  const [paletAcik, setPaletAcik] = import_react28.useState(false);
-  const [menuAcik, setMenuAcik] = import_react28.useState(false);
-  const [ayarHedef, setAyarHedef] = import_react28.useState(null);
-  const [ayarMod, setAyarMod] = import_react28.useState(() => oku("sakai_ayar_duzen", "edit"));
-  const [yenile, setYenile] = import_react28.useState(0);
-  const [sekmeler, setSekmeler] = import_react28.useState(() => {
+  const [bilgi, setBilgi] = import_react27.useState("");
+  const [secilenModel, setSecilenModel] = import_react27.useState("");
+  const [why, setWhy] = import_react27.useState(null);
+  const [dil, setDil] = import_react27.useState(() => oku("sakai_lang", "en"));
+  const [shell, setShell] = import_react27.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
+  const [ai, setAi] = import_react27.useState(() => oku("sakai_ai", true));
+  const [shells, setShells] = import_react27.useState([]);
+  const [ozelTemalar, setOzelTemalar] = import_react27.useState(() => temalariOku(oku("sakai_temalar", [])));
+  const [temaId, setTemaId] = import_react27.useState(() => localStorage.getItem("sakai_tema") ?? "graphite");
+  const [tier, setTier] = import_react27.useState(() => oku("sakai_tier", "auto"));
+  const [effort, setEffort] = import_react27.useState(() => oku("sakai_effort", "low"));
+  const [rounds, setRounds] = import_react27.useState(() => oku("sakai_rounds", "low"));
+  const [medya, setMedya] = import_react27.useState(() => oku("sakai_medya", true));
+  const [boltSec, setBoltSec] = import_react27.useState(() => oku("sakai_bolts", true));
+  const [kapali, setKapali] = import_react27.useState(() => oku("sakai_kapali", {}));
+  const [perModel, setPerModel] = import_react27.useState(() => oku("sakai_perModel", {}));
+  const [arsiv, setArsiv] = import_react27.useState(false);
+  const [infoAcik, setInfoAcik] = import_react27.useState(false);
+  const [onay, setOnay] = import_react27.useState(null);
+  const [gezinti, setGezinti] = import_react27.useState(() => oku("sakai_gezinti", []));
+  const [paletAcik, setPaletAcik] = import_react27.useState(false);
+  const [menuAcik, setMenuAcik] = import_react27.useState(false);
+  const [ayarHedef, setAyarHedef] = import_react27.useState(null);
+  const [ayarMod, setAyarMod] = import_react27.useState(() => oku("sakai_ayar_duzen", "edit"));
+  const [yenile, setYenile] = import_react27.useState(0);
+  const [sekmeler, setSekmeler] = import_react27.useState(() => {
     const kayit = oku("sakai_sekmeler", []);
     const liste = Array.isArray(kayit) ? kayit.filter(sekmeGecerli) : [];
     const aiAcik = oku("sakai_ai", true);
@@ -41888,16 +41227,16 @@ function App() {
       return temiz;
     return [{ id: "home", kind: "home" }];
   });
-  const [aktifSekme, setAktifSekme] = import_react28.useState(() => localStorage.getItem("sakai_aktif") ?? "chat-0");
-  const menuRef = import_react28.useRef(null);
-  const dragRef = import_react28.useRef(null);
-  const t = import_react28.useMemo(() => ceviri(dil), [dil]);
-  const temalar = import_react28.useMemo(() => [...HAZIR_TEMALAR, ...ozelTemalar], [ozelTemalar]);
+  const [aktifSekme, setAktifSekme] = import_react27.useState(() => localStorage.getItem("sakai_aktif") ?? "chat-0");
+  const menuRef = import_react27.useRef(null);
+  const dragRef = import_react27.useRef(null);
+  const t = import_react27.useMemo(() => ceviri(dil), [dil]);
+  const temalar = import_react27.useMemo(() => [...HAZIR_TEMALAR, ...ozelTemalar], [ozelTemalar]);
   const aktifTema = temalar.find((x) => x.id === temaId) ?? temalar[0];
-  import_react28.useEffect(() => {
+  import_react27.useEffect(() => {
     temaUygula(aktifTema);
   }, [aktifTema]);
-  import_react28.useEffect(() => {
+  import_react27.useEffect(() => {
     let iptal = false;
     winApi()?.term.shells().then((l) => {
       if (!iptal)
@@ -41907,7 +41246,7 @@ function App() {
       iptal = true;
     };
   }, []);
-  import_react28.useEffect(() => {
+  import_react27.useEffect(() => {
     if (!shells.length)
       return;
     if (!shells.some((s) => s.id === shell)) {
@@ -41916,21 +41255,21 @@ function App() {
       localStorage.setItem("sakai_shell", ilk);
     }
   }, [shells, shell]);
-  import_react28.useEffect(() => {
+  import_react27.useEffect(() => {
     yaz2("sakai_sekmeler", sekmeler);
     localStorage.setItem("sakai_aktif", aktifSekme);
   }, [sekmeler, aktifSekme]);
-  import_react28.useEffect(() => {
+  import_react27.useEffect(() => {
     yaz2("sakai_olaylar", olaylar);
   }, [olaylar]);
-  import_react28.useEffect(() => {
+  import_react27.useEffect(() => {
     if (!sekmeler.some((s) => s.id === aktifSekme))
       setAktifSekme(sekmeler[0].id);
   }, []);
   function olay(yazi) {
     setOlaylar((o) => [`${saat()} ${yazi}`, ...o].slice(0, 200));
   }
-  import_react28.useEffect(() => {
+  import_react27.useEffect(() => {
     let iptal = false;
     async function dene() {
       const ok = await saglik(gateway);
@@ -41952,10 +41291,10 @@ function App() {
       olay(`thread list: ${e.message}`);
     }
   }
-  import_react28.useEffect(() => {
+  import_react27.useEffect(() => {
     threadlerYukle();
   }, [arsiv, gateway]);
-  import_react28.useEffect(() => {
+  import_react27.useEffect(() => {
     let iptal = false;
     async function yukle() {
       try {
@@ -42024,7 +41363,7 @@ function App() {
       iptal = true;
     };
   }, [gateway, yenile]);
-  import_react28.useEffect(() => {
+  import_react27.useEffect(() => {
     if (!menuAcik)
       return;
     const kapat = (e) => {
@@ -42034,7 +41373,7 @@ function App() {
     window.addEventListener("mousedown", kapat);
     return () => window.removeEventListener("mousedown", kapat);
   }, [menuAcik]);
-  import_react28.useEffect(() => {
+  import_react27.useEffect(() => {
     const dinle = (e) => {
       const k = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && k === "k") {
@@ -42069,8 +41408,9 @@ function App() {
     window.addEventListener("keydown", dinle);
     return () => window.removeEventListener("keydown", dinle);
   }, [aktifSekme, sekmeler]);
-  const acikModeller = import_react28.useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
+  const acikModeller = import_react27.useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
   const aktifProfil = profiller.find((p) => p.id === profilId) ?? profiller[0];
+  const aktifSekmeKind = sekmeler.find((x) => x.id === aktifSekme)?.kind;
   function ayarYaz(anahtar, deger) {
     yaz2(anahtar, deger);
   }
@@ -42336,7 +41676,23 @@ function App() {
     setGateway(temiz);
     olay(`gateway: ${temiz}`);
   }
-  const komutlar = import_react28.useMemo(() => {
+  const [geoKomutlar, setGeoKomutlar] = import_react27.useState([]);
+  import_react27.useEffect(() => {
+    const al = () => {
+      const list = window.__geoCommands ?? [];
+      setGeoKomutlar(list.map((c) => ({ id: `geo-${c.id}`, label: c.label, hint: c.hint, run: c.run })));
+    };
+    al();
+    const t1 = setInterval(al, 500);
+    return () => clearInterval(t1);
+  }, []);
+  import_react27.useEffect(() => {
+    window.__geoOpenPalette = () => setPaletAcik(true);
+    return () => {
+      delete window.__geoOpenPalette;
+    };
+  }, []);
+  const komutlar = import_react27.useMemo(() => {
     const liste = [
       { id: "chat", label: t("cmd.newChat"), run: yeniSohbet },
       { id: "models", label: t("cmd.models"), hint: `${modeller.length}`, run: () => ayarAc("models") },
@@ -42442,50 +41798,50 @@ function App() {
   }
   function sekmeIkon(s) {
     if (s.kind === "home")
-      return /* @__PURE__ */ jsx_runtime26.jsx(HomeIcon, {
+      return /* @__PURE__ */ jsx_runtime25.jsx(HomeIcon, {
         size: 12
       });
     if (s.kind === "chat")
-      return /* @__PURE__ */ jsx_runtime26.jsx(ChatIcon, {
+      return /* @__PURE__ */ jsx_runtime25.jsx(ChatIcon, {
         size: 12
       });
     if (s.kind === "browser")
-      return /* @__PURE__ */ jsx_runtime26.jsx(Globe2, {
+      return /* @__PURE__ */ jsx_runtime25.jsx(Globe2, {
         size: 12
       });
     if (s.kind === "profile")
-      return /* @__PURE__ */ jsx_runtime26.jsx(UserIcon, {
+      return /* @__PURE__ */ jsx_runtime25.jsx(UserIcon, {
         size: 12
       });
     if (s.kind === "sessions")
-      return /* @__PURE__ */ jsx_runtime26.jsx(ChatIcon, {
+      return /* @__PURE__ */ jsx_runtime25.jsx(ChatIcon, {
         size: 12
       });
     if (s.kind === "logs")
-      return /* @__PURE__ */ jsx_runtime26.jsx(LogIcon, {
+      return /* @__PURE__ */ jsx_runtime25.jsx(LogIcon, {
         size: 12
       });
     if (s.kind === "api")
-      return /* @__PURE__ */ jsx_runtime26.jsx(Plug2, {
+      return /* @__PURE__ */ jsx_runtime25.jsx(Plug2, {
         size: 12
       });
     if (s.kind === "terminal")
-      return /* @__PURE__ */ jsx_runtime26.jsx(TerminalIcon, {
+      return /* @__PURE__ */ jsx_runtime25.jsx(TerminalIcon, {
         size: 12
       });
     if (s.kind === "files")
-      return /* @__PURE__ */ jsx_runtime26.jsx(FileIcon, {
+      return /* @__PURE__ */ jsx_runtime25.jsx(FileIcon, {
         size: 12
       });
     if (s.kind === "svg")
-      return /* @__PURE__ */ jsx_runtime26.jsx(FileIcon, {
+      return /* @__PURE__ */ jsx_runtime25.jsx(FileIcon, {
         size: 12
       });
     if (s.kind === "dev")
-      return /* @__PURE__ */ jsx_runtime26.jsx(Settings, {
+      return /* @__PURE__ */ jsx_runtime25.jsx(Settings, {
         size: 12
       });
-    return /* @__PURE__ */ jsx_runtime26.jsx(Settings, {
+    return /* @__PURE__ */ jsx_runtime25.jsx(Settings, {
       size: 12
     });
   }
@@ -42502,24 +41858,24 @@ function App() {
 ${SAKAI_BILGI}`,
     isim
   };
-  return /* @__PURE__ */ jsx_runtime26.jsxs("div", {
+  return /* @__PURE__ */ jsx_runtime25.jsxs("div", {
     className: "uygulama",
     children: [
-      /* @__PURE__ */ jsx_runtime26.jsxs("header", {
+      /* @__PURE__ */ jsx_runtime25.jsxs("header", {
         className: "baslik",
         children: [
-          /* @__PURE__ */ jsx_runtime26.jsx("button", {
+          /* @__PURE__ */ jsx_runtime25.jsx("button", {
             type: "button",
             className: "baslik-marka",
             title: t("tab.home"),
             onClick: () => sekmeAc("home"),
-            children: /* @__PURE__ */ jsx_runtime26.jsx(Wordmark, {
+            children: /* @__PURE__ */ jsx_runtime25.jsx(Wordmark, {
               width: 78
             })
           }),
-          /* @__PURE__ */ jsx_runtime26.jsx("div", {
+          /* @__PURE__ */ jsx_runtime25.jsx("div", {
             className: "baslik-sekmeler",
-            children: sekmeler.map((s) => /* @__PURE__ */ jsx_runtime26.jsxs("div", {
+            children: sekmeler.map((s) => /* @__PURE__ */ jsx_runtime25.jsxs("div", {
               className: `sekme ${s.id === aktifSekme ? "aktif" : ""}`,
               draggable: true,
               onDragStart: (e) => {
@@ -42553,42 +41909,42 @@ ${SAKAI_BILGI}`,
                 }
               },
               children: [
-                /* @__PURE__ */ jsx_runtime26.jsx("span", {
+                /* @__PURE__ */ jsx_runtime25.jsx("span", {
                   className: "sekme-ikon",
                   children: sekmeIkon(s)
                 }),
-                /* @__PURE__ */ jsx_runtime26.jsx("span", {
+                /* @__PURE__ */ jsx_runtime25.jsx("span", {
                   className: "sekme-ad",
                   children: sekmeAd(s)
                 }),
-                /* @__PURE__ */ jsx_runtime26.jsx("button", {
+                /* @__PURE__ */ jsx_runtime25.jsx("button", {
                   type: "button",
                   className: "sekme-kapat",
                   onClick: (e) => {
                     e.stopPropagation();
                     sekmeKapat(s.id);
                   },
-                  children: /* @__PURE__ */ jsx_runtime26.jsx(Close, {
+                  children: /* @__PURE__ */ jsx_runtime25.jsx(Close, {
                     size: 10
                   })
                 })
               ]
             }, s.id))
           }),
-          /* @__PURE__ */ jsx_runtime26.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime25.jsxs("div", {
             className: "sekme-ekle-kap",
             ref: menuRef,
             children: [
-              /* @__PURE__ */ jsx_runtime26.jsx("button", {
+              /* @__PURE__ */ jsx_runtime25.jsx("button", {
                 type: "button",
                 className: `sekme-ekle ${menuAcik ? "acik" : ""}`,
                 title: t("tab.menu"),
                 onClick: () => setMenuAcik((v) => !v),
-                children: /* @__PURE__ */ jsx_runtime26.jsx(Plus2, {
+                children: /* @__PURE__ */ jsx_runtime25.jsx(Plus2, {
                   size: 13
                 })
               }),
-              menuAcik && /* @__PURE__ */ jsx_runtime26.jsx("div", {
+              menuAcik && /* @__PURE__ */ jsx_runtime25.jsx("div", {
                 className: "sekme-menu",
                 children: [
                   ["home", t("home.title")],
@@ -42601,7 +41957,7 @@ ${SAKAI_BILGI}`,
                   ["dev", t("tab.dev")],
                   ["logs", t("tab.logs")],
                   ["settings", t("tab.settings")]
-                ].filter(([k]) => ai || !["chat", "sessions", "logs"].includes(k)).map(([kind, label]) => /* @__PURE__ */ jsx_runtime26.jsx("button", {
+                ].filter(([k]) => ai || !["chat", "sessions", "logs"].includes(k)).map(([kind, label]) => /* @__PURE__ */ jsx_runtime25.jsx("button", {
                   type: "button",
                   onClick: () => kind === "settings" ? ayarAc("general") : sekmeAc(kind),
                   children: label
@@ -42609,23 +41965,23 @@ ${SAKAI_BILGI}`,
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime26.jsx("div", {
+          /* @__PURE__ */ jsx_runtime25.jsx("div", {
             className: "baslik-sag",
-            children: /* @__PURE__ */ jsx_runtime26.jsx(PencereKontrol, {
+            children: /* @__PURE__ */ jsx_runtime25.jsx(PencereKontrol, {
               t
             })
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime26.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime25.jsxs("div", {
         className: "icerik",
         children: [
           sekmeler.map((s) => {
             if (s.kind !== "chat")
               return null;
-            return /* @__PURE__ */ jsx_runtime26.jsx("div", {
+            return /* @__PURE__ */ jsx_runtime25.jsx("div", {
               className: `panel ${s.id === aktifSekme ? "" : "gizli"}`,
-              children: /* @__PURE__ */ jsx_runtime26.jsx(ChatPane, {
+              children: /* @__PURE__ */ jsx_runtime25.jsx(ChatPane, {
                 gateway,
                 threadId: s.threadId,
                 taslak: s.taslak,
@@ -42646,9 +42002,9 @@ ${SAKAI_BILGI}`,
               })
             }, s.id);
           }),
-          aktif.kind === "settings" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
+          aktif.kind === "settings" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
             className: "panel",
-            children: /* @__PURE__ */ jsx_runtime26.jsx(SettingsView, {
+            children: /* @__PURE__ */ jsx_runtime25.jsx(SettingsView, {
               gateway,
               onGateway: kaydetAdres,
               name: isim,
@@ -42681,7 +42037,7 @@ ${SAKAI_BILGI}`,
               hedefAnahtar: ayarHedef?.n ?? 0,
               mod: ayarMod,
               onMod: ayarModSec,
-              models: /* @__PURE__ */ jsx_runtime26.jsx(ModelsPanel, {
+              models: /* @__PURE__ */ jsx_runtime25.jsx(ModelsPanel, {
                 models: modeller,
                 off: kapali,
                 onOff: kapat,
@@ -42691,7 +42047,7 @@ ${SAKAI_BILGI}`,
                 duzenle: ayarMod === "edit",
                 t
               }),
-              account: /* @__PURE__ */ jsx_runtime26.jsx(ProfileView, {
+              account: /* @__PURE__ */ jsx_runtime25.jsx(ProfileView, {
                 name: isim,
                 persona: aktifProfil?.ad ?? "Default",
                 lang: dil,
@@ -42706,18 +42062,18 @@ ${SAKAI_BILGI}`,
                 swarms: sayilar.swarms ?? 0,
                 t
               }),
-              api: /* @__PURE__ */ jsx_runtime26.jsx(ApiView, {
+              api: /* @__PURE__ */ jsx_runtime25.jsx(ApiView, {
                 gateway,
                 acik,
                 t
               }),
-              purposes: /* @__PURE__ */ jsx_runtime26.jsx(PurposesView, {
+              purposes: /* @__PURE__ */ jsx_runtime25.jsx(PurposesView, {
                 gateway,
                 models: modeller,
                 duzenle: ayarMod === "edit",
                 t
               }),
-              themes: /* @__PURE__ */ jsx_runtime26.jsx(ThemesView, {
+              themes: /* @__PURE__ */ jsx_runtime25.jsx(ThemesView, {
                 temalar,
                 aktifId: aktifTema.id,
                 duzenle: ayarMod === "edit",
@@ -42731,13 +42087,13 @@ ${SAKAI_BILGI}`,
                 }),
                 t
               }),
-              connections: /* @__PURE__ */ jsx_runtime26.jsx(ConnectionsView, {
+              connections: /* @__PURE__ */ jsx_runtime25.jsx(ConnectionsView, {
                 gateway,
                 onChanged: () => setYenile((n) => n + 1),
                 duzenle: ayarMod === "edit",
                 t
               }),
-              persona: /* @__PURE__ */ jsx_runtime26.jsx(PersonaView, {
+              persona: /* @__PURE__ */ jsx_runtime25.jsx(PersonaView, {
                 profiller,
                 aktifId: profilId,
                 onSec: (id) => {
@@ -42753,11 +42109,11 @@ ${SAKAI_BILGI}`,
               t
             })
           }),
-          aktif.kind === "profile" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
+          aktif.kind === "profile" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
             className: "panel panel-kaydir",
-            children: /* @__PURE__ */ jsx_runtime26.jsx("div", {
+            children: /* @__PURE__ */ jsx_runtime25.jsx("div", {
               className: "sayfa-icerik",
-              children: /* @__PURE__ */ jsx_runtime26.jsx(ProfileView, {
+              children: /* @__PURE__ */ jsx_runtime25.jsx(ProfileView, {
                 name: isim,
                 persona: aktifProfil?.ad ?? "Default",
                 lang: dil,
@@ -42777,9 +42133,9 @@ ${SAKAI_BILGI}`,
           sekmeler.map((s) => {
             if (s.kind !== "browser")
               return null;
-            return /* @__PURE__ */ jsx_runtime26.jsx("div", {
+            return /* @__PURE__ */ jsx_runtime25.jsx("div", {
               className: `panel ${s.id === aktifSekme ? "" : "gizli"}`,
-              children: /* @__PURE__ */ jsx_runtime26.jsx(BrowserView, {
+              children: /* @__PURE__ */ jsx_runtime25.jsx(BrowserView, {
                 url: s.url,
                 onUrl: (u, ad) => {
                   setSekmeler((l) => l.map((x) => x.id === s.id ? { ...x, url: u } : x));
@@ -42792,9 +42148,9 @@ ${SAKAI_BILGI}`,
           sekmeler.map((s) => {
             if (s.kind !== "terminal")
               return null;
-            return /* @__PURE__ */ jsx_runtime26.jsx("div", {
+            return /* @__PURE__ */ jsx_runtime25.jsx("div", {
               className: `panel ${s.id === aktifSekme ? "" : "gizli"}`,
-              children: /* @__PURE__ */ jsx_runtime26.jsx(TerminalView, {
+              children: /* @__PURE__ */ jsx_runtime25.jsx(TerminalView, {
                 id: s.id,
                 shell: s.shell ?? shell,
                 nesil: s.nesil ?? 0,
@@ -42804,9 +42160,9 @@ ${SAKAI_BILGI}`,
               })
             }, s.id);
           }),
-          aktif.kind === "sessions" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
+          aktif.kind === "sessions" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
             className: "panel",
-            children: /* @__PURE__ */ jsx_runtime26.jsx(SessionsView, {
+            children: /* @__PURE__ */ jsx_runtime25.jsx(SessionsView, {
               threads,
               arsiv,
               onArsiv: setArsiv,
@@ -42817,9 +42173,9 @@ ${SAKAI_BILGI}`,
               t
             })
           }),
-          aktif.kind === "logs" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
+          aktif.kind === "logs" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
             className: "panel",
-            children: /* @__PURE__ */ jsx_runtime26.jsx(LogsView, {
+            children: /* @__PURE__ */ jsx_runtime25.jsx(LogsView, {
               olaylar,
               bilgi,
               why,
@@ -42828,36 +42184,36 @@ ${SAKAI_BILGI}`,
               t
             })
           }),
-          aktif.kind === "api" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
+          aktif.kind === "api" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
             className: "panel panel-kaydir",
-            children: /* @__PURE__ */ jsx_runtime26.jsx("div", {
+            children: /* @__PURE__ */ jsx_runtime25.jsx("div", {
               className: "sayfa-icerik",
-              children: /* @__PURE__ */ jsx_runtime26.jsx(ApiView, {
+              children: /* @__PURE__ */ jsx_runtime25.jsx(ApiView, {
                 gateway,
                 acik,
                 t
               })
             })
           }),
-          aktif.kind === "files" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
+          aktif.kind === "files" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
             className: "panel",
-            children: /* @__PURE__ */ jsx_runtime26.jsx(FilesView, {
+            children: /* @__PURE__ */ jsx_runtime25.jsx(FilesView, {
               t
             })
           }),
-          aktif.kind === "svg" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
+          aktif.kind === "svg" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
             className: "panel",
-            children: /* @__PURE__ */ jsx_runtime26.jsx(Editor, {
+            children: /* @__PURE__ */ jsx_runtime25.jsx(Editor, {
               t
             })
           }),
-          aktif.kind === "dev" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
+          aktif.kind === "dev" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
             className: "panel",
-            children: /* @__PURE__ */ jsx_runtime26.jsx(DevModeView, {})
+            children: /* @__PURE__ */ jsx_runtime25.jsx(DevModeView, {})
           }),
-          aktif.kind === "home" && /* @__PURE__ */ jsx_runtime26.jsx("div", {
+          aktif.kind === "home" && /* @__PURE__ */ jsx_runtime25.jsx("div", {
             className: "panel",
-            children: /* @__PURE__ */ jsx_runtime26.jsx(HomeView, {
+            children: /* @__PURE__ */ jsx_runtime25.jsx(HomeView, {
               ai,
               threads,
               gezinti,
@@ -42869,40 +42225,40 @@ ${SAKAI_BILGI}`,
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime26.jsxs("footer", {
+      /* @__PURE__ */ jsx_runtime25.jsxs("footer", {
         className: `durum ${ai ? "" : "ai-yok"}`,
         children: [
-          /* @__PURE__ */ jsx_runtime26.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime25.jsxs("div", {
             className: "durum-sol",
             children: [
-              /* @__PURE__ */ jsx_runtime26.jsx("button", {
+              /* @__PURE__ */ jsx_runtime25.jsx("button", {
                 type: "button",
                 className: "durum-nokta",
                 title: `${acik ? t("status.connected") : t("status.offline")} · ${t("tab.api")}`,
                 onClick: () => ayarAc("api"),
-                children: /* @__PURE__ */ jsx_runtime26.jsx("span", {
+                children: /* @__PURE__ */ jsx_runtime25.jsx("span", {
                   className: `nokta ${acik ? "iyi" : "kotu"}`
                 })
               }),
-              aktif.kind === "terminal" && shells.length > 0 && /* @__PURE__ */ jsx_runtime26.jsxs("span", {
+              aktif.kind === "terminal" && shells.length > 0 && /* @__PURE__ */ jsx_runtime25.jsxs("span", {
                 className: "durum-term",
                 children: [
-                  /* @__PURE__ */ jsx_runtime26.jsx("select", {
+                  /* @__PURE__ */ jsx_runtime25.jsx("select", {
                     className: "durum-sec",
                     value: aktif.shell ?? shell,
                     title: t("terminal.shell"),
                     onChange: (e) => setSekmeler((l) => l.map((x) => x.id === aktif.id ? { ...x, kind: "terminal", shell: e.target.value } : x)),
-                    children: shells.map((s) => /* @__PURE__ */ jsx_runtime26.jsx("option", {
+                    children: shells.map((s) => /* @__PURE__ */ jsx_runtime25.jsx("option", {
                       value: s.id,
                       children: s.ad
                     }, s.id))
                   }),
-                  /* @__PURE__ */ jsx_runtime26.jsx("button", {
+                  /* @__PURE__ */ jsx_runtime25.jsx("button", {
                     type: "button",
                     className: "durum-term-btn",
                     title: t("terminal.restart"),
                     onClick: () => setSekmeler((l) => l.map((x) => x.id === aktif.id && x.kind === "terminal" ? { ...x, nesil: (x.nesil ?? 0) + 1 } : x)),
-                    children: /* @__PURE__ */ jsx_runtime26.jsx(RotateCw2, {
+                    children: /* @__PURE__ */ jsx_runtime25.jsx(RotateCw2, {
                       size: 12
                     })
                   })
@@ -42910,10 +42266,10 @@ ${SAKAI_BILGI}`,
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime26.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime25.jsxs("div", {
             className: "durum-orta",
             children: [
-              /* @__PURE__ */ jsx_runtime26.jsx(Cycle, {
+              /* @__PURE__ */ jsx_runtime25.jsx(Cycle, {
                 label: t("intelligence"),
                 value: tier,
                 options: [
@@ -42924,7 +42280,7 @@ ${SAKAI_BILGI}`,
                 ],
                 onChange: tierSec
               }),
-              /* @__PURE__ */ jsx_runtime26.jsx(Cycle, {
+              /* @__PURE__ */ jsx_runtime25.jsx(Cycle, {
                 label: t("effort"),
                 value: effort,
                 options: ["auto", "low", "medium", "high"].map((lv) => ({
@@ -42933,7 +42289,7 @@ ${SAKAI_BILGI}`,
                 })),
                 onChange: (v) => secildi(v, setEffort, "sakai_effort")
               }),
-              /* @__PURE__ */ jsx_runtime26.jsx(Cycle, {
+              /* @__PURE__ */ jsx_runtime25.jsx(Cycle, {
                 label: t("turns"),
                 value: rounds,
                 options: ["auto", "low", "medium", "high"].map((lv) => ({
@@ -42942,10 +42298,10 @@ ${SAKAI_BILGI}`,
                 })),
                 onChange: (v) => secildi(v, setRounds, "sakai_rounds")
               }),
-              /* @__PURE__ */ jsx_runtime26.jsx("span", {
+              /* @__PURE__ */ jsx_runtime25.jsx("span", {
                 className: "durum-mod",
                 title: t("modality"),
-                children: /* @__PURE__ */ jsx_runtime26.jsx(Switch, {
+                children: /* @__PURE__ */ jsx_runtime25.jsx(Switch, {
                   checked: medya,
                   onChange: (v) => {
                     setMedya(v);
@@ -42955,41 +42311,41 @@ ${SAKAI_BILGI}`,
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime26.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime25.jsxs("div", {
             className: "durum-sag",
             children: [
-              /* @__PURE__ */ jsx_runtime26.jsx(PersonaMenu, {
+              /* @__PURE__ */ jsx_runtime25.jsx(PersonaMenu, {
                 profiller,
                 aktifId: profilId,
                 onSec: profilSec,
                 onEdit: () => ayarAc("persona"),
                 t
               }),
-              /* @__PURE__ */ jsx_runtime26.jsx(IconBtn, {
+              /* @__PURE__ */ jsx_runtime25.jsx(IconBtn, {
                 title: t("info.shortcuts"),
                 onClick: () => setInfoAcik(true),
-                children: /* @__PURE__ */ jsx_runtime26.jsx(InfoIcon, {})
+                children: /* @__PURE__ */ jsx_runtime25.jsx(InfoIcon, {})
               })
             ]
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime26.jsx(InfoDialog, {
+      /* @__PURE__ */ jsx_runtime25.jsx(InfoDialog, {
         open: infoAcik,
         onClose: () => setInfoAcik(false),
         gateway,
         version: SURUM,
         t
       }),
-      /* @__PURE__ */ jsx_runtime26.jsx(ConfirmDialog, {
+      /* @__PURE__ */ jsx_runtime25.jsx(ConfirmDialog, {
         onay,
         onClose: () => setOnay(null),
         t
       }),
-      /* @__PURE__ */ jsx_runtime26.jsx(Palette, {
+      /* @__PURE__ */ jsx_runtime25.jsx(Palette, {
         open: paletAcik,
         onClose: () => setPaletAcik(false),
-        commands: komutlar,
+        commands: aktifSekmeKind === "svg" ? [...komutlar, ...geoKomutlar] : komutlar,
         t
       })
     ]
@@ -43000,7 +42356,7 @@ if (kok) {
   const baslangic = [...HAZIR_TEMALAR, ...temalariOku(oku("sakai_temalar", []))];
   const secili = localStorage.getItem("sakai_tema") ?? "graphite";
   temaUygula(baslangic.find((x) => x.id === secili) ?? HAZIR_TEMALAR[0]);
-  import_client.createRoot(kok).render(/* @__PURE__ */ jsx_runtime26.jsx(App, {}));
+  import_client.createRoot(kok).render(/* @__PURE__ */ jsx_runtime25.jsx(App, {}));
 }
 export {
   App
