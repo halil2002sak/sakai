@@ -49,7 +49,7 @@ export function InfoDialog(props: {
     <div className="perde" onClick={props.onClose}>
       <div className="diyalog hakkinda" onClick={(e) => e.stopPropagation()} role="dialog">
         <Kapat onClose={props.onClose} />
-        <Wordmark width={112} className="hakkinda-logo" />
+        <Wordmark width={152} className="hakkinda-logo" />
         <p className="hakkinda-not">{t("info.note")}</p>
 
         <div className="hakkinda-tablo">

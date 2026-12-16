@@ -29,3 +29,5 @@ rewrite/*/dist/
 
 rewrite/setup-test/
 rewrite/sakai-setup.out
+
+.pi/

@@ -31966,7 +31966,7 @@ function InfoDialog(props) {
           onClose: props.onClose
         }),
         /* @__PURE__ */ jsx_runtime20.jsx(Wordmark, {
-          width: 112,
+          width: 152,
           className: "hakkinda-logo"
         }),
         /* @__PURE__ */ jsx_runtime20.jsx("p", {
@@ -32992,7 +32992,7 @@ ${SAKAI_BILGI}`,
             title: t("tab.home"),
             onClick: () => sekmeAc("home"),
             children: /* @__PURE__ */ jsx_runtime21.jsx(Wordmark, {
-              width: 58
+              width: 78
             })
           }),
           /* @__PURE__ */ jsx_runtime21.jsx("div", {

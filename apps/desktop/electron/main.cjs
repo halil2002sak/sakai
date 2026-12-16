@@ -2,7 +2,7 @@
 // Starts the local gateway and web server if they are not running,
 // then shows the app in a native window.
 
-const { app, BrowserWindow, Menu, shell, dialog, nativeTheme, ipcMain } = require("electron");
+const { app, BrowserWindow, Menu, Tray, nativeImage, shell, dialog, nativeTheme, ipcMain } = require("electron");
 const { spawn, spawnSync } = require("node:child_process");
 const net = require("node:net");
 const fs = require("node:fs");
@@ -228,7 +228,8 @@ async function boot() {
   }
 
   log("services ready, opening window");
-  createWindow();
+  const win = createWindow();
+  if (!SMOKE) createTray(win);
 }
 
 function createWindow() {
@@ -306,10 +307,21 @@ function createWindow() {
     log(`load failed ${code} ${desc} ${url}`);
   });
 
-  win.on("close", () => saveBounds(win));
+  winRef = win;
+
+  win.on("close", (e) => {
+    saveBounds(win);
+    // Tray varsa kapatma dugmesi pencereyi yalnizca gizler.
+    if (!quitting && !SMOKE && tray) {
+      e.preventDefault();
+      win.hide();
+      log("window hidden to tray");
+    }
+  });
   win.on("closed", () => {
     log("window closed");
-    app.quit();
+    if (winRef === win) winRef = null;
+    if (!tray || SMOKE) app.quit();
   });
 
   win.loadURL(WEB_URL);
@@ -319,6 +331,79 @@ function createWindow() {
 // --- window ref (terminal/dosya IPC icin) ---
 
 let winRef = null;
+let tray = null;
+let quitting = false;
+
+function trayGoster(win) {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+function windowsTaskbarDark() {
+  try {
+    const r = spawnSync(
+      "reg",
+      ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "/v", "AppsUseLightTheme"],
+      { windowsHide: true, encoding: "utf8" },
+    );
+    if (r.status === 0) return /AppsUseLightTheme\s+REG_DWORD\s+0x0\b/.test(r.stdout);
+  } catch {}
+  return true;
+}
+
+function trayImage() {
+  // Acik gorev cubugu -> koyu ikon; koyu gorev cubugu -> beyaz ikon.
+  const file = windowsTaskbarDark() ? "tray-dark.ico" : "tray-light.ico";
+  const img = nativeImage.createFromPath(path.join(__dirname, "tray", file));
+  if (!img.isEmpty()) return img;
+  return nativeImage.createFromPath(path.join(__dirname, "tray", "tray-idle.ico"));
+}
+
+function createTray(win) {
+  if (tray) return tray;
+  try {
+    const img = trayImage();
+    tray = new Tray(img.isEmpty() ? path.join(__dirname, "icon.png") : img);
+    tray.setToolTip("sakai");
+    tray.setContextMenu(
+      Menu.buildFromTemplate([
+        { label: "sakai'yi Aç", click: () => trayGoster(winRef) },
+        { type: "separator" },
+        {
+          label: "Çıkış",
+          click: () => {
+            quitting = true;
+            app.quit();
+          },
+        },
+      ]),
+    );
+    tray.on("click", () => {
+      const w = winRef;
+      if (!w || w.isDestroyed()) return;
+      if (w.isVisible() && !w.isMinimized()) w.hide();
+      else trayGoster(w);
+    });
+    tray.on("double-click", () => trayGoster(winRef));
+    // Windows tema degisince tray ikonunu guncelle.
+    let sonKoyu = windowsTaskbarDark();
+    const temaZamanlayici = setInterval(() => {
+      if (!tray || tray.isDestroyed()) return clearInterval(temaZamanlayici);
+      const koyu = windowsTaskbarDark();
+      if (koyu !== sonKoyu) {
+        sonKoyu = koyu;
+        tray.setImage(trayImage());
+      }
+    }, 4000);
+    log("tray ready");
+  } catch (err) {
+    log(`tray error: ${err && err.message}`);
+    tray = null;
+  }
+  return tray;
+}
 
 function buildMenu() {
   const template = [
@@ -608,7 +693,9 @@ const gotLock = app.requestSingleInstanceLock();if (!gotLock) {
     });
   });
 
-  app.on("window-all-closed", () => app.quit());
+  app.on("window-all-closed", () => {
+    if (!tray || SMOKE) app.quit();
+  });
   app.on("before-quit", () => {
     quitting = true;
     stopServices();

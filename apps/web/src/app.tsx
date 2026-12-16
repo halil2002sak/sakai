@@ -957,7 +957,7 @@ export function App() {
           title={t("tab.home")}
           onClick={() => sekmeAc("home")}
         >
-          <Wordmark width={58} />
+          <Wordmark width={78} />
         </button>
         <div className="baslik-sekmeler">
           {sekmeler.map((s) => (

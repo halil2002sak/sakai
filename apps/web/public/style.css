@@ -2728,7 +2728,7 @@ button:focus-visible {
 .kelime-logo {
   display: block;
   flex: none;
-  aspect-ratio: 3774.9 / 1039.1;
+  aspect-ratio: 5054 / 1039.1;
   background-color: currentColor;
   -webkit-mask: url("/logo.svg") center / contain no-repeat;
   mask: url("/logo.svg") center / contain no-repeat;

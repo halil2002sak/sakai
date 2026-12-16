@@ -1,0 +1,1432 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Geometri — geometrik çizim editörü</title>
+<style>
+  :root {
+    --bg: #0a0b0d;
+    --panel: #111317;
+    --line: #24272e;
+    --text: #e8e8e8;
+    --dim: #9aa0aa;
+    --mute: #5f6672;
+    --accent: #f1efe8;
+    --accent-text: #0d0e11;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text); overflow: hidden;
+    font: 12.5px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif;
+    user-select: none;
+  }
+  #app { height: 100vh; display: flex; flex-direction: column; }
+
+  header {
+    min-height: 46px; flex: 0 0 46px; display: flex; align-items: center; gap: 8px;
+    padding: 0 12px; background: var(--panel); border-bottom: 1px solid var(--line);
+    white-space: nowrap; overflow-x: auto;
+  }
+  .brand { display: flex; align-items: center; gap: 7px; font-weight: 700; letter-spacing: .06em; font-size: 12px; padding-right: 10px; border-right: 1px solid var(--line); height: 24px; }
+  .brand i { width: 14px; height: 14px; border: 2px solid var(--accent); border-radius: 50%; display: inline-block; box-shadow: inset 0 0 0 3px var(--panel); }
+  .group { display: flex; align-items: center; gap: 4px; }
+  .sep { width: 1px; height: 24px; background: var(--line); margin: 0 4px; }
+  .spacer { flex: 1; }
+
+  button {
+    font: inherit; color: var(--dim); background: transparent; border: 1px solid transparent;
+    border-radius: 6px; padding: 5px 9px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    line-height: 1.2;
+  }
+  button:hover { background: #1c1f25; color: var(--text); }
+  button.active { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+  button.ghost { border-color: var(--line); }
+  button:disabled { opacity: .35; cursor: default; pointer-events: none; }
+  button svg { width: 15px; height: 15px; flex: none; }
+
+  label.chk { display: inline-flex; align-items: center; gap: 5px; color: var(--dim); cursor: pointer; padding: 0 4px; }
+  input[type="number"], input[type="text"] {
+    background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 5px;
+    padding: 4px 6px; font: inherit; width: 56px; outline: none;
+  }
+  input[type="number"]:focus { border-color: #4a5260; }
+  input[type="color"] {
+    width: 30px; height: 24px; padding: 1px; background: var(--bg); border: 1px solid var(--line);
+    border-radius: 5px; cursor: pointer;
+  }
+
+  #main { flex: 1; display: flex; min-height: 0; }
+  #stage { flex: 1; position: relative; min-width: 0; background: var(--bg); }
+  #cv { width: 100%; height: 100%; display: block; touch-action: none; }
+  #hint {
+    position: absolute; left: 12px; bottom: 10px; color: var(--mute); font-size: 11px;
+    background: rgba(10,11,13,.72); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px;
+    pointer-events: none;
+  }
+  #zoomctl {
+    position: absolute; right: 12px; bottom: 10px; display: flex; align-items: center;
+    background: rgba(17,19,23,.92); border: 1px solid var(--line); border-radius: 8px;
+    overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,.35);
+  }
+  #zoomctl button { border: 0; border-radius: 0; padding: 6px 10px; color: var(--dim); font-size: 12px; }
+  #zoomctl button:hover { background: #1c1f25; color: var(--text); }
+  #zoomctl button + button { border-left: 1px solid var(--line); }
+  #zoomctl #zoomLabel { min-width: 54px; font-family: Consolas, monospace; }
+
+  aside {
+    width: 238px; flex: 0 0 238px; background: var(--panel); border-left: 1px solid var(--line);
+    overflow-y: auto; padding-bottom: 12px;
+  }
+  aside section { padding: 12px; border-bottom: 1px solid var(--line); }
+  aside h3 {
+    margin: 0 0 9px; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--dim); font-weight: 600; display: flex; align-items: center; justify-content: space-between;
+  }
+  .style-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .style-line span { color: var(--mute); font-size: 10.5px; }
+  .style-line input[type="number"] { width: 62px; }
+  .empty-note { color: var(--mute); font-size: 11px; line-height: 1.5; }
+  .selinfo { color: var(--dim); font-size: 12px; margin-bottom: 8px; line-height: 1.5; }
+  .selinfo b { color: var(--text); font-weight: 500; }
+
+  footer {
+    height: 26px; flex: 0 0 26px; display: flex; align-items: center; gap: 14px;
+    padding: 0 12px; background: var(--panel); border-top: 1px solid var(--line);
+    color: var(--dim); font-size: 11px; font-family: Consolas, "Segoe UI", monospace;
+  }
+  footer .sp { flex: 1; }
+  footer b { color: var(--text); font-weight: 500; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%);
+    background: var(--accent); color: var(--accent-text); font-weight: 600;
+    padding: 7px 14px; border-radius: 8px; opacity: 0; pointer-events: none;
+    transition: opacity .18s; z-index: 10;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><i></i>GEOMETRI</div>
+
+    <div class="group" id="tools">
+      <button class="tool active" data-tool="select" title="Seç / Taşı / Boyutlandır (V)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 3l14 9-6.5 1.5L10 20 5 3Z"/></svg>Seç
+      </button>
+      <button class="tool" data-tool="rect" title="Kare / Dikdörtgen (R, Shift = kare)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="1"/></svg>Kare
+      </button>
+      <button class="tool" data-tool="circle" title="Daire (C)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/></svg>Daire
+      </button>
+      <button class="tool" data-tool="eraser" title="Sihirli Değnek — parça işaretle: sil veya birleştir (E)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20L15 9"/><path d="M14 5l1.2 2.3L17.5 8.5l-2.3 1.2L14 12l-1.2-2.3L10.5 8.5l2.3-1.2L14 5Z" fill="currentColor" stroke="none"/><path d="M19 14l.7 1.3 1.3.7-1.3.7L19 18l-.7-1.3-1.3-.7 1.3-.7L19 14Z" fill="currentColor" stroke="none"/></svg>Değnek
+      </button>
+    </div>
+
+    <div class="sep"></div>
+    <button class="ghost" id="undoBtn" title="Geri al (Ctrl+Z)" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+    </button>
+    <button class="ghost" id="redoBtn" title="İleri al (Ctrl+Y)" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>
+    </button>
+
+    <div class="sep"></div>
+    <label class="chk" title="Izgaraya yapıştır">
+      <input type="checkbox" id="snapChk" checked /> Mıknatıs
+    </label>
+    <label class="chk">Izgara <input type="number" id="gridInput" value="4" min="0.5" max="200" step="any" /> px</label>
+
+    <button class="ghost" id="thinBtn" title="İnce çizgi modu — şekillerin iç yapısını ve iç içe parçaları gör (T)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg>İnce Çizgi
+    </button>
+
+    <div class="spacer"></div>
+    <button class="ghost" id="svgBtn" title="SVG indir">SVG</button>
+    <button class="ghost" id="pngBtn" title="PNG indir">PNG</button>
+  </header>
+
+  <div id="main">
+    <div id="stage">
+      <canvas id="cv"></canvas>
+      <div id="hint"></div>
+      <div id="zoomctl" title="Yakınlaştırma">
+        <button id="zoomOut" title="Uzaklaş (-)">−</button>
+        <button id="zoomLabel" title="%100'e dön">100%</button>
+        <button id="zoomIn" title="Yakınlaş (+)">+</button>
+        <button id="zoomFit" title="Çizime sığdır (0)">Sığdır</button>
+      </div>
+    </div>
+
+    <aside>
+      <section>
+        <h3>Tuval <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--mute)">sonsuz</span></h3>
+        <div class="style-line">
+          <button class="ghost" id="fitBtn">Çizime Sığdır</button>
+          <button class="ghost" id="clearBtn">Temizle</button>
+        </div>
+        <div class="empty-note" style="margin-top:8px">Sınır yok. SVG/PNG, çizime 32 px boşlukla kırpılarak aktarılır.</div>
+      </section>
+
+      <section>
+        <h3>Stil <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--mute)">tek katman · dolu şekiller</span></h3>
+        <div class="style-line">
+          <span>Renk</span>
+          <input type="color" id="newStroke" value="#f1efe8" />
+        </div>
+      </section>
+
+      <section id="erasePanel" style="display:none">
+        <h3>Değnek <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--mute)">işaretle → uygula</span></h3>
+        <div class="style-line" style="margin-bottom:9px">
+          <button class="ghost active" id="modeDeleteBtn">Sil</button>
+          <button class="ghost" id="modeMergeBtn">Birleştir</button>
+        </div>
+        <div id="eraseInfo" class="empty-note">Parçalara tıkla: kırmızı işaretlenir. Tekrar tıkla: işaret kalkar. Sonra Enter ya da aşağıdaki düğme.</div>
+        <div class="style-line" style="margin-top:9px">
+          <button class="ghost" id="applyEraseBtn" disabled>İşaretlileri Sil</button>
+          <button class="ghost" id="clearMarksBtn">Temizle</button>
+        </div>
+      </section>
+
+      <section>
+        <h3>Seçili</h3>
+        <div id="props"><div class="empty-note">Bir çizgiye tıkla. Tutamaçlardan boyutlandır, oklarla taşı, Delete ile sil.</div></div>
+      </section>
+    </aside>
+  </div>
+
+  <footer>
+    <span>X <b id="stX">—</b> Y <b id="stY">—</b></span>
+    <span id="stInfo"></span>
+    <span class="sp"></span>
+    <span>Izgara <b id="stGrid">4</b></span>
+    <span>Zoom <b id="stZoom">100%</b></span>
+    <span id="stCount"></span>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="polygon-clipping.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const cv = $("cv"), ctx = cv.getContext("2d");
+  const stage = $("stage");
+  const LS_KEY = "geometri-editor-v4";
+  const EXPORT_PAD = 32;
+
+  // ---------------- durum ----------------
+  let state = { shapes: [], seq: 0 };
+  let view = { ox: 0, oy: 0, zoom: 1 };
+  let tool = "select";
+  let selection = new Set();
+  let snapOn = true;
+  let thinMode = false;
+  let gridSize = 4;
+  let style = { stroke: "#f1efe8", sw: 4 };
+  let wandMode = "delete";
+  let cursor = { sx: 0, sy: 0, wx: 0, wy: 0 };
+  let draft = null;
+  let drag = null;
+  let pending = null;
+  let spaceDown = false;
+  let past = [], future = [];
+  let beforeDrag = null;
+
+  // ---------------- yardımcılar ----------------
+  const snapVal = (v) => (snapOn ? Math.round(v / gridSize) * gridSize : Math.round(v * 100) / 100);
+  const snapPt = (x, y) => [snapVal(x), snapVal(y)];
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const shape = (id) => state.shapes.find((s) => s.id === id);
+  function nextId() { state.seq += 1; return "s" + state.seq; }
+  function selectedShapes() { return state.shapes.filter((s) => selection.has(s.id)); }
+
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 1400);
+  }
+
+  function pageSnapshot() { return JSON.stringify({ shapes: state.shapes, seq: state.seq }); }
+  function restoreSnapshot(json) {
+    const d = JSON.parse(json);
+    state.shapes = d.shapes || [];
+    state.seq = d.seq || 624;
+    const ids = new Set(state.shapes.map((s) => s.id));
+    selection = new Set([...selection].filter((id) => ids.has(id)));
+    markData = null; marks.clear(); hoverMarkKey = null;
+    renderAll();
+  }
+  function saveUndo() {
+    past.push(pageSnapshot());
+    if (past.length > 120) past.shift();
+    future = [];
+    updateUndoButtons();
+  }
+  function undo() {
+    if (!past.length) return;
+    future.push(pageSnapshot());
+    restoreSnapshot(past.pop());
+    updateUndoButtons();
+    scheduleSave();
+  }
+  function redo() {
+    if (!future.length) return;
+    past.push(pageSnapshot());
+    restoreSnapshot(future.pop());
+    updateUndoButtons();
+    scheduleSave();
+  }
+  function updateUndoButtons() {
+    $("undoBtn").disabled = past.length === 0;
+    $("redoBtn").disabled = future.length === 0;
+  }
+
+  let saveTimer;
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(LS_KEY, JSON.stringify({
+          shapes: state.shapes, seq: state.seq, view, gridSize, snapOn, thinMode, style,
+        }));
+      } catch {}
+    }, 250);
+  }
+
+  function shapeName(s, i) {
+    return ({ line: "Çizgi", rect: "Kare", circle: "Daire", poly: "Çizgi Parçası" }[s.type] || s.type) + " " + (i + 1);
+  }
+
+  // ---------------- geometri ----------------
+  function toWorld(sx, sy) { return { x: (sx - view.ox) / view.zoom, y: (sy - view.oy) / view.zoom }; }
+  function distToSeg(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const l2 = dx * dx + dy * dy;
+    if (l2 === 0) return Math.hypot(px - x1, py - y1);
+    let t = ((px - x1) * dx + (py - y1) * dy) / l2;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+  function rdp(points, eps) {
+    if (points.length < 3) return points;
+    const keep = new Uint8Array(points.length);
+    keep[0] = 1; keep[points.length - 1] = 1;
+    const stack = [[0, points.length - 1]];
+    while (stack.length) {
+      const [a, b] = stack.pop();
+      let maxD = -1, idx = -1;
+      const ax = points[a][0], ay = points[a][1], bx = points[b][0], by = points[b][1];
+      for (let i = a + 1; i < b; i++) {
+        const d = distToSeg(points[i][0], points[i][1], ax, ay, bx, by);
+        if (d > maxD) { maxD = d; idx = i; }
+      }
+      if (maxD > eps && idx !== -1) { keep[idx] = 1; stack.push([a, idx], [idx, b]); }
+    }
+    const out = [];
+    for (let i = 0; i < points.length; i++) if (keep[i]) out.push(points[i]);
+    return out;
+  }
+
+  function bbox(s) {
+    if (s.type === "line") return { x: Math.min(s.x1, s.x2), y: Math.min(s.y1, s.y2), w: Math.abs(s.x2 - s.x1), h: Math.abs(s.y2 - s.y1) };
+    if (s.type === "rect") return { x: Math.min(s.x, s.x + s.w), y: Math.min(s.y, s.y + s.h), w: Math.abs(s.w), h: Math.abs(s.h) };
+    if (s.type === "circle") return { x: s.cx - s.r, y: s.cy - s.r, w: s.r * 2, h: s.r * 2 };
+    if (s.type === "poly") {
+      const xs = s.points.map((p) => p[0]), ys = s.points.map((p) => p[1]);
+      const x = Math.min(...xs), y = Math.min(...ys);
+      return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+    }
+    return { x: 0, y: 0, w: 0, h: 0 };
+  }
+  function contentBounds() {
+    if (!state.shapes.length) return null;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const s of state.shapes) {
+      const bb = bbox(s), ext = (s.sw || 0) / 2;
+      minX = Math.min(minX, bb.x - ext); minY = Math.min(minY, bb.y - ext);
+      maxX = Math.max(maxX, bb.x + bb.w + ext); maxY = Math.max(maxY, bb.y + bb.h + ext);
+    }
+    return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+  }
+  function fitView() {
+    const cw = stage.clientWidth, ch = stage.clientHeight, pad = 90;
+    const bb = contentBounds();
+    if (!bb) { view.zoom = 1; view.ox = cw / 2; view.oy = ch / 2; }
+    else {
+      const z = Math.min((cw - pad * 2) / Math.max(1, bb.w), (ch - pad * 2) / Math.max(1, bb.h));
+      view.zoom = Math.max(0.05, Math.min(20, z));
+      view.ox = (cw - bb.w * view.zoom) / 2 - bb.x * view.zoom;
+      view.oy = (ch - bb.h * view.zoom) / 2 - bb.y * view.zoom;
+    }
+    draw(); updateStatus(); scheduleSave();
+  }
+
+  // ---------------- çizim ----------------
+  function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = stage.clientWidth, h = stage.clientHeight;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    cv.style.width = w + "px"; cv.style.height = h + "px";
+    draw();
+  }
+
+  function isClosedShape(s) {
+    return s.type === "rect" || s.type === "circle" || (s.type === "poly" && !!s.closed);
+  }
+  function traceShape(c, s) {
+    c.beginPath();
+    if (s.type === "line") { c.moveTo(s.x1, s.y1); c.lineTo(s.x2, s.y2); }
+    else if (s.type === "rect") { c.rect(Math.min(s.x, s.x + s.w), Math.min(s.y, s.y + s.h), Math.abs(s.w), Math.abs(s.h)); }
+    else if (s.type === "circle") { c.arc(s.cx, s.cy, Math.abs(s.r), 0, Math.PI * 2); }
+    else if (s.type === "poly") {
+      s.points.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])));
+      if (s.closed) c.closePath();
+      if (s.closed && Array.isArray(s.holes)) {
+        for (const h of s.holes) {
+          if (!h.length) continue;
+          h.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])));
+          c.closePath();
+        }
+      }
+    }
+  }
+  function paintShape(c, s, forceNormal) {
+    const color = s.stroke || "#f1efe8";
+    const closed = isClosedShape(s);
+    c.save();
+    c.lineCap = "round"; c.lineJoin = "round";
+    traceShape(c, s);
+    if (thinMode && !forceNormal) {
+      // 0px mantiginda ince yapi cizgisi (ekranda sabit 1.2px)
+      c.strokeStyle = color;
+      c.lineWidth = 1.2 / view.zoom;
+      c.stroke();
+    } else if (closed) {
+      // kapali sekil: dis cizgi yok, sadece dolu (delikler evenodd)
+      c.fillStyle = color;
+      c.fill("evenodd");
+    } else {
+      // acik sekil: cizgi
+      c.strokeStyle = color;
+      c.lineWidth = s.sw || 4;
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  function drawShape(c, s, selected) {
+    paintShape(c, s);
+    if (selected) {
+      const bb = bbox(s), pad = 8 / view.zoom;
+      c.save();
+      c.setLineDash([5 / view.zoom, 4 / view.zoom]);
+      c.lineWidth = 1.2 / view.zoom;
+      c.strokeStyle = "#7fb4ff";
+      c.strokeRect(bb.x - pad, bb.y - pad, bb.w + pad * 2, bb.h + pad * 2);
+      c.restore();
+    }
+  }
+
+  function getHandles(s) {
+    if (s.type === "line") return [{ h: "p1", x: s.x1, y: s.y1 }, { h: "p2", x: s.x2, y: s.y2 }];
+    if (s.type === "rect") {
+      const x0 = Math.min(s.x, s.x + s.w), x1 = Math.max(s.x, s.x + s.w);
+      const y0 = Math.min(s.y, s.y + s.h), y1 = Math.max(s.y, s.y + s.h);
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      return [
+        { h: "nw", x: x0, y: y0 }, { h: "n", x: mx, y: y0 }, { h: "ne", x: x1, y: y0 },
+        { h: "e", x: x1, y: my }, { h: "se", x: x1, y: y1 }, { h: "s", x: mx, y: y1 },
+        { h: "sw", x: x0, y: y1 }, { h: "w", x: x0, y: my },
+      ];
+    }
+    if (s.type === "circle") return [
+      { h: "e", x: s.cx + s.r, y: s.cy }, { h: "w", x: s.cx - s.r, y: s.cy },
+      { h: "n", x: s.cx, y: s.cy - s.r }, { h: "s", x: s.cx, y: s.cy + s.r },
+    ];
+    if (s.type === "poly") {
+      if (s.points.length <= 12) return s.points.map((p, i) => ({ h: "v" + i, x: p[0], y: p[1], idx: i }));
+      const bb = bbox(s);
+      return [
+        { h: "nw", x: bb.x, y: bb.y }, { h: "ne", x: bb.x + bb.w, y: bb.y },
+        { h: "se", x: bb.x + bb.w, y: bb.y + bb.h }, { h: "sw", x: bb.x, y: bb.y + bb.h },
+      ];
+    }
+    return [];
+  }
+
+  function hitHandle(wx, wy) {
+    if (selection.size !== 1) return null;
+    const s = shape([...selection][0]);
+    if (!s) return null;
+    const tol = 14 / view.zoom;
+    let best = null, bd = Infinity;
+    for (const h of getHandles(s)) {
+      const d = Math.hypot(wx - h.x, wy - h.y);
+      if (d <= tol && d < bd) { bd = d; best = h; }
+    }
+    return best;
+  }
+
+  function drawHandles(c) {
+    if (selection.size !== 1) return;
+    const s = shape([...selection][0]);
+    if (!s) return;
+    const r = 6.5 / view.zoom;
+    c.save();
+    for (const h of getHandles(s)) {
+      c.fillStyle = "#7fb4ff";
+      c.strokeStyle = "#0a0b0d";
+      c.lineWidth = 2 / view.zoom;
+      c.beginPath(); c.rect(h.x - r, h.y - r, r * 2, r * 2); c.fill(); c.stroke();
+    }
+    c.restore();
+  }
+
+  function applyResize(s, d, pt, shiftKey) {
+    const o = d.orig, [wx, wy] = pt;
+    if (s.type === "line") {
+      if (d.handle === "p1") { s.x1 = wx; s.y1 = wy; } else { s.x2 = wx; s.y2 = wy; }
+      return;
+    }
+    if (s.type === "rect") {
+      let x0 = Math.min(o.x, o.x + o.w), x1 = Math.max(o.x, o.x + o.w);
+      let y0 = Math.min(o.y, o.y + o.h), y1 = Math.max(o.y, o.y + o.h);
+      const h = d.handle;
+      if (h.includes("w")) x0 = wx;
+      if (h.includes("e")) x1 = wx;
+      if (h.includes("n")) y0 = wy;
+      if (h.includes("s")) y1 = wy;
+      if (shiftKey && h.length === 2) {
+        const m = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+        const ax = h.includes("w") ? Math.max(o.x, o.x + o.w) : Math.min(o.x, o.x + o.w);
+        const ay = h.includes("n") ? Math.max(o.y, o.y + o.h) : Math.min(o.y, o.y + o.h);
+        if (h.includes("w")) { x1 = ax; x0 = ax - m; } else { x0 = ax; x1 = ax + m; }
+        if (h.includes("n")) { y1 = ay; y0 = ay - m; } else { y0 = ay; y1 = ay + m; }
+      }
+      s.x = Math.min(x0, x1); s.y = Math.min(y0, y1);
+      s.w = Math.abs(x1 - x0); s.h = Math.abs(y1 - y0);
+      return;
+    }
+    if (s.type === "circle") {
+      if (d.handle === "e" || d.handle === "w") s.r = Math.max(0.01, Math.abs(wx - o.cx));
+      else s.r = Math.max(0.01, Math.abs(wy - o.cy));
+      return;
+    }
+    if (s.type === "poly") {
+      if (d.handle.startsWith("v")) {
+        const idx = Number(d.handle.slice(1));
+        s.points = o.points.map((p, i) => (i === idx ? [wx, wy] : [p[0], p[1]]));
+      } else {
+        const bb = bbox(o);
+        let x0 = bb.x, x1 = bb.x + bb.w, y0 = bb.y, y1 = bb.y + bb.h;
+        if (d.handle === "nw" || d.handle === "sw") x0 = wx; else x1 = wx;
+        if (d.handle === "nw" || d.handle === "ne") y0 = wy; else y1 = wy;
+        if (Math.abs(x1 - x0) < 0.01 || Math.abs(y1 - y0) < 0.01) return;
+        if (x1 < x0) { const t = x0; x0 = x1; x1 = t; }
+        if (y1 < y0) { const t = y0; y0 = y1; y1 = t; }
+        const ow = Math.max(0.01, bb.w), oh = Math.max(0.01, bb.h);
+        const mapPt = (p) => [
+          x0 + ((p[0] - bb.x) / ow) * (x1 - x0),
+          y0 + ((p[1] - bb.y) / oh) * (y1 - y0),
+        ];
+        s.points = o.points.map(mapPt);
+        if (Array.isArray(o.holes)) s.holes = o.holes.map((h) => h.map(mapPt));
+      }
+    }
+  }
+
+  function draw() {
+    const dpr = window.devicePixelRatio || 1;
+    const cw = stage.clientWidth, ch = stage.clientHeight;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.fillStyle = "#0a0b0d";
+    ctx.fillRect(0, 0, cw, ch);
+
+    ctx.save();
+    ctx.translate(view.ox, view.oy);
+    ctx.scale(view.zoom, view.zoom);
+
+    // sonsuz ızgara: küçük hücre = gridSize (4px), büyük kutu = 4×4 hücre
+    const wx0 = (0 - view.ox) / view.zoom, wy0 = (0 - view.oy) / view.zoom;
+    const wx1 = (cw - view.ox) / view.zoom, wy1 = (ch - view.oy) / view.zoom;
+    let step = gridSize;
+    while (step * view.zoom < 3) step *= 5;
+    const i0 = Math.floor(wx0 / step), i1 = Math.ceil(wx1 / step);
+    const j0 = Math.floor(wy0 / step), j1 = Math.ceil(wy1 / step);
+    ctx.lineWidth = 1 / view.zoom;
+    for (let i = i0; i <= i1; i++) {
+      const x = i * step;
+      const major = ((i % 4) + 4) % 4 === 0;
+      ctx.strokeStyle = major ? "#2a2e37" : "#15171d";
+      ctx.beginPath(); ctx.moveTo(x, wy0); ctx.lineTo(x, wy1); ctx.stroke();
+    }
+    for (let j = j0; j <= j1; j++) {
+      const y = j * step;
+      const major = ((j % 4) + 4) % 4 === 0;
+      ctx.strokeStyle = major ? "#2a2e37" : "#15171d";
+      ctx.beginPath(); ctx.moveTo(wx0, y); ctx.lineTo(wx1, y); ctx.stroke();
+    }
+    // orijin ekseni
+    ctx.strokeStyle = "#39414f";
+    ctx.lineWidth = 1.2 / view.zoom;
+    ctx.beginPath(); ctx.moveTo(wx0, 0); ctx.lineTo(wx1, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, wy0); ctx.lineTo(0, wy1); ctx.stroke();
+
+    for (const s of state.shapes) drawShape(ctx, s, selection.has(s.id));
+
+    if (drag?.kind === "marquee") {
+      const x = Math.min(drag.startW[0], drag.curW[0]), y = Math.min(drag.startW[1], drag.curW[1]);
+      const w = Math.abs(drag.curW[0] - drag.startW[0]), h = Math.abs(drag.curW[1] - drag.startW[1]);
+      ctx.save();
+      ctx.fillStyle = "rgba(127,180,255,.12)";
+      ctx.strokeStyle = "#7fb4ff";
+      ctx.lineWidth = 1.2 / view.zoom;
+      ctx.setLineDash([5 / view.zoom, 4 / view.zoom]);
+      ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h);
+      ctx.restore();
+    }
+    if (tool === "select" && !draft) drawHandles(ctx);
+    if (draft) drawShape(ctx, draft, false);
+
+    // değnek: işaretli ve üzerine gelinen ALANLARI doldur
+    if (tool === "eraser") {
+      const md = ensureMarkData();
+      ctx.save();
+      for (const f of md.faces) {
+        const isMarked = marks.has(f.key);
+        const isHover = hoverMarkKey === f.key;
+        if (!isMarked && !isHover) continue;
+        ctx.save();
+        ctx.beginPath();
+        f.outer.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+        ctx.closePath();
+        for (const h of f.holes) {
+          h.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+          ctx.closePath();
+        }
+        ctx.fillStyle = isMarked ? (isHover ? "rgba(255,140,140,.42)" : "rgba(255,107,107,.38)") : "rgba(255,184,107,.30)";
+        ctx.fill("evenodd");
+        ctx.strokeStyle = isMarked ? (isHover ? "#ff9a9a" : "#ff6b6b") : "#ffb86b";
+        ctx.lineWidth = 1.6 / view.zoom;
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // ---------------- isabet testi (tek katman, geometrik) ----------------
+  function strokeDistance(s, x, y) {
+    if (s.type === "line") return distToSeg(x, y, s.x1, s.y1, s.x2, s.y2);
+    if (s.type === "rect") {
+      const x0 = Math.min(s.x, s.x + s.w), x1 = Math.max(s.x, s.x + s.w);
+      const y0 = Math.min(s.y, s.y + s.h), y1 = Math.max(s.y, s.y + s.h);
+      return Math.min(
+        distToSeg(x, y, x0, y0, x1, y0), distToSeg(x, y, x1, y0, x1, y1),
+        distToSeg(x, y, x1, y1, x0, y1), distToSeg(x, y, x0, y1, x0, y0),
+      );
+    }
+    if (s.type === "circle") return Math.abs(Math.hypot(x - s.cx, y - s.cy) - Math.abs(s.r));
+    if (s.type === "poly") {
+      let d = Infinity;
+      const ringDist = (pts) => {
+        let dd = Infinity;
+        for (let i = 0; i < pts.length - 1; i++) {
+          dd = Math.min(dd, distToSeg(x, y, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]));
+        }
+        if (pts.length > 2 && s.closed) {
+          const a = pts[pts.length - 1], b = pts[0];
+          dd = Math.min(dd, distToSeg(x, y, a[0], a[1], b[0], b[1]));
+        }
+        return dd;
+      };
+      d = ringDist(s.points);
+      if (Array.isArray(s.holes)) for (const h of s.holes) d = Math.min(d, ringDist(h));
+      return d;
+    }
+    return Infinity;
+  }
+  function pointInShape(s, x, y) {
+    if (s.type === "rect") {
+      const x0 = Math.min(s.x, s.x + s.w), x1 = Math.max(s.x, s.x + s.w);
+      const y0 = Math.min(s.y, s.y + s.h), y1 = Math.max(s.y, s.y + s.h);
+      return x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    }
+    if (s.type === "circle") return Math.hypot(x - s.cx, y - s.cy) <= Math.abs(s.r);
+    if (s.type === "poly" && s.closed) {
+      let inside = false;
+      const pts = s.points;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+        if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+      }
+      if (!inside) return false;
+      if (Array.isArray(s.holes)) {
+        for (const h of s.holes) {
+          let hin = false;
+          for (let i = 0, j = h.length - 1; i < h.length; j = i++) {
+            const xi = h[i][0], yi = h[i][1], xj = h[j][0], yj = h[j][1];
+            if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hin = !hin;
+          }
+          if (hin) return false;
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+  function hitTest(wx, wy) {
+    // TEK KATMAN: cizim sirasi/ustte olma yok; secim tamamen geometrik.
+    const tol = 14 / view.zoom;
+    let best = null, bestD = Infinity;
+    if (!thinMode) {
+      // dolu modda: icinde bulundugun en kucuk alan (esitlikte kucuk id)
+      let bestArea = Infinity;
+      for (const s of state.shapes) {
+        if (!isClosedShape(s) || !pointInShape(s, wx, wy)) continue;
+        const bb = bbox(s);
+        const area = Math.max(1, bb.w * bb.h);
+        if (area < bestArea - 1e-6 || (Math.abs(area - bestArea) <= 1e-6 && best && s.id < best.id)) {
+          bestArea = area;
+          best = s;
+        }
+      }
+      if (best) return best;
+    }
+    // ince modda veya disarida: en yakin cizgi
+    best = null; bestD = Infinity;
+    for (const s of state.shapes) {
+      const d = strokeDistance(s, wx, wy);
+      const half = thinMode ? 1.2 / view.zoom : (isClosedShape(s) ? 1.2 / view.zoom : (s.sw || 4) / 2);
+      if (d <= tol + half && d < bestD) { bestD = d; best = s; }
+    }
+    return best;
+  }
+
+  // ---------------- değnek: şekillerin otomatik böldüğü ALANLARI işaretle (polygon-clipping) ----------------
+  function pointInPoly(x, y, pts) {
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  function polyArea(pts) {
+    let s = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      s += a[0] * b[1] - b[0] * a[1];
+    }
+    return s / 2;
+  }
+
+  function closeRing(pts) {
+    const r = pts.map((p) => [p[0], p[1]]);
+    if (r.length) {
+      const a = r[0], b = r[r.length - 1];
+      if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 1e-9) r.push([a[0], a[1]]);
+    }
+    return r;
+  }
+
+  // bizim sekil -> polygon-clipping MultiPolygon (kapali halkalar)
+  function shapeToMP(s) {
+    if (s.type === "rect") {
+      const x0 = Math.min(s.x, s.x + s.w), x1 = Math.max(s.x, s.x + s.w);
+      const y0 = Math.min(s.y, s.y + s.h), y1 = Math.max(s.y, s.y + s.h);
+      return [[[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]]];
+    }
+    if (s.type === "circle") {
+      const r = Math.abs(s.r);
+      const N = Math.max(48, Math.min(200, Math.round((Math.PI * 2 * r) / 6)));
+      const ring = [];
+      for (let i = 0; i <= N; i++) {
+        const a = (i % N) * (Math.PI * 2) / N;
+        ring.push([s.cx + Math.cos(a) * r, s.cy + Math.sin(a) * r]);
+      }
+      return [[ring]];
+    }
+    if (s.type === "poly" && s.closed && s.points.length >= 3) {
+      const poly = [closeRing(s.points)];
+      if (Array.isArray(s.holes)) {
+        for (const h of s.holes) if (h.length >= 3) poly.push(closeRing(h));
+      }
+      return [[...poly]];
+    }
+    return null;
+  }
+
+  let markData = null;
+  let marks = new Set();
+  let hoverMarkKey = null;
+
+  // Tüm sekilleri boolean olarak sirayla bol -> birbirinden ayrik ALANLAR (faces)
+  function buildRegionData() {
+    const pc = window.polygonClipping;
+    const faces = []; // Polygon[] (her biri [outer, ...holes], halkalar kapali)
+    const color = state.shapes.length ? (state.shapes[0].stroke || style.stroke) : style.stroke;
+    if (!pc) return { faces: [], color };
+    const safe = (fn, fallback) => {
+      try { return fn(); } catch { return fallback; }
+    };
+    for (const s of state.shapes) {
+      const M = shapeToMP(s);
+      if (!M || !M.length) continue;
+      let leftover = M;
+      const next = [];
+      for (const Fpoly of faces) {
+        const F = [Fpoly];
+        const inter = safe(() => pc.intersection(F, M), []);
+        if (inter && inter.length) next.push(...inter);
+        const fRest = safe(() => pc.difference(F, M), F);
+        if (fRest && fRest.length) next.push(...fRest);
+        if (leftover && leftover.length) leftover = safe(() => pc.difference(leftover, F), []);
+        if (!leftover || !leftover.length) leftover = [];
+      }
+      if (leftover && leftover.length) next.push(...leftover);
+      faces.length = 0;
+      faces.push(...next);
+    }
+    const out = [];
+    for (const poly of faces) {
+      if (!poly || !poly.length) continue;
+      const outer = poly[0].slice(0, -1).map((p) => [p[0], p[1]]);
+      if (outer.length < 3) continue;
+      const holes = [];
+      for (let i = 1; i < poly.length; i++) {
+        const h = poly[i].slice(0, -1).map((p) => [p[0], p[1]]);
+        if (h.length >= 3) holes.push(h);
+      }
+      let area = Math.abs(polyArea(outer));
+      for (const h of holes) area -= Math.abs(polyArea(h));
+      if (area < 0.5) continue;
+      out.push({ key: "f" + out.length, outer, holes, area, poly });
+    }
+    return { faces: out, color };
+  }
+
+  function ensureMarkData() {
+    if (!markData) markData = buildRegionData();
+    return markData;
+  }
+
+  function findFaceAt(wx, wy) {
+    const md = ensureMarkData();
+    let best = null, bestArea = Infinity;
+    for (const f of md.faces) {
+      if (!pointInPoly(wx, wy, f.outer)) continue;
+      if (f.holes.some((h) => pointInPoly(wx, wy, h))) continue;
+      if (f.area < bestArea) { bestArea = f.area; best = f; }
+    }
+    return best;
+  }
+
+  function toggleMarkAt(wx, wy) {
+    const f = findFaceAt(wx, wy);
+    if (!f) { hoverMarkKey = null; draw(); updateEraseUI(); return; }
+    if (marks.has(f.key)) marks.delete(f.key); else marks.add(f.key);
+    draw();
+    updateEraseUI();
+  }
+
+  function clearAllMarks() {
+    marks.clear();
+    hoverMarkKey = null;
+    draw();
+    updateEraseUI();
+  }
+
+  function makeClosedPoly(pts, color, sw, holes) {
+    const simp = rdp(pts.concat([pts[0]]), 0.05);
+    simp.pop();
+    if (simp.length < 3) return null;
+    const out = {
+      id: nextId(), type: "poly", closed: true,
+      points: simp.map((p) => [r2(p[0]), r2(p[1])]),
+      stroke: color || style.stroke, sw: sw || 4,
+    };
+    if (Array.isArray(holes) && holes.length) {
+      const hs = [];
+      for (const h of holes) {
+        const sh = rdp(h.concat([h[0]]), 0.05);
+        sh.pop();
+        if (sh.length >= 3) hs.push(sh.map((p) => [r2(p[0]), r2(p[1])]));
+      }
+      if (hs.length) out.holes = hs;
+    }
+    return out;
+  }
+
+  function applyMarked(mode) {
+    mode = mode || wandMode;
+    if (!marks.size) { toast("Önce bir alan işaretle"); return; }
+    const md = ensureMarkData();
+    const marked = md.faces.filter((f) => marks.has(f.key));
+    if (!marked.length) { marks.clear(); draw(); updateEraseUI(); return; }
+    saveUndo();
+    const out = [];
+    const markedKeys = new Set(marked.map((f) => f.key));
+    const color = md.color || style.stroke;
+
+    // işaretlenmeyen alanlar kendi dolu şekilleri olarak kalır
+    for (const f of md.faces) {
+      if (markedKeys.has(f.key)) continue;
+      const ns = makeClosedPoly(f.outer, color, 4, f.holes);
+      if (ns) out.push(ns);
+    }
+
+    if (mode === "merge") {
+      const pc = window.polygonClipping;
+      const mp = marked.map((f) => [f.poly]);
+      let merged = [];
+      try {
+        if (mp.length === 1) merged = mp[0];
+        else merged = pc.union(mp[0], ...mp.slice(1));
+      } catch { merged = mp.flat(); }
+      for (const poly of merged) {
+        if (!poly || !poly.length) continue;
+        const outer = poly[0].slice(0, -1).map((p) => [p[0], p[1]]);
+        const holes = [];
+        for (let i = 1; i < poly.length; i++) {
+          const h = poly[i].slice(0, -1).map((p) => [p[0], p[1]]);
+          if (h.length >= 3) holes.push(h);
+        }
+        const ns = makeClosedPoly(outer, color, 4, holes);
+        if (ns) out.push(ns);
+      }
+    }
+
+    state.shapes = out;
+    selection.clear();
+    marks.clear();
+    markData = null;
+    hoverMarkKey = null;
+    scheduleSave();
+    renderAll();
+    toast(mode === "merge" ? "İşaretli alanlar birleştirildi" : "İşaretli alanlar silindi");
+  }
+
+  // ---------------- çizim akışı ----------------
+  function updateCursor(e) {
+    const r = cv.getBoundingClientRect();
+    cursor.sx = e.clientX - r.left;
+    cursor.sy = e.clientY - r.top;
+    const w = toWorld(cursor.sx, cursor.sy);
+    cursor.wx = w.x; cursor.wy = w.y;
+  }
+
+  function makeDraft(px, py) {
+    if (tool === "line") return { id: "__draft", type: "line", x1: px, y1: py, x2: px, y2: py, stroke: style.stroke, sw: style.sw };
+    if (tool === "rect") return { id: "__draft", type: "rect", x: px, y: py, w: 0, h: 0, stroke: style.stroke, sw: style.sw };
+    return { id: "__draft", type: "circle", cx: px, cy: py, r: 0, stroke: style.stroke, sw: style.sw };
+  }
+  function updateDraft(px, py, shiftKey) {
+    if (!draft || !pending) return;
+    const sx = pending.startW[0], sy = pending.startW[1];
+    if (draft.type === "line") {
+      let ex = px, ey = py;
+      if (shiftKey) {
+        const dx = px - sx, dy = py - sy;
+        const ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+        const len = Math.hypot(dx, dy);
+        ex = sx + Math.cos(ang) * len; ey = sy + Math.sin(ang) * len;
+        if (snapOn) { ex = snapVal(ex); ey = snapVal(ey); }
+      }
+      draft.x2 = ex; draft.y2 = ey;
+    } else if (draft.type === "rect") {
+      let width = px - sx, height = py - sy;
+      if (shiftKey) {
+        const m = Math.max(Math.abs(width), Math.abs(height));
+        width = Math.sign(width || 1) * m; height = Math.sign(height || 1) * m;
+      }
+      draft.x = Math.min(sx, sx + width); draft.y = Math.min(sy, sy + height);
+      draft.w = Math.abs(width); draft.h = Math.abs(height);
+    } else if (draft.type === "circle") {
+      let radius = Math.hypot(px - sx, py - sy);
+      if (snapOn) radius = Math.round(radius / gridSize) * gridSize;
+      draft.r = radius;
+    }
+  }
+  function commitDraft() {
+    if (!draft) return;
+    let ok = false;
+    if (draft.type === "line" && Math.hypot(draft.x2 - draft.x1, draft.y2 - draft.y1) > 0.01) ok = true;
+    if (draft.type === "rect" && draft.w > 0.01 && draft.h > 0.01) ok = true;
+    if (draft.type === "circle" && draft.r > 0.01) ok = true;
+    pending = null; drag = null;
+    if (!ok) { draft = null; draw(); updateStatus(); return; }
+    const s = draft; draft = null;
+    saveUndo();
+    s.id = nextId();
+    state.shapes.push(s);
+    selection = new Set([s.id]);
+    if (tool !== "select") setTool("select");
+    scheduleSave();
+    renderAll();
+  }
+
+  // ---------------- olaylar: pointer ----------------
+  cv.addEventListener("pointerdown", (e) => {
+    cv.setPointerCapture(e.pointerId);
+    updateCursor(e);
+    if (e.button === 1 || spaceDown) {
+      drag = { kind: "pan", sx: cursor.sx, sy: cursor.sy, ox: view.ox, oy: view.oy };
+      cv.style.cursor = "grabbing";
+      return;
+    }
+    if (e.button !== 0) return;
+
+    if (tool === "eraser") {
+      toggleMarkAt(cursor.wx, cursor.wy);
+      return;
+    }
+
+    if (tool === "select") {
+      const hd = hitHandle(cursor.wx, cursor.wy);
+      if (hd) {
+        const s = shape([...selection][0]);
+        beforeDrag = pageSnapshot();
+        drag = { kind: "resize", id: s.id, handle: hd.h, orig: clone(s), moved: false };
+        return;
+      }
+      const hit = hitTest(cursor.wx, cursor.wy);
+      if (hit) {
+        if (e.shiftKey) {
+          if (selection.has(hit.id)) selection.delete(hit.id); else selection.add(hit.id);
+          renderAll();
+          return;
+        }
+        if (!selection.has(hit.id)) selection = new Set([hit.id]);
+        const origs = {};
+        for (const s of selectedShapes()) origs[s.id] = clone(s);
+        beforeDrag = pageSnapshot();
+        drag = { kind: "move", origs, startW: snapPt(cursor.wx, cursor.wy), moved: false };
+        renderAll();
+      } else {
+        if (!e.shiftKey) { selection.clear(); renderAll(); }
+        drag = { kind: "marquee", startW: [cursor.wx, cursor.wy], curW: [cursor.wx, cursor.wy], addSet: e.shiftKey ? new Set(selection) : new Set() };
+      }
+      return;
+    }
+
+    if (tool === "rect" || tool === "circle") {
+      const [px, py] = snapPt(cursor.wx, cursor.wy);
+      if (pending) { updateDraft(px, py, e.shiftKey); commitDraft(); return; }
+      draft = makeDraft(px, py);
+      pending = { startW: [px, py] };
+      drag = { kind: "draw", downSx: cursor.sx, downSy: cursor.sy, moved: false };
+      draw(); updateStatus();
+    }
+  });
+
+  cv.addEventListener("pointermove", (e) => {
+    updateCursor(e);
+    if (drag?.kind === "pan") {
+      view.ox = drag.ox + (cursor.sx - drag.sx);
+      view.oy = drag.oy + (cursor.sy - drag.sy);
+      draw();
+    } else if (drag?.kind === "move") {
+      const [sx, sy] = snapPt(cursor.wx, cursor.wy);
+      const dx = sx - drag.startW[0], dy = sy - drag.startW[1];
+      for (const [id, o] of Object.entries(drag.origs)) {
+        const s = state.shapes.find((x) => x.id === id);
+        if (!s) continue;
+        if (s.type === "line") { s.x1 = o.x1 + dx; s.y1 = o.y1 + dy; s.x2 = o.x2 + dx; s.y2 = o.y2 + dy; }
+        else if (s.type === "rect") { s.x = o.x + dx; s.y = o.y + dy; }
+        else if (s.type === "circle") { s.cx = o.cx + dx; s.cy = o.cy + dy; }
+        else if (s.type === "poly") {
+          s.points = o.points.map((p) => [p[0] + dx, p[1] + dy]);
+          if (Array.isArray(o.holes)) s.holes = o.holes.map((h) => h.map((p) => [p[0] + dx, p[1] + dy]));
+        }
+        drag.moved = true;
+      }
+      renderAll();
+    } else if (drag?.kind === "resize") {
+      const s = state.shapes.find((x) => x.id === drag.id);
+      if (s) { applyResize(s, drag, snapPt(cursor.wx, cursor.wy), e.shiftKey); drag.moved = true; renderAll(); }
+    } else if (drag?.kind === "marquee") {
+      drag.curW = [cursor.wx, cursor.wy];
+      draw();
+    } else if (drag?.kind === "draw" && draft) {
+      const [px, py] = snapPt(cursor.wx, cursor.wy);
+      updateDraft(px, py, e.shiftKey);
+      if (Math.hypot(cursor.sx - drag.downSx, cursor.sy - drag.downSy) > 5) drag.moved = true;
+      draw();
+    } else if (pending && draft && tool !== "poly") {
+      const [px, py] = snapPt(cursor.wx, cursor.wy);
+      updateDraft(px, py, e.shiftKey);
+      draw();
+    }
+    if (tool === "eraser" && !drag) {
+      const f = findFaceAt(cursor.wx, cursor.wy);
+      const key = f ? f.key : null;
+      if (key !== hoverMarkKey) { hoverMarkKey = key; draw(); }
+    }
+    updateStatus();
+  });
+
+  function finishDraw() {
+    if (drag?.kind === "pan") { drag = null; cv.style.cursor = spaceDown ? "grab" : (tool === "select" ? "default" : "crosshair"); return; }
+    if (drag?.kind === "marquee") {
+      const x0 = Math.min(drag.startW[0], drag.curW[0]), x1 = Math.max(drag.startW[0], drag.curW[0]);
+      const y0 = Math.min(drag.startW[1], drag.curW[1]), y1 = Math.max(drag.startW[1], drag.curW[1]);
+      if (Math.abs(x1 - x0) > 3 / view.zoom || Math.abs(y1 - y0) > 3 / view.zoom) {
+        const sel = new Set(drag.addSet || []);
+        for (const s of state.shapes) {
+          const bb = bbox(s);
+          if (bb.x <= x1 && bb.x + bb.w >= x0 && bb.y <= y1 && bb.y + bb.h >= y0) sel.add(s.id);
+        }
+        selection = sel;
+      }
+      drag = null; renderAll(); return;
+    }
+    if (drag?.kind === "move" || drag?.kind === "resize") {
+      if (drag.moved && beforeDrag) {
+        past.push(beforeDrag); if (past.length > 120) past.shift();
+        future = []; updateUndoButtons();
+        scheduleSave();
+      }
+      beforeDrag = null; drag = null; renderAll(); return;
+    }
+    if (drag?.kind === "draw" && draft) {
+      if (drag.moved) commitDraft();
+      else { drag = null; updateStatus(); }
+    }
+  }
+  cv.addEventListener("pointerup", finishDraw);
+  cv.addEventListener("pointercancel", finishDraw);
+  cv.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  function zoomAt(sx, sy, factor) {
+    const before = toWorld(sx, sy);
+    view.zoom = Math.max(0.05, Math.min(24, view.zoom * factor));
+    view.ox = sx - before.x * view.zoom;
+    view.oy = sy - before.y * view.zoom;
+    draw(); updateStatus(); scheduleSave();
+  }
+  function zoomBy(factor) { zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, factor); }
+
+  cv.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) {
+      const r = cv.getBoundingClientRect();
+      zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0025));
+    } else {
+      view.ox -= e.deltaX; view.oy -= e.deltaY;
+      draw(); updateStatus(); scheduleSave();
+    }
+  }, { passive: false });
+
+  // ---------------- araç / klavye ----------------
+  function setTool(t) {
+    tool = t;
+    draft = null; pending = null; drag = null;
+    markData = null; marks.clear(); hoverMarkKey = null;
+    document.querySelectorAll(".tool").forEach((b) => b.classList.toggle("active", b.dataset.tool === t));
+    updateHint();
+    updateEraseUI();
+    cv.style.cursor = t === "select" ? "default" : "crosshair";
+    draw();
+  }
+  function updateHint() {
+    const hints = {
+      select: "Seç: çizgiye tıkla & sürükle · tutamaçlardan boyutlandır · boş alanı sürükle = alan seçimi · Shift+tıkla = ekle/çıkar · iki parmak = pan · Ctrl+tekerlek/pinch = zoom · oklar = taşı",
+      rect: "Kare: iki noktaya tıkla · Shift = kare",
+      circle: "Daire: merkeze tıkla, dışa götür, tekrar tıkla",
+      eraser: "Değnek: alanlara tıkla = kırmızı işaretle · tekrar tıkla = kaldır · Enter = moda göre sil/birleştir · Esc = vazgeç",
+    };
+    $("hint").textContent = hints[tool] || "";
+  }
+
+  window.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) || "";
+    const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+    if (e.code === "Space" && !typing) {
+      e.preventDefault();
+      if (!spaceDown) { spaceDown = true; cv.style.cursor = "grab"; }
+      return;
+    }
+    if (typing) return;
+    const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && k === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+    if ((e.ctrlKey || e.metaKey) && k === "y") { e.preventDefault(); redo(); return; }
+    if (k === "v") setTool("select");
+    else if (k === "r") setTool("rect");
+    else if (k === "c") setTool("circle");
+    else if (k === "e") setTool("eraser");
+    else if (k === "t") {
+      thinMode = !thinMode;
+      $("thinBtn").classList.toggle("active", thinMode);
+      draw(); updateStatus(); scheduleSave();
+    }
+    else if (k === "escape") {
+      if (pending) { pending = null; draft = null; draw(); updateStatus(); }
+      else if (tool === "eraser" && marks.size) clearAllMarks();
+      else if (drag) { drag = null; }
+      else { selection.clear(); renderAll(); }
+    } else if (k === "enter" && tool === "eraser") {
+      e.preventDefault();
+      applyMarked();
+    } else if (k === "delete" || k === "backspace") {
+      if (tool === "eraser") {
+        e.preventDefault();
+        applyMarked("delete");
+      } else if (selection.size) {
+        saveUndo();
+        state.shapes = state.shapes.filter((s) => !selection.has(s.id));
+        selection.clear();
+        scheduleSave(); renderAll();
+      }
+    } else if (k.startsWith("arrow")) {
+      if (selection.size) {
+        e.preventDefault();
+        const step = gridSize * (e.shiftKey ? 5 : 1);
+        let dx = 0, dy = 0;
+        if (k === "arrowleft") dx = -step; else if (k === "arrowright") dx = step;
+        else if (k === "arrowup") dy = -step; else if (k === "arrowdown") dy = step;
+        saveUndo();
+        for (const s of selectedShapes()) {
+          if (s.type === "line") { s.x1 += dx; s.y1 += dy; s.x2 += dx; s.y2 += dy; }
+          else if (s.type === "rect") { s.x += dx; s.y += dy; }
+          else if (s.type === "circle") { s.cx += dx; s.cy += dy; }
+          else if (s.type === "poly") {
+            s.points = s.points.map((p) => [p[0] + dx, p[1] + dy]);
+            if (Array.isArray(s.holes)) s.holes = s.holes.map((h) => h.map((p) => [p[0] + dx, p[1] + dy]));
+          }
+        }
+        scheduleSave(); renderAll();
+      }
+    } else if (k === "+" || k === "=") zoomBy(1.25);
+    else if (k === "-" || k === "_") zoomBy(0.8);
+    else if (k === "0") fitView();
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "Space") { spaceDown = false; cv.style.cursor = tool === "select" ? "default" : "crosshair"; }
+  });
+
+  // ---------------- paneller ----------------
+  function refreshProps() {
+    const box = $("props");
+    if (!selection.size) {
+      box.innerHTML = '<div class="empty-note">Bir çizgiye tıkla. Tutamaçlardan boyutlandır, oklarla taşı, Delete ile sil.</div>';
+      return;
+    }
+    const items = selectedShapes();
+    if (items.length > 1) {
+      box.innerHTML = `<div class="selinfo"><b>${items.length}</b> çizgi seçili</div>`;
+      const del = document.createElement("button");
+      del.className = "ghost"; del.textContent = "Seçilenleri Sil";
+      del.addEventListener("click", () => {
+        saveUndo();
+        state.shapes = state.shapes.filter((s) => !selection.has(s.id));
+        selection.clear(); scheduleSave(); renderAll();
+      });
+      box.append(del);
+      return;
+    }
+    const s = items[0];
+    const bb = bbox(s);
+    const idx = state.shapes.indexOf(s);
+    box.innerHTML = `<div class="selinfo"><b>${shapeName(s, idx)}</b><br>${r2(bb.w)} × ${r2(bb.h)} px</div>`;
+    const del = document.createElement("button");
+    del.className = "ghost"; del.textContent = "Sil (Delete)";
+    del.addEventListener("click", () => {
+      saveUndo();
+      state.shapes = state.shapes.filter((x) => x.id !== s.id);
+      selection.clear(); scheduleSave(); renderAll();
+    });
+    box.append(del);
+  }
+
+  function updateStatus() {
+    $("stX").textContent = r2(cursor.wx);
+    $("stY").textContent = r2(cursor.wy);
+    $("stZoom").textContent = Math.round(view.zoom * 100) + "%";
+    $("zoomLabel").textContent = Math.round(view.zoom * 100) + "%";
+    $("stGrid").textContent = gridSize;
+    $("stCount").textContent = state.shapes.length + " çizgi";
+    let info = "";
+    if (draft) {
+      if (draft.type === "line") info = `uzunluk ${r2(Math.hypot(draft.x2 - draft.x1, draft.y2 - draft.y1))}`;
+      else if (draft.type === "rect") info = `${r2(draft.w)} × ${r2(draft.h)}`;
+      else if (draft.type === "circle") info = `r = ${r2(draft.r)}`;
+    } else if (selection.size === 1) {
+      const s = shape([...selection][0]);
+      if (s) { const bb = bbox(s); info = `${shapeName(s, state.shapes.indexOf(s))} · ${r2(bb.w)} × ${r2(bb.h)}`; }
+    } else if (selection.size > 1) info = `${selection.size} seçili`;
+    if (pending) info = (info ? info + " · " : "") + "bitirmek için tıkla · Esc iptal";
+    if (tool === "eraser") info = marks.size ? `${marks.size} alan işaretli (${wandMode === "merge" ? "birleştir" : "sil"})` : `değnek: ${wandMode === "merge" ? "birleştir" : "sil"}`;
+    $("stInfo").textContent = info;
+  }
+
+  function updateEraseUI() {
+    const panel = $("erasePanel");
+    if (panel) panel.style.display = tool === "eraser" ? "" : "none";
+    const info = $("eraseInfo");
+    const btn = $("applyEraseBtn");
+    const delBtn = $("modeDeleteBtn");
+    const mergeBtn = $("modeMergeBtn");
+    if (delBtn) delBtn.classList.toggle("active", wandMode === "delete");
+    if (mergeBtn) mergeBtn.classList.toggle("active", wandMode === "merge");
+    const verb = wandMode === "merge" ? "birleştirmek" : "silmek";
+    if (info) info.textContent = marks.size
+      ? `${marks.size} alan işaretli — ${verb} için Enter ya da aşağıdaki düğme.`
+      : "Alanlara tıkla: kırmızı işaretlenir. Tekrar tıkla: işaret kalkar. Sonra Enter ya da aşağıdaki düğme.";
+    if (btn) {
+      btn.disabled = marks.size === 0;
+      btn.textContent = wandMode === "merge" ? "İşaretlileri Birleştir" : "İşaretlileri Sil";
+    }
+  }
+
+  function renderAll() {
+    draw();
+    refreshProps();
+    updateStatus();
+    updateEraseUI();
+  }
+
+  // ---------------- olaylar: UI ----------------
+  $("fitBtn").addEventListener("click", fitView);
+  $("clearBtn").addEventListener("click", () => {
+    if (!state.shapes.length) return;
+    if (!confirm("Tüm çizgiler silinsin mi?")) return;
+    saveUndo();
+    state.shapes = []; selection.clear();
+    scheduleSave(); renderAll();
+  });
+  $("newStroke").addEventListener("input", (e) => { style.stroke = e.target.value; });
+  $("snapChk").addEventListener("change", (e) => { snapOn = e.target.checked; scheduleSave(); });
+  $("gridInput").addEventListener("change", (e) => {
+    gridSize = Math.max(0.5, Math.min(200, Number(e.target.value) || 4));
+    $("gridInput").value = gridSize;
+    draw(); updateStatus(); scheduleSave();
+  });
+  $("undoBtn").addEventListener("click", undo);
+  $("redoBtn").addEventListener("click", redo);
+  $("applyEraseBtn").addEventListener("click", () => applyMarked());
+  $("clearMarksBtn").addEventListener("click", clearAllMarks);
+  function setWandMode(m) {
+    if (wandMode === m) { updateEraseUI(); updateStatus(); return; }
+    wandMode = m;
+    // mod degisince onceki isaretler iptal olur (yanlislikla sil/birlestir olmasin)
+    marks.clear();
+    hoverMarkKey = null;
+    updateEraseUI();
+    updateStatus();
+    draw();
+  }
+  $("modeDeleteBtn").addEventListener("click", () => setWandMode("delete"));
+  $("modeMergeBtn").addEventListener("click", () => setWandMode("merge"));
+  $("thinBtn").addEventListener("click", () => {
+    thinMode = !thinMode;
+    $("thinBtn").classList.toggle("active", thinMode);
+    draw(); updateStatus(); scheduleSave();
+  });
+  document.querySelectorAll(".tool").forEach((b) => b.addEventListener("click", () => setTool(b.dataset.tool)));
+  $("zoomOut").addEventListener("click", () => zoomBy(0.8));
+  $("zoomIn").addEventListener("click", () => zoomBy(1.25));
+  $("zoomLabel").addEventListener("click", () => zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1 / view.zoom));
+  $("zoomFit").addEventListener("click", fitView);
+
+  // ---------------- dışa aktarma ----------------
+  function download(blob, name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  }
+  function exportBounds() {
+    const bb = contentBounds();
+    if (!bb) return null;
+    return { x: bb.x - EXPORT_PAD, y: bb.y - EXPORT_PAD, w: Math.ceil(bb.w + EXPORT_PAD * 2), h: Math.ceil(bb.h + EXPORT_PAD * 2) };
+  }
+  function exportSVG() {
+    const b = exportBounds();
+    if (!b) { toast("Çizim yok"); return; }
+    const esc = (s) => String(s).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
+    const out = [`<svg xmlns="http://www.w3.org/2000/svg" width="${b.w}" height="${b.h}" viewBox="${r2(b.x)} ${r2(b.y)} ${b.w} ${b.h}">`];
+    for (const s of state.shapes) {
+      const color = esc(s.stroke || "#f1efe8");
+      const closed = isClosedShape(s);
+      const styleAttr = closed ? `fill="${color}" stroke="none"` : `fill="none" stroke="${color}" stroke-width="${s.sw || 4}" stroke-linecap="round" stroke-linejoin="round"`;
+      if (s.type === "line") out.push(`  <line x1="${r2(s.x1)}" y1="${r2(s.y1)}" x2="${r2(s.x2)}" y2="${r2(s.y2)}" ${styleAttr}/>`);
+      else if (s.type === "rect") out.push(`  <rect x="${r2(Math.min(s.x, s.x + s.w))}" y="${r2(Math.min(s.y, s.y + s.h))}" width="${r2(Math.abs(s.w))}" height="${r2(Math.abs(s.h))}" ${styleAttr}/>`);
+      else if (s.type === "circle") out.push(`  <circle cx="${r2(s.cx)}" cy="${r2(s.cy)}" r="${r2(Math.abs(s.r))}" ${styleAttr}/>`);
+      else if (s.type === "poly") {
+        if (s.closed && Array.isArray(s.holes) && s.holes.length) {
+          const d = [s.points, ...s.holes].map((ring) => "M" + ring.map((p) => r2(p[0]) + " " + r2(p[1])).join(" L") + " Z").join(" ");
+          out.push(`  <path d="${d}" fill-rule="evenodd" ${styleAttr}/>`);
+        } else if (s.closed) out.push(`  <polygon points="${s.points.map((p) => r2(p[0]) + "," + r2(p[1])).join(" ")}" ${styleAttr}/>`);
+        else out.push(`  <polyline points="${s.points.map((p) => r2(p[0]) + "," + r2(p[1])).join(" ")}" ${styleAttr}/>`);
+      }
+    }
+    out.push("</svg>");
+    download(new Blob([out.join("\n")], { type: "image/svg+xml" }), "geometri.svg");
+    toast("SVG indirildi");
+  }
+  function exportPNG() {
+    const b = exportBounds();
+    if (!b) { toast("Çizim yok"); return; }
+    const off = document.createElement("canvas");
+    off.width = b.w; off.height = b.h;
+    const c = off.getContext("2d");
+    c.translate(-b.x, -b.y);
+    for (const s of state.shapes) paintShape(c, s, true);
+    off.toBlob((blob) => { if (blob) { download(blob, "geometri.png"); toast("PNG indirildi"); } }, "image/png");
+  }
+  $("svgBtn").addEventListener("click", exportSVG);
+  $("pngBtn").addEventListener("click", exportPNG);
+
+  // ---------------- başlatma ----------------
+  function loadSaved() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      if (!d || !Array.isArray(d.shapes)) return false;
+      state.shapes = d.shapes; state.seq = d.seq || 624;
+      if (d.view) view = d.view;
+      if (d.gridSize) { gridSize = d.gridSize; $("gridInput").value = gridSize; }
+      if (typeof d.snapOn === "boolean") { snapOn = d.snapOn; $("snapChk").checked = snapOn; }
+      if (typeof d.thinMode === "boolean") { thinMode = d.thinMode; $("thinBtn").classList.toggle("active", thinMode); }
+      if (d.style) {
+        style = Object.assign(style, d.style);
+        $("newStroke").value = style.stroke;
+      }
+      return true;
+    } catch { return false; }
+  }
+
+  function init() {
+    const had = loadSaved();
+    $("gridInput").value = gridSize;
+    new ResizeObserver(() => resizeCanvas()).observe(stage);
+    resizeCanvas();
+    if (!had) fitView();
+    setTool("select");
+    updateUndoButtons();
+    updateHint();
+    renderAll();
+  }
+  init();
+})();
+</script>
+</body>
+</html>
