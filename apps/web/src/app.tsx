@@ -65,77 +65,11 @@ import { SAKAI_BILGI } from "./knowledge";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
 import { Cycle, IconBtn, Switch } from "./ui";
 import { winApi, type ShellDef } from "./win";
+import { type Sekme, type Oturum, type Gezinti } from "./shell/types";
+import { oku, yaz, saat, kimlik, adOf } from "./shell/storage";
+import { useSekmeler } from "./shell/useSekmeler";
 
 const SURUM = "v1.0";
-
-function oku<T>(anahtar: string, ilk: T): T {
-  try {
-    const v = localStorage.getItem(anahtar);
-    return v ? (JSON.parse(v) as T) : ilk;
-  } catch {
-    return ilk;
-  }
-}
-
-function yaz(anahtar: string, v: unknown): void {
-  try {
-    localStorage.setItem(anahtar, JSON.stringify(v));
-  } catch {
-    /* dolu olabilir */
-  }
-}
-
-function saat(): string {
-  return new Date().toLocaleTimeString();
-}
-
-function adOf(mesajlar: Mesaj[]): string {
-  for (const m of mesajlar) {
-    if (m.role !== "user") continue;
-    const t = m.content
-      .filter((b) => b.type === "text")
-      .map((b) => (b.type === "text" ? b.text : ""))
-      .join("")
-      .trim();
-    if (t) return t.length > 34 ? `${t.slice(0, 34)}…` : t;
-  }
-  return "";
-}
-
-type Oturum = { id: string; ad: string; mesajlar: Mesaj[]; guncelleme: number };
-
-type Sekme =
-  | { id: string; kind: "chat"; threadId: string; taslak?: string }
-  | { id: string; kind: "settings" }
-  | { id: string; kind: "profile" }
-  | { id: string; kind: "browser"; url: string }
-  | { id: string; kind: "sessions" }
-  | { id: string; kind: "logs" }
-  | { id: string; kind: "api" }
-  | { id: string; kind: "terminal"; shell?: string; nesil?: number }
-  | { id: string; kind: "files" }
-  | { id: string; kind: "svg" }
-  | { id: string; kind: "dev" }
-  | { id: string; kind: "home" };
-
-type Gezinti = { url: string; ad: string };
-
-const SEKME_TURLERI = ["chat", "settings", "profile", "browser", "sessions", "logs", "api", "terminal", "files", "svg", "dev", "home"];
-
-function sekmeGecerli(x: unknown): x is Sekme {
-  if (typeof x !== "object" || x === null) return false;
-  const v = x as Record<string, unknown>;
-  if (typeof v.id !== "string" || !v.id) return false;
-  if (typeof v.kind !== "string" || !SEKME_TURLERI.includes(v.kind)) return false;
-  if (v.kind === "chat" && typeof v.threadId !== "string") return false;
-  if (v.kind === "browser" && typeof v.url !== "string") return false;
-  if (v.taslak !== undefined && typeof v.taslak !== "string") return false;
-  return true;
-}
-
-function kimlik(): string {
-  return crypto.randomUUID().slice(0, 8);
-}
 
 function PencereKontrol({ t }: { t: (k: string) => string }) {
   const api = winApi();
@@ -360,19 +294,7 @@ export function App() {
   );
   const [yenile, setYenile] = useState(0);
 
-  const [sekmeler, setSekmeler] = useState<Sekme[]>(() => {
-    const kayit = oku<unknown>("sakai_sekmeler", []);
-    const liste = Array.isArray(kayit) ? kayit.filter(sekmeGecerli) : [];
-    const aiAcik = oku<boolean>("sakai_ai", true);
-    const temiz = aiAcik
-      ? liste
-      : liste.filter((s) => s.kind !== "chat" && s.kind !== "sessions" && s.kind !== "logs");
-    if (temiz.length) return temiz;
-    return [{ id: "home", kind: "home" }];
-  });
-  const [aktifSekme, setAktifSekme] = useState(
-    () => localStorage.getItem("sakai_aktif") ?? "chat-0",
-  );
+  const { sekmeler, setSekmeler, aktifSekme, setAktifSekme, sekmeAc, sekmeKapat, sohbetAc } = useSekmeler(ai);
 
   const menuRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<string | null>(null);
@@ -408,18 +330,8 @@ export function App() {
   }, [shells, shell]);
 
   useEffect(() => {
-    yaz("sakai_sekmeler", sekmeler);
-    localStorage.setItem("sakai_aktif", aktifSekme);
-  }, [sekmeler, aktifSekme]);
-
-  useEffect(() => {
     yaz("sakai_olaylar", olaylar);
   }, [olaylar]);
-
-  useEffect(() => {
-    if (!sekmeler.some((s) => s.id === aktifSekme)) setAktifSekme(sekmeler[0]!.id);
-    // yalniz acilista bir kez
-  }, []);
 
   function olay(yazi: string) {
     setOlaylar((o) => [`${saat()} ${yazi}`, ...o].slice(0, 200));
@@ -655,60 +567,6 @@ export function App() {
     });
   }
 
-  function sekmeAc(
-    kind: "chat" | "settings" | "profile" | "browser" | "sessions" | "logs" | "api" | "terminal" | "files" | "svg" | "dev" | "home",
-    ek = "",
-  ) {
-    setMenuAcik(false);
-    if (!ai && (kind === "chat" || kind === "sessions" || kind === "logs")) return;
-    if (kind === "chat") {
-      const id = `chat-${kimlik()}`;
-      setSekmeler((l) => [
-        ...l,
-        { id, kind: "chat", threadId: "", ...(ek ? { taslak: ek } : {}) },
-      ]);
-      setAktifSekme(id);
-      return;
-    }
-    if (kind === "browser") {
-      const id = `br-${kimlik()}`;
-      setSekmeler((l) => [...l, { id, kind: "browser", url: ek }]);
-      setAktifSekme(id);
-      return;
-    }
-    if (kind === "home") {
-      setSekmeler((l) => (l.some((s) => s.kind === "home") ? l : [...l, { id: "home", kind: "home" }]));
-      setAktifSekme("home");
-      return;
-    }
-    if (kind === "files") {
-      const id = "files";
-      setSekmeler((l) => (l.some((s) => s.kind === "files") ? l : [...l, { id, kind: "files" }]));
-      setAktifSekme(id);
-      return;
-    }
-    if (kind === "svg") {
-      const id = "svg";
-      setSekmeler((l) => (l.some((s) => s.kind === "svg") ? l : [...l, { id, kind: "svg" }]));
-      setAktifSekme(id);
-      return;
-    }
-    if (kind === "dev") {
-      const id = "dev";
-      setSekmeler((l) => (l.some((s) => s.kind === "dev") ? l : [...l, { id, kind: "dev" }]));
-      setAktifSekme(id);
-      return;
-    }
-    if (kind === "terminal") {
-      const id = `term-${kimlik()}`;
-      setSekmeler((l) => [...l, { id, kind: "terminal", shell }]);
-      setAktifSekme(id);
-      return;
-    }
-    setSekmeler((l) => (l.some((s) => s.kind === kind) ? l : [...l, { id: kind, kind } as Sekme]));
-    setAktifSekme(kind);
-  }
-
   function ayarAc(b: AyarBolum) {
     setAyarHedef({ bolum: b, n: Date.now() });
     sekmeAc("settings");
@@ -719,44 +577,7 @@ export function App() {
     yaz("sakai_ayar_duzen", v);
   }
 
-  function sekmeKapat(id: string) {
-    const i = sekmeler.findIndex((s) => s.id === id);
-    const kalan = sekmeler.filter((s) => s.id !== id);
-    if (!kalan.length) {
-      const yeni: Sekme = ai
-        ? { id: `chat-${kimlik()}`, kind: "chat", threadId: "" }
-        : { id: "home", kind: "home" };
-      setSekmeler([yeni]);
-      setAktifSekme(yeni.id);
-      return;
-    }
-    setSekmeler(kalan);
-    if (aktifSekme === id) {
-      const sonraki = kalan[Math.min(Math.max(i, 0), kalan.length - 1)]!;
-      setAktifSekme(sonraki.id);
-    }
-    window.setTimeout(() => {
-      document
-        .querySelector<HTMLTextAreaElement>(".panel:not(.gizli) .xterm-helper-textarea")
-        ?.focus();
-    }, 80);
-  }
 
-  function sohbetAc(threadId: string) {
-    if (!ai) return;
-    if (!threadId) {
-      sekmeAc("chat");
-      return;
-    }
-    const varOlan = sekmeler.find((s) => s.kind === "chat" && s.threadId === threadId);
-    if (varOlan) {
-      setAktifSekme(varOlan.id);
-      return;
-    }
-    const id = `chat-${kimlik()}`;
-    setSekmeler((l) => [...l, { id, kind: "chat", threadId }]);
-    setAktifSekme(id);
-  }
 
   function yeniSohbet() {
     if (!ai) return;
