@@ -61,7 +61,7 @@ import { FilesView } from "./files";
 import { Editor } from "./geometri4/Editor";
 import { DevModeView, devYakala } from "./devmode";
 import { HomeView } from "./home";
-import { BoardShell, ConsoleShell, ChatShell } from "./shell/layout";
+import { BoardShell, ConsoleShell, ChatShell, ExploreShell, CanvasShell } from "./shell/layout";
 import { SAKAI_BILGI } from "./knowledge";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
 import { Cycle, IconBtn, Switch } from "./ui";
@@ -565,46 +565,50 @@ export function App() {
           if (s.kind !== "chat") return null;
           return (
             <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
-              <div className="chat-sekmeler">
-                <div className="chat-sekmeler-liste">
-                  {sekmeler.filter((x) => x.kind === "chat").map((c) => {
-                    const th = c.kind === "chat" ? threads.find((x) => x.id === c.threadId) : undefined;
-                    const ad = !c.threadId ? t("tab.chat") : th?.title || t("session.untitled");
-                    return (
-                      <div key={c.id} className={`chat-sekme ${c.id === aktifSekme ? "aktif" : ""}`} onClick={() => setAktifSekme(c.id)} title={ad}>
-                        <span className="chat-sekme-ad">{ad}</span>
-                        <button type="button" className="chat-sekme-kapat" onClick={(e) => { e.stopPropagation(); sekmeKapat(c.id); }} aria-label="Kapat"><Close size={10} /></button>
-                      </div>
-                    );
-                  })}
+              <ChatShell ust={
+                <div className="chat-sekmeler">
+                  <div className="chat-sekmeler-liste">
+                    {sekmeler.filter((x) => x.kind === "chat").map((c) => {
+                      const th = c.kind === "chat" ? threads.find((x) => x.id === c.threadId) : undefined;
+                      const ad = !c.threadId ? t("tab.chat") : th?.title || t("session.untitled");
+                      return (
+                        <div key={c.id} className={`chat-sekme ${c.id === aktifSekme ? "aktif" : ""}`} onClick={() => setAktifSekme(c.id)} title={ad}>
+                          <span className="chat-sekme-ad">{ad}</span>
+                          <button type="button" className="chat-sekme-kapat" onClick={(e) => { e.stopPropagation(); sekmeKapat(c.id); }} aria-label="Kapat"><Close size={10} /></button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <button type="button" className="chat-sekme-ekle" title="Yeni sohbet" onClick={() => { sekmeAc("chat"); }}><Plus size={13} /></button>
                 </div>
-                <button type="button" className="chat-sekme-ekle" title="Yeni sohbet" onClick={() => { sekmeAc("chat"); }}><Plus size={13} /></button>
-              </div>
-              <ChatPane
-                gateway={gateway}
-                threadId={s.threadId}
-                taslak={s.taslak}
-                ayar={ayar}
-                t={t}
-                gezinti={gezinti}
-                onOpenSite={siteAc}
-                onThread={(id) => {
-                  sekmeThread(s.id, id);
-                  threadlerYukle();
-                }}
-                onThreads={threadlerYukle}
-                onPick={setSecilenModel}
-                onEvent={olay}
-                onInfo={setBilgi}
-                onWhy={(mesajlar, index) => setWhy({ mesajlar, index })}
-                onOpenLog={() => sekmeAc("logs")}
-              />
+              }>
+                <ChatPane
+                  gateway={gateway}
+                  threadId={s.threadId}
+                  taslak={s.taslak}
+                  ayar={ayar}
+                  t={t}
+                  gezinti={gezinti}
+                  onOpenSite={siteAc}
+                  onThread={(id) => {
+                    sekmeThread(s.id, id);
+                    threadlerYukle();
+                  }}
+                  onThreads={threadlerYukle}
+                  onPick={setSecilenModel}
+                  onEvent={olay}
+                  onInfo={setBilgi}
+                  onWhy={(mesajlar, index) => setWhy({ mesajlar, index })}
+                  onOpenLog={() => sekmeAc("logs")}
+                />
+              </ChatShell>
             </div>
           );
         })}
 
         {aktif.kind === "settings" && (
           <div className="panel">
+            <BoardShell ust={<><span className="uk-baslik">{t("tab.settings")}</span><span style={{ flex: 1 }} /><span className="uk-aciklama">{gateway}</span></>}>
             <SettingsView
               gateway={gateway}
               onGateway={kaydetAdres}
@@ -719,11 +723,13 @@ export function App() {
               }
               t={t}
             />
+            </BoardShell>
           </div>
         )}
 
         {aktif.kind === "profile" && (
           <div className="panel panel-kaydir">
+            <BoardShell ust={<span className="uk-baslik">{t("profile.title")}</span>}>
             <div className="sayfa-icerik">
               <ProfileView
                 name={isim}
@@ -741,6 +747,7 @@ export function App() {
                 t={t}
               />
             </div>
+            </BoardShell>
           </div>
         )}
 
@@ -748,6 +755,7 @@ export function App() {
           if (s.kind !== "browser") return null;
           return (
             <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
+              <ExploreShell ust={<span className="uk-baslik">{t("tab.browser")}</span>}>
               <BrowserView
                 url={s.url}
                 onUrl={(u, ad) => {
@@ -756,6 +764,7 @@ export function App() {
                 }}
                 t={t}
               />
+              </ExploreShell>
             </div>
           );
         })}
@@ -764,6 +773,7 @@ export function App() {
           if (s.kind !== "terminal") return null;
           return (
             <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
+              <ConsoleShell ust={<><span className="uk-baslik">{t("tab.terminal")}</span><span className="uk-aciklama">{shells.find((x) => x.id === (s.shell ?? shell))?.ad ?? shell}</span></>}>
               <TerminalView
                 id={s.id}
                 shell={s.shell ?? shell}
@@ -778,12 +788,14 @@ export function App() {
                 }
                 t={t}
               />
+              </ConsoleShell>
             </div>
           );
         })}
 
         {aktif.kind === "sessions" && (
           <div className="panel">
+            <BoardShell ust={<><span className="uk-baslik">{t("tab.sessions")}</span><span className="uk-aciklama">{threads.length} {t("logs.events")}</span><span style={{ flex: 1 }} /><button type="button" className="uk-aksiyon" onClick={() => setArsiv((v) => !v)}>{t("session.archive")}</button></>}>
             <SessionsView
               threads={threads}
               arsiv={arsiv}
@@ -794,6 +806,7 @@ export function App() {
               onRestore={oturumGeriAl}
               t={t}
             />
+            </BoardShell>
           </div>
         )}
 
@@ -822,27 +835,37 @@ export function App() {
 
         {aktif.kind === "api" && (
           <div className="panel panel-kaydir">
-            <div className="sayfa-icerik">
-              <ApiView gateway={gateway} acik={acik} t={t} />
-            </div>
+            <ConsoleShell
+              ust={<><span className="uk-baslik">{t("tab.api")}</span><span className="uk-aciklama">{acik ? t("status.connected") : t("status.offline")}</span><span style={{ flex: 1 }} /><span className="uk-aciklama">{gateway}</span></>}
+            >
+              <div className="sayfa-icerik">
+                <ApiView gateway={gateway} acik={acik} t={t} />
+              </div>
+            </ConsoleShell>
           </div>
         )}
 
         {aktif.kind === "files" && (
           <div className="panel">
-            <FilesView t={t} />
+            <ExploreShell ust={<span className="uk-baslik">{t("tab.files")}</span>} solGen={0} sagGen={0}>
+              <FilesView t={t} />
+            </ExploreShell>
           </div>
         )}
 
         {aktif.kind === "svg" && (
           <div className="panel">
-            <Editor t={t} />
+            <CanvasShell>
+              <Editor t={t} />
+            </CanvasShell>
           </div>
         )}
 
         {aktif.kind === "dev" && (
           <div className="panel">
-            <DevModeView />
+            <ConsoleShell ust={<><span className="uk-baslik">{t("tab.dev")}</span><span className="uk-aciklama">Hata ve uyarı kaydı</span></>}>
+              <DevModeView />
+            </ConsoleShell>
           </div>
         )}
 

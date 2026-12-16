@@ -40753,6 +40753,23 @@ function UygulamaKabuk({ ust, sol, sag, alt, solGen, sagGen, children }) {
     ]
   });
 }
+function CanvasShell(p) {
+  return /* @__PURE__ */ jsx_runtime24.jsx(UygulamaKabuk, {
+    ...p
+  });
+}
+function ChatShell(p) {
+  return /* @__PURE__ */ jsx_runtime24.jsx(UygulamaKabuk, {
+    ...p
+  });
+}
+function ExploreShell(p) {
+  return /* @__PURE__ */ jsx_runtime24.jsx(UygulamaKabuk, {
+    ...p,
+    solGen: p.solGen ?? 240,
+    sagGen: p.sagGen ?? 280
+  });
+}
 function BoardShell(p) {
   return /* @__PURE__ */ jsx_runtime24.jsx(UygulamaKabuk, {
     ...p
@@ -42157,10 +42174,10 @@ ${SAKAI_BILGI}`,
               sekmeler.map((s) => {
                 if (s.kind !== "chat")
                   return null;
-                return /* @__PURE__ */ jsx_runtime30.jsxs("div", {
+                return /* @__PURE__ */ jsx_runtime30.jsx("div", {
                   className: `panel ${s.id === aktifSekme ? "" : "gizli"}`,
-                  children: [
-                    /* @__PURE__ */ jsx_runtime30.jsxs("div", {
+                  children: /* @__PURE__ */ jsx_runtime30.jsx(ChatShell, {
+                    ust: /* @__PURE__ */ jsx_runtime30.jsxs("div", {
                       className: "chat-sekmeler",
                       children: [
                         /* @__PURE__ */ jsx_runtime30.jsx("div", {
@@ -42206,7 +42223,7 @@ ${SAKAI_BILGI}`,
                         })
                       ]
                     }),
-                    /* @__PURE__ */ jsx_runtime30.jsx(ChatPane, {
+                    children: /* @__PURE__ */ jsx_runtime30.jsx(ChatPane, {
                       gateway,
                       threadId: s.threadId,
                       taslak: s.taslak,
@@ -42225,134 +42242,157 @@ ${SAKAI_BILGI}`,
                       onWhy: (mesajlar, index) => setWhy({ mesajlar, index }),
                       onOpenLog: () => sekmeAc("logs")
                     })
-                  ]
+                  })
                 }, s.id);
               }),
               aktif.kind === "settings" && /* @__PURE__ */ jsx_runtime30.jsx("div", {
                 className: "panel",
-                children: /* @__PURE__ */ jsx_runtime30.jsx(SettingsView, {
-                  gateway,
-                  onGateway: kaydetAdres,
-                  name: isim,
-                  onName: (v) => {
-                    setIsim(v);
-                    localStorage.setItem("sakai_isim", v);
-                  },
-                  lang: dil,
-                  onLang: dilSec,
-                  modality: medya,
-                  onModality: (v) => {
-                    setMedya(v);
-                    yaz2("sakai_medya", v);
-                  },
-                  judge: boltSec,
-                  onJudge: (v) => {
-                    setBoltSec(v);
-                    yaz2("sakai_bolts", v);
-                  },
-                  ai,
-                  onAi: aiAyarla,
-                  shell,
-                  shells,
-                  onShell: (v) => {
-                    setShell(v);
-                    localStorage.setItem("sakai_shell", v);
-                  },
-                  version: SURUM,
-                  hedef: ayarHedef?.bolum ?? null,
-                  hedefAnahtar: ayarHedef?.n ?? 0,
-                  mod: ayarMod,
-                  onMod: ayarModSec,
-                  models: /* @__PURE__ */ jsx_runtime30.jsx(ModelsPanel, {
-                    models: modeller,
-                    off: kapali,
-                    onOff: kapat,
-                    perModel,
-                    onEffort: modelButce,
-                    tiers: tipler,
-                    duzenle: ayarMod === "edit",
-                    t
+                children: /* @__PURE__ */ jsx_runtime30.jsx(BoardShell, {
+                  ust: /* @__PURE__ */ jsx_runtime30.jsxs(jsx_runtime30.Fragment, {
+                    children: [
+                      /* @__PURE__ */ jsx_runtime30.jsx("span", {
+                        className: "uk-baslik",
+                        children: t("tab.settings")
+                      }),
+                      /* @__PURE__ */ jsx_runtime30.jsx("span", {
+                        style: { flex: 1 }
+                      }),
+                      /* @__PURE__ */ jsx_runtime30.jsx("span", {
+                        className: "uk-aciklama",
+                        children: gateway
+                      })
+                    ]
                   }),
-                  account: /* @__PURE__ */ jsx_runtime30.jsx(ProfileView, {
+                  children: /* @__PURE__ */ jsx_runtime30.jsx(SettingsView, {
+                    gateway,
+                    onGateway: kaydetAdres,
                     name: isim,
-                    persona: aktifProfil?.ad ?? "Default",
+                    onName: (v) => {
+                      setIsim(v);
+                      localStorage.setItem("sakai_isim", v);
+                    },
                     lang: dil,
-                    gateway,
+                    onLang: dilSec,
+                    modality: medya,
+                    onModality: (v) => {
+                      setMedya(v);
+                      yaz2("sakai_medya", v);
+                    },
+                    judge: boltSec,
+                    onJudge: (v) => {
+                      setBoltSec(v);
+                      yaz2("sakai_bolts", v);
+                    },
+                    ai,
+                    onAi: aiAyarla,
+                    shell,
+                    shells,
+                    onShell: (v) => {
+                      setShell(v);
+                      localStorage.setItem("sakai_shell", v);
+                    },
                     version: SURUM,
-                    sessions: threads.length,
-                    messages: threads.reduce((a, x) => a + x.count, 0),
-                    models: modeller.length,
-                    tools: sayilar.tools ?? 0,
-                    agents: sayilar.agents ?? 0,
-                    flows: sayilar.workflows ?? 0,
-                    swarms: sayilar.swarms ?? 0,
-                    t
-                  }),
-                  api: /* @__PURE__ */ jsx_runtime30.jsx(ApiView, {
-                    gateway,
-                    acik,
-                    t
-                  }),
-                  purposes: /* @__PURE__ */ jsx_runtime30.jsx(PurposesView, {
-                    gateway,
-                    models: modeller,
-                    duzenle: ayarMod === "edit",
-                    t
-                  }),
-                  themes: /* @__PURE__ */ jsx_runtime30.jsx(ThemesView, {
-                    temalar,
-                    aktifId: aktifTema.id,
-                    duzenle: ayarMod === "edit",
-                    onSec: temaSec,
-                    onKaydet: temaKaydet,
-                    onSil: (id) => setOnay({
-                      baslik: t("theme.deleteAsk"),
-                      onay: t("theme.delete"),
-                      tehlike: true,
-                      onYes: () => temaSil(id)
+                    hedef: ayarHedef?.bolum ?? null,
+                    hedefAnahtar: ayarHedef?.n ?? 0,
+                    mod: ayarMod,
+                    onMod: ayarModSec,
+                    models: /* @__PURE__ */ jsx_runtime30.jsx(ModelsPanel, {
+                      models: modeller,
+                      off: kapali,
+                      onOff: kapat,
+                      perModel,
+                      onEffort: modelButce,
+                      tiers: tipler,
+                      duzenle: ayarMod === "edit",
+                      t
+                    }),
+                    account: /* @__PURE__ */ jsx_runtime30.jsx(ProfileView, {
+                      name: isim,
+                      persona: aktifProfil?.ad ?? "Default",
+                      lang: dil,
+                      gateway,
+                      version: SURUM,
+                      sessions: threads.length,
+                      messages: threads.reduce((a, x) => a + x.count, 0),
+                      models: modeller.length,
+                      tools: sayilar.tools ?? 0,
+                      agents: sayilar.agents ?? 0,
+                      flows: sayilar.workflows ?? 0,
+                      swarms: sayilar.swarms ?? 0,
+                      t
+                    }),
+                    api: /* @__PURE__ */ jsx_runtime30.jsx(ApiView, {
+                      gateway,
+                      acik,
+                      t
+                    }),
+                    purposes: /* @__PURE__ */ jsx_runtime30.jsx(PurposesView, {
+                      gateway,
+                      models: modeller,
+                      duzenle: ayarMod === "edit",
+                      t
+                    }),
+                    themes: /* @__PURE__ */ jsx_runtime30.jsx(ThemesView, {
+                      temalar,
+                      aktifId: aktifTema.id,
+                      duzenle: ayarMod === "edit",
+                      onSec: temaSec,
+                      onKaydet: temaKaydet,
+                      onSil: (id) => setOnay({
+                        baslik: t("theme.deleteAsk"),
+                        onay: t("theme.delete"),
+                        tehlike: true,
+                        onYes: () => temaSil(id)
+                      }),
+                      t
+                    }),
+                    connections: /* @__PURE__ */ jsx_runtime30.jsx(ConnectionsView, {
+                      gateway,
+                      onChanged: () => setYenile((n) => n + 1),
+                      duzenle: ayarMod === "edit",
+                      t
+                    }),
+                    persona: /* @__PURE__ */ jsx_runtime30.jsx(PersonaView, {
+                      profiller,
+                      aktifId: profilId,
+                      onSec: (id) => {
+                        setProfilId(id);
+                        localStorage.setItem("sakai_profil", id);
+                      },
+                      onChange: (l) => setProfiller(l),
+                      onKaydet: profilKaydet,
+                      onSil: profilSilServer,
+                      duzenle: ayarMod === "edit",
+                      t
                     }),
                     t
-                  }),
-                  connections: /* @__PURE__ */ jsx_runtime30.jsx(ConnectionsView, {
-                    gateway,
-                    onChanged: () => setYenile((n) => n + 1),
-                    duzenle: ayarMod === "edit",
-                    t
-                  }),
-                  persona: /* @__PURE__ */ jsx_runtime30.jsx(PersonaView, {
-                    profiller,
-                    aktifId: profilId,
-                    onSec: (id) => {
-                      setProfilId(id);
-                      localStorage.setItem("sakai_profil", id);
-                    },
-                    onChange: (l) => setProfiller(l),
-                    onKaydet: profilKaydet,
-                    onSil: profilSilServer,
-                    duzenle: ayarMod === "edit",
-                    t
-                  }),
-                  t
+                  })
                 })
               }),
               aktif.kind === "profile" && /* @__PURE__ */ jsx_runtime30.jsx("div", {
                 className: "panel panel-kaydir",
-                children: /* @__PURE__ */ jsx_runtime30.jsx("div", {
-                  className: "sayfa-icerik",
-                  children: /* @__PURE__ */ jsx_runtime30.jsx(ProfileView, {
-                    name: isim,
-                    persona: aktifProfil?.ad ?? "Default",
-                    lang: dil,
-                    gateway,
-                    version: SURUM,
-                    sessions: threads.length,
-                    messages: threads.reduce((a, x) => a + x.count, 0),
-                    models: modeller.length,
-                    tools: sayilar.tools ?? 0,
-                    agents: sayilar.agents ?? 0,
-                    flows: sayilar.workflows ?? 0,
-                    swarms: sayilar.swarms ?? 0,
-                    t
+                children: /* @__PURE__ */ jsx_runtime30.jsx(BoardShell, {
+                  ust: /* @__PURE__ */ jsx_runtime30.jsx("span", {
+                    className: "uk-baslik",
+                    children: t("profile.title")
+                  }),
+                  children: /* @__PURE__ */ jsx_runtime30.jsx("div", {
+                    className: "sayfa-icerik",
+                    children: /* @__PURE__ */ jsx_runtime30.jsx(ProfileView, {
+                      name: isim,
+                      persona: aktifProfil?.ad ?? "Default",
+                      lang: dil,
+                      gateway,
+                      version: SURUM,
+                      sessions: threads.length,
+                      messages: threads.reduce((a, x) => a + x.count, 0),
+                      models: modeller.length,
+                      tools: sayilar.tools ?? 0,
+                      agents: sayilar.agents ?? 0,
+                      flows: sayilar.workflows ?? 0,
+                      swarms: sayilar.swarms ?? 0,
+                      t
+                    })
                   })
                 })
               }),
@@ -42361,13 +42401,19 @@ ${SAKAI_BILGI}`,
                   return null;
                 return /* @__PURE__ */ jsx_runtime30.jsx("div", {
                   className: `panel ${s.id === aktifSekme ? "" : "gizli"}`,
-                  children: /* @__PURE__ */ jsx_runtime30.jsx(BrowserView, {
-                    url: s.url,
-                    onUrl: (u, ad) => {
-                      setSekmeler((l) => l.map((x) => x.id === s.id ? { ...x, url: u } : x));
-                      gezintiEkle(u, ad);
-                    },
-                    t
+                  children: /* @__PURE__ */ jsx_runtime30.jsx(ExploreShell, {
+                    ust: /* @__PURE__ */ jsx_runtime30.jsx("span", {
+                      className: "uk-baslik",
+                      children: t("tab.browser")
+                    }),
+                    children: /* @__PURE__ */ jsx_runtime30.jsx(BrowserView, {
+                      url: s.url,
+                      onUrl: (u, ad) => {
+                        setSekmeler((l) => l.map((x) => x.id === s.id ? { ...x, url: u } : x));
+                        gezintiEkle(u, ad);
+                      },
+                      t
+                    })
                   })
                 }, s.id);
               }),
@@ -42376,27 +42422,68 @@ ${SAKAI_BILGI}`,
                   return null;
                 return /* @__PURE__ */ jsx_runtime30.jsx("div", {
                   className: `panel ${s.id === aktifSekme ? "" : "gizli"}`,
-                  children: /* @__PURE__ */ jsx_runtime30.jsx(TerminalView, {
-                    id: s.id,
-                    shell: s.shell ?? shell,
-                    nesil: s.nesil ?? 0,
-                    aktif: s.id === aktifSekme,
-                    onRestart: () => setSekmeler((l) => l.map((x) => x.id === s.id && x.kind === "terminal" ? { ...x, nesil: (x.nesil ?? 0) + 1 } : x)),
-                    t
+                  children: /* @__PURE__ */ jsx_runtime30.jsx(ConsoleShell, {
+                    ust: /* @__PURE__ */ jsx_runtime30.jsxs(jsx_runtime30.Fragment, {
+                      children: [
+                        /* @__PURE__ */ jsx_runtime30.jsx("span", {
+                          className: "uk-baslik",
+                          children: t("tab.terminal")
+                        }),
+                        /* @__PURE__ */ jsx_runtime30.jsx("span", {
+                          className: "uk-aciklama",
+                          children: shells.find((x) => x.id === (s.shell ?? shell))?.ad ?? shell
+                        })
+                      ]
+                    }),
+                    children: /* @__PURE__ */ jsx_runtime30.jsx(TerminalView, {
+                      id: s.id,
+                      shell: s.shell ?? shell,
+                      nesil: s.nesil ?? 0,
+                      aktif: s.id === aktifSekme,
+                      onRestart: () => setSekmeler((l) => l.map((x) => x.id === s.id && x.kind === "terminal" ? { ...x, nesil: (x.nesil ?? 0) + 1 } : x)),
+                      t
+                    })
                   })
                 }, s.id);
               }),
               aktif.kind === "sessions" && /* @__PURE__ */ jsx_runtime30.jsx("div", {
                 className: "panel",
-                children: /* @__PURE__ */ jsx_runtime30.jsx(SessionsView, {
-                  threads,
-                  arsiv,
-                  onArsiv: setArsiv,
-                  onOpen: sohbetAc,
-                  onNew: yeniSohbet,
-                  onDelete: oturumSil,
-                  onRestore: oturumGeriAl,
-                  t
+                children: /* @__PURE__ */ jsx_runtime30.jsx(BoardShell, {
+                  ust: /* @__PURE__ */ jsx_runtime30.jsxs(jsx_runtime30.Fragment, {
+                    children: [
+                      /* @__PURE__ */ jsx_runtime30.jsx("span", {
+                        className: "uk-baslik",
+                        children: t("tab.sessions")
+                      }),
+                      /* @__PURE__ */ jsx_runtime30.jsxs("span", {
+                        className: "uk-aciklama",
+                        children: [
+                          threads.length,
+                          " ",
+                          t("logs.events")
+                        ]
+                      }),
+                      /* @__PURE__ */ jsx_runtime30.jsx("span", {
+                        style: { flex: 1 }
+                      }),
+                      /* @__PURE__ */ jsx_runtime30.jsx("button", {
+                        type: "button",
+                        className: "uk-aksiyon",
+                        onClick: () => setArsiv((v) => !v),
+                        children: t("session.archive")
+                      })
+                    ]
+                  }),
+                  children: /* @__PURE__ */ jsx_runtime30.jsx(SessionsView, {
+                    threads,
+                    arsiv,
+                    onArsiv: setArsiv,
+                    onOpen: sohbetAc,
+                    onNew: yeniSohbet,
+                    onDelete: oturumSil,
+                    onRestore: oturumGeriAl,
+                    t
+                  })
                 })
               }),
               aktif.kind === "logs" && /* @__PURE__ */ jsx_runtime30.jsx("div", {
@@ -42446,30 +42533,75 @@ ${SAKAI_BILGI}`,
               }),
               aktif.kind === "api" && /* @__PURE__ */ jsx_runtime30.jsx("div", {
                 className: "panel panel-kaydir",
-                children: /* @__PURE__ */ jsx_runtime30.jsx("div", {
-                  className: "sayfa-icerik",
-                  children: /* @__PURE__ */ jsx_runtime30.jsx(ApiView, {
-                    gateway,
-                    acik,
-                    t
+                children: /* @__PURE__ */ jsx_runtime30.jsx(ConsoleShell, {
+                  ust: /* @__PURE__ */ jsx_runtime30.jsxs(jsx_runtime30.Fragment, {
+                    children: [
+                      /* @__PURE__ */ jsx_runtime30.jsx("span", {
+                        className: "uk-baslik",
+                        children: t("tab.api")
+                      }),
+                      /* @__PURE__ */ jsx_runtime30.jsx("span", {
+                        className: "uk-aciklama",
+                        children: acik ? t("status.connected") : t("status.offline")
+                      }),
+                      /* @__PURE__ */ jsx_runtime30.jsx("span", {
+                        style: { flex: 1 }
+                      }),
+                      /* @__PURE__ */ jsx_runtime30.jsx("span", {
+                        className: "uk-aciklama",
+                        children: gateway
+                      })
+                    ]
+                  }),
+                  children: /* @__PURE__ */ jsx_runtime30.jsx("div", {
+                    className: "sayfa-icerik",
+                    children: /* @__PURE__ */ jsx_runtime30.jsx(ApiView, {
+                      gateway,
+                      acik,
+                      t
+                    })
                   })
                 })
               }),
               aktif.kind === "files" && /* @__PURE__ */ jsx_runtime30.jsx("div", {
                 className: "panel",
-                children: /* @__PURE__ */ jsx_runtime30.jsx(FilesView, {
-                  t
+                children: /* @__PURE__ */ jsx_runtime30.jsx(ExploreShell, {
+                  ust: /* @__PURE__ */ jsx_runtime30.jsx("span", {
+                    className: "uk-baslik",
+                    children: t("tab.files")
+                  }),
+                  solGen: 0,
+                  sagGen: 0,
+                  children: /* @__PURE__ */ jsx_runtime30.jsx(FilesView, {
+                    t
+                  })
                 })
               }),
               aktif.kind === "svg" && /* @__PURE__ */ jsx_runtime30.jsx("div", {
                 className: "panel",
-                children: /* @__PURE__ */ jsx_runtime30.jsx(Editor, {
-                  t
+                children: /* @__PURE__ */ jsx_runtime30.jsx(CanvasShell, {
+                  children: /* @__PURE__ */ jsx_runtime30.jsx(Editor, {
+                    t
+                  })
                 })
               }),
               aktif.kind === "dev" && /* @__PURE__ */ jsx_runtime30.jsx("div", {
                 className: "panel",
-                children: /* @__PURE__ */ jsx_runtime30.jsx(DevModeView, {})
+                children: /* @__PURE__ */ jsx_runtime30.jsx(ConsoleShell, {
+                  ust: /* @__PURE__ */ jsx_runtime30.jsxs(jsx_runtime30.Fragment, {
+                    children: [
+                      /* @__PURE__ */ jsx_runtime30.jsx("span", {
+                        className: "uk-baslik",
+                        children: t("tab.dev")
+                      }),
+                      /* @__PURE__ */ jsx_runtime30.jsx("span", {
+                        className: "uk-aciklama",
+                        children: "Hata ve uyarı kaydı"
+                      })
+                    ]
+                  }),
+                  children: /* @__PURE__ */ jsx_runtime30.jsx(DevModeView, {})
+                })
               }),
               aktif.kind === "home" && /* @__PURE__ */ jsx_runtime30.jsx("div", {
                 className: "panel",
