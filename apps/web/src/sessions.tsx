@@ -104,3 +104,79 @@ export function SessionsView(props: {
     </div>
   );
 }
+
+/** Sohbet içi oturum çekmecesi (sol çubuk): arama + arşiv + satırlar. */
+export function SessionsPanel(props: {
+  threads: ThreadSatir[];
+  arsiv: boolean;
+  aktifId?: string;
+  onArsiv: (v: boolean) => void;
+  onOpen: (id: string) => void;
+  onNew: () => void;
+  onDelete: (id: string) => void;
+  onRestore: (id: string) => void;
+  t: (k: string) => string;
+}) {
+  const { t, arsiv } = props;
+  const [q, setQ] = useState("");
+  const s = q.trim().toLowerCase();
+  const liste = s
+    ? props.threads.filter((o) => `${o.title} ${o.summary ?? ""}`.toLowerCase().includes(s))
+    : props.threads;
+
+  return (
+    <div className="oturum-panel">
+      <div className="oturum-panel-bas">
+        <span>{t("session.list")}</span>
+        <Btn variant="ghost" size="sm" onClick={props.onNew} title={t("session.new")}>
+          <Plus size={13} />
+        </Btn>
+      </div>
+      <label className="sayfa-ara">
+        <Search size={13} />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={t("session.search")}
+          spellCheck={false}
+        />
+      </label>
+      <button
+        type="button"
+        className={`sayfa-btn ${arsiv ? "acik" : ""}`}
+        onClick={() => props.onArsiv(!arsiv)}
+      >
+        <Archive size={13} />
+        <span>{t("session.archive")}</span>
+      </button>
+      <div className="oturum-panel-liste">
+        {liste.length === 0 && (
+          <div className="sayfa-bos">{arsiv ? t("session.archiveEmpty") : t("session.empty")}</div>
+        )}
+        {liste.map((o) => (
+          <div
+            key={o.id}
+            className={`oturum-panel-satir ${o.id === props.aktifId ? "aktif" : ""}`}
+            onClick={() => (arsiv ? undefined : props.onOpen(o.id))}
+            title={o.title || t("session.untitled")}
+          >
+            <span className="oturum-panel-ad">{o.title || t("session.untitled")}</span>
+            <button
+              type="button"
+              className="oturum-eylem"
+              title={arsiv ? t("session.restore") : t("session.delete")}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (arsiv) props.onRestore(o.id);
+                else props.onDelete(o.id);
+              }}
+            >
+              {arsiv ? <ArchiveRestore size={12} /> : <Trash size={12} />}
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+

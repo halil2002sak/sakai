@@ -10,9 +10,9 @@ export function useSekmeler(ai: boolean) {
     const aiAcik = oku<boolean>("sakai_ai", true);
     const temiz = aiAcik
       ? liste
-      : liste.filter((s) => s.kind !== "chat" && s.kind !== "sessions" && s.kind !== "logs");
+      : liste.filter((s) => s.kind !== "chat" && s.kind !== "logs");
     if (temiz.length) return temiz;
-    return [{ id: "home", kind: "home" }];
+    return [{ id: "home", kind: "chat", threadId: "" }];
   });
   const [aktifSekme, setAktifSekme] = useState(() => localStorage.getItem("sakai_aktif") ?? "chat-0");
 
@@ -34,7 +34,7 @@ export function useSekmeler(ai: boolean) {
   }, []);
 
   const sekmeAc = useCallback((kind: SekmeKind, ek = "") => {
-    if (!ai && (kind === "chat" || kind === "sessions" || kind === "logs")) return;
+    if (!ai && (kind === "chat" || kind === "logs")) return;
     if (kind === "chat") {
       const id = `chat-${kimlik()}`;
       setSekmeler((l) => [...l, { id, kind: "chat", threadId: "", ...(ek ? { taslak: ek } : {}) }]);
@@ -60,7 +60,7 @@ export function useSekmeler(ai: boolean) {
     const i = sekmeler.findIndex((s) => s.id === id);
     const kalan = sekmeler.filter((s) => s.id !== id);
     if (!kalan.length) {
-      const yeni: Sekme = ai ? { id: `chat-${kimlik()}`, kind: "chat", threadId: "" } : { id: "home", kind: "home" };
+      const yeni: Sekme = { id: ai ? `chat-${kimlik()}` : "home", kind: "chat", threadId: "" };
       setSekmeler([yeni]);
       setAktifSekme(yeni.id);
       return;

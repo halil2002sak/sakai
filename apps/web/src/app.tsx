@@ -54,14 +54,13 @@ import { HAZIR_TEMALAR, temalariOku, temaUygula, type Tema } from "./theme";
 import { ProfileView } from "./profile";
 import { ilkProfiller, profilTalimat, type Profil } from "./persona";
 import { ChatPane } from "./chat";
-import { SessionsView } from "./sessions";
+import { SessionsPanel } from "./sessions";
 import { LogsView } from "./logs";
 import { ApiView } from "./api-view";
 import { TerminalView } from "./terminal";
 import { FilesView } from "./files";
 import { Editor } from "./geometri4/Editor";
 import { DevModeView, devYakala } from "./devmode";
-import { HomeView } from "./home";
 import { BoardShell, ConsoleShell, ChatShell, ExploreShell, CanvasShell } from "./shell/layout";
 import { SAKAI_BILGI } from "./knowledge";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
@@ -88,6 +87,7 @@ export function App() {
   const [gateway, setGateway] = useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
   const [acik, setAcik] = useState(false);
   const [modeller, setModeller] = useState<ModelSatir[]>([]);
+  const [oturumAcik, setOturumAcik] = useState(false);
   const [tipler, setTipler] = useState<TiersInfo | null>(null);
   const [sayilar, setSayilar] = useState<Record<string, number>>({});
 
@@ -252,7 +252,7 @@ export function App() {
     openSettings: () => ayarAc("general"),
     newChat: () => sekmeAc("chat"),
     closeActiveTab: () => sekmeKapat(aktifSekme),
-    openSessions: () => sekmeAc("sessions"),
+    openSessions: () => setOturumAcik((v) => !v),
     openLogs: () => sekmeAc("logs"),
     openApi: () => sekmeAc("api"),
   });
@@ -285,10 +285,10 @@ export function App() {
     yaz("sakai_ai", v);
     if (v) return;
     setSekmeler((l) => {
-      const kalan = l.filter((s) => s.kind !== "chat" && s.kind !== "sessions" && s.kind !== "logs");
-      const ev = kalan.some((s) => s.kind === "home");
-      const son: Sekme[] = ev ? kalan : [{ id: "home", kind: "home" }, ...kalan];
-      setAktifSekme((aktif) => (son.some((s) => s.id === aktif) ? aktif : "home"));
+      const kalan = l.filter((s) => s.kind !== "chat" && s.kind !== "logs");
+      // AI kapali: chat/sessions/logs sekmeleri kapanir; bos chat (ev) kalir
+      const son: Sekme[] = [{ id: "home", kind: "chat", threadId: "" }, ...kalan];
+      setAktifSekme((aktif) => (son.some((s) => s.id === aktif) ? aktif : son[0]!.id));
       return son;
     });
   }
@@ -475,7 +475,7 @@ export function App() {
       medyaToggle: () => { const y = !medya; setMedya(y); yaz("sakai_medya", y); },
     });
     if (!ai) {
-      const gizli = ["chat", "models", "connections", "persona", "sessions", "log", "mod"];
+      const gizli = ["chat", "models", "connections", "persona", "log", "mod"];
       return liste.filter((c) => !gizli.includes(c.id) && !c.id.startsWith("int-") && !c.id.startsWith("eff-") && !c.id.startsWith("turn-"));
     }
     return liste;
@@ -485,7 +485,6 @@ export function App() {
   const aktifThreadId = aktif.kind === "chat" ? aktif.threadId : "";
 
   function sekmeAd(s: Sekme): string {
-    if (s.kind === "home") return t("home.title");
     if (s.kind === "chat") {
       if (!s.threadId) return t("tab.chat");
       const th = threads.find((x) => x.id === s.threadId);
@@ -493,7 +492,6 @@ export function App() {
     }
     if (s.kind === "settings") return t("tab.settings");
     if (s.kind === "profile") return t("profile.title");
-    if (s.kind === "sessions") return t("tab.sessions");
     if (s.kind === "logs") return t("tab.logs");
     if (s.kind === "api") return t("tab.api");
     if (s.kind === "terminal") return t("tab.terminal");
@@ -511,11 +509,9 @@ export function App() {
   }
 
   function sekmeIkon(s: Sekme) {
-    if (s.kind === "home") return <HomeIcon size={12} />;
     if (s.kind === "chat") return <ChatIcon size={12} />;
     if (s.kind === "browser") return <Globe size={12} />;
     if (s.kind === "profile") return <UserIcon size={12} />;
-    if (s.kind === "sessions") return <ChatIcon size={12} />;
     if (s.kind === "logs") return <LogIcon size={12} />;
     if (s.kind === "api") return <Plug size={12} />;
     if (s.kind === "terminal") return <TerminalIcon size={12} />;
@@ -545,8 +541,8 @@ export function App() {
         <button
           type="button"
           className="baslik-marka"
-          title={t("tab.home")}
-          onClick={() => sekmeAc("home")}
+          title={t("home.title")}
+          onClick={() => { const son = [...sekmeler].reverse().find((x) => x.kind === "chat"); setAktifSekme(son ? son.id : (sekmeAc("chat"), aktifSekme)); }}
         >
           <Wordmark width={78} />
         </button>
@@ -573,6 +569,14 @@ export function App() {
             <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
               <ChatShell ust={
                 <div className="chat-sekmeler">
+                  <button
+                    type="button"
+                    className={`chat-sekme-ekle ${oturumAcik ? "aktif" : ""}`}
+                    title={t("session.list")}
+                    onClick={() => setOturumAcik((v) => !v)}
+                  >
+                    <ChatIcon size={13} />
+                  </button>
                   <div className="chat-sekmeler-liste">
                     {sekmeler.filter((x) => x.kind === "chat").map((c) => {
                       const th = c.kind === "chat" ? threads.find((x) => x.id === c.threadId) : undefined;
@@ -587,7 +591,19 @@ export function App() {
                   </div>
                   <button type="button" className="chat-sekme-ekle" title="Yeni sohbet" onClick={() => { sekmeAc("chat"); }}><Plus size={13} /></button>
                 </div>
-              }>
+              } sol={oturumAcik ? (
+                <SessionsPanel
+                  threads={threads}
+                  arsiv={arsiv}
+                  aktifId={s.threadId}
+                  onArsiv={setArsiv}
+                  onOpen={(id) => { sohbetAc(id); }}
+                  onNew={() => { sekmeAc("chat"); }}
+                  onDelete={(id) => { void threadApi.sil(gateway, id).then(() => threadlerYukle()).catch(() => {}); }}
+                  onRestore={(id) => { void threadApi.geriAl(gateway, id).then(() => threadlerYukle()).catch(() => {}); }}
+                  t={t}
+                />
+              ) : null}>
                 <ChatPane
                   gateway={gateway}
                   threadId={s.threadId}
@@ -596,6 +612,9 @@ export function App() {
                   t={t}
                   gezinti={gezinti}
                   onOpenSite={siteAc}
+                  threads={threads}
+                  onOpenThread={(id) => sohbetAc(id)}
+                  onQuick={(k) => sekmeAc(k)}
                   onThread={(id) => {
                     sekmeThread(s.id, id);
                     threadlerYukle();
@@ -799,23 +818,6 @@ export function App() {
           );
         })}
 
-        {aktif.kind === "sessions" && (
-          <div className="panel">
-            <BoardShell ust={<><span className="uk-baslik">{t("tab.sessions")}</span><span className="uk-aciklama">{threads.length} {t("logs.events")}</span><span style={{ flex: 1 }} /><Btn variant="ghost" size="sm" onClick={() => setArsiv((v) => !v)}>{t("session.archive")}</Btn></>}>
-            <SessionsView
-              threads={threads}
-              arsiv={arsiv}
-              onArsiv={setArsiv}
-              onOpen={sohbetAc}
-              onNew={yeniSohbet}
-              onDelete={oturumSil}
-              onRestore={oturumGeriAl}
-              t={t}
-            />
-            </BoardShell>
-          </div>
-        )}
-
         {aktif.kind === "logs" && (
           <div className="panel">
             <ConsoleShell
@@ -875,27 +877,6 @@ export function App() {
           </div>
         )}
 
-        {aktif.kind === "home" && (
-          <div className="panel">
-            <BoardShell ust={<>
-              <span className="uk-baslik">{t("home.title")}</span>
-              <span className="uk-aciklama">{t("home.sub")}</span>
-              <span style={{ flex: 1 }} />
-              <Btn variant="ghost" size="sm" onClick={() => sekmeAc("chat")} disabled={!ai}>{t("tab.chat")}</Btn>
-              <Btn variant="ghost" size="sm" onClick={() => sekmeAc("svg")}>{t("tab.svg")}</Btn>
-            </>}>
-              <HomeView
-                ai={ai}
-                threads={threads}
-                gezinti={gezinti}
-                onOpen={(k) => sekmeAc(k)}
-                onOpenSite={siteAc}
-                onOpenThread={sohbetAc}
-                t={t}
-              />
-            </BoardShell>
-          </div>
-        )}
         </div>
       </div>
 

@@ -232,3 +232,60 @@
   align-items: center;
   gap: 6px;
 }
+
+/* --- Chat ev panosu (eski Home icerigi) --- */
+.ev-pano {
+  display: grid;
+  gap: 18px;
+  margin-top: 14px;
+  width: min(720px, 100%);
+}
+.ev-pano .ev-hizli { width: 100%; }
+.ev-pano .ev-bolum { margin-top: 0; }
+
+/* --- Sohbet icindeki oturum cekmecesi --- */
+.oturum-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 10px;
+  min-height: 0;
+}
+.oturum-panel-bas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.oturum-panel-liste {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.oturum-panel-satir {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--text);
+}
+.oturum-panel-satir:hover { background: var(--panel-2); }
+.oturum-panel-satir.aktif { background: var(--panel-3); }
+.oturum-panel-ad {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-sekme-ekle.aktif { background: var(--panel-3); color: var(--text); }

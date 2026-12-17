@@ -1,6 +1,6 @@
 // chat.tsx - tek sohbet paneli. her sekme kendi kopyasini tasir.
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { akis, threadApi, type Blok, type CevapMeta, type Level, type Mesaj, type Secim, type Tier } from "./api";
+import { akis, threadApi, type Blok, type CevapMeta, type Level, type Mesaj, type Secim, type ThreadSatir, type Tier } from "./api";
 import {
   AudioIcon,
   Close,
@@ -44,6 +44,9 @@ export function ChatPane(props: {
   t: (k: string) => string;
   gezinti: { url: string; ad: string }[];
   onOpenSite: (url: string) => void;
+  threads?: ThreadSatir[];
+  onOpenThread?: (id: string) => void;
+  onQuick?: (k: "browser" | "terminal" | "files") => void;
   onThread: (id: string) => void;
   onThreads: () => void;
   onPick: (ref: string) => void;
@@ -282,10 +285,40 @@ export function ChatPane(props: {
   return (
     <main className={`sohbet ${ev ? "ev" : ""}`}>
       {ev && (
-        <div className="ev-bas">
-          <div className="ev-selam">{selam}</div>
-          <p className="ev-not">{t("home.hint")}</p>
-        </div>
+        <>
+          <div className="ev-bas">
+            <div className="ev-selam">{selam}</div>
+            <p className="ev-not">{t("home.hint")}</p>
+          </div>
+          {(props.onQuick || (props.threads?.length ?? 0) > 0 || props.gezinti.length > 0) && (
+            <div className="ev-pano">
+              {props.onQuick && (
+                <div className="ev-hizli">
+                  {(["browser", "terminal", "files"] as const).map((k) => (
+                    <button key={k} type="button" onClick={() => props.onQuick?.(k)}>
+                      <span>{t(`tab.${k}`)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {(props.threads?.length ?? 0) > 0 && (
+                <section className="ev-bolum">
+                  <h2>{t("home.recent")}</h2>
+                  <div className="ev-oturumlar">
+                    {props.threads!.slice(0, 3).map((o) => (
+                      <button key={o.id} type="button" onClick={() => props.onOpenThread?.(o.id)}>
+                        <span>{o.title || t("session.untitled")}</span>
+                        <small>
+                          {o.count} {t("status.messages")} · {new Date(o.updatedAt).toLocaleDateString()}
+                        </small>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+        </>
       )}
 
       {!ev && (

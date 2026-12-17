@@ -945,6 +945,9 @@ export async function handle(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const yol = url.pathname;
 
+  // CORS preflight anahtarsiz yapilir (tarayici authorization basligi tasimaz)
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+
   if (!yetkili(req, yol)) {
     return json({ code: "unauthorized", message: "gecersiz api anahtari" }, 401);
   }

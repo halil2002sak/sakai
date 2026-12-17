@@ -12,7 +12,7 @@ export type KomutCtx = {
   models: { ref: string }[];
   yeniSohbet: () => void;
   ayarAc: (bolum: AyarBolum) => void;
-  sekmeAc: (kind: "chat" | "settings" | "profile" | "browser" | "sessions" | "logs" | "api" | "terminal" | "files" | "svg" | "dev" | "home") => void;
+  sekmeAc: (kind: "chat" | "settings" | "profile" | "browser" | "logs" | "api" | "terminal" | "files" | "svg" | "dev") => void;
   setInfoAcik: (v: boolean) => void;
   setOlaylar: (f: (o: string[]) => string[]) => void;
   secildi: (v: Secim, set: (x: Secim) => void, anahtar: string) => void;
@@ -38,7 +38,7 @@ export function buildCommands(c: KomutCtx): Komut[] {
     { id: "browser", label: t("tab.browser"), run: () => c.sekmeAc("browser") },
     { id: "terminal", label: t("tab.terminal"), run: () => c.sekmeAc("terminal") },
     { id: "files", label: t("tab.files"), run: () => c.sekmeAc("files") },
-    { id: "sessions", label: t("session.list"), run: () => c.sekmeAc("sessions") },
+    { id: "sessions", label: t("session.list"), run: () => c.sekmeAc("chat") },
     { id: "log", label: t("cmd.log"), run: () => c.sekmeAc("logs") },
     { id: "api", label: t("tab.api"), run: () => c.ayarAc("api") },
     { id: "info", label: t("info.shortcuts"), run: () => c.setInfoAcik(true) },
