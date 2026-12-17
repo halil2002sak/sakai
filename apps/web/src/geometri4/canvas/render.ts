@@ -7,6 +7,27 @@ import { gridStep } from "../core/grid";
 import { findLoops, loopPoints } from "../core/loops";
 import { curveAt } from "../core/model";
 
+/** Canvas renkleri TEMA değişkenlerinden okunur (açık/koyu tema otomatik uyar). */
+const css = (name: string, fallback: string) => {
+  try {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback;
+  } catch { return fallback; }
+};
+/** Tema anlık görünümü (her render'da okunur). */
+export const temaRenk = () => ({
+  bg: css("--bg", "#0a0b0d"),
+  pageDark: css("--panel-2", "#111216"),
+  pageLight: css("--panel-3", "#f4f2ec"),
+  line: css("--line", "#1e1e22"),
+  text: css("--text", "#ececef"),
+  muted: css("--muted", "#8b8b93"),
+  faint: css("--faint", "#5f5f68"),
+  accent: css("--accent", "#7fb4ff"),
+  ok: css("--ok", "#6fd08c"),
+  bad: css("--bad", "#ff7b72"),
+  warn: css("--warn", "#ffb86b"),
+});
 export const COL = {
   bg: "#0a0b0d", pageDark: "#111216", pageLight: "#f4f2ec", line: "#1e1e22",
   text: "#ececef", muted: "#8b8b93", faint: "#5f5f68", sel: "#7fb4ff", warn: "#ffb86b", snap: "#ff5da2",
@@ -31,15 +52,16 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
   const dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const c = cv.getContext("2d")!;
+  const T = temaRenk();
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  c.fillStyle = COL.bg; c.fillRect(0, 0, W, H);
+  c.fillStyle = T.bg; c.fillRect(0, 0, W, H);
   const page = activePage(doc);
   const z = cam.zoom;
 
   // ---- 1) SONSUZ NOKTALI KAĞIT (nokta nokta; grid çizgisi yok) ----
   if (doc.grid.on) {
     const step = gridStep(doc.grid.cell, z, 18) * z;
-    c.save(); c.fillStyle = "#ffffff"; c.globalAlpha = 0.20;
+    c.save(); c.fillStyle = T.text; c.globalAlpha = 0.20;
     const r0 = 1.1; // nokta yarıçapı (ekran px)
     const x0 = ((cam.ox % step) + step) % step, y0 = ((cam.oy % step) + step) % step;
     for (let x = x0; x < W; x += step) for (let y = y0; y < H; y += step) {
@@ -53,7 +75,7 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
   for (const pg of doc.pages) {
     const s = toScreen(cam, pg.x, pg.y), e = toScreen(cam, pg.x + pg.w, pg.y + pg.h);
     const act = pg.id === page.id;
-    c.fillStyle = pg.bg === "white" ? COL.pageLight : COL.pageDark;
+    c.fillStyle = pg.bg === "white" ? T.pageLight : T.pageDark;
     c.globalAlpha = act ? 1 : 0.55;
     c.fillRect(s.x, s.y, e.x - s.x, e.y - s.y);
     c.strokeStyle = act ? "#5b6a86" : "#2a2e37"; c.lineWidth = act ? 1.5 : 1;
@@ -69,7 +91,7 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
   if (doc.grid.on) {
     const step = gridStep(doc.grid.cell, z, 18);
     const dark = page.bg === "white";
-    c.save(); c.fillStyle = dark ? "#000" : "#ffffff"; c.globalAlpha = dark ? 0.28 : 0.22;
+    c.save(); c.fillStyle = dark ? "#000" : T.text; c.globalAlpha = dark ? 0.28 : 0.22;
     const rd = 1.4; // dünya birimi nokta yarıçapı
     for (let x = 0; x <= page.w; x += step) for (let y = 0; y <= page.h; y += step) c.fillRect(x - rd, y - rd, rd * 2, rd * 2);
     c.restore();
@@ -123,7 +145,7 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
     const sel = ov.selected?.has(w.id), hov = ov.hoverWall === w.id;
     c.beginPath(); c.moveTo(pp.a.x, pp.a.y);
     if (w.ctrl) c.quadraticCurveTo(w.ctrl[0], w.ctrl[1], pp.b.x, pp.b.y); else c.lineTo(pp.b.x, pp.b.y);
-    c.strokeStyle = sel ? COL.sel : hov ? COL.warn : "#e6e8ec";
+    c.strokeStyle = sel ? T.accent : hov ? T.warn : T.text;
     c.lineWidth = lw(w.sw && w.sw > 0 ? w.sw : doc.sw);
     c.lineCap = "round"; c.stroke();
   }

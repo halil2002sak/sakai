@@ -16561,7 +16561,8 @@ function Switch(props) {
 function IconBtn(props) {
   return /* @__PURE__ */ jsx_runtime2.jsx("button", {
     type: "button",
-    className: `ikon ${props.active ? "aktif" : ""} ${props.className ?? ""}`,
+    className: `ui-iconbtn ${props.active ? "aktif" : ""} ${props.className ?? ""}`,
+    "data-on": props.active ? "1" : undefined,
     title: props.title,
     "aria-label": props.title,
     onClick: props.onClick,
@@ -16607,6 +16608,26 @@ function Cycle(props) {
         children: simdiki.label
       })
     ]
+  });
+}
+function Btn(props) {
+  const { variant = "default", size = "md", square, className = "", children, ...rest } = props;
+  return /* @__PURE__ */ jsx_runtime2.jsx("button", {
+    type: "button",
+    className: `ui-btn ${className}`,
+    "data-variant": variant,
+    "data-size": size,
+    "data-square": square ? "1" : undefined,
+    ...rest,
+    children
+  });
+}
+function Input(props) {
+  const { size = "md", className = "", ...rest } = props;
+  return /* @__PURE__ */ jsx_runtime2.jsx("input", {
+    className: `ui-input ${className}`,
+    "data-size": size,
+    ...rest
   });
 }
 
@@ -18837,9 +18858,8 @@ function Uretici({ onKaydet, t }) {
               t("theme.dark")
             ]
           }),
-          /* @__PURE__ */ jsx_runtime10.jsx("button", {
-            type: "button",
-            className: "sayfa-btn",
+          /* @__PURE__ */ jsx_runtime10.jsx(Btn, {
+            variant: "primary",
             onClick: () => onKaydet(temaUret(`${t("theme.custom")} ${taban.slice(1)}`, taban, koyu)),
             children: t("theme.generateAction")
           })
@@ -18906,14 +18926,15 @@ function ThemesView(props) {
               duzenle && tema.id.startsWith("t-") && /* @__PURE__ */ jsx_runtime10.jsxs("div", {
                 className: "tema-eylem",
                 children: [
-                  /* @__PURE__ */ jsx_runtime10.jsx("button", {
-                    type: "button",
+                  /* @__PURE__ */ jsx_runtime10.jsx(Btn, {
+                    size: "sm",
+                    variant: "ghost",
                     onClick: () => setDuzenlenen(tema.id),
                     children: t("theme.edit")
                   }),
-                  /* @__PURE__ */ jsx_runtime10.jsx("button", {
-                    type: "button",
-                    className: "tehlike",
+                  /* @__PURE__ */ jsx_runtime10.jsx(Btn, {
+                    size: "sm",
+                    variant: "danger",
                     onClick: () => props.onSil(tema.id),
                     children: t("theme.delete")
                   })
@@ -18942,8 +18963,7 @@ function ThemesView(props) {
           /* @__PURE__ */ jsx_runtime10.jsxs("div", {
             className: "tema-editor-ust",
             children: [
-              /* @__PURE__ */ jsx_runtime10.jsx("input", {
-                className: "girdi",
+              /* @__PURE__ */ jsx_runtime10.jsx(Input, {
                 value: secili.ad,
                 spellCheck: false,
                 onChange: (e) => props.onKaydet({ ...secili, ad: e.target.value })
@@ -18958,9 +18978,8 @@ function ThemesView(props) {
                   t("theme.dark")
                 ]
               }),
-              /* @__PURE__ */ jsx_runtime10.jsx("button", {
-                type: "button",
-                className: "sayfa-btn",
+              /* @__PURE__ */ jsx_runtime10.jsx(Btn, {
+                variant: "ghost",
                 onClick: () => setDuzenlenen(null),
                 children: t("action.close")
               })
@@ -42231,6 +42250,27 @@ function createInput(ctx) {
 }
 
 // apps/web/src/geometri4/canvas/render.ts
+var css = (name, fallback) => {
+  try {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback;
+  } catch {
+    return fallback;
+  }
+};
+var temaRenk = () => ({
+  bg: css("--bg", "#0a0b0d"),
+  pageDark: css("--panel-2", "#111216"),
+  pageLight: css("--panel-3", "#f4f2ec"),
+  line: css("--line", "#1e1e22"),
+  text: css("--text", "#ececef"),
+  muted: css("--muted", "#8b8b93"),
+  faint: css("--faint", "#5f5f68"),
+  accent: css("--accent", "#7fb4ff"),
+  ok: css("--ok", "#6fd08c"),
+  bad: css("--bad", "#ff7b72"),
+  warn: css("--warn", "#ffb86b")
+});
 var COL = {
   bg: "#0a0b0d",
   pageDark: "#111216",
@@ -42250,15 +42290,16 @@ function render(cv, W, H, doc, cam, ov) {
     cv.height = Math.round(H * dpr);
   }
   const c = cv.getContext("2d");
+  const T = temaRenk();
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  c.fillStyle = COL.bg;
+  c.fillStyle = T.bg;
   c.fillRect(0, 0, W, H);
   const page = activePage(doc);
   const z = cam.zoom;
   if (doc.grid.on) {
     const step = gridStep(doc.grid.cell, z, 18) * z;
     c.save();
-    c.fillStyle = "#ffffff";
+    c.fillStyle = T.text;
     c.globalAlpha = 0.2;
     const r0 = 1.1;
     const x0 = (cam.ox % step + step) % step, y0 = (cam.oy % step + step) % step;
@@ -42271,7 +42312,7 @@ function render(cv, W, H, doc, cam, ov) {
   for (const pg of doc.pages) {
     const s = toScreen(cam, pg.x, pg.y), e = toScreen(cam, pg.x + pg.w, pg.y + pg.h);
     const act = pg.id === page.id;
-    c.fillStyle = pg.bg === "white" ? COL.pageLight : COL.pageDark;
+    c.fillStyle = pg.bg === "white" ? T.pageLight : T.pageDark;
     c.globalAlpha = act ? 1 : 0.55;
     c.fillRect(s.x, s.y, e.x - s.x, e.y - s.y);
     c.strokeStyle = act ? "#5b6a86" : "#2a2e37";
@@ -42286,7 +42327,7 @@ function render(cv, W, H, doc, cam, ov) {
     const step = gridStep(doc.grid.cell, z, 18);
     const dark = page.bg === "white";
     c.save();
-    c.fillStyle = dark ? "#000" : "#ffffff";
+    c.fillStyle = dark ? "#000" : T.text;
     c.globalAlpha = dark ? 0.28 : 0.22;
     const rd = 1.4;
     for (let x = 0;x <= page.w; x += step)
@@ -42375,7 +42416,7 @@ function render(cv, W, H, doc, cam, ov) {
       c.quadraticCurveTo(w.ctrl[0], w.ctrl[1], pp.b.x, pp.b.y);
     else
       c.lineTo(pp.b.x, pp.b.y);
-    c.strokeStyle = sel ? COL.sel : hov ? COL.warn : "#e6e8ec";
+    c.strokeStyle = sel ? T.accent : hov ? T.warn : T.text;
     c.lineWidth = lw(w.sw && w.sw > 0 ? w.sw : doc.sw);
     c.lineCap = "round";
     c.stroke();
@@ -43212,18 +43253,26 @@ function renderMini(cv, doc, cam, W, H) {
   const { width: mw, height: mh } = cv;
   const c = cv.getContext("2d");
   c.clearRect(0, 0, mw, mh);
-  c.fillStyle = "#0a0b0d";
+  const cssV = (n, fb) => {
+    try {
+      return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || fb;
+    } catch {
+      return fb;
+    }
+  };
+  c.fillStyle = cssV("--bg", "#0a0b0d");
   c.fillRect(0, 0, mw, mh);
+  const cText = cssV("--text", "#ececef"), cAccent = cssV("--accent", "#7fb4ff"), cLine2 = cssV("--line-2", "#2a2a30");
   const { sc, ox, oy } = miniTransform(doc, mw, mh, cam, W, H);
   const page = activePage(doc);
   for (const pg of doc.pages) {
     const act = pg.id === page.id;
-    c.fillStyle = pg.bg === "white" ? "#c9c6bd" : "#252a35";
+    c.fillStyle = pg.bg === "white" ? "#f4f2ec" : cssV("--panel-3", "#252a35");
     c.fillRect(ox + pg.x * sc, oy + pg.y * sc, pg.w * sc, pg.h * sc);
-    c.strokeStyle = act ? "#7fb4ff" : "#3a3f4b";
+    c.strokeStyle = act ? cAccent : cLine2;
     c.lineWidth = act ? 1.2 : 0.8;
     c.strokeRect(ox + pg.x * sc + 0.5, oy + pg.y * sc + 0.5, pg.w * sc - 1, pg.h * sc - 1);
-    c.strokeStyle = pg.bg === "white" ? "#333" : "#9aa0aa";
+    c.strokeStyle = pg.bg === "white" ? "#333" : cText;
     c.lineWidth = 0.8;
     for (const w of pg.walls) {
       const pp = wallEnds(pg, w);

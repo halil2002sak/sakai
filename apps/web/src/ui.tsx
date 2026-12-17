@@ -1,5 +1,5 @@
 // ui.tsx - kucuk arayuz parcalari
-import { useEffect, type ReactNode } from "react";
+import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 import { Close } from "./icons";
 
 export function Segmented<T extends string>(props: {
@@ -62,7 +62,8 @@ export function IconBtn(props: {
   return (
     <button
       type="button"
-      className={`ikon ${props.active ? "aktif" : ""} ${props.className ?? ""}`}
+      className={`ui-iconbtn ${props.active ? "aktif" : ""} ${props.className ?? ""}`}
+      data-on={props.active ? "1" : undefined}
       title={props.title}
       aria-label={props.title}
       onClick={props.onClick}
@@ -153,4 +154,32 @@ export function Cycle<T extends string>(props: {
 
 export function Kbd({ children }: { children: ReactNode }) {
   return <kbd className="kbd">{children}</kbd>;
+}
+
+/** Kural tabanlı buton: görünüm "data-variant" + "data-size" ile seçilir; renkler temadan gelir. */
+export function Btn(props: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "default" | "ghost" | "primary" | "danger" | "on";
+  size?: "sm" | "md" | "lg";
+  square?: boolean;
+  children?: ReactNode;
+}) {
+  const { variant = "default", size = "md", square, className = "", children, ...rest } = props;
+  return (
+    <button
+      type="button"
+      className={`ui-btn ${className}`}
+      data-variant={variant}
+      data-size={size}
+      data-square={square ? "1" : undefined}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Kural tabanlı giriş alanı. */
+export function Input(props: InputHTMLAttributes<HTMLInputElement> & { size?: "sm" | "md" }) {
+  const { size = "md", className = "", ...rest } = props;
+  return <input className={`ui-input ${className}`} data-size={size} {...rest} />;
 }

@@ -31,18 +31,20 @@ export function renderMini(cv: HTMLCanvasElement, doc: Doc, cam: Camera, W: numb
   const mw = cv.width, mh = cv.height;
   const c = cv.getContext("2d")!;
   c.clearRect(0, 0, mw, mh);
-  c.fillStyle = "#0a0b0d"; c.fillRect(0, 0, mw, mh);
+  const cssV = (n: string, fb: string) => { try { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || fb; } catch { return fb; } };
+  c.fillStyle = cssV("--bg", "#0a0b0d"); c.fillRect(0, 0, mw, mh);
+  const cText = cssV("--text", "#ececef"), cAccent = cssV("--accent", "#7fb4ff"), cLine2 = cssV("--line-2", "#2a2a30");
   const { sc, ox, oy } = miniTransform(doc, mw, mh, cam, W, H);
   const page = activePage(doc);
 
   for (const pg of doc.pages) {
     const act = pg.id === page.id;
-    c.fillStyle = pg.bg === "white" ? "#c9c6bd" : "#252a35";
+    c.fillStyle = pg.bg === "white" ? "#f4f2ec" : cssV("--panel-3", "#252a35");
     c.fillRect(ox + pg.x * sc, oy + pg.y * sc, pg.w * sc, pg.h * sc);
-    c.strokeStyle = act ? "#7fb4ff" : "#3a3f4b"; c.lineWidth = act ? 1.2 : 0.8;
+    c.strokeStyle = act ? cAccent : cLine2; c.lineWidth = act ? 1.2 : 0.8;
     c.strokeRect(ox + pg.x * sc + 0.5, oy + pg.y * sc + 0.5, pg.w * sc - 1, pg.h * sc - 1);
     // içerik
-    c.strokeStyle = pg.bg === "white" ? "#333" : "#9aa0aa"; c.lineWidth = 0.8;
+    c.strokeStyle = pg.bg === "white" ? "#333" : cText; c.lineWidth = 0.8;
     for (const w of pg.walls) {
       const pp = wallEnds(pg, w); if (!pp) continue;
       c.beginPath(); c.moveTo(ox + (pg.x + pp.a.x) * sc, oy + (pg.y + pp.a.y) * sc);

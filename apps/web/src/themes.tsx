@@ -1,6 +1,6 @@
 // themes.tsx - tema secimi ve renk duzenleyici.
 import { useState } from "react";
-import { Switch } from "./ui";
+import { Btn, Input, Switch } from "./ui";
 import { TEMA_RENKLERI, temaUret, griPalet, tonPaleti, type Tema } from "./theme";
 
 function onizleme(t: Tema) {
@@ -24,9 +24,9 @@ function Uretici({ onKaydet, t }: { onKaydet: (t: Tema) => void; t: (k: string) 
         <span className="tema-uretici-ad">{t("theme.generate")}</span>
         <input type="color" value={taban} onChange={(e) => setTaban(e.target.value)} title={t("theme.baseColor")} />
         <label className="tema-koyu"><Switch checked={koyu} onChange={setKoyu} />{t("theme.dark")}</label>
-        <button type="button" className="sayfa-btn" onClick={() => onKaydet(temaUret(`${t("theme.custom")} ${taban.slice(1)}`, taban, koyu))}>
+        <Btn variant="primary" onClick={() => onKaydet(temaUret(`${t("theme.custom")} ${taban.slice(1)}`, taban, koyu))}>
           {t("theme.generateAction")}
-        </button>
+        </Btn>
       </div>
       <div className="tema-ton-seridi" title="8 ton (koyu → açık)">
         {ton.map((c, i) => <span key={i} style={{ background: c }} title={c} />)}
@@ -75,12 +75,12 @@ export function ThemesView(props: {
             </button>
             {duzenle && tema.id.startsWith("t-") && (
               <div className="tema-eylem">
-                <button type="button" onClick={() => setDuzenlenen(tema.id)}>
+                <Btn size="sm" variant="ghost" onClick={() => setDuzenlenen(tema.id)}>
                   {t("theme.edit")}
-                </button>
-                <button type="button" className="tehlike" onClick={() => props.onSil(tema.id)}>
+                </Btn>
+                <Btn size="sm" variant="danger" onClick={() => props.onSil(tema.id)}>
                   {t("theme.delete")}
-                </button>
+                </Btn>
               </div>
             )}
           </div>
@@ -98,8 +98,7 @@ export function ThemesView(props: {
       {secili && (
         <div className="tema-editor">
           <div className="tema-editor-ust">
-            <input
-              className="girdi"
+            <Input
               value={secili.ad}
               spellCheck={false}
               onChange={(e) => props.onKaydet({ ...secili, ad: e.target.value })}
@@ -111,9 +110,9 @@ export function ThemesView(props: {
               />
               {t("theme.dark")}
             </span>
-            <button type="button" className="sayfa-btn" onClick={() => setDuzenlenen(null)}>
+            <Btn variant="ghost" onClick={() => setDuzenlenen(null)}>
               {t("action.close")}
-            </button>
+            </Btn>
           </div>
 
           <div className="tema-renkler">
