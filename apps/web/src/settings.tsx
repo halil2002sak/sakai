@@ -1,7 +1,7 @@
 // settings.tsx - tek ayar sayfasi: tum bolumler alt alta, sagda nokta seridi
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { DILLER, type Dil } from "./i18n";
-import { Field, Segmented, Switch } from "./ui";
+import { Btn, Field, Input, Segmented, Switch } from "./ui";
 import { winApi, type Prefs } from "./win";
 
 export type AyarBolum =
@@ -198,8 +198,7 @@ export function SettingsView(props: {
 
               <Field label={t("settings.gateway")} hint={t("settings.gatewayHint")}>
                 <div className="satir-grup">
-                  <input
-                    className="girdi"
+                  <Input
                     value={adres}
                     spellCheck={false}
                     disabled={props.mod === "view"}
@@ -209,20 +208,15 @@ export function SettingsView(props: {
                     }}
                   />
                   {props.mod === "edit" && (
-                    <button
-                      type="button"
-                      className="btn primary"
-                      onClick={() => props.onGateway(adres)}
-                    >
+                    <Btn variant="primary" onClick={() => props.onGateway(adres)}>
                       {t("action.save")}
-                    </button>
+                    </Btn>
                   )}
                 </div>
               </Field>
 
               <Field label={t("settings.name")} hint={t("settings.nameHint")}>
-                <input
-                  className="girdi"
+                <Input
                   value={props.name}
                   spellCheck={false}
                   placeholder="Halil"

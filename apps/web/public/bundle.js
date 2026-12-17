@@ -17249,8 +17249,7 @@ function SettingsView(props) {
                           children: /* @__PURE__ */ jsx_runtime5.jsxs("div", {
                             className: "satir-grup",
                             children: [
-                              /* @__PURE__ */ jsx_runtime5.jsx("input", {
-                                className: "girdi",
+                              /* @__PURE__ */ jsx_runtime5.jsx(Input, {
                                 value: adres,
                                 spellCheck: false,
                                 disabled: props.mod === "view",
@@ -17260,9 +17259,8 @@ function SettingsView(props) {
                                     props.onGateway(adres);
                                 }
                               }),
-                              props.mod === "edit" && /* @__PURE__ */ jsx_runtime5.jsx("button", {
-                                type: "button",
-                                className: "btn primary",
+                              props.mod === "edit" && /* @__PURE__ */ jsx_runtime5.jsx(Btn, {
+                                variant: "primary",
                                 onClick: () => props.onGateway(adres),
                                 children: t("action.save")
                               })
@@ -17272,8 +17270,7 @@ function SettingsView(props) {
                         /* @__PURE__ */ jsx_runtime5.jsx(Field, {
                           label: t("settings.name"),
                           hint: t("settings.nameHint"),
-                          children: /* @__PURE__ */ jsx_runtime5.jsx("input", {
-                            className: "girdi",
+                          children: /* @__PURE__ */ jsx_runtime5.jsx(Input, {
                             value: props.name,
                             spellCheck: false,
                             placeholder: "Halil",
@@ -46083,9 +46080,9 @@ ${SAKAI_BILGI}`,
                       /* @__PURE__ */ jsx_runtime30.jsx("span", {
                         style: { flex: 1 }
                       }),
-                      /* @__PURE__ */ jsx_runtime30.jsx("button", {
-                        type: "button",
-                        className: "uk-aksiyon",
+                      /* @__PURE__ */ jsx_runtime30.jsx(Btn, {
+                        variant: "ghost",
+                        size: "sm",
                         onClick: () => setArsiv((v) => !v),
                         children: t("session.archive")
                       })
@@ -46123,9 +46120,9 @@ ${SAKAI_BILGI}`,
                       /* @__PURE__ */ jsx_runtime30.jsx("span", {
                         style: { flex: 1 }
                       }),
-                      /* @__PURE__ */ jsx_runtime30.jsx("button", {
-                        type: "button",
-                        className: "uk-aksiyon",
+                      /* @__PURE__ */ jsx_runtime30.jsx(Btn, {
+                        variant: "ghost",
+                        size: "sm",
                         onClick: () => setOlaylar([]),
                         children: t("cmd.clearLog")
                       })
@@ -46236,16 +46233,16 @@ ${SAKAI_BILGI}`,
                       /* @__PURE__ */ jsx_runtime30.jsx("span", {
                         style: { flex: 1 }
                       }),
-                      /* @__PURE__ */ jsx_runtime30.jsx("button", {
-                        type: "button",
-                        className: "uk-aksiyon",
+                      /* @__PURE__ */ jsx_runtime30.jsx(Btn, {
+                        variant: "ghost",
+                        size: "sm",
                         onClick: () => sekmeAc("chat"),
                         disabled: !ai,
                         children: t("tab.chat")
                       }),
-                      /* @__PURE__ */ jsx_runtime30.jsx("button", {
-                        type: "button",
-                        className: "uk-aksiyon",
+                      /* @__PURE__ */ jsx_runtime30.jsx(Btn, {
+                        variant: "ghost",
+                        size: "sm",
                         onClick: () => sekmeAc("svg"),
                         children: t("tab.svg")
                       })

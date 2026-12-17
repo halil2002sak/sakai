@@ -64,7 +64,7 @@ import { HomeView } from "./home";
 import { BoardShell, ConsoleShell, ChatShell, ExploreShell, CanvasShell } from "./shell/layout";
 import { SAKAI_BILGI } from "./knowledge";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
-import { Cycle, IconBtn, Switch } from "./ui";
+import { Btn, Cycle, IconBtn, Switch } from "./ui";
 import { winApi, type ShellDef } from "./win";
 import { type Sekme, type Oturum, type Gezinti } from "./shell/types";
 import { oku, yaz, saat, kimlik, adOf } from "./shell/storage";
@@ -795,7 +795,7 @@ export function App() {
 
         {aktif.kind === "sessions" && (
           <div className="panel">
-            <BoardShell ust={<><span className="uk-baslik">{t("tab.sessions")}</span><span className="uk-aciklama">{threads.length} {t("logs.events")}</span><span style={{ flex: 1 }} /><button type="button" className="uk-aksiyon" onClick={() => setArsiv((v) => !v)}>{t("session.archive")}</button></>}>
+            <BoardShell ust={<><span className="uk-baslik">{t("tab.sessions")}</span><span className="uk-aciklama">{threads.length} {t("logs.events")}</span><span style={{ flex: 1 }} /><Btn variant="ghost" size="sm" onClick={() => setArsiv((v) => !v)}>{t("session.archive")}</Btn></>}>
             <SessionsView
               threads={threads}
               arsiv={arsiv}
@@ -817,7 +817,7 @@ export function App() {
                 <span className="uk-baslik">{t("tab.logs")}</span>
                 <span className="uk-aciklama">{olaylar.length} {t("logs.events")}</span>
                 <span style={{ flex: 1 }} />
-                <button type="button" className="uk-aksiyon" onClick={() => setOlaylar([])}>{t("cmd.clearLog")}</button>
+                <Btn variant="ghost" size="sm" onClick={() => setOlaylar([])}>{t("cmd.clearLog")}</Btn>
               </>}
               alt={<span className="uk-aciklama">gateway: {gateway}</span>}
             >
@@ -875,8 +875,8 @@ export function App() {
               <span className="uk-baslik">{t("home.title")}</span>
               <span className="uk-aciklama">{t("home.sub")}</span>
               <span style={{ flex: 1 }} />
-              <button type="button" className="uk-aksiyon" onClick={() => sekmeAc("chat")} disabled={!ai}>{t("tab.chat")}</button>
-              <button type="button" className="uk-aksiyon" onClick={() => sekmeAc("svg")}>{t("tab.svg")}</button>
+              <Btn variant="ghost" size="sm" onClick={() => sekmeAc("chat")} disabled={!ai}>{t("tab.chat")}</Btn>
+              <Btn variant="ghost" size="sm" onClick={() => sekmeAc("svg")}>{t("tab.svg")}</Btn>
             </>}>
               <HomeView
                 ai={ai}
