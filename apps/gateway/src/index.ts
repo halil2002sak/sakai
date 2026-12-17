@@ -904,128 +904,131 @@ async function cagri(req: Request): Promise<Response> {
 
 // --- yonlendirme ---
 
+export async function handle(req: Request): Promise<Response> {
+
+  const url = new URL(req.url);
+  const yol = url.pathname;
+
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+
+  if (yol === "/health") return json({ ok: true });
+
+  // tek cagri yolu
+  if (yol === "/sakai/v1/calls" && req.method === "POST") return cagri(req);
+
+  // cagrilabilir modeller: tek isim
+  if (yol === "/sakai/v1/models") {
+    return json({
+      object: "list",
+      data: [{ id: "auto", object: "model", owned_by: "sakai" }],
+    });
+  }
+
+  // havuzlar
+  const parca = yol.split("/").filter(Boolean);
+
+  // persona profilleri
+  if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "profiles") {
+    const id = parca[3];
+    if (!id && req.method === "GET") {
+      const liste = store.profiller();
+      return json({ count: liste.length, items: liste });
+    }
+    if (!id && req.method === "POST") return profilKaydet(req);
+    if (id && req.method === "DELETE") {
+      return json({ ok: store.profilSil(decodeURIComponent(id)) });
+    }
+  }
+
+  // thread kaydi
+  if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "threads") {
+    const id = parca[3];
+    if (!id && req.method === "GET") {
+      const arsiv = url.searchParams.get("archived") === "1";
+      const liste = store.threads(arsiv);
+      return json({ count: liste.length, items: liste });
+    }
+    if (!id && req.method === "POST") return threadOlustur(req);
+    if (id === "import" && req.method === "POST") return threadIceAktar(req);
+    if (id) {
+      const tid = decodeURIComponent(id);
+      if (parca[4] === "restore" && req.method === "POST") {
+        return json({ ok: store.geriAl(tid) });
+      }
+      if (req.method === "GET") {
+        const detay = store.ac(tid);
+        return detay ? json(detay) : json({ code: "not_found", message: "thread yok" }, 404);
+      }
+      if (req.method === "PATCH") return threadAdlandir(req, tid);
+      if (req.method === "DELETE") {
+        const kalici = url.searchParams.get("kalici") === "1";
+        return json({ ok: store.sil(tid, kalici) });
+      }
+    }
+  }
+
+  // saglayicilar: ekle / sil / test
+  if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "providers") {
+    const id = parca[3];
+    if (id && parca[4] === "test" && req.method === "POST") {
+      return saglayiciTest(req, decodeURIComponent(id));
+    }
+    if (id === "test" && req.method === "POST") return saglayiciTest(req);
+    if (!id && req.method === "GET") {
+      return json({
+        count: pools.providers.length,
+        items: pools.providers.map(guvenliSaglayici),
+      });
+    }
+    if (!id && req.method === "POST") return saglayiciKaydet(req);
+    if (id && req.method === "DELETE") return saglayiciSil(decodeURIComponent(id));
+  }
+
+  if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "pools") {
+    const tur = parca[3] ?? "";
+    const id = parca[4];
+    if (id) return havuzTek(tur, decodeURIComponent(id));
+    return havuzListe(tur);
+  }
+
+  // sikletler + modalite yardimcilari
+  if (yol === "/sakai/v1/tiers") {
+    const sayi: Record<string, number> = {};
+    for (const lv of ["low", "medium", "high"]) {
+      sayi[lv] = models.filter((m) => m.tier === lv).length;
+    }
+    return json({ ...(tiers ?? { tiers: {} }), counts: sayi });
+  }
+
+  // amac havuzu: oku / kaydet
+  if (yol === "/sakai/v1/purposes") {
+    if (req.method === "GET") return json({ ...purposes, available: models.map((m) => m.ref) });
+    if (req.method === "POST") {
+      const gov = await govde(req);
+      const sonuc = amaclariDogrula(gov, purposes);
+      if (!sonuc.ok) return json({ code: "bad_request", message: sonuc.message }, 400);
+      purposes = sonuc.cfg;
+      await dosyaYaz(`${POOLS_DIR}/purposes.json`, purposes);
+      return json({ ok: true, ...purposes });
+    }
+  }
+
+  // gorevler
+  if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "tasks" && parca[3] && req.method === "POST") {
+    return gorev(req, decodeURIComponent(parca[3]));
+  }
+
+  // karar: bolt + decider
+  if (yol === "/sakai/v1/decide" && req.method === "POST") return karar(req);
+
+  return json({ code: "not_found", message: `yol yok: ${yol}` }, 404);
+}
+
 const sunucu = Bun.serve({
   port: PORT,
   hostname: HOST,
   idleTimeout: IDLE,
-  async fetch(req) {
-    const url = new URL(req.url);
-    const yol = url.pathname;
-
-    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
-
-    if (yol === "/health") return json({ ok: true });
-
-    // tek cagri yolu
-    if (yol === "/sakai/v1/calls" && req.method === "POST") return cagri(req);
-
-    // cagrilabilir modeller: tek isim
-    if (yol === "/sakai/v1/models") {
-      return json({
-        object: "list",
-        data: [{ id: "auto", object: "model", owned_by: "sakai" }],
-      });
-    }
-
-    // havuzlar
-    const parca = yol.split("/").filter(Boolean);
-
-    // persona profilleri
-    if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "profiles") {
-      const id = parca[3];
-      if (!id && req.method === "GET") {
-        const liste = store.profiller();
-        return json({ count: liste.length, items: liste });
-      }
-      if (!id && req.method === "POST") return profilKaydet(req);
-      if (id && req.method === "DELETE") {
-        return json({ ok: store.profilSil(decodeURIComponent(id)) });
-      }
-    }
-
-    // thread kaydi
-    if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "threads") {
-      const id = parca[3];
-      if (!id && req.method === "GET") {
-        const arsiv = url.searchParams.get("archived") === "1";
-        const liste = store.threads(arsiv);
-        return json({ count: liste.length, items: liste });
-      }
-      if (!id && req.method === "POST") return threadOlustur(req);
-      if (id === "import" && req.method === "POST") return threadIceAktar(req);
-      if (id) {
-        const tid = decodeURIComponent(id);
-        if (parca[4] === "restore" && req.method === "POST") {
-          return json({ ok: store.geriAl(tid) });
-        }
-        if (req.method === "GET") {
-          const detay = store.ac(tid);
-          return detay ? json(detay) : json({ code: "not_found", message: "thread yok" }, 404);
-        }
-        if (req.method === "PATCH") return threadAdlandir(req, tid);
-        if (req.method === "DELETE") {
-          const kalici = url.searchParams.get("kalici") === "1";
-          return json({ ok: store.sil(tid, kalici) });
-        }
-      }
-    }
-
-    // saglayicilar: ekle / sil / test
-    if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "providers") {
-      const id = parca[3];
-      if (id && parca[4] === "test" && req.method === "POST") {
-        return saglayiciTest(req, decodeURIComponent(id));
-      }
-      if (id === "test" && req.method === "POST") return saglayiciTest(req);
-      if (!id && req.method === "GET") {
-        return json({
-          count: pools.providers.length,
-          items: pools.providers.map(guvenliSaglayici),
-        });
-      }
-      if (!id && req.method === "POST") return saglayiciKaydet(req);
-      if (id && req.method === "DELETE") return saglayiciSil(decodeURIComponent(id));
-    }
-
-    if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "pools") {
-      const tur = parca[3] ?? "";
-      const id = parca[4];
-      if (id) return havuzTek(tur, decodeURIComponent(id));
-      return havuzListe(tur);
-    }
-
-    // sikletler + modalite yardimcilari
-    if (yol === "/sakai/v1/tiers") {
-      const sayi: Record<string, number> = {};
-      for (const lv of ["low", "medium", "high"]) {
-        sayi[lv] = models.filter((m) => m.tier === lv).length;
-      }
-      return json({ ...(tiers ?? { tiers: {} }), counts: sayi });
-    }
-
-    // amac havuzu: oku / kaydet
-    if (yol === "/sakai/v1/purposes") {
-      if (req.method === "GET") return json({ ...purposes, available: models.map((m) => m.ref) });
-      if (req.method === "POST") {
-        const gov = await govde(req);
-        const sonuc = amaclariDogrula(gov, purposes);
-        if (!sonuc.ok) return json({ code: "bad_request", message: sonuc.message }, 400);
-        purposes = sonuc.cfg;
-        await dosyaYaz(`${POOLS_DIR}/purposes.json`, purposes);
-        return json({ ok: true, ...purposes });
-      }
-    }
-
-    // gorevler
-    if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "tasks" && parca[3] && req.method === "POST") {
-      return gorev(req, decodeURIComponent(parca[3]));
-    }
-
-    // karar: bolt + decider
-    if (yol === "/sakai/v1/decide" && req.method === "POST") return karar(req);
-
-    return json({ code: "not_found", message: `yol yok: ${yol}` }, 404);
-  },
+  fetch: (req) => handle(req),
 });
 
 console.log(`sakai dinliyor: http://${HOST}:${sunucu.port}`);
