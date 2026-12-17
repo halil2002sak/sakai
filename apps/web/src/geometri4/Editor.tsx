@@ -258,11 +258,11 @@ export function Editor(_props: { t?: (k: string) => string }) {
           <aside className="geo-svg-tools">
             {GRUPLAR.map((g) => (
               <div key={g.ad} className="geo-svg-grup">
-                <button type="button" className="geo-svg-grup-ad" onClick={() => setAcikGruplar((s) => ({ ...s, [g.ad]: !s[g.ad] }))}>
+                <button type="button" className="geo-svg-grup-ad" title={g.ad + " (katla/ac)"} onClick={() => setAcikGruplar((s) => ({ ...s, [g.ad]: !s[g.ad] }))}>
                   {g.ad}
                 </button>
                 {acikGruplar[g.ad] !== false && (
-                  <div className="geo-svg-grup-btn">
+                  <div className="geo-svg-izgara">
                     {g.araclar.map((a) => (
                       <button key={a.id} type="button" className="geo-tool" data-on={arac === a.id ? 1 : 0}
                         title={`${a.ad} (${a.tus})`} aria-label={a.ad} onClick={() => aracSec(a)}>
@@ -273,19 +273,15 @@ export function Editor(_props: { t?: (k: string) => string }) {
                 )}
               </div>
             ))}
-            <div className="geo-svg-grup">
-              <div className="geo-svg-grup-btn">
-                <button type="button" className="geo-tool" title="Geri al (Ctrl+Z)" aria-label="Geri al" onClick={() => cvRef.current?.undo()}><Undo2 size={16} /></button>
-                <button type="button" className="geo-tool" title="Yinele (Ctrl+Y)" aria-label="Yinele" onClick={() => cvRef.current?.redo()}><Redo2 size={16} /></button>
-              </div>
-            </div>
-            <div className="geo-svg-grup geo-svg-grup-alt">
+            <div className="geo-svg-izgara geo-svg-alt">
+              <button type="button" className="geo-tool" title="Geri al (Ctrl+Z)" aria-label="Geri al" onClick={() => cvRef.current?.undo()}><Undo2 size={16} /></button>
+              <button type="button" className="geo-tool" title="Yinele (Ctrl+Y)" aria-label="Yinele" onClick={() => cvRef.current?.redo()}><Redo2 size={16} /></button>
               <button type="button" className="geo-tool" title="Izgara yapıştırma (10px)" aria-label="Yapıştır" data-on={snap ? 1 : 0}
                 onClick={() => { const y = !snap; setSnap(y); cvRef.current?.setConfig?.({ gridSnapping: y }); }}>
                 <Magnet size={16} />
               </button>
               <button type="button" className="geo-tool" title="Uzaklaş" aria-label="Uzaklaş" onClick={() => yakinlastir(-1)}><ZoomOut size={15} /></button>
-              <span className="geo-zoom-yazi">{zoom}%</span>
+              <span className="geo-zoom-yazi" title="Zoom">{zoom}%</span>
               <button type="button" className="geo-tool" title="Yakınlaş" aria-label="Yakınlaş" onClick={() => yakinlastir(1)}><ZoomIn size={15} /></button>
             </div>
           </aside>

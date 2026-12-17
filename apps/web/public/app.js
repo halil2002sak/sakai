@@ -77734,11 +77734,12 @@ function Editor(_props) {
                   /* @__PURE__ */ jsx_runtime20.jsx("button", {
                     type: "button",
                     className: "geo-svg-grup-ad",
+                    title: g.ad + " (katla/ac)",
                     onClick: () => setAcikGruplar((s) => ({ ...s, [g.ad]: !s[g.ad] })),
                     children: g.ad
                   }),
                   acikGruplar[g.ad] !== false && /* @__PURE__ */ jsx_runtime20.jsx("div", {
-                    className: "geo-svg-grup-btn",
+                    className: "geo-svg-izgara",
                     children: g.araclar.map((a) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
                       type: "button",
                       className: "geo-tool",
@@ -77751,37 +77752,29 @@ function Editor(_props) {
                   })
                 ]
               }, g.ad)),
-              /* @__PURE__ */ jsx_runtime20.jsx("div", {
-                className: "geo-svg-grup",
-                children: /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-                  className: "geo-svg-grup-btn",
-                  children: [
-                    /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                      type: "button",
-                      className: "geo-tool",
-                      title: "Geri al (Ctrl+Z)",
-                      "aria-label": "Geri al",
-                      onClick: () => cvRef.current?.undo(),
-                      children: /* @__PURE__ */ jsx_runtime20.jsx(Undo2, {
-                        size: 16
-                      })
-                    }),
-                    /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                      type: "button",
-                      className: "geo-tool",
-                      title: "Yinele (Ctrl+Y)",
-                      "aria-label": "Yinele",
-                      onClick: () => cvRef.current?.redo(),
-                      children: /* @__PURE__ */ jsx_runtime20.jsx(Redo2, {
-                        size: 16
-                      })
-                    })
-                  ]
-                })
-              }),
               /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-                className: "geo-svg-grup geo-svg-grup-alt",
+                className: "geo-svg-izgara geo-svg-alt",
                 children: [
+                  /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                    type: "button",
+                    className: "geo-tool",
+                    title: "Geri al (Ctrl+Z)",
+                    "aria-label": "Geri al",
+                    onClick: () => cvRef.current?.undo(),
+                    children: /* @__PURE__ */ jsx_runtime20.jsx(Undo2, {
+                      size: 16
+                    })
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                    type: "button",
+                    className: "geo-tool",
+                    title: "Yinele (Ctrl+Y)",
+                    "aria-label": "Yinele",
+                    onClick: () => cvRef.current?.redo(),
+                    children: /* @__PURE__ */ jsx_runtime20.jsx(Redo2, {
+                      size: 16
+                    })
+                  }),
                   /* @__PURE__ */ jsx_runtime20.jsx("button", {
                     type: "button",
                     className: "geo-tool",
@@ -77809,6 +77802,7 @@ function Editor(_props) {
                   }),
                   /* @__PURE__ */ jsx_runtime20.jsxs("span", {
                     className: "geo-zoom-yazi",
+                    title: "Zoom",
                     children: [
                       zoom,
                       "%"

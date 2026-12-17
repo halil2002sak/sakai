@@ -482,3 +482,16 @@
 .geo-svgpanel .geo-sw { width: 24px; height: 24px; border-radius: 7px; }
 .geo-svgpanel .geo-btn { height: 26px; border-radius: 7px; }
 .geo-svgpanel .geo-input { border-radius: 7px; }
+
+/* Sol araç paneli: 2 sütunlu yoğun Adobe tarzı şerit */
+.geo-svg-tools { width: 72px; padding: 6px 0; gap: 4px; align-items: stretch; }
+.geo-svg-grup { padding: 4px 6px 6px; margin: 0 0 4px; gap: 3px; align-items: stretch; }
+.geo-svg-grup-ad { font-size: 8.5px; letter-spacing: 0.06em; padding: 1px 0 2px; }
+.geo-svg-izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; justify-items: center; }
+.geo-svg-izgara .geo-tool { width: 28px; height: 28px; border-radius: 7px; }
+.geo-svg-alt { grid-template-columns: 1fr 1fr; padding: 6px 6px 2px; border-top: 1px solid var(--line); }
+.geo-svg-alt .geo-zoom-yazi { grid-column: 1 / -1; font-size: 9.5px; text-align: center; }
+
+/* alt kontrol: 2 sutun (geri/yinele, snap/zoom) — zoom satiri 3'lu */
+.geo-svg-alt { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.geo-svg-alt .geo-zoom-yazi { grid-column: auto; font-size: 9.5px; text-align: center; align-self: center; }
