@@ -902,12 +902,58 @@ async function cagri(req: Request): Promise<Response> {
   });
 }
 
+// --- api anahtari / opsiyonel dis kapi ---
+// SAKAI_HTTP=0  -> dis kapi kapali (varsayilan: acik, mevcut davranis)
+// SAKAI_API_KORUMA=1 -> /health ve /sakai/v1/api haric Bearer anahtari zorunlu
+
+const API_KANCA = `${POOLS_DIR}/api-key.json`;
+type ApiDurum = { acik: boolean; anahtar: string; koruma: boolean };
+
+async function apiAnahtari(): Promise<string> {
+  try {
+    const j = (await Bun.file(API_KANCA).json()) as { anahtar?: string };
+    if (typeof j.anahtar === "string" && j.anahtar.length >= 24) return j.anahtar;
+  } catch {}
+  const anahtar = `sk-sakai-${crypto.randomUUID().replace(/-/g, "")}`;
+  await Bun.write(API_KANCA, JSON.stringify({ anahtar }, null, 2) + "\n");
+  return anahtar;
+}
+
+const API_ANAHTAR = await apiAnahtari();
+const API_KORUMA = process.env.SAKAI_API_KORUMA === "1";
+const HTTP_ACIK = process.env.SAKAI_HTTP !== "0";
+
+function apiJson(): Response {
+  return json({ acik: HTTP_ACIK, koruma: API_KORUMA, anahtar: API_ANAHTAR });
+}
+
+function yetkili(req: Request, yol: string): boolean {
+  if (!API_KORUMA) return true;
+  if (yol === "/health") return true;
+  const h = req.headers.get("authorization") ?? "";
+  const g = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
+  return g === API_ANAHTAR;
+}
+
 // --- yonlendirme ---
 
 export async function handle(req: Request): Promise<Response> {
-
   const url = new URL(req.url);
   const yol = url.pathname;
+
+  if (!yetkili(req, yol)) {
+    return json({ code: "unauthorized", message: "gecersiz api anahtari" }, 401);
+  }
+
+  // api durumu + anahtar (UI ayarlarda goster/kopyala)
+  if (yol === "/sakai/v1/api") {
+    if (req.method === "GET") return apiJson();
+    if (req.method === "POST") {
+      const b = (await govde(req)) ?? {};
+      if (typeof b.acik === "boolean") process.env.SAKAI_HTTP = b.acik ? "1" : "0";
+      return apiJson();
+    }
+  }
 
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
@@ -1024,6 +1070,7 @@ export async function handle(req: Request): Promise<Response> {
   return json({ code: "not_found", message: `yol yok: ${yol}` }, 404);
 }
 
+if (HTTP_ACIK) {
 const sunucu = Bun.serve({
   port: PORT,
   hostname: HOST,
@@ -1033,3 +1080,4 @@ const sunucu = Bun.serve({
 
 console.log(`sakai dinliyor: http://${HOST}:${sunucu.port}`);
 console.log(`havuz: ${POOLS_DIR} | model: ${pools.models.length} | saglayici: ${pools.providers.length}`);
+}
