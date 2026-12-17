@@ -1,7 +1,7 @@
 // api-view.tsx - yerel gecit adresi, uclar ve ornek istek.
 import { useEffect, useState } from "react";
 
-import { apiAc, apiDurum, type ApiDurum } from "./api";
+import { apiAc, apiDurum, apiRevoke, type ApiDurum } from "./api";
 import { Btn } from "./ui";
 import { Check, Copy } from "./icons";
 
@@ -36,6 +36,7 @@ export function ApiView(props: { gateway: string; acik: boolean; t: (k: string) 
   const base = `${props.gateway}/sakai/v1`;
   const [durum, setDurum] = useState<ApiDurum | null>(null);
   const [mesgul, setMesgul] = useState(false);
+  const [goster, setGoster] = useState(false);
 
   useEffect(() => {
     let iptal = false;
@@ -66,6 +67,21 @@ export function ApiView(props: { gateway: string; acik: boolean; t: (k: string) 
       setMesgul(false);
     }
   }
+
+  async function revoke() {
+    setMesgul(true);
+    try {
+      const d = await apiRevoke(props.gateway);
+      setDurum(d);
+      setGoster(false);
+    } catch {
+      /* olmadi */
+    } finally {
+      setMesgul(false);
+    }
+  }
+
+  const maskeli = durum ? durum.anahtar.replace(/.(?=.{4})/g, "•") : "";
 
   const uclar: [string, string, string][] = [
     ["POST", "/calls", t("api.e.calls")],
@@ -122,9 +138,26 @@ export function ApiView(props: { gateway: string; acik: boolean; t: (k: string) 
           <p className="api-not">{t("api.externalHint")}</p>
           <div className="api-bas">
             <span>{t("api.key")}</span>
-            <KopyaBtn metin={durum.anahtar} t={t} />
+            <span className="api-knod">
+              <Btn
+                variant="ghost"
+                size="sm"
+                onClick={() => setGoster(!goster)}
+              >
+                {goster ? t("api.hide") : t("api.show")}
+              </Btn>
+              <KopyaBtn metin={durum.anahtar} t={t} />
+              <Btn
+                variant="danger"
+                size="sm"
+                disabled={mesgul}
+                onClick={() => void revoke()}
+              >
+                {t("api.revoke")}
+              </Btn>
+            </span>
           </div>
-          <code className="api-kod">{durum.anahtar}</code>
+          <code className="api-kod">{goster ? durum.anahtar : maskeli}</code>
           <p className="api-not">{t("api.keyHint")}</p>
         </section>
       ) : null}

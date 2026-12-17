@@ -14768,6 +14768,9 @@ async function apiDurum(g) {
 async function apiAc(g, acik) {
   return yaz(g, "/sakai/v1/api", { acik }, "POST");
 }
+async function apiRevoke(g) {
+  return yaz(g, "/sakai/v1/api", { revoke: true }, "POST");
+}
 
 // apps/web/src/i18n.ts
 var DILLER = [
@@ -15093,7 +15096,10 @@ var en = {
   "api.key": "API key",
   "api.keyHint": "Send as: Authorization: Bearer <key>",
   "api.on": "On",
-  "api.off": "Off"
+  "api.off": "Off",
+  "api.show": "Show",
+  "api.hide": "Hide",
+  "api.revoke": "Revoke"
 };
 var tr = {
   "app.tagline": "yerel model geçidi",
@@ -15404,6 +15410,9 @@ var tr = {
   "api.keyHint": "Gönderim: Authorization: Bearer <anahtar>",
   "api.on": "Açık",
   "api.off": "Kapalı",
+  "api.show": "Göster",
+  "api.hide": "Gizle",
+  "api.revoke": "İptal et",
   "api.base": "Adres",
   "api.copy": "Kopyala",
   "api.copied": "Kopyalandı",
@@ -24284,6 +24293,7 @@ function ApiView(props) {
   const base = `${props.gateway}/sakai/v1`;
   const [durum, setDurum] = import_react15.useState(null);
   const [mesgul, setMesgul] = import_react15.useState(false);
+  const [goster, setGoster] = import_react15.useState(false);
   import_react15.useEffect(() => {
     let iptal = false;
     if (!props.acik) {
@@ -24310,6 +24320,17 @@ function ApiView(props) {
       setMesgul(false);
     }
   }
+  async function revoke() {
+    setMesgul(true);
+    try {
+      const d = await apiRevoke(props.gateway);
+      setDurum(d);
+      setGoster(false);
+    } catch {} finally {
+      setMesgul(false);
+    }
+  }
+  const maskeli = durum ? durum.anahtar.replace(/.(?=.{4})/g, "•") : "";
   const uclar = [
     ["POST", "/calls", t("api.e.calls")],
     ["GET", "/models", t("api.e.models")],
@@ -24395,15 +24416,33 @@ function ApiView(props) {
               /* @__PURE__ */ jsx_runtime16.jsx("span", {
                 children: t("api.key")
               }),
-              /* @__PURE__ */ jsx_runtime16.jsx(KopyaBtn, {
-                metin: durum.anahtar,
-                t
+              /* @__PURE__ */ jsx_runtime16.jsxs("span", {
+                className: "api-knod",
+                children: [
+                  /* @__PURE__ */ jsx_runtime16.jsx(Btn, {
+                    variant: "ghost",
+                    size: "sm",
+                    onClick: () => setGoster(!goster),
+                    children: goster ? t("api.hide") : t("api.show")
+                  }),
+                  /* @__PURE__ */ jsx_runtime16.jsx(KopyaBtn, {
+                    metin: durum.anahtar,
+                    t
+                  }),
+                  /* @__PURE__ */ jsx_runtime16.jsx(Btn, {
+                    variant: "danger",
+                    size: "sm",
+                    disabled: mesgul,
+                    onClick: () => void revoke(),
+                    children: t("api.revoke")
+                  })
+                ]
               })
             ]
           }),
           /* @__PURE__ */ jsx_runtime16.jsx("code", {
             className: "api-kod",
-            children: durum.anahtar
+            children: goster ? durum.anahtar : maskeli
           }),
           /* @__PURE__ */ jsx_runtime16.jsx("p", {
             className: "api-not",

@@ -267,3 +267,7 @@ export async function apiAc(g: string, acik: boolean): Promise<ApiDurum> {
   return yaz<ApiDurum>(g, "/sakai/v1/api", { acik }, "POST");
 }
 
+export async function apiRevoke(g: string): Promise<ApiDurum> {
+  return yaz<ApiDurum>(g, "/sakai/v1/api", { revoke: true }, "POST");
+}
+

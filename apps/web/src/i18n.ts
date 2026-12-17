@@ -322,6 +322,9 @@ const en: Record<string, string> = {
   "api.keyHint": "Send as: Authorization: Bearer <key>",
   "api.on": "On",
   "api.off": "Off",
+  "api.show": "Show",
+  "api.hide": "Hide",
+  "api.revoke": "Revoke",
 };
 
 const tr: Record<string, string> = {
@@ -628,6 +631,9 @@ const tr: Record<string, string> = {
   "api.keyHint": "Gönderim: Authorization: Bearer <anahtar>",
   "api.on": "Açık",
   "api.off": "Kapalı",
+  "api.show": "Göster",
+  "api.hide": "Gizle",
+  "api.revoke": "İptal et",
   "api.base": "Adres",
   "api.copy": "Kopyala",
   "api.copied": "Kopyalandı",

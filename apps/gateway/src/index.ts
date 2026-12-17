@@ -909,17 +909,21 @@ async function cagri(req: Request): Promise<Response> {
 const API_KANCA = `${POOLS_DIR}/api-key.json`;
 type ApiDurum = { acik: boolean; anahtar: string; koruma: boolean };
 
-async function apiAnahtari(): Promise<string> {
-  try {
-    const j = (await Bun.file(API_KANCA).json()) as { anahtar?: string };
-    if (typeof j.anahtar === "string" && j.anahtar.length >= 24) return j.anahtar;
-  } catch {}
+async function anahtarUret(): Promise<string> {
   const anahtar = `sk-sakai-${crypto.randomUUID().replace(/-/g, "")}`;
   await Bun.write(API_KANCA, JSON.stringify({ anahtar }, null, 2) + "\n");
   return anahtar;
 }
 
-const API_ANAHTAR = await apiAnahtari();
+async function apiAnahtari(): Promise<string> {
+  try {
+    const j = (await Bun.file(API_KANCA).json()) as { anahtar?: string };
+    if (typeof j.anahtar === "string" && j.anahtar.length >= 24) return j.anahtar;
+  } catch {}
+  return anahtarUret();
+}
+
+let API_ANAHTAR = await apiAnahtari();
 const API_KORUMA = process.env.SAKAI_API_KORUMA === "1";
 let HTTP_ACIK = process.env.SAKAI_HTTP !== "0";
 
@@ -950,6 +954,7 @@ export async function handle(req: Request): Promise<Response> {
     if (req.method === "GET") return apiJson();
     if (req.method === "POST") {
       const b = (await govde(req)) ?? {};
+      if (b.revoke === true) API_ANAHTAR = await anahtarUret();
       if (typeof b.acik === "boolean") HTTP_ACIK = b.acik;
       return apiJson();
     }
