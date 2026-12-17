@@ -453,3 +453,32 @@
 .geo-svg-yukleniyor { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 13px; }
 .geo-svgpanel-indir { display: flex; gap: 6px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
 .geo-svgpanel-indir .geo-btn-prim { flex: 1; justify-content: center; }
+
+/* --- SVG editör arayüz cila --- */
+.geo-sekmeler { gap: 4px; padding: 6px 10px; }
+.geo-sekme { height: 28px; border-radius: 8px; padding: 0 4px 0 12px; gap: 6px; font-size: 12.5px; border: 1px solid transparent; }
+.geo-sekme.aktif { background: var(--panel-2); border-color: var(--line-2); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.geo-sekme-ekle { width: 28px; height: 28px; border-radius: 8px; border: 1px solid transparent; }
+.geo-sekme-ekle:hover { background: var(--panel-2); border-color: var(--line); }
+
+.geo-svg-tools { width: 52px; padding: 8px 0; gap: 6px; align-items: stretch; }
+.geo-svg-grup { gap: 4px; padding-bottom: 8px; margin-bottom: 8px; align-items: stretch; padding-left: 6px; padding-right: 6px; }
+.geo-svg-grup-ad { font-size: 9px; letter-spacing: 0.08em; color: var(--faint); text-align: center; padding: 2px 0 3px; }
+.geo-svg-grup-btn { gap: 3px; align-items: center; }
+.geo-svg-tools .geo-tool { width: 38px; height: 34px; border-radius: 8px; }
+.geo-svg-tools .geo-tool:hover { background: var(--panel-2); }
+.geo-svg-tools .geo-tool[data-on="1"] { background: var(--panel-3); color: var(--text); }
+.geo-svg-grup-alt { padding-top: 4px; }
+.geo-svg-tools .geo-zoom-yazi { font-size: 10.5px; }
+
+.geo-svgtuval { padding: 20px; background: var(--bg-2); }
+.geo-svgtuval-iç #svgcontent { border: 1px solid var(--line-2); border-radius: 6px; background: #fff; }
+
+.geo-svgpanel { width: 248px; padding: 12px; gap: 8px; }
+.geo-svgpanel-bas { font-size: 10.5px; letter-spacing: 0.1em; color: var(--muted); }
+.geo-svgpanel .geo-h { font-size: 9.5px; letter-spacing: 0.1em; color: var(--faint); margin-top: 10px; }
+.geo-svgpanel-indir { padding-top: 12px; }
+.geo-svgpanel-indir .geo-btn-prim { height: 30px; font-size: 12px; border-radius: 8px; }
+.geo-svgpanel .geo-sw { width: 24px; height: 24px; border-radius: 7px; }
+.geo-svgpanel .geo-btn { height: 26px; border-radius: 7px; }
+.geo-svgpanel .geo-input { border-radius: 7px; }
