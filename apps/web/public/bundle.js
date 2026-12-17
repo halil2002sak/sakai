@@ -41979,6 +41979,24 @@ function render(cv, W, H, doc, cam, ov) {
     c.lineCap = "round";
     c.stroke();
   }
+  {
+    const ptSwAll = new Map;
+    for (const w of page.walls) {
+      const sw = w.sw && w.sw > 0 ? w.sw : doc.sw;
+      for (const id of [w.a, w.b])
+        ptSwAll.set(id, Math.max(ptSwAll.get(id) ?? 0, sw));
+    }
+    for (const p of page.points) {
+      if (p.layer && !(page.layers.find((l) => l.id === p.layer)?.visible ?? true))
+        continue;
+      const sw = ptSwAll.get(p.id) ?? doc.sw;
+      const rad = Math.max(sw / 2, 2.5 / z);
+      c.beginPath();
+      c.arc(p.x, p.y, rad, 0, 6.2832);
+      c.fillStyle = "#e6e8ec";
+      c.fill();
+    }
+  }
   if (ov.selected?.size) {
     const seen = new Set;
     for (const w of page.walls) {
