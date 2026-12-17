@@ -4,6 +4,7 @@ import type { Doc, Page, Point, Wall } from "../core/model";
 import { activePage, clone, findPoint, newDoc, newPage, prune, uid, withNewLayer } from "../core/model";
 import { circleItem, lineItem, pageRectItem, rectItem } from "../core/doc";
 import { selectedLoops, unionShapes, minusShapes, intersectShapes, detachLoops } from "../core/shapes";
+import { splitCrossings } from "../core/split";
 
 const LS_KEY = "sakai_geometri4";
 
@@ -41,7 +42,9 @@ export function useDoc() {
     updateActive((pg) => {
       const it = fn(pg); if (!it || !it.walls.length) return pg;
       const n = pg.layers.length + 1;
-      return prune(withNewLayer(pg, name(n), it.points, it.walls));
+      const next = prune(withNewLayer(pg, name(n), it.points, it.walls));
+      // kesişimlerde BÖL: hem yeni hem mevcut duvarlar kesişim noktalarında parçalanır (X → 4 parça, Y/E gibi silmek için)
+      return prune(splitCrossings(next));
     });
   }, [pushUndo, updateActive]);
   const addLine = useCallback((ax: number, ay: number, bx: number, by: number, sw?: number, p0?: string, p1?: string) =>

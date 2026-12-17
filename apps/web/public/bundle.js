@@ -40961,6 +40961,127 @@ function intersectShapes(pg, loops) {
   return combineShapes(pg, rings.map((r) => [r]), "intersect");
 }
 
+// apps/web/src/geometri4/core/split.ts
+function segIntersect(p1, p2, p3, p4) {
+  const d1x = p2.x - p1.x, d1y = p2.y - p1.y, d2x = p4.x - p3.x, d2y = p4.y - p3.y;
+  const den = d1x * d2y - d1y * d2x;
+  if (Math.abs(den) < 0.000000001)
+    return null;
+  const t = ((p3.x - p1.x) * d2y - (p3.y - p1.y) * d2x) / den;
+  const u = ((p3.x - p1.x) * d1y - (p3.y - p1.y) * d1x) / den;
+  if (t <= 0.0001 || t >= 1 - 0.0001 || u <= 0.0001 || u >= 1 - 0.0001)
+    return null;
+  const x = p1.x + d1x * t, y = p1.y + d1y * t;
+  return { t, u, x, y };
+}
+function splitsFor(pg, w, a, b, all) {
+  const out = [];
+  const N = w.ctrl ? 24 : 1;
+  const path = [];
+  for (let i = 0;i <= N; i++) {
+    const t = i / N;
+    const p = curveAt(a, b, w.ctrl, t);
+    path.push({ x: p[0], y: p[1], t });
+  }
+  for (let k = 0;k < N; k++) {
+    const s0 = path[k], s1 = path[k + 1];
+    const p1 = { id: "", x: s0.x, y: s0.y }, p2 = { id: "", x: s1.x, y: s1.y };
+    for (const o of all) {
+      if (o.id === w.id)
+        continue;
+      const oa = findPoint(pg, o.a), ob = findPoint(pg, o.b);
+      if (!oa || !ob)
+        continue;
+      const M = o.ctrl ? 24 : 1;
+      for (let m = 0;m < M; m++) {
+        const q0 = curveAt(oa, ob, o.ctrl, m / M), q1 = curveAt(oa, ob, o.ctrl, (m + 1) / M);
+        const p3 = { id: "", x: q0[0], y: q0[1] }, p4 = { id: "", x: q1[0], y: q1[1] };
+        const hit = segIntersect(p1, p2, p3, p4);
+        if (hit) {
+          const t = s0.t + (s1.t - s0.t) * hit.t;
+          if (t > 0.0001 && t < 1 - 0.0001)
+            out.push({ t, x: hit.x, y: hit.y });
+        }
+      }
+    }
+  }
+  out.sort((p, q) => p.t - q.t);
+  const merged = [];
+  for (const s of out) {
+    const prev = merged[merged.length - 1];
+    if (prev && Math.abs(prev.t - s.t) < 0.001)
+      continue;
+    merged.push(s);
+  }
+  return merged;
+}
+function splitCrossings(pg, onlyWallIds) {
+  const walls = pg.walls;
+  if (walls.length < 2)
+    return pg;
+  const targets = onlyWallIds ? walls.filter((w) => onlyWallIds.has(w.id)) : walls;
+  const map = new Map;
+  for (const w of targets) {
+    const a = findPoint(pg, w.a), b = findPoint(pg, w.b);
+    if (!a || !b)
+      continue;
+    const s = splitsFor(pg, w, a, b, walls);
+    if (s.length)
+      map.set(w.id, s);
+  }
+  if (!map.size)
+    return pg;
+  const points = [...pg.points];
+  const newWalls = [];
+  const outWalls = [];
+  const ptAt = (x, y, layer) => {
+    const ex = points.find((q) => Math.hypot(q.x - x, q.y - y) <= 0.6);
+    if (ex)
+      return ex;
+    const q = { id: uid("n"), x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000, ...layer ? { layer } : {} };
+    points.push(q);
+    return q;
+  };
+  for (const w of walls) {
+    const sp = map.get(w.id);
+    if (!sp || !sp.length) {
+      outWalls.push(w);
+      continue;
+    }
+    const a = findPoint(pg, w.a), b = findPoint(pg, w.b);
+    if (!a || !b) {
+      outWalls.push(w);
+      continue;
+    }
+    const chain = [a];
+    for (const s of sp) {
+      const q = ptAt(s.x, s.y, w.layer);
+      const last = chain[chain.length - 1];
+      if (Math.hypot(q.x - last.x, q.y - last.y) < 0.5)
+        continue;
+      if (Math.hypot(q.x - b.x, q.y - b.y) < 0.5)
+        continue;
+      chain.push(q);
+    }
+    chain.push(b);
+    if (chain.length === 2) {
+      outWalls.push(w);
+      continue;
+    }
+    for (let i = 0;i < chain.length - 1; i++) {
+      const p = chain[i], q = chain[i + 1];
+      outWalls.push({
+        ...w,
+        id: i === 0 ? w.id : uid("w"),
+        a: p.id,
+        b: q.id,
+        ...chain.length > 2 ? { ctrl: undefined } : {}
+      });
+    }
+  }
+  return { ...pg, points, walls: outWalls };
+}
+
 // apps/web/src/geometri4/state/useDoc.ts
 var LS_KEY = "sakai_geometri4";
 function loadDoc() {
@@ -41019,7 +41140,8 @@ function useDoc() {
       if (!it || !it.walls.length)
         return pg;
       const n = pg.layers.length + 1;
-      return prune(withNewLayer(pg, name(n), it.points, it.walls));
+      const next = prune(withNewLayer(pg, name(n), it.points, it.walls));
+      return prune(splitCrossings(next));
     });
   }, [pushUndo, updateActive]);
   const addLine = import_react21.useCallback((ax, ay, bx, by, sw, p0, p1) => addObject((n) => `Çizgi ${n}`, (pg) => {
@@ -41272,6 +41394,7 @@ function createInput(ctx) {
         np = { id: p.id, d };
     }
     let nw = null;
+    const nwAll = [];
     for (const w of ui.page.walls) {
       if (w.layer && !(ui.page.layers.find((l) => l.id === w.layer)?.visible ?? true))
         continue;
@@ -41279,9 +41402,14 @@ function createInput(ctx) {
       if (!a || !b)
         continue;
       const cl = curveClosest(a, b, w.ctrl, x, y);
-      if (cl.d <= t && (!nw || cl.d < nw.d))
-        nw = { id: w.id, d: cl.d, cx: cl.x, cy: cl.y, t: cl.t };
+      if (cl.d <= t) {
+        const cand = { id: w.id, d: cl.d, cx: cl.x, cy: cl.y, t: cl.t };
+        nwAll.push(cand);
+        if (!nw || cl.d < nw.d)
+          nw = cand;
+      }
     }
+    nwAll.sort((p, q2) => p.d - q2.d);
     let handle = null;
     if (ui.selected.size) {
       for (const w of ui.page.walls) {
@@ -41301,7 +41429,7 @@ function createInput(ctx) {
     const wx = ui.page.x + x, wy = ui.page.y + y;
     const et = 22 / ui.cam.zoom;
     const byLabel = [...ui.doc.pages].reverse().find((pg) => ui.page.x + x >= pg.x && ui.page.x + x <= pg.x + Math.max(pg.w, 90) && ui.page.y + y >= pg.y - et && ui.page.y + y <= pg.y);
-    return { np, nw, handle, label: byLabel, wx: ui.page.x + x, wy: ui.page.y + y };
+    return { np, nw, nwAll, handle, label: byLabel, wx: ui.page.x + x, wy: ui.page.y + y };
   };
   const local = (ui, sx, sy) => {
     const w = toWorld(ui.cam, sx, sy);
@@ -41321,6 +41449,20 @@ function createInput(ctx) {
         orig[id] = [p.x, p.y];
     }
     return { kind: "move", sx: x, sy: y, ids: [...ids], walls: [...walls], orig };
+  };
+  const selectCands = (ui, x, y, nwAll) => {
+    const cands = [];
+    for (const l of loopsAtPoint(ui.page, x, y)) {
+      const ids = loopWalls(ui.page, l.loop);
+      if (!cands.some((c) => c.size === ids.size && [...ids].every((w) => c.has(w))))
+        cands.push(ids);
+    }
+    for (const wc of nwAll ?? []) {
+      const comp = componentOf(ui.page, wc.id)?.walls;
+      if (comp && !cands.some((c) => c.size === comp.size && [...comp].every((w) => c.has(w))))
+        cands.push(new Set(comp));
+    }
+    return cands;
   };
   const onDown = (e) => {
     const ui = ctx.get();
@@ -41391,35 +41533,35 @@ function createInput(ctx) {
             if (p)
               orig[id] = [p.x, p.y];
           }
-          drag = { kind: "move", sx: q.x, sy: q.y, ids: [...ids], walls: [...ui.selected], orig };
+          const cands = selectCands(ui, q.x, q.y, h.nwAll);
+          const curIdx = cands.findIndex((c) => c.size === ui.selected.size && [...c].every((w) => ui.selected.has(w)));
+          drag = { kind: "move", sx: q.x, sy: q.y, ids: [...ids], walls: [...ui.selected], orig, pick: { x: q.x, y: q.y, alt: e.alt, cands: cands.map((c) => [...c]), idx: curIdx } };
           return;
         }
       }
       if (ui.tool === "select") {
-        const list = loopsAtPoint(ui.page, q.x, q.y);
-        if (list.length) {
-          const cands = list.map((l) => loopWalls(ui.page, l.loop));
+        const cands = selectCands(ui, q.x, q.y, h.nwAll);
+        if (cands.length) {
           const curIdx = cands.findIndex((c) => c.size === ui.selected.size && [...c].every((w) => ui.selected.has(w)));
-          if (curIdx >= 0 && curIdx + 1 < cands.length) {
-            ctx.setSelected(new Set(cands[curIdx + 1]));
-            ctx.status("Sonraki şekil seçildi");
-            return;
-          }
-          if (curIdx === cands.length - 1) {
-            const w0 = [...cands[curIdx]][0];
-            const comp = h.nw ? componentOf(ui.page, h.nw.id)?.walls : w0 ? componentOf(ui.page, w0)?.walls : null;
-            if (comp && comp.size > cands[curIdx].size) {
-              ctx.setSelected(new Set(comp));
-              ctx.status("Tüm şekil seçildi");
-              return;
-            }
+          let nextIdx;
+          if (e.alt && cands.length > 1)
+            nextIdx = (curIdx >= 0 ? curIdx + 1 : 0) % cands.length;
+          else if (curIdx >= 0)
+            nextIdx = curIdx + 1;
+          else
+            nextIdx = 0;
+          const set = nextIdx < cands.length ? new Set(cands[nextIdx]) : null;
+          if (set) {
+            ctx.setSelected(set);
+            ctx.status(nextIdx === 0 ? "Şekil seçildi" : "Sonraki şekil seçildi (üst üste)");
+          } else {
             ctx.setSelected(new Set);
             ctx.status("Seçim bırakıldı");
-            return;
           }
-          ctx.setSelected(new Set(cands[0]));
-          ctx.status("Şekil seçildi");
-          drag = moveDragFor(ui.page, cands[0], q.x, q.y);
+          if (set) {
+            const md = moveDragFor(ui.page, set, q.x, q.y);
+            drag = md;
+          }
           return;
         }
       } else {
@@ -41510,8 +41652,17 @@ function createInput(ctx) {
         d.u = true;
         ctx.pushUndo();
       }
-      if (!d.u)
+      if (!d.u) {
+        if (d.pick) {
+          const n = d.pick.cands.length;
+          if (n > 1) {
+            const nx = d.pick.idx >= 0 ? (d.pick.idx + 1) % n : 0;
+            ctx.setSelected(new Set(d.pick.cands[nx]));
+            ctx.status(nx === 0 ? "Şekil seçildi" : "Sonraki şekil seçildi (üst üste)");
+          }
+        }
         return;
+      }
       const firstId = d.ids[0];
       const o0 = firstId ? d.orig[firstId] : null;
       if (!o0)
@@ -41586,8 +41737,17 @@ function createInput(ctx) {
         d.u = true;
         ctx.pushUndo();
       }
-      if (!d.u)
+      if (!d.u) {
+        if (d.pick) {
+          const n = d.pick.cands.length;
+          if (n > 1) {
+            const nx = d.pick.idx >= 0 ? (d.pick.idx + 1) % n : 0;
+            ctx.setSelected(new Set(d.pick.cands[nx]));
+            ctx.status(nx === 0 ? "Şekil seçildi" : "Sonraki şekil seçildi (üst üste)");
+          }
+        }
         return;
+      }
       const firstId = d.ids[0];
       const o0 = firstId ? d.orig[firstId] : null;
       if (!o0)

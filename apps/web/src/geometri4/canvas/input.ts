@@ -57,7 +57,7 @@ type Drag =
   | { kind: "movePage" | "sizePage"; pid: string; wx: number; wy: number; px: number; py: number; w: number; h: number }
   | { kind: "handle"; pid: string; sx: number; sy: number; u?: boolean }  // nokta tutamağı (sayfa-yerel)
   | { kind: "erase"; lastX: number; lastY: number }                        // silgi fırçası
-  | { kind: "move"; sx: number; sy: number; ids: string[]; walls: string[]; orig: Record<string, number[]>; u?: boolean; } // seçim taşıma
+  | { kind: "move"; sx: number; sy: number; ids: string[]; walls: string[]; orig: Record<string, number[]>; u?: boolean; pick?: { x: number; y: number; alt: boolean; cands: string[][]; idx: number } } // seçim taşıma (+ tıklama seçim döngüsü)
 
 export function createInput(ctx: Ctx) {
   let drag: Drag | null = null;
@@ -68,11 +68,14 @@ export function createInput(ctx: Ctx) {
     let np: { id: string; d: number } | null = null;
     for (const p of ui.page.points) { if (p.layer && !(ui.page.layers.find((l) => l.id === p.layer)?.visible ?? true)) continue; const d = Math.hypot(p.x - x, p.y - y); if (d <= t * 1.2 && (!np || d < np.d)) np = { id: p.id, d }; }
     let nw: { id: string; d: number; cx: number; cy: number; t: number } | null = null;
+    const nwAll: { id: string; d: number; cx: number; cy: number; t: number }[] = [];
     for (const w of ui.page.walls) {
       if (w.layer && !(ui.page.layers.find((l) => l.id === w.layer)?.visible ?? true)) continue;
       const a = findPoint(ui.page, w.a), b = findPoint(ui.page, w.b); if (!a || !b) continue;
-      const cl = curveClosest(a, b, w.ctrl, x, y); if (cl.d <= t && (!nw || cl.d < nw.d)) nw = { id: w.id, d: cl.d, cx: cl.x, cy: cl.y, t: cl.t };
+      const cl = curveClosest(a, b, w.ctrl, x, y);
+      if (cl.d <= t) { const cand = { id: w.id, d: cl.d, cx: cl.x, cy: cl.y, t: cl.t }; nwAll.push(cand); if (!nw || cl.d < nw.d) nw = cand; }
     }
+    nwAll.sort((p, q2) => p.d - q2.d);
     // seçili şeklin tutamağı (uç nokta) — 7 ekran px
     let handle: { id: string; x: number; y: number } | null = null;
     if (ui.selected.size) {
@@ -91,7 +94,7 @@ export function createInput(ctx: Ctx) {
     const et = 22 / ui.cam.zoom;
     const byLabel = [...ui.doc.pages].reverse().find((pg) => ui.page.x + x >= pg.x && ui.page.x + x <= pg.x + Math.max(pg.w, 90) && ui.page.y + y >= pg.y - et && ui.page.y + y <= pg.y);
     void wx; void wy;
-    return { np, nw, handle, label: byLabel, wx: ui.page.x + x, wy: ui.page.y + y };
+    return { np, nw, nwAll, handle, label: byLabel, wx: ui.page.x + x, wy: ui.page.y + y };
   };
 
   const local = (ui: Ui, sx: number, sy: number) => { const w = toWorld(ui.cam, sx, sy); return { x: w.x - ui.page.x, y: w.y - ui.page.y, wx: w.x, wy: w.y }; };
@@ -103,6 +106,20 @@ export function createInput(ctx: Ctx) {
     const orig: Record<string, number[]> = {};
     for (const id of ids) { const p = findPoint(pg, id); if (p) orig[id] = [p.x, p.y]; }
     return { kind: "move", sx: x, sy: y, ids: [...ids], walls: [...walls], orig };
+  };
+
+  /** Seç aracı: aynı noktadaki adayları hesapla (döngüler + yakın duvar bileşenleri). */
+  const selectCands = (ui: Ui, x: number, y: number, nwAll?: { id: string }[]): Set<string>[] => {
+    const cands: Set<string>[] = [];
+    for (const l of loopsAtPoint(ui.page, x, y)) {
+      const ids = loopWalls(ui.page, l.loop);
+      if (!cands.some((c) => c.size === ids.size && [...ids].every((w) => c.has(w)))) cands.push(ids);
+    }
+    for (const wc of nwAll ?? []) {
+      const comp = componentOf(ui.page, wc.id)?.walls;
+      if (comp && !cands.some((c) => c.size === comp.size && [...comp].every((w) => c.has(w)))) cands.push(new Set(comp));
+    }
+    return cands;
   };
 
   const onDown = (e: { sx: number; sy: number; button: number; alt: boolean }) => {
@@ -151,28 +168,29 @@ export function createInput(ctx: Ctx) {
           for (const w of ui.page.walls) if (ui.selected.has(w.id)) { ids.add(w.a); ids.add(w.b); }
           const orig: Record<string, number[]> = {};
           for (const id of ids) { const p = findPoint(ui.page, id); if (p) orig[id] = [p.x, p.y]; }
-          drag = { kind: "move", sx: q.x, sy: q.y, ids: [...ids], walls: [...ui.selected], orig };
+          // tık yaparsa (hareket yok): aynı yerdeki diğer şekillere geç
+          const cands = selectCands(ui, q.x, q.y, h.nwAll);
+          const curIdx = cands.findIndex((c) => c.size === ui.selected.size && [...c].every((w) => ui.selected.has(w)));
+          drag = { kind: "move", sx: q.x, sy: q.y, ids: [...ids], walls: [...ui.selected], orig, pick: { x: q.x, y: q.y, alt: e.alt, cands: cands.map((c) => [...c]), idx: curIdx } };
           return;
         }
       }
-      // kademeli seçim: iç içe döngülerde her tıkta bir büyüğe geç (en küçük → ... → hepsi → bırak)
+      // SEÇ: aynı noktada üst üste duran şekiller arasında tıkla DOLAŞ (üstteki → alttaki → ... → bırak)
       if (ui.tool === "select") {
-        const list = loopsAtPoint(ui.page, q.x, q.y);
-        if (list.length) {
-          const cands = list.map((l) => loopWalls(ui.page, l.loop));
-          // mevcut seçimin birebir aynısı olan adayı atla → aynı yer tekrar tıklanınca sıradaki
+        const cands = selectCands(ui, q.x, q.y, h.nwAll);
+        if (cands.length) {
           const curIdx = cands.findIndex((c) => c.size === ui.selected.size && [...c].every((w) => ui.selected.has(w)));
-          if (curIdx >= 0 && curIdx + 1 < cands.length) { ctx.setSelected(new Set(cands[curIdx + 1]!)); ctx.status("Sonraki şekil seçildi"); return; }
-          if (curIdx === cands.length - 1) {
-            // son adaydayken tekrar tık: tüm bileşeni seç
-            const w0 = [...cands[curIdx]!][0];
-            const comp = h.nw ? componentOf(ui.page, h.nw.id)?.walls : (w0 ? componentOf(ui.page, w0)?.walls : null);
-            if (comp && comp.size > cands[curIdx]!.size) { ctx.setSelected(new Set(comp)); ctx.status("Tüm şekil seçildi"); return; }
-            ctx.setSelected(new Set()); ctx.status("Seçim bırakıldı"); return;
+          let nextIdx: number;
+          if (e.alt && cands.length > 1) nextIdx = (curIdx >= 0 ? curIdx + 1 : 0) % cands.length;
+          else if (curIdx >= 0) nextIdx = curIdx + 1;
+          else nextIdx = 0;
+          const set = nextIdx < cands.length ? new Set(cands[nextIdx]!) : null;
+          if (set) { ctx.setSelected(set); ctx.status(nextIdx === 0 ? "Şekil seçildi" : "Sonraki şekil seçildi (üst üste)"); }
+          else { ctx.setSelected(new Set()); ctx.status("Seçim bırakıldı"); }
+          if (set) { // seç + aynı harekette sürüklenirse taşı
+            const md = moveDragFor(ui.page, set, q.x, q.y) as Extract<Drag, { kind: "move" }>;
+            drag = md;
           }
-          ctx.setSelected(new Set(cands[0]!)); ctx.status("Şekil seçildi");
-          // seç + aynı harekette sürüklenirse taşı
-          drag = moveDragFor(ui.page, cands[0]!, q.x, q.y);
           return;
         }
       } else {
@@ -246,7 +264,18 @@ export function createInput(ctx: Ctx) {
     if (d.kind === "move") {
       const dx0 = q.x - d.sx, dy0 = q.y - d.sy;
       if (!d.u && Math.hypot(dx0, dy0) * z > 3) { d.u = true; ctx.pushUndo(); }
-      if (!d.u) return;
+      if (!d.u) {
+        // tıklama (hareket yok): seçim döngüsünü bir ileri al
+        if (d.pick) {
+          const n = d.pick.cands.length;
+          if (n > 1) {
+            const nx = d.pick.idx >= 0 ? (d.pick.idx + 1) % n : 0;
+            ctx.setSelected(new Set(d.pick.cands[nx]!));
+            ctx.status(nx === 0 ? "Şekil seçildi" : "Sonraki şekil seçildi (üst üste)");
+          }
+        }
+        return;
+      }
       // ilk noktanın yeni konumu snap'li; tüm seçim aynı delta ile
       const firstId = d.ids[0]; const o0 = firstId ? d.orig[firstId] : null; if (!o0) return;
       const ox0 = o0[0]!, oy0 = o0[1]!;
@@ -298,7 +327,18 @@ export function createInput(ctx: Ctx) {
     if (d.kind === "move") {
       const dx0 = q.x - d.sx, dy0 = q.y - d.sy;
       if (!d.u && Math.hypot(dx0, dy0) * z > 3) { d.u = true; ctx.pushUndo(); }
-      if (!d.u) return;
+      if (!d.u) {
+        // tıklama (hareket yok): seçim döngüsünü bir ileri al
+        if (d.pick) {
+          const n = d.pick.cands.length;
+          if (n > 1) {
+            const nx = d.pick.idx >= 0 ? (d.pick.idx + 1) % n : 0;
+            ctx.setSelected(new Set(d.pick.cands[nx]!));
+            ctx.status(nx === 0 ? "Şekil seçildi" : "Sonraki şekil seçildi (üst üste)");
+          }
+        }
+        return;
+      }
       // ilk noktanın yeni konumu snap'li; tüm seçim aynı delta ile
       const firstId = d.ids[0]; const o0 = firstId ? d.orig[firstId] : null; if (!o0) return;
       const ox0 = o0[0]!, oy0 = o0[1]!;
