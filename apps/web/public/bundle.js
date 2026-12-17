@@ -43869,9 +43869,11 @@ function Editor(_props) {
       ph.style.pointerEvents = visible ? "auto" : "none";
       if (visible) {
         const s = Math.max(0.65, Math.min(2.5, z));
-        ph.style.zoom = "";
-        ph.style.transformOrigin = "left bottom";
-        ph.style.transform = `translate3d(${sp.x}px, ${sp.y}px, 0) scale(${s})`;
+        const h = 30;
+        ph.style.left = `${sp.x}px`;
+        ph.style.top = `${sp.y - h * s}px`;
+        ph.style.transformOrigin = "left top";
+        ph.style.transform = `scale(${s})`;
       }
     }
   });

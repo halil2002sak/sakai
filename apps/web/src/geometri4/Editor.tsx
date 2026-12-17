@@ -155,10 +155,12 @@ export function Editor(_props: { t?: (k: string) => string }) {
         // not: scale() HTML metni bulaniklastirir; CSS zoom vektor metni keskin tutar
         // baslik okunur kalsin: zoom 32%'de bile en az 0.65 olcekte gosterilir
         const s = Math.max(0.65, Math.min(2.5, z));
-        // zoom CSS konumu da olcekleyip kaydiriyordu → konum translate3d ile birebir (sp), olcek scale ile
-        ph.style.zoom = "";
-        ph.style.transformOrigin = "left bottom";
-        ph.style.transform = `translate3d(${sp.x}px, ${sp.y}px, 0) scale(${s})`;
+        // konum left/top ile birebir (transform karisikligi yok): taban = sayfa ust kenari (sp.y), olcek = scale
+        const h = 30; // .geo-phead yuksekligi (px, olceksiz)
+        ph.style.left = `${sp.x}px`;
+        ph.style.top = `${sp.y - h * s}px`;
+        ph.style.transformOrigin = "left top";
+        ph.style.transform = `scale(${s})`;
       }
     }
   });
