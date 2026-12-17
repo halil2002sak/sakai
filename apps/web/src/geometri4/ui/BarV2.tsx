@@ -1,12 +1,13 @@
 // geometri4/ui/BarV2.tsx - SVG Editör üst barı (2 satır, kapsüllü gruplar, taşmaz/scroll yok)
 import { useEffect } from "react";
-import { PenLine, Eraser, Hand, Circle, Square, MousePointer, Undo2, Redo2, Trash2, FilePlus, Settings2, Minus, Plus, Maximize2, HelpCircle, Combine, PaintBucket } from "lucide-react";
+import { PenLine, Eraser, Hand, Circle, Square, MousePointer, Undo2, Redo2, Trash2, FilePlus, Settings2, Minus, Plus, Maximize2, HelpCircle, Combine, PaintBucket, Spline } from "lucide-react";
 import type { Doc, Page } from "../core/model";
 import { activePage, ZOOMS } from "../core/model";
 import type { Tool } from "./Chrome";
 
 export const TOOLS: { id: Tool; label: string; hint: string; icon: React.ReactNode }[] = [
   { id: "select", label: "Seç", hint: "Şeklin içine tıkla = seç · tekrar tıkla = bırak · boş sürükle = kutu seçimi", icon: <MousePointer size={15} /> },
+  { id: "bend", label: "Esnet", hint: "Duvarı seç, orta tutamaçtan çek = yay (hamur)", icon: <Spline size={15} /> },
   { id: "point", label: "Kolon", hint: "Tıkla = kolon koy · kolonu sürükle = taşı", icon: <Circle size={13} /> },
   { id: "wall", label: "Duvar", hint: "Kolon→kolon sürükle (veya tık-tık) = duvar", icon: <PenLine size={15} /> },
   { id: "shape", label: "Shape Builder", hint: "Bölgelere tıkla (seç) → Birleştir / Çıkar / Kesiştir / Ayır", icon: <Combine size={15} /> },

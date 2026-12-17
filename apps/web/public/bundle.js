@@ -16178,16 +16178,28 @@ var __iconData40 = {
 };
 __iconData40.node;
 var Settings2 = createLucideIcon(__iconData40);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/square.mjs
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/spline.mjs
 var __iconData41 = {
+  name: "spline",
+  size: 24,
+  node: [
+    ["circle", { cx: "19", cy: "5", r: "2", key: "mhkx31" }],
+    ["circle", { cx: "5", cy: "19", r: "2", key: "v8kfzx" }],
+    ["path", { d: "M5 17A12 12 0 0 1 17 5", key: "1okkup" }]
+  ]
+};
+__iconData41.node;
+var Spline = createLucideIcon(__iconData41);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/square.mjs
+var __iconData42 = {
   name: "square",
   size: 24,
   node: [["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]]
 };
-__iconData41.node;
-var Square = createLucideIcon(__iconData41);
+__iconData42.node;
+var Square = createLucideIcon(__iconData42);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/terminal.mjs
-var __iconData42 = {
+var __iconData43 = {
   name: "terminal",
   size: 24,
   node: [
@@ -16195,10 +16207,10 @@ var __iconData42 = {
     ["path", { d: "m4 17 6-6-6-6", key: "1yngyt" }]
   ]
 };
-__iconData42.node;
-var Terminal = createLucideIcon(__iconData42);
+__iconData43.node;
+var Terminal = createLucideIcon(__iconData43);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/undo-2.mjs
-var __iconData43 = {
+var __iconData44 = {
   name: "undo-2",
   size: 24,
   node: [
@@ -16206,10 +16218,10 @@ var __iconData43 = {
     ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11", key: "1hiwst" }]
   ]
 };
-__iconData43.node;
-var Undo2 = createLucideIcon(__iconData43);
+__iconData44.node;
+var Undo2 = createLucideIcon(__iconData44);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/user.mjs
-var __iconData44 = {
+var __iconData45 = {
   name: "user",
   size: 24,
   node: [
@@ -16217,10 +16229,10 @@ var __iconData44 = {
     ["circle", { cx: "12", cy: "7", r: "4", key: "17ys0d" }]
   ]
 };
-__iconData44.node;
-var User = createLucideIcon(__iconData44);
+__iconData45.node;
+var User = createLucideIcon(__iconData45);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/video.mjs
-var __iconData45 = {
+var __iconData46 = {
   name: "video",
   size: 24,
   node: [
@@ -16234,10 +16246,10 @@ var __iconData45 = {
     ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2", key: "158x01" }]
   ]
 };
-__iconData45.node;
-var Video = createLucideIcon(__iconData45);
+__iconData46.node;
+var Video = createLucideIcon(__iconData46);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData46 = {
+var __iconData47 = {
   name: "x",
   size: 24,
   node: [
@@ -16245,8 +16257,8 @@ var __iconData46 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData46.node;
-var X = createLucideIcon(__iconData46);
+__iconData47.node;
+var X = createLucideIcon(__iconData47);
 // apps/web/src/icons.tsx
 var jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var s = 1.7;
@@ -41086,6 +41098,42 @@ function useDoc() {
     updateActive(() => res.page);
     return res.pointId;
   }, [pushUndo, updateActive]);
+  const cutWall = import_react21.useCallback((wid, t0, t1) => {
+    const pg = activePage(docRef.current);
+    const w = pg.walls.find((q) => q.id === wid);
+    if (!w)
+      return false;
+    const a = findPoint(pg, w.a), b = findPoint(pg, w.b);
+    if (!a || !b)
+      return false;
+    if (t1 - t0 < 0.01)
+      return false;
+    const A = [a.x, a.y], B = [b.x, b.y];
+    const P0 = curveAt(a, b, w.ctrl, t0), P1 = curveAt(a, b, w.ctrl, t1);
+    const pointAt = (xy, layer) => {
+      const ex = pg.points.find((q) => Math.hypot(q.x - xy[0], q.y - xy[1]) <= 0.6);
+      if (ex)
+        return ex;
+      const q = { id: uid("n"), x: xy[0], y: xy[1], ...layer ? { layer } : {} };
+      pg.points.push(q);
+      return q;
+    };
+    const q0 = pointAt(P0, w.layer), q1 = pointAt(P1, w.layer);
+    const makeCtrl = (fromT, toT) => {
+      if (!w.ctrl)
+        return;
+      const s1 = splitCtrl(A, w.ctrl, B, fromT);
+      if (toT >= 1)
+        return s1.c2;
+      const sub = splitCtrl(curveAt(a, b, w.ctrl, fromT), s1.c2, B, (toT - fromT) / (1 - fromT));
+      return sub.c1;
+    };
+    const left = { ...w, id: w.id, a: w.a, b: q0.id, ...w.ctrl ? { ctrl: makeCtrl(0, t0) } : {} };
+    const right = { ...w, id: uid("w"), a: q1.id, b: w.b, ...w.ctrl ? { ctrl: makeCtrl(t1, 1) } : {} };
+    pushUndo();
+    updateActive((p2) => prune({ ...p2, points: [...p2.points], walls: p2.walls.flatMap((x2) => x2.id === w.id ? [left, right] : [x2]) }));
+    return true;
+  }, [pushUndo, updateActive]);
   const addPoint = import_react21.useCallback((x, y) => {
     pushUndo();
     updateActive((pg) => {
@@ -41246,6 +41294,7 @@ function useDoc() {
     addLine,
     addPoint,
     attachWall,
+    cutWall,
     addRect,
     addCircle,
     setPoint,
@@ -41490,11 +41539,35 @@ function createInput(ctx) {
     }
     if (ui.tool === "eraser") {
       if (h.nw) {
-        ctx.removeWall(h.nw.id);
-        ctx.status("Silindi");
-      } else
-        ctx.status("Silinecek duvar yok");
+        const w = ui.page.walls.find((x2) => x2.id === h.nw.id);
+        if (w) {
+          const a = findPoint(ui.page, w.a), b = findPoint(ui.page, w.b);
+          const cl = a && b ? curveClosest(a, b, w.ctrl, q.x, q.y) : null;
+          drag = { kind: "knife", wid: w.id, t0: cl?.t ?? 0, sx: q.x, sy: q.y };
+          return;
+        }
+      }
+      ctx.status("Silinecek duvar yok");
       drag = null;
+      return;
+    }
+    if (ui.tool === "bend") {
+      if (h.nw && !ui.selected.has(h.nw.id)) {
+        const comp = componentOf(ui.page, h.nw.id)?.walls;
+        if (comp) {
+          ctx.setSelected(new Set(comp));
+          ctx.status("Esnet — orta tutamaçtan çek");
+        }
+        return;
+      }
+      if (h.mid) {
+        drag = { kind: "ctrl", wid: h.mid.wid, sx: q.x, sy: q.y };
+        return;
+      }
+      if (!h.nw && ui.selected.size) {
+        ctx.setSelected(new Set);
+        ctx.status("Seçim bırakıldı");
+      }
       return;
     }
     if (ui.tool === "select" || ui.tool === "shape") {
@@ -41708,6 +41781,25 @@ function createInput(ctx) {
       ctx.status("Nokta taşındı");
       return;
     }
+    if (d.kind === "knife") {
+      if (!d.moved && Math.hypot(q.x - d.sx, q.y - d.sy) * z > 4)
+        d.moved = true;
+      if (!d.moved)
+        return;
+      const w = ui.page.walls.find((x2) => x2.id === d.wid);
+      const a = w && findPoint(ui.page, w.a), b = w && findPoint(ui.page, w.b);
+      if (!w || !a || !b)
+        return;
+      const cl = curveClosest(a, b, w.ctrl, q.x, q.y);
+      if (cl.d * z <= 14 && cl.t > 0.02 && cl.t < 0.98) {
+        d.cut = d.cut ?? [];
+        const last = d.cut[d.cut.length - 1];
+        if (!last || Math.abs(last.t - cl.t) > 0.01)
+          d.cut.push({ t: cl.t, x: cl.x, y: cl.y });
+        ctx.setSnapPoint({ x: cl.x, y: cl.y });
+      }
+      return;
+    }
     if (d.kind === "ctrl") {
       if (!d.moved) {
         d.moved = true;
@@ -41801,6 +41893,23 @@ function createInput(ctx) {
     }
     if (d.kind === "ctrl") {
       ctx.setSnapPoint(null);
+      return;
+    }
+    if (d.kind === "knife") {
+      ctx.setSnapPoint(null);
+      if (!d.moved) {
+        ctx.removeWall(d.wid);
+        ctx.status("Silindi");
+        return;
+      }
+      const cuts = d.cut ?? [];
+      if (cuts.length < 2) {
+        ctx.status("Kesim için duvar üzerinde sürükle");
+        return;
+      }
+      const t0 = Math.min(...cuts.map((c) => c.t)), t1 = Math.max(...cuts.map((c) => c.t));
+      if (ctx.cutWall && ctx.cutWall(d.wid, t0, t1))
+        ctx.status("Bölüm alındı (cımbız)");
       return;
     }
     if (d.kind === "erase") {
@@ -42248,6 +42357,9 @@ var import_react23 = __toESM(require_react(), 1);
 var jsx_runtime19 = __toESM(require_jsx_runtime(), 1);
 var TOOLS = [
   { id: "select", label: "Seç", hint: "Şeklin içine tıkla = seç · tekrar tıkla = bırak · boş sürükle = kutu seçimi", icon: /* @__PURE__ */ jsx_runtime19.jsx(MousePointer, {
+    size: 15
+  }) },
+  { id: "bend", label: "Esnet", hint: "Duvarı seç, orta tutamaçtan çek = yay (hamur)", icon: /* @__PURE__ */ jsx_runtime19.jsx(Spline, {
     size: 15
   }) },
   { id: "point", label: "Kolon", hint: "Tıkla = kolon koy · kolonu sürükle = taşı", icon: /* @__PURE__ */ jsx_runtime19.jsx(Circle, {
@@ -43104,6 +43216,7 @@ function Editor(_props) {
     attachWall: (wid, x, y) => D.attachWall(wid, x, y),
     setPoint: (pid, x, y, undo = true) => D.setPoint(pid, x, y, undo),
     setWallCtrl: (wid, ctrl) => D.setWallCtrl(wid, ctrl),
+    cutWall: (wid, t0, t1) => D.cutWall(wid, t0, t1),
     movePoints: (ids, dx, dy, walls) => D.movePoints(ids, dx, dy, walls),
     pushUndo: () => D.pushUndo(),
     panTo: (ox, oy) => {
@@ -43277,6 +43390,9 @@ function Editor(_props) {
   const menuPlaceholder = null;
   const commands = [
     { id: "t-select", label: "Araç: Seç", hint: "V", run: () => setTool("select") },
+    { id: "t-bend", label: "Araç: Esnet", run: () => {
+      setTool("bend");
+    } },
     { id: "t-point", label: "Araç: Kolon", run: () => {
       setTool("point");
     } },
@@ -43398,7 +43514,7 @@ function Editor(_props) {
         children: [
           /* @__PURE__ */ jsx_runtime21.jsxs("div", {
             ref: stageRef,
-            style: { flex: 1, position: "relative", minWidth: 0, overflow: "hidden", cursor: tool === "pan" ? "grab" : tool === "select" ? "none" : "none" },
+            style: { flex: 1, position: "relative", minWidth: 0, overflow: "hidden", cursor: tool === "pan" ? "grab" : "none" },
             onPointerMove: moveCursor,
             onPointerLeave: () => {
               const d = curRef.current;
@@ -43492,7 +43608,7 @@ function Editor(_props) {
               /* @__PURE__ */ jsx_runtime21.jsx("div", {
                 ref: curRef,
                 className: "geo-cur",
-                "data-mode": tool === "pan" ? "pan" : tool === "select" ? "select" : tool === "eraser" ? "erase" : tool === "shape" ? "shape" : "draw",
+                "data-mode": tool === "pan" ? "pan" : tool === "select" || tool === "bend" ? "select" : tool === "eraser" ? "erase" : tool === "shape" ? "shape" : "draw",
                 "aria-hidden": true
               }),
               /* @__PURE__ */ jsx_runtime21.jsxs(ContextMenu, {

@@ -7,7 +7,7 @@ import { componentOf, loopsAtPoint, loopWalls, shapeAt } from "../core/loops";
 import { curveAt } from "../core/model";
 import { curveClosest } from "../core/model";
 
-export type Tool = "select" | "shape" | "point" | "wall" | "rect" | "circle" | "eraser" | "page" | "pan";
+export type Tool = "select" | "shape" | "bend" | "point" | "wall" | "rect" | "circle" | "eraser" | "page" | "pan";
 
 export type Ui = {
   doc: Doc; cam: Camera; page: Page; tool: Tool;
@@ -40,6 +40,8 @@ type Ctx = {
   attachWall: (wid: string, x: number, y: number) => string | null;
   setPoint: (pid: string, x: number, y: number, undo?: boolean) => void;
   setWallCtrl: (wid: string, ctrl: [number, number] | undefined) => void;
+  /** cımbız: duvarın t0..t1 bölümünü kesip al; kalan parçalar korunur (eğride ctrl de Casteljau ile) */
+  cutWall: (wid: string, t0: number, t1: number) => boolean;
   movePoints: (ids: string[], dx: number, dy: number, walls?: string[]) => void;
   pushUndo: () => void;
   panTo: (ox: number, oy: number) => void;
@@ -64,6 +66,7 @@ type Drag =
   | { kind: "movePage" | "sizePage"; pid: string; wx: number; wy: number; px: number; py: number; w: number; h: number }
   | { kind: "handle"; pid: string; sx: number; sy: number; u?: boolean }  // nokta tutamağı (sayfa-yerel)
   | { kind: "ctrl"; wid: string; sx: number; sy: number; moved?: boolean }  // duvar orta tutamağı → yay (bezier ctrl)
+  | { kind: "knife"; wid: string; t0: number; sx: number; sy: number; moved?: boolean; cut?: { t: number; x: number; y: number }[] }  // cımbız: duvarın bir bölümünü kesip al
   | { kind: "erase"; lastX: number; lastY: number }                        // silgi fırçası
   | { kind: "move"; sx: number; sy: number; ids: string[]; walls: string[]; orig: Record<string, number[]>; u?: boolean; pick?: { x: number; y: number; alt: boolean; cands: string[][]; idx: number } } // seçim taşıma (+ tıklama seçim döngüsü)
 
@@ -170,13 +173,35 @@ export function createInput(ctx: Ctx) {
     }
 
     if (ui.tool === "eraser") {
-      // CERRAHİ SİLME (cımbız): sürtme/fırça yok — sadece tıkladığın duvarı tek tek kaldırır
-      if (h.nw) { ctx.removeWall(h.nw.id); ctx.status("Silindi"); }
-      else ctx.status("Silinecek duvar yok");
+      // CERRAHİ SİLME (cımbız):
+      //  - tık = duvarın tamamını kaldır
+      //  - aynı duvar üzerinde sürükle = iki kesim işareti koyar, ARADAKİ bölümü alır (duvar iki parça kalır)
+      if (h.nw) {
+        const w = ui.page.walls.find((x2) => x2.id === h.nw!.id);
+        if (w) {
+          const a = findPoint(ui.page, w.a), b = findPoint(ui.page, w.b);
+          const cl = a && b ? curveClosest(a, b, w.ctrl, q.x, q.y) : null;
+          drag = { kind: "knife", wid: w.id, t0: cl?.t ?? 0, sx: q.x, sy: q.y };
+          return;
+        }
+      }
+      ctx.status("Silinecek duvar yok");
       drag = null;
       return;
     }
 
+    if (ui.tool === "bend") {
+      // ESNET: duvarın ortasında tutamaçtan çek = yay (hamur). Önce duvar seçilmiş olmalı; değilse o duvarı seç.
+      if (h.nw && !ui.selected.has(h.nw.id)) {
+        const comp = componentOf(ui.page, h.nw.id)?.walls;
+        if (comp) { ctx.setSelected(new Set(comp)); ctx.status("Esnet — orta tutamaçtan çek"); }
+        return;
+      }
+      if (h.mid) { drag = { kind: "ctrl", wid: h.mid.wid, sx: q.x, sy: q.y }; return; }
+      // boş alana tık: seçimi bırak
+      if (!h.nw && ui.selected.size) { ctx.setSelected(new Set()); ctx.status("Seçim bırakıldı"); }
+      return;
+    }
     if (ui.tool === "select" || ui.tool === "shape") {
       if (ui.tool === "select" && h.handle) { drag = { kind: "handle", pid: h.handle.id, sx: q.x, sy: q.y }; return; }
       if (ui.tool === "select" && h.mid) { drag = { kind: "ctrl", wid: h.mid.wid, sx: q.x, sy: q.y }; return; }
@@ -345,6 +370,21 @@ export function createInput(ctx: Ctx) {
       const x = ctx.snapW(q.x, "x"), y = ctx.snapW(q.y, "y");
       ctx.setPoint(d.pid, x, y, false); ctx.status("Nokta taşındı"); return;
     }
+    if (d.kind === "knife") {
+      if (!d.moved && Math.hypot(q.x - d.sx, q.y - d.sy) * z > 4) d.moved = true;
+      if (!d.moved) return;
+      const w = ui.page.walls.find((x2) => x2.id === d.wid);
+      const a = w && findPoint(ui.page, w.a), b = w && findPoint(ui.page, w.b);
+      if (!w || !a || !b) return;
+      const cl = curveClosest(a, b, w.ctrl, q.x, q.y);
+      if (cl.d * z <= 14 && cl.t > 0.02 && cl.t < 0.98) {
+        d.cut = d.cut ?? [];
+        const last = d.cut[d.cut.length - 1];
+        if (!last || Math.abs(last.t - cl.t) > 0.01) d.cut.push({ t: cl.t, x: cl.x, y: cl.y });
+        ctx.setSnapPoint({ x: cl.x, y: cl.y });
+      }
+      return;
+    }
     if (d.kind === "ctrl") {
       if (!d.moved) { d.moved = true; ctx.pushUndo(); }
       // duvarın ortasından çek → yay (quadratic bezier kontrol noktası) — hamur gibi esner
@@ -411,6 +451,16 @@ export function createInput(ctx: Ctx) {
     }
     if (d.kind === "handle") { ctx.setSnapPoint(null); ctx.status("Nokta taşındı"); return; }
     if (d.kind === "ctrl") { ctx.setSnapPoint(null); return; }
+    if (d.kind === "knife") {
+      ctx.setSnapPoint(null);
+      if (!d.moved) { ctx.removeWall(d.wid); ctx.status("Silindi"); return; }
+      const cuts = d.cut ?? [];
+      if (cuts.length < 2) { ctx.status("Kesim için duvar üzerinde sürükle"); return; }
+      const t0 = Math.min(...cuts.map((c) => c.t)), t1 = Math.max(...cuts.map((c) => c.t));
+      // aynı duvar üzerinde t0..t1 bölümünü kaldır → 0..t0 ve t1..1 parçaları kalır
+      if (ctx.cutWall && ctx.cutWall(d.wid, t0, t1)) ctx.status("Bölüm alındı (cımbız)");
+      return;
+    }
     if (d.kind === "erase") { ctx.status("Silindi"); return; }
     if (d.kind === "movePage") { ctx.status("Sayfa taşındı"); return; }
     if (d.kind === "sizePage") { ctx.status("Sayfa boyutu değişti"); return; }

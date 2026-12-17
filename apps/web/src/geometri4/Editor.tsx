@@ -86,6 +86,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     attachWall: (wid, x, y) => D.attachWall(wid, x, y),
     setPoint: (pid, x, y, undo = true) => D.setPoint(pid, x, y, undo),
     setWallCtrl: (wid, ctrl) => D.setWallCtrl(wid, ctrl),
+    cutWall: (wid, t0, t1) => D.cutWall(wid, t0, t1),
     movePoints: (ids, dx, dy, walls) => D.movePoints(ids, dx, dy, walls),
     pushUndo: () => D.pushUndo(),
     panTo: (ox, oy) => { V.camRef.current = { ...V.camRef.current, ox, oy }; V.redraw(); },
@@ -207,6 +208,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
 
   const commands: { id: string; label: string; hint?: string; run: () => void }[] = [
     { id: "t-select", label: "Araç: Seç", hint: "V", run: () => setTool("select") },
+    { id: "t-bend", label: "Araç: Esnet", run: () => { setTool("bend"); } },
     { id: "t-point", label: "Araç: Kolon", run: () => { setTool("point"); } },
     { id: "t-wall", label: "Araç: Duvar", hint: "P", run: () => { setTool("wall"); setShapeMode("line"); } },
     { id: "t-rect", label: "Araç: Duvar → Dikdörtgen", run: () => { setTool("wall"); setShapeMode("rect"); } },
@@ -258,7 +260,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
         onDetach={() => { const c = D.detachSelection(selected); if (c) { setSelected(new Set()); setStatus(`Ayrıldı (${c} duvar)`); } else setStatus("Seçili bölge yok"); }}
       />
       <div style={{ flex: 1, display: "flex", minHeight: 0, position: "relative" }}>
-        <div ref={stageRef} style={{ flex: 1, position: "relative", minWidth: 0, overflow: "hidden", cursor: tool === "pan" ? "grab" : tool === "select" ? "none" : "none" }}
+        <div ref={stageRef} style={{ flex: 1, position: "relative", minWidth: 0, overflow: "hidden", cursor: tool === "pan" ? "grab" : "none" }}
           onPointerMove={moveCursor} onPointerLeave={() => { const d = curRef.current; if (d) d.style.opacity = "0"; }}>
           {toast && <div key={toast.id} className="geo-toast"><b>{toast.title}</b><span>{toast.hint}</span></div>}
           {/* SAYFA BAŞLIĞI + AYARLAR: sayfanın hemen üstünde (konum/ölçek canvas ile aynı frame'de imperatif yazılır) */}
@@ -278,7 +280,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
               </div>
             );
           })()}
-          <div ref={curRef} className="geo-cur" data-mode={tool === "pan" ? "pan" : tool === "select" ? "select" : tool === "eraser" ? "erase" : tool === "shape" ? "shape" : "draw"} aria-hidden />
+          <div ref={curRef} className="geo-cur" data-mode={tool === "pan" ? "pan" : tool === "select" || tool === "bend" ? "select" : tool === "eraser" ? "erase" : tool === "shape" ? "shape" : "draw"} aria-hidden />
 
           <CM.Root>
             <CM.Trigger asChild>

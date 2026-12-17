@@ -5,9 +5,10 @@ import type { Doc, Page } from "../core/model";
 import { activePage } from "../core/model";
 import { ZOOMS } from "../core/model";
 
-export type Tool = "select" | "shape" | "point" | "wall" | "rect" | "circle" | "eraser" | "page" | "pan";
+export type Tool = "select" | "shape" | "bend" | "point" | "wall" | "rect" | "circle" | "eraser" | "page" | "pan";
 export const TOOLS: { id: Tool; label: string; hint: string; icon: React.ReactNode }[] = [
   { id: "select", label: "Seç", hint: "Şeklin içine tıkla = seç · tekrar tıkla = bırak · boş sürükle = kutu seçimi · boş tık = bırak", icon: <MousePointer size={16} /> },
+  { id: "bend", label: "Esnet", hint: "Duvarı seç, orta tutamaçtan çek = yay (hamur)", icon: <PenLine size={16} /> },
   { id: "point", label: "Kolon", hint: "Tıkla = kolon koy · kolonu sürükle = taşı", icon: <PenLine size={16} /> },
   { id: "wall", label: "Duvar", hint: "Kolon→kolon sürükle (veya tık-tık) = duvar", icon: <PenLine size={16} /> },
   { id: "eraser", label: "Silgi", hint: "Çizgiye tıkla = sil", icon: <Eraser size={16} /> },

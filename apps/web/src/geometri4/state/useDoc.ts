@@ -1,10 +1,11 @@
 // geometri4/state/useDoc.ts - BELGE durumu: sayfa/nesne komutları + geri/ileri + localStorage
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Doc, Page, Point, Wall } from "../core/model";
+import type { Doc, Page, Point, Wall, Pt } from "../core/model";
+import { curveAt } from "../core/model";
 import { activePage, clone, findPoint, newDoc, newPage, prune, uid, withNewLayer } from "../core/model";
 import { circleItem, lineItem, pageRectItem, rectItem } from "../core/doc";
 import { selectedLoops, unionShapes, minusShapes, intersectShapes, detachLoops } from "../core/shapes";
-import { splitWallAt } from "../core/split";
+import { splitWallAt, splitCtrl } from "../core/split";
 
 const LS_KEY = "sakai_geometri4";
 
@@ -80,6 +81,37 @@ export function useDoc() {
     pushUndo();
     updateActive(() => res.page);
     return res.pointId;
+  }, [pushUndo, updateActive]);
+  /** cımbız: duvarın t0..t1 bölümünü kesip al → kalan parçalar (0..t0 ve t1..1) yerinde; eğride ctrl korunur */
+  const cutWall = useCallback((wid: string, t0: number, t1: number): boolean => {
+    const pg = activePage(docRef.current);
+    const w = pg.walls.find((q) => q.id === wid); if (!w) return false;
+    const a = findPoint(pg, w.a), b = findPoint(pg, w.b); if (!a || !b) return false;
+    if (t1 - t0 < 0.01) return false;
+    const A: Pt = [a.x, a.y], B: Pt = [b.x, b.y];
+    const P0 = curveAt(a, b, w.ctrl, t0), P1 = curveAt(a, b, w.ctrl, t1);
+    // uç noktaları: t0 ve t1'deki noktalar (varsa mevcut nokta)
+    const pointAt = (xy: Pt, layer?: string): Point => {
+      const ex = pg.points.find((q) => Math.hypot(q.x - xy[0], q.y - xy[1]) <= 0.6);
+      if (ex) return ex;
+      const q: Point = { id: uid("n"), x: xy[0], y: xy[1], ...(layer ? { layer } : {}) };
+      pg.points.push(q); return q;
+    };
+    const q0 = pointAt(P0, w.layer), q1 = pointAt(P1, w.layer);
+    // kalan parçalar: [a→q0] ve [q1→b] (ctrl varsa Casteljau ile)
+    const makeCtrl = (fromT: number, toT: number): Pt | undefined => {
+      if (!w.ctrl) return undefined;
+      const s1 = splitCtrl(A, w.ctrl, B, fromT);
+      if (toT >= 1) return s1.c2;
+      // sağ parçadan [0, (toT-fromT)/(1-fromT)] → sol
+      const sub = splitCtrl(curveAt(a, b, w.ctrl, fromT), s1.c2, B, (toT - fromT) / (1 - fromT));
+      return sub.c1;
+    };
+    const left: Wall = { ...w, id: w.id, a: w.a, b: q0.id, ...(w.ctrl ? { ctrl: makeCtrl(0, t0) } : {}) };
+    const right: Wall = { ...w, id: uid("w"), a: q1.id, b: w.b, ...(w.ctrl ? { ctrl: makeCtrl(t1, 1) } : {}) };
+    pushUndo();
+    updateActive((p2) => prune({ ...p2, points: [...p2.points], walls: p2.walls.flatMap((x2) => (x2.id === w.id ? [left, right] : [x2])) }));
+    return true;
   }, [pushUndo, updateActive]);
   /** kolon ekle (nokta) — duvarsız da kalır; varsa aynı yere ikinci kolon koymaz */
   const addPoint = useCallback((x: number, y: number) => {
@@ -215,7 +247,7 @@ export function useDoc() {
   void pageOf; void snap;
   return {
     doc, setDoc, undo, redo, redraw, canUndo: past.current.length > 0, canRedo: future.current.length > 0, pushUndo,
-    addLine, addPoint, attachWall, addRect, addCircle, setPoint, setWallCtrl, movePoints, fillWalls, combineSelection, unionSelection, detachSelection, removeWall, removeWalls, clearActive,
+    addLine, addPoint, attachWall, cutWall, addRect, addCircle, setPoint, setWallCtrl, movePoints, fillWalls, combineSelection, unionSelection, detachSelection, removeWall, removeWalls, clearActive,
     openPage, addPageRect, removePage, duplicatePage, movePage, sizePage, patchPage,
     setGrid, setZoom, setSw, setFill,
   };
