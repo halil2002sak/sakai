@@ -57,9 +57,19 @@ export function useDoc() {
     updateActive((pg) => ({ ...pg, points: pg.points.map((q) => (q.id === pid ? { ...q, x, y } : q)) }));
   }, [pushUndo, updateActive]);
   /** nokta kümesini taşı (dx,dy) — canlı; undo meta'da bir kez */
-  const movePoints = useCallback((ids: string[], dx: number, dy: number) => {
+  /** nokta kümesini + bağlı duvarların bezier kontrol noktalarını (ctrl) taşı */
+  const movePoints = useCallback((ids: string[], dx: number, dy: number, wallIds?: string[]) => {
     if (!ids.length) return;
-    updateActive((pg) => ({ ...pg, points: pg.points.map((q) => (ids.includes(q.id) ? { ...q, x: q.x + dx, y: q.y + dy } : q)) }));
+    const idSet = new Set(ids); const wSet = wallIds ? new Set(wallIds) : null;
+    updateActive((pg) => ({
+      ...pg,
+      points: pg.points.map((q) => (idSet.has(q.id) ? { ...q, x: q.x + dx, y: q.y + dy } : q)),
+      walls: pg.walls.map((w) => {
+        if (!w.ctrl) return w;
+        if (wSet ? !wSet.has(w.id) : !(idSet.has(w.a) || idSet.has(w.b))) return w;
+        return { ...w, ctrl: [w.ctrl[0] + dx, w.ctrl[1] + dy] as [number, number] };
+      }),
+    }));
   }, [updateActive]);
   /** seçili duvarların dolgusunu ayarla (renk) / kaldır */
   const fillWalls = useCallback((ids: Set<string>, color: string | undefined) => {

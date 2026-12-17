@@ -41005,10 +41005,22 @@ function useDoc() {
       pushUndo();
     updateActive((pg) => ({ ...pg, points: pg.points.map((q) => q.id === pid ? { ...q, x, y } : q) }));
   }, [pushUndo, updateActive]);
-  const movePoints = import_react21.useCallback((ids, dx, dy) => {
+  const movePoints = import_react21.useCallback((ids, dx, dy, wallIds) => {
     if (!ids.length)
       return;
-    updateActive((pg) => ({ ...pg, points: pg.points.map((q) => ids.includes(q.id) ? { ...q, x: q.x + dx, y: q.y + dy } : q) }));
+    const idSet = new Set(ids);
+    const wSet = wallIds ? new Set(wallIds) : null;
+    updateActive((pg) => ({
+      ...pg,
+      points: pg.points.map((q) => idSet.has(q.id) ? { ...q, x: q.x + dx, y: q.y + dy } : q),
+      walls: pg.walls.map((w) => {
+        if (!w.ctrl)
+          return w;
+        if (wSet ? !wSet.has(w.id) : !(idSet.has(w.a) || idSet.has(w.b)))
+          return w;
+        return { ...w, ctrl: [w.ctrl[0] + dx, w.ctrl[1] + dy] };
+      })
+    }));
   }, [updateActive]);
   const fillWalls = import_react21.useCallback((ids, color) => {
     if (!ids.size)
@@ -41226,7 +41238,7 @@ function createInput(ctx) {
       if (p)
         orig[id] = [p.x, p.y];
     }
-    return { kind: "move", sx: x, sy: y, ids: [...ids], orig };
+    return { kind: "move", sx: x, sy: y, ids: [...ids], walls: [...walls], orig };
   };
   const onDown = (e) => {
     const ui = ctx.get();
@@ -41297,7 +41309,7 @@ function createInput(ctx) {
             if (p)
               orig[id] = [p.x, p.y];
           }
-          drag = { kind: "move", sx: q.x, sy: q.y, ids: [...ids], orig };
+          drag = { kind: "move", sx: q.x, sy: q.y, ids: [...ids], walls: [...ui.selected], orig };
           return;
         }
       }
@@ -41426,7 +41438,7 @@ function createInput(ctx) {
       const nx = ctx.snapW(ox0 + dx0, "x"), ny = ctx.snapW(oy0 + dy0, "y");
       const dx = nx - ox0, dy = ny - oy0;
       const md = d;
-      ctx.movePoints(d.ids, dx - (md.ldx ?? 0), dy - (md.ldy ?? 0));
+      ctx.movePoints(d.ids, dx - (md.ldx ?? 0), dy - (md.ldy ?? 0), d.walls);
       md.ldx = dx;
       md.ldy = dy;
       return;
@@ -41502,7 +41514,7 @@ function createInput(ctx) {
       const nx = ctx.snapW(ox0 + dx0, "x"), ny = ctx.snapW(oy0 + dy0, "y");
       const dx = nx - ox0, dy = ny - oy0;
       const md = d;
-      ctx.movePoints(d.ids, dx - (md.ldx ?? 0), dy - (md.ldy ?? 0));
+      ctx.movePoints(d.ids, dx - (md.ldx ?? 0), dy - (md.ldy ?? 0), d.walls);
       md.ldx = dx;
       md.ldy = dy;
       return;
@@ -42657,7 +42669,7 @@ function Editor(_props) {
     setCursorWorld: (p) => setCursorWorld(p),
     setSnapPoint: (p) => setSnapPoint(p),
     setPoint: (pid, x, y, undo = true) => D.setPoint(pid, x, y, undo),
-    movePoints: (ids, dx, dy) => D.movePoints(ids, dx, dy),
+    movePoints: (ids, dx, dy, walls) => D.movePoints(ids, dx, dy, walls),
     pushUndo: () => D.pushUndo(),
     panTo: (ox, oy) => {
       V.camRef.current = { ...V.camRef.current, ox, oy };

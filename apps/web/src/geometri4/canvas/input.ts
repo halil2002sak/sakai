@@ -33,7 +33,7 @@ type Ctx = {
   setCursorWorld: (p: { x: number; y: number }) => void;
   setSnapPoint: (p: { x: number; y: number } | null) => void;
   setPoint: (pid: string, x: number, y: number, undo?: boolean) => void;
-  movePoints: (ids: string[], dx: number, dy: number) => void;
+  movePoints: (ids: string[], dx: number, dy: number, walls?: string[]) => void;
   pushUndo: () => void;
   panTo: (ox: number, oy: number) => void;
   openPage: (id: string) => void;
@@ -57,7 +57,7 @@ type Drag =
   | { kind: "movePage" | "sizePage"; pid: string; wx: number; wy: number; px: number; py: number; w: number; h: number }
   | { kind: "handle"; pid: string; sx: number; sy: number; u?: boolean }  // nokta tutamağı (sayfa-yerel)
   | { kind: "erase"; lastX: number; lastY: number }                        // silgi fırçası
-  | { kind: "move"; sx: number; sy: number; ids: string[]; orig: Record<string, number[]>; u?: boolean; } // seçim taşıma
+  | { kind: "move"; sx: number; sy: number; ids: string[]; walls: string[]; orig: Record<string, number[]>; u?: boolean; } // seçim taşıma
 
 export function createInput(ctx: Ctx) {
   let drag: Drag | null = null;
@@ -102,7 +102,7 @@ export function createInput(ctx: Ctx) {
     for (const w of pg.walls) if (walls.has(w.id)) { ids.add(w.a); ids.add(w.b); }
     const orig: Record<string, number[]> = {};
     for (const id of ids) { const p = findPoint(pg, id); if (p) orig[id] = [p.x, p.y]; }
-    return { kind: "move", sx: x, sy: y, ids: [...ids], orig };
+    return { kind: "move", sx: x, sy: y, ids: [...ids], walls: [...walls], orig };
   };
 
   const onDown = (e: { sx: number; sy: number; button: number; alt: boolean }) => {
@@ -151,7 +151,7 @@ export function createInput(ctx: Ctx) {
           for (const w of ui.page.walls) if (ui.selected.has(w.id)) { ids.add(w.a); ids.add(w.b); }
           const orig: Record<string, number[]> = {};
           for (const id of ids) { const p = findPoint(ui.page, id); if (p) orig[id] = [p.x, p.y]; }
-          drag = { kind: "move", sx: q.x, sy: q.y, ids: [...ids], orig };
+          drag = { kind: "move", sx: q.x, sy: q.y, ids: [...ids], walls: [...ui.selected], orig };
           return;
         }
       }
@@ -251,7 +251,7 @@ export function createInput(ctx: Ctx) {
       const nx = ctx.snapW(ox0 + dx0, "x"), ny = ctx.snapW(oy0 + dy0, "y");
       const dx = nx - ox0, dy = ny - oy0;
       const md = d as unknown as { ldx?: number; ldy?: number };
-      ctx.movePoints(d.ids, dx - (md.ldx ?? 0), dy - (md.ldy ?? 0));
+      ctx.movePoints(d.ids, dx - (md.ldx ?? 0), dy - (md.ldy ?? 0), d.walls);
       md.ldx = dx; md.ldy = dy;
       return;
     }
@@ -303,7 +303,7 @@ export function createInput(ctx: Ctx) {
       const nx = ctx.snapW(ox0 + dx0, "x"), ny = ctx.snapW(oy0 + dy0, "y");
       const dx = nx - ox0, dy = ny - oy0;
       const md = d as unknown as { ldx?: number; ldy?: number };
-      ctx.movePoints(d.ids, dx - (md.ldx ?? 0), dy - (md.ldy ?? 0));
+      ctx.movePoints(d.ids, dx - (md.ldx ?? 0), dy - (md.ldy ?? 0), d.walls);
       md.ldx = dx; md.ldy = dy;
       return;
     }
