@@ -152,7 +152,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
         const s = Math.max(0.65, Math.min(2.5, z));
         ph.style.zoom = String(s);
         // dikkat: CSS zoom konumu da olcekler → ekran koordinatini s'e bol
-        ph.style.transform = `translate3d(${sp.x / s}px, ${sp.y / s}px, 0) translateY(-100%)`;
+        // baslik sayfanin PARCASI: ust kenara yapisik, sayfanin icinde (havada durmaz)
+        ph.style.transform = `translate3d(${sp.x / s}px, ${sp.y / s}px, 0)`;
       }
     }
   });
@@ -284,7 +285,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
                 <span className="geo-phead-x">×</span>
                 <input className="geo-phead-sz" type="number" value={page.h} min={60} title="Sayfa yüksekliği (px)" aria-label="Sayfa yüksekliği"
                   onChange={(e) => { const h = Math.max(60, Math.round(Number(e.target.value) || page.h)); D.patchPage(page.id, { h }); }} />
-                <button type="button" className="geo-phead-btn" title="Yeni sayfa (birden çok sayfa)" onClick={() => D.addPageRect(page.x + page.w + 128, page.y, page.x + page.w + 128 + 960, page.y + 540)}>+</button>
+                <button type="button" className="geo-phead-btn" title="Yeni sayfa (birden çok sayfa)" onClick={() => D.addPageRect(page.x + page.w + 128, page.y, page.x + page.w + 128 + 1024, page.y + 1024)}>+</button>
                 <button type="button" className="geo-phead-btn" title="Sayfayı kopyala" onClick={() => D.duplicatePage(page.id)}>⧉</button>
                 <button type="button" className="geo-phead-btn geo-phead-sil" title="Sayfayı sil" aria-label="Sayfayı sil" onClick={() => { D.removePage(page.id); setSelected(new Set()); }}>Sil</button>
               </div>

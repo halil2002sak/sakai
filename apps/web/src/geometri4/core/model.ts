@@ -18,7 +18,7 @@ export const clone = <T,>(o: T): T => JSON.parse(JSON.stringify(o)) as T;
 export const DEFAULT_GRID: Grid = { on: true, snap: true, guides: false, cell: 64, angle: 15 };
 export const ZOOMS = [5, 10, 15, 20, 25, 30, 35, 40, 50, 60, 70, 80, 90, 100, 125, 150, 200, 300, 400, 600, 800, 1000, 1500, 2000, 3000, 4000];
 
-export function newPage(i: number, x = 0, y = 0, w = 1920, h = 1080): Page {
+export function newPage(i: number, x = 0, y = 0, w = 1024, h = 1024): Page {
   // boş katman yok: katman = sayfadaki nesne (çizgi/daire/dikdörtgen)
   return { id: uid("p"), name: `Sayfa ${i}`, x, y, w, h, bg: "black", points: [], walls: [], layers: [] };
 }

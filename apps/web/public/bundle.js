@@ -41039,7 +41039,7 @@ var clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
 var clone2 = (o) => JSON.parse(JSON.stringify(o));
 var DEFAULT_GRID = { on: true, snap: true, guides: false, cell: 64, angle: 15 };
 var ZOOMS = [5, 10, 15, 20, 25, 30, 35, 40, 50, 60, 70, 80, 90, 100, 125, 150, 200, 300, 400, 600, 800, 1000, 1500, 2000, 3000, 4000];
-function newPage(i, x = 0, y = 0, w = 1920, h = 1080) {
+function newPage(i, x = 0, y = 0, w = 1024, h = 1024) {
   return { id: uid("p"), name: `Sayfa ${i}`, x, y, w, h, bg: "black", points: [], walls: [], layers: [] };
 }
 function newDoc() {
@@ -43854,7 +43854,7 @@ function Editor(_props) {
       if (visible) {
         const s = Math.max(0.65, Math.min(2.5, z));
         ph.style.zoom = String(s);
-        ph.style.transform = `translate3d(${sp.x / s}px, ${sp.y / s}px, 0) translateY(-100%)`;
+        ph.style.transform = `translate3d(${sp.x / s}px, ${sp.y / s}px, 0)`;
       }
     }
   });
@@ -44147,7 +44147,7 @@ function Editor(_props) {
                       type: "button",
                       className: "geo-phead-btn",
                       title: "Yeni sayfa (birden çok sayfa)",
-                      onClick: () => D.addPageRect(page.x + page.w + 128, page.y, page.x + page.w + 128 + 960, page.y + 540),
+                      onClick: () => D.addPageRect(page.x + page.w + 128, page.y, page.x + page.w + 128 + 1024, page.y + 1024),
                       children: "+"
                     }),
                     /* @__PURE__ */ jsx_runtime22.jsx("button", {
