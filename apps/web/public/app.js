@@ -51672,7 +51672,15 @@ function Editor(_props) {
           return;
         if (tat?.gecici)
           return;
-        seciliRef.current = hit ? [hit.item] : [];
+        if (hit?.item) {
+          if (e.modifiers.shift) {
+            const var_ = seciliRef.current.includes(hit.item);
+            seciliRef.current = var_ ? seciliRef.current.filter((x) => x !== hit.item) : [...seciliRef.current, hit.item];
+          } else {
+            seciliRef.current = [hit.item];
+          }
+        } else if (!e.modifiers.shift)
+          seciliRef.current = [];
         secimYenile();
       } else if (a === "kolon") {
         new import_paper.default.Path({ segments: [p], strokeColor: null, fillColor: null, data: { kolon: true } });
@@ -52028,6 +52036,27 @@ function Editor(_props) {
       return v + (t - v) * (k * k);
     };
     return new import_paper.default.Point(yumusak(pt.x), yumusak(pt.y));
+  }
+  function boolein(op) {
+    const sel = seciliRef.current.filter((x) => x instanceof import_paper.default.Path);
+    if (sel.length < 2)
+      return;
+    try {
+      const sonuc = op === "subtract" ? sel[0][op](sel[1], { insert: true }) : op === "intersect" ? sel[0].intersect(sel.slice(1), { insert: true }) : op === "unite" ? sel[0].unite(sel.slice(1), { insert: true }) : sel[0].exclude(sel.slice(1), { insert: true });
+      if (!sonuc)
+        return;
+      sel.slice(1).forEach((s) => {
+        try {
+          s.remove();
+        } catch {}
+      });
+      seciliRef.current = [sonuc];
+      yeniRef.current();
+      import_paper.default.view.__kaydet?.();
+      import_paper.default.view.__kaydetBelge?.();
+    } catch (e) {
+      console.error("boolein", e);
+    }
   }
   function yakinlastir(d) {
     const v = import_paper.default.view;
@@ -52421,6 +52450,43 @@ function Editor(_props) {
                           });
                           yeniRef.current();
                         }
+                      })
+                    ]
+                  }),
+                  secim.adet >= 2 && /* @__PURE__ */ jsx_runtime20.jsxs(jsx_runtime20.Fragment, {
+                    children: [
+                      /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                        className: "geo-h",
+                        children: "Shape Builder (Shift+tık ile çoklu seç)"
+                      }),
+                      /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                        className: "geo-swlari",
+                        children: [
+                          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                            type: "button",
+                            className: "geo-btn",
+                            onClick: () => boolein("unite"),
+                            children: "Birleştir"
+                          }),
+                          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                            type: "button",
+                            className: "geo-btn",
+                            onClick: () => boolein("subtract"),
+                            children: "Çıkar"
+                          }),
+                          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                            type: "button",
+                            className: "geo-btn",
+                            onClick: () => boolein("intersect"),
+                            children: "Kesiştir"
+                          }),
+                          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                            type: "button",
+                            className: "geo-btn",
+                            onClick: () => boolein("exclude"),
+                            children: "Dışla"
+                          })
+                        ]
                       })
                     ]
                   })

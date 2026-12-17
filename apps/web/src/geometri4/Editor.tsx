@@ -163,7 +163,15 @@ export function Editor(_props: { t?: (k: string) => string }) {
         }
         if (tat?.tutam && tat.tutam !== "kolon") return;
         if (tat?.gecici) return;
-        seciliRef.current = hit ? [hit.item] : [];
+        if (hit?.item) {
+          if (e.modifiers.shift) {
+            // Ctrl/Shift tik: secime ekle/cikar
+            const var_ = seciliRef.current.includes(hit.item);
+            seciliRef.current = var_ ? seciliRef.current.filter((x) => x !== hit.item) : [...seciliRef.current, hit.item];
+          } else {
+            seciliRef.current = [hit.item];
+          }
+        } else if (!e.modifiers.shift) seciliRef.current = [];
         secimYenile();
       } else if (a === "kolon") {
         new paper.Path({ segments: [p], strokeColor: null, fillColor: null, data: { kolon: true } });
@@ -456,6 +464,25 @@ export function Editor(_props: { t?: (k: string) => string }) {
     };
     return new paper.Point(yumusak(pt.x), yumusak(pt.y));
   }
+  /** Shape Builder: kapali path'ler uzerinde boolean (unite/subtract/intersect/exclude) */
+  function boolein(op: "unite" | "subtract" | "intersect" | "exclude") {
+    const sel = seciliRef.current.filter((x) => x instanceof paper.Path) as paper.Path[];
+    if (sel.length < 2) return;
+    try {
+      const sonuc = op === "subtract" ? (sel[0] as paper.Path)[op](sel[1]!, { insert: true })
+        : op === "intersect" ? (sel[0] as paper.Path).intersect(sel.slice(1), { insert: true })
+        : op === "unite" ? (sel[0] as paper.Path).unite(sel.slice(1), { insert: true })
+        : (sel[0] as paper.Path).exclude(sel.slice(1), { insert: true });
+      if (!sonuc) return;
+      // sonuc tek path/compound olabilir; bazi path'ler sonucta kalabilir — kaldir
+      sel.slice(1).forEach((s) => { try { s.remove(); } catch { /* */ } });
+      // unite sonrasi ilk path sonuca donusmus olabilir
+      seciliRef.current = [sonuc as unknown as paper.Item];
+      yeniRef.current();
+      (paper.view as unknown as { __kaydet?: () => void }).__kaydet?.();
+      (paper.view as unknown as { __kaydetBelge?: () => void }).__kaydetBelge?.();
+    } catch (e) { console.error("boolein", e); }
+  }
   function yakinlastir(d: number) {
     const v = paper.view; if (!v) return;
     v.zoom = Math.max(0.05, Math.min(80, v.zoom * Math.pow(1.08, d)));
@@ -578,6 +605,17 @@ export function Editor(_props: { t?: (k: string) => string }) {
                     <input className="geo-input" style={{ width: 56 }} type="number" min={0} max={64} step={0.5} value={Math.round(secim.sw * 10) / 10}
                       onChange={(e) => { const w = Math.max(0, Number(e.target.value) || 0); seciliRef.current.forEach((it) => { try { (it as unknown as { strokeWidth: number }).strokeWidth = w; } catch { /* */ } }); yeniRef.current(); }} />
                   </div>
+                  {secim.adet >= 2 && (
+                    <>
+                      <div className="geo-h">Shape Builder (Shift+tık ile çoklu seç)</div>
+                      <div className="geo-swlari">
+                        <button type="button" className="geo-btn" onClick={() => boolein("unite")}>Birleştir</button>
+                        <button type="button" className="geo-btn" onClick={() => boolein("subtract")}>Çıkar</button>
+                        <button type="button" className="geo-btn" onClick={() => boolein("intersect")}>Kesiştir</button>
+                        <button type="button" className="geo-btn" onClick={() => boolein("exclude")}>Dışla</button>
+                      </div>
+                    </>
+                  )}
                 </>
               ) : (
                 <p className="geo-note">Bir öğe seçince dolgu, çizgi ve kalınlık burada görünür.</p>
