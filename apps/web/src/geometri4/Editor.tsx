@@ -8,6 +8,7 @@ import { toWorld, stepZoomPct } from "./core/view";
 import { useDoc } from "./state/useDoc";
 import { useView } from "./state/useView";
 import { createInput, type Tool, type Ui } from "./canvas/input";
+import { selectedLoops } from "./core/shapes";
 import { render, type Overlay } from "./canvas/render";
 import { BarV2, TOOLS } from "./ui/BarV2";
 import { SidePanel } from "./ui/SidePanel";
@@ -83,7 +84,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     pushUndo: () => D.pushUndo(),
     panTo: (ox, oy) => { V.camRef.current = { ...V.camRef.current, ox, oy }; V.redraw(); },
     openPage: (id) => { D.openPage(id); setSelected(new Set()); setStatus("Sayfa seçildi"); },
-    addLine: (ax, ay, bx, by) => D.addLine(ax, ay, bx, by, doc.sw),
+    addLine: (ax, ay, bx, by, p0, p1) => D.addLine(ax, ay, bx, by, doc.sw, p0, p1),
     addRect: (x0, y0, x1, y1) => D.addRect(x0, y0, x1, y1, doc.sw),
     addCircle: (cx, cy, r) => D.addCircle(cx, cy, r, doc.sw),
     addPageRect: (x0, y0, x1, y1) => D.addPageRect(x0, y0, x1, y1),
@@ -104,6 +105,11 @@ export function Editor(_props: { t?: (k: string) => string }) {
       hoverWall, selected, rubber, pageDraft, snapPoint,
       draftLine: isShapeDraft ? null : draft,
       draftShape: isShapeDraft ? { kind: shapeKind as "rect" | "circle", ...draft! } : null,
+      selectedLoops: selected.size ? selectedLoops(page, selected).map((lp) => lp.map((pid, i) => {
+        const a = lp[i]!, b = lp[(i + 1) % lp.length]!;
+        const w = page.walls.find((q) => (q.a === a && q.b === b) || (q.a === b && q.b === a));
+        return w?.id ?? "";
+      }).filter(Boolean)) : [],
     };
     render(cv, size.W, size.H, doc, V.camRef.current, ov);
     if (miniRef.current) renderMini(miniRef.current, doc, V.camRef.current, size.W, size.H);
@@ -200,7 +206,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
         selected={selected}
         fillColor={fillColor} setFillColor={setFillColor}
         onFill={(c) => { if (selected.size) D.fillWalls(selected, c); }}
-        onUnion={() => { if (D.unionSelection(selected)) { setSelected(new Set()); setStatus("Birleştirildi"); } else setStatus("En az 2 kapalı bölge seç"); }}
+        onUnion={() => { const n = D.combineSelection(selected, "union"); if (n.size) { setSelected(n); setStatus("Birleştirildi"); } else setStatus("En az 2 kapalı bölge seç"); }}
+        onMinus={() => { const n = D.combineSelection(selected, "minus"); if (n.size) { setSelected(n); setStatus("Çıkarıldı"); } else setStatus("En az 2 kapalı bölge seç"); }}
+        onIntersect={() => { const n = D.combineSelection(selected, "intersect"); if (n.size) { setSelected(n); setStatus("Kesiştirildi"); } else setStatus("En az 2 kapalı bölge seç"); }}
+        onDetach={() => { const c = D.detachSelection(selected); if (c) { setSelected(new Set()); setStatus(`Ayrıldı (${c} duvar)`); } else setStatus("Seçili bölge yok"); }}
       />
       <div style={{ flex: 1, display: "flex", minHeight: 0, position: "relative" }}>
         <div ref={stageRef} style={{ flex: 1, position: "relative", minWidth: 0, overflow: "hidden" }}>

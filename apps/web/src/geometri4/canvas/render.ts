@@ -20,6 +20,8 @@ export type Overlay = {
   draftShape?: { kind: "rect" | "circle"; x0: number; y0: number; x1: number; y1: number } | null; // sayfa-yerel (şekil)
   rubber?: { x0: number; y0: number; x1: number; y1: number } | null;   // kutu seçimi (sayfa-yerel)
   pageDraft?: { x0: number; y0: number; x1: number; y1: number } | null; // dünya — yeni sayfa
+  /** seçili bölgeleri (kapalı döngüleri) vurgula — Shape Builder/seçimde net görünsün */
+  selectedLoops?: string[][]; // duvar id'leri halkası
 };
 
 export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, cam: Camera, ov: Overlay) {
@@ -92,6 +94,25 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
     c.closePath(); c.globalAlpha = 0.5; c.fillStyle = col; c.fill("evenodd");
   }
   c.globalAlpha = 1;
+
+  // seçili bölge vurgusu (dolgulu olmayan döngülerde seçimin nerede olduğu belli olsun)
+  if (ov.selectedLoops?.length) {
+    for (const lp of ov.selectedLoops) {
+      if (lp.length < 3) continue;
+      c.beginPath();
+      let started = false;
+      for (const wid of lp) {
+        const w = page.walls.find((q) => q.id === wid); if (!w) continue;
+        const pp = wallEnds(page, w); if (!pp) continue;
+        if (!started) { c.moveTo(pp.a.x, pp.a.y); started = true; }
+        if (w.ctrl) c.quadraticCurveTo(w.ctrl[0], w.ctrl[1], pp.b.x, pp.b.y); else c.lineTo(pp.b.x, pp.b.y);
+      }
+      c.closePath();
+      c.globalAlpha = 0.16; c.fillStyle = COL.sel; c.fill("evenodd");
+      c.globalAlpha = 0.9; c.lineWidth = 1.6 / z; c.strokeStyle = COL.sel; c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
 
   // çizgiler
   const lw = (px: number) => px / z;

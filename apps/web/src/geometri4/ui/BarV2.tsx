@@ -8,7 +8,7 @@ import type { Tool } from "./Chrome";
 export const TOOLS: { id: Tool; label: string; hint: string; icon: React.ReactNode }[] = [
   { id: "select", label: "Seç", hint: "Şeklin içine tıkla = seç · tekrar tıkla = bırak · boş sürükle = kutu seçimi", icon: <MousePointer size={15} /> },
   { id: "draw", label: "Kalem", hint: "Sürükle = seçili şekil (Çizgi/Dikdörtgen/Daire)", icon: <PenLine size={15} /> },
-  { id: "shape", label: "Shape Builder", hint: "Bölgelere tıkla (seç) → Birleştir ya da renklendir", icon: <Combine size={15} /> },
+  { id: "shape", label: "Shape Builder", hint: "Bölgelere tıkla (seç) → Birleştir / Çıkar / Kesiştir / Ayır", icon: <Combine size={15} /> },
   { id: "eraser", label: "Silgi", hint: "Çizgiye tıkla = sil", icon: <Eraser size={15} /> },
   { id: "page", label: "Sayfa", hint: "Sürükle = yeni sayfa kutusu", icon: <FilePlus size={15} /> },
   { id: "pan", label: "Kaydır", hint: "Sürükle = kaydır · sayfaya tıkla = seç", icon: <Hand size={15} /> },
@@ -30,6 +30,9 @@ type Props = {
   fillColor: string; setFillColor: (c: string) => void;
   onFill: (c: string | undefined) => void;
   onUnion: () => void;
+  onMinus: () => void;
+  onIntersect: () => void;
+  onDetach: () => void;
 };
 
 const PALETTE = ["#4a7fc0", "#e05a5a", "#4caf50", "#f0a030", "#9b59b6", "#22b8cf", "#f1efe8", "#2b2f3a"];
@@ -75,7 +78,12 @@ export function BarV2(p: Props) {
             <input type="color" className="geo-swatch-input" value={p.fillColor} onChange={(e) => { p.setFillColor(e.target.value); p.onFill(e.target.value); }} title="Özel renk" />
             <button type="button" className="geo-tool" onClick={() => p.onFill(undefined)} title="Dolguyu kaldır" aria-label="Dolguyu kaldır"><PaintBucket size={14} /></button>
             {p.tool === "shape" && (
-              <button type="button" className="geo-btn geo-btn-ghost" onClick={p.onUnion} title="Seçili bölgeleri birleştir (Shape Builder)">Birleştir</button>
+              <div className="geo-pill geo-shapetools">
+                <button type="button" className="geo-btn geo-btn-ghost" onClick={p.onUnion} title="Seçili bölgeleri birleştir (union)">Birleştir</button>
+                <button type="button" className="geo-btn geo-btn-ghost" onClick={p.onMinus} title="İlk seçili bölgeden diğerlerini çıkar (difference)">Çıkar</button>
+                <button type="button" className="geo-btn geo-btn-ghost" onClick={p.onIntersect} title="Seçili bölgelerin kesişimini al (intersect)">Kesiştir</button>
+                <button type="button" className="geo-btn geo-btn-ghost" onClick={p.onDetach} title="Seçili bölgenin sınırlarını ayır (bölgeyi bağımsız yap)">Ayır</button>
+              </div>
             )}
           </div>
         )}

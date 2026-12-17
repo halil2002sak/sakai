@@ -40897,25 +40897,34 @@ function selectedLoops(pg, sel) {
   }
   return out;
 }
-function unionShapes(pg, loops) {
-  if (loops.length < 2)
-    return null;
-  const rings = loops.map((lp) => loopRing(pg, lp)).filter((r) => !!r);
-  if (rings.length < 2)
+function loopRingOf(pg, lp) {
+  return loopRing(pg, lp);
+}
+function combineShapes(pg, groups, op) {
+  const polys = [];
+  for (const rings of groups) {
+    const valid = rings.filter((r) => r.length >= 4);
+    if (!valid.length)
+      continue;
+    const [outer, ...holes] = valid;
+    polys.push([outer, ...holes]);
+  }
+  if (polys.length < 2)
     return null;
   let res;
   try {
-    const args = rings.map((r) => [[r]]);
-    res = import_polygon_clipping.default.union(...args);
+    const fnName = op === "union" ? "union" : op === "minus" ? "difference" : "intersection";
+    const fn = import_polygon_clipping.default[fnName];
+    res = fn(...polys);
   } catch {
     return null;
   }
-  const polys = res;
-  if (!polys?.length)
+  const mp = res;
+  if (!mp?.length)
     return null;
   const points = [];
   const walls = [];
-  for (const poly of polys) {
+  for (const poly of mp) {
     const outer = poly[0];
     if (!outer || outer.length < 4)
       continue;
@@ -40931,6 +40940,25 @@ function unionShapes(pg, loops) {
       walls.push({ id: uid("w"), a: ids[i], b: ids[(i + 1) % ids.length] });
   }
   return walls.length ? { points, walls } : null;
+}
+function unionShapes(pg, loops) {
+  const rings = loops.map((lp) => loopRingOf(pg, lp)).filter((r) => !!r);
+  if (rings.length < 2)
+    return null;
+  return combineShapes(pg, rings.map((r) => [r]), "union");
+}
+function minusShapes(pg, loops) {
+  const rings = loops.map((lp) => loopRingOf(pg, lp)).filter((r) => !!r);
+  if (rings.length < 2)
+    return null;
+  const [base, ...subs] = rings;
+  return combineShapes(pg, [[base], ...subs.map((s) => [s])], "minus");
+}
+function intersectShapes(pg, loops) {
+  const rings = loops.map((lp) => loopRingOf(pg, lp)).filter((r) => !!r);
+  if (rings.length < 2)
+    return null;
+  return combineShapes(pg, rings.map((r) => [r]), "intersect");
 }
 
 // apps/web/src/geometri4/state/useDoc.ts
@@ -40994,9 +41022,24 @@ function useDoc() {
       return prune(withNewLayer(pg, name(n), it.points, it.walls));
     });
   }, [pushUndo, updateActive]);
-  const addLine = import_react21.useCallback((ax, ay, bx, by, sw) => addObject((n) => `Çizgi ${n}`, () => {
-    const it = lineItem({ id: "", x: ax, y: ay }, { id: "", x: bx, y: by }, sw);
-    return it;
+  const addLine = import_react21.useCallback((ax, ay, bx, by, sw, p0, p1) => addObject((n) => `Çizgi ${n}`, (pg) => {
+    const near = (x, y, skip) => pg.points.find((q) => q.id !== skip && Math.hypot(q.x - x, q.y - y) <= 16) ?? null;
+    const pa = p0 && pg.points.find((q) => q.id === p0) || near(ax, ay);
+    const pb = p1 && p1 !== pa?.id && pg.points.find((q) => q.id === p1) || (p0 && pg.points.find((q) => q.id === p0) ? pg.points.find((q) => q.id !== pa?.id && Math.hypot(q.x - bx, q.y - by) <= 16) ?? null : near(bx, by, pa?.id));
+    if (pa && pb) {
+      if (pg.walls.some((w) => w.a === pa.id && w.b === pb.id || w.a === pb.id && w.b === pa.id))
+        return null;
+      return { points: [], walls: [{ id: uid("w"), a: pa.id, b: pb.id, ...sw && sw > 0 ? { sw } : {} }] };
+    }
+    if (pa) {
+      const q2 = { id: uid("n"), x: bx, y: by };
+      return { points: [q2], walls: [{ id: uid("w"), a: pa.id, b: q2.id, ...sw && sw > 0 ? { sw } : {} }] };
+    }
+    if (pb) {
+      const q1 = { id: uid("n"), x: ax, y: ay };
+      return { points: [q1], walls: [{ id: uid("w"), a: q1.id, b: pb.id, ...sw && sw > 0 ? { sw } : {} }] };
+    }
+    return lineItem({ id: "", x: ax, y: ay }, { id: "", x: bx, y: by }, sw);
   }), [addObject]);
   const addRect = import_react21.useCallback((x0, y0, x1, y1, sw) => addObject((n) => `Dikdörtgen ${n}`, () => rectItem(x0, y0, x1, y1, sw)), [addObject]);
   const addCircle = import_react21.useCallback((cx, cy, r, sw) => addObject((n) => `Daire ${n}`, () => circleItem(cx, cy, r, sw)), [addObject]);
@@ -41028,12 +41071,12 @@ function useDoc() {
     pushUndo();
     updateActive((pg) => ({ ...pg, walls: pg.walls.map((w) => ids.has(w.id) ? { ...w, fill: color } : w) }));
   }, [pushUndo, updateActive]);
-  const unionSelection = import_react21.useCallback((ids) => {
+  const combineSelection = import_react21.useCallback((ids, op) => {
     const pg = activePage(docRef.current);
     const loops = selectedLoops(pg, ids);
-    const res = unionShapes(pg, loops);
+    const res = op === "union" ? unionShapes(pg, loops) : op === "minus" ? minusShapes(pg, loops) : intersectShapes(pg, loops);
     if (!res)
-      return false;
+      return new Set;
     const col = pg.walls.find((w) => ids.has(w.id) && w.fill)?.fill;
     const added = col ? res.walls.map((w) => ({ ...w, fill: col })) : res.walls;
     pushUndo();
@@ -41042,8 +41085,45 @@ function useDoc() {
       points: [...p2.points, ...res.points],
       walls: [...p2.walls.filter((w) => !ids.has(w.id)), ...added]
     }));
-    return true;
+    return new Set(added.map((w) => w.id));
   }, [pushUndo, updateActive]);
+  const detachSelection = import_react21.useCallback((ids) => {
+    const pg = activePage(docRef.current);
+    const loops = selectedLoops(pg, ids);
+    if (!loops.length)
+      return 0;
+    const points = [];
+    const walls = [];
+    for (const lp of loops) {
+      const map = new Map;
+      for (const pid of lp) {
+        const p = findPoint(pg, pid);
+        if (!p)
+          continue;
+        const id = uid("n");
+        map.set(pid, id);
+        points.push({ id, x: p.x, y: p.y });
+      }
+      for (let i = 0;i < lp.length; i++) {
+        const a = lp[i], b = lp[(i + 1) % lp.length];
+        const w = pg.walls.find((q) => q.a === a && q.b === b || q.a === b && q.b === a);
+        if (!w)
+          continue;
+        const na = map.get(a), nb = map.get(b);
+        if (!na || !nb)
+          continue;
+        walls.push({ ...w, id: uid("w"), a: na, b: nb });
+      }
+    }
+    if (!walls.length)
+      return 0;
+    pushUndo();
+    updateActive((p2) => prune({ ...p2, points: [...p2.points, ...points], walls: [...p2.walls, ...walls] }));
+    return walls.length;
+  }, [pushUndo, updateActive]);
+  const unionSelection = import_react21.useCallback((ids) => {
+    return combineSelection(ids, "union").size > 0;
+  }, [combineSelection]);
   const removeWall = import_react21.useCallback((wid) => {
     pushUndo();
     updateActive((pg) => prune({ ...pg, walls: pg.walls.filter((w) => w.id !== wid) }));
@@ -41111,7 +41191,9 @@ function useDoc() {
     setPoint,
     movePoints,
     fillWalls,
+    combineSelection,
     unionSelection,
+    detachSelection,
     removeWall,
     removeWalls,
     clearActive,
@@ -41386,7 +41468,7 @@ function createInput(ctx) {
       return;
     }
     const fromPt = ui.tool === "draw" && h.np ? qi(ui.page, h.np.id) : null;
-    drag = fromPt ? { kind: "line", x0: fromPt.x, y0: fromPt.y } : { kind: "line", x0: ctx.snapW(q.x, "x"), y0: ctx.snapW(q.y, "y") };
+    drag = fromPt ? { kind: "line", x0: fromPt.x, y0: fromPt.y, p0: h.np.id } : { kind: "line", x0: ctx.snapW(q.x, "x"), y0: ctx.snapW(q.y, "y") };
   };
   const qi = (pg, id) => findPoint(pg, id);
   const onMove = (e) => {
@@ -41582,7 +41664,9 @@ function createInput(ctx) {
       return;
     }
     if (d.kind === "line") {
-      ctx.addLine(d.x0, d.y0, tx, ty);
+      const h2 = hits(ui, q.x, q.y);
+      const p1 = h2.np && h2.np.id !== d.p0 ? h2.np.id : undefined;
+      ctx.addLine(d.x0, d.y0, tx, ty, d.p0, p1);
       ctx.status("Çizgi eklendi");
     } else if (d.kind === "rect") {
       ctx.addRect(Math.min(d.x0, tx), Math.min(d.y0, ty), Math.max(d.x0, tx), Math.max(d.y0, ty));
@@ -41727,6 +41811,39 @@ function render(cv, W, H, doc, cam, ov) {
     c.fill("evenodd");
   }
   c.globalAlpha = 1;
+  if (ov.selectedLoops?.length) {
+    for (const lp of ov.selectedLoops) {
+      if (lp.length < 3)
+        continue;
+      c.beginPath();
+      let started = false;
+      for (const wid of lp) {
+        const w = page.walls.find((q) => q.id === wid);
+        if (!w)
+          continue;
+        const pp = wallEnds(page, w);
+        if (!pp)
+          continue;
+        if (!started) {
+          c.moveTo(pp.a.x, pp.a.y);
+          started = true;
+        }
+        if (w.ctrl)
+          c.quadraticCurveTo(w.ctrl[0], w.ctrl[1], pp.b.x, pp.b.y);
+        else
+          c.lineTo(pp.b.x, pp.b.y);
+      }
+      c.closePath();
+      c.globalAlpha = 0.16;
+      c.fillStyle = COL.sel;
+      c.fill("evenodd");
+      c.globalAlpha = 0.9;
+      c.lineWidth = 1.6 / z;
+      c.strokeStyle = COL.sel;
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
   const lw = (px) => px / z;
   for (const w of page.walls) {
     const pp = wallEnds(page, w);
@@ -41853,7 +41970,7 @@ var TOOLS = [
   { id: "draw", label: "Kalem", hint: "Sürükle = seçili şekil (Çizgi/Dikdörtgen/Daire)", icon: /* @__PURE__ */ jsx_runtime19.jsx(PenLine, {
     size: 15
   }) },
-  { id: "shape", label: "Shape Builder", hint: "Bölgelere tıkla (seç) → Birleştir ya da renklendir", icon: /* @__PURE__ */ jsx_runtime19.jsx(Combine, {
+  { id: "shape", label: "Shape Builder", hint: "Bölgelere tıkla (seç) → Birleştir / Çıkar / Kesiştir / Ayır", icon: /* @__PURE__ */ jsx_runtime19.jsx(Combine, {
     size: 15
   }) },
   { id: "eraser", label: "Silgi", hint: "Çizgiye tıkla = sil", icon: /* @__PURE__ */ jsx_runtime19.jsx(Eraser, {
@@ -41970,12 +42087,38 @@ function BarV2(p) {
                 size: 14
               })
             }),
-            p.tool === "shape" && /* @__PURE__ */ jsx_runtime19.jsx("button", {
-              type: "button",
-              className: "geo-btn geo-btn-ghost",
-              onClick: p.onUnion,
-              title: "Seçili bölgeleri birleştir (Shape Builder)",
-              children: "Birleştir"
+            p.tool === "shape" && /* @__PURE__ */ jsx_runtime19.jsxs("div", {
+              className: "geo-pill geo-shapetools",
+              children: [
+                /* @__PURE__ */ jsx_runtime19.jsx("button", {
+                  type: "button",
+                  className: "geo-btn geo-btn-ghost",
+                  onClick: p.onUnion,
+                  title: "Seçili bölgeleri birleştir (union)",
+                  children: "Birleştir"
+                }),
+                /* @__PURE__ */ jsx_runtime19.jsx("button", {
+                  type: "button",
+                  className: "geo-btn geo-btn-ghost",
+                  onClick: p.onMinus,
+                  title: "İlk seçili bölgeden diğerlerini çıkar (difference)",
+                  children: "Çıkar"
+                }),
+                /* @__PURE__ */ jsx_runtime19.jsx("button", {
+                  type: "button",
+                  className: "geo-btn geo-btn-ghost",
+                  onClick: p.onIntersect,
+                  title: "Seçili bölgelerin kesişimini al (intersect)",
+                  children: "Kesiştir"
+                }),
+                /* @__PURE__ */ jsx_runtime19.jsx("button", {
+                  type: "button",
+                  className: "geo-btn geo-btn-ghost",
+                  onClick: p.onDetach,
+                  title: "Seçili bölgenin sınırlarını ayır (bölgeyi bağımsız yap)",
+                  children: "Ayır"
+                })
+              ]
             })
           ]
         }),
@@ -42680,7 +42823,7 @@ function Editor(_props) {
       setSelected(new Set);
       setStatus("Sayfa seçildi");
     },
-    addLine: (ax, ay, bx, by) => D.addLine(ax, ay, bx, by, doc.sw),
+    addLine: (ax, ay, bx, by, p0, p1) => D.addLine(ax, ay, bx, by, doc.sw, p0, p1),
     addRect: (x0, y0, x1, y1) => D.addRect(x0, y0, x1, y1, doc.sw),
     addCircle: (cx, cy, r) => D.addCircle(cx, cy, r, doc.sw),
     addPageRect: (x0, y0, x1, y1) => D.addPageRect(x0, y0, x1, y1),
@@ -42705,7 +42848,12 @@ function Editor(_props) {
       pageDraft,
       snapPoint,
       draftLine: isShapeDraft ? null : draft,
-      draftShape: isShapeDraft ? { kind: shapeKind, ...draft } : null
+      draftShape: isShapeDraft ? { kind: shapeKind, ...draft } : null,
+      selectedLoops: selected.size ? selectedLoops(page, selected).map((lp) => lp.map((pid, i) => {
+        const a = lp[i], b = lp[(i + 1) % lp.length];
+        const w = page.walls.find((q) => q.a === a && q.b === b || q.a === b && q.b === a);
+        return w?.id ?? "";
+      }).filter(Boolean)) : []
     };
     render(cv, size.W, size.H, doc, V.camRef.current, ov);
     if (miniRef.current)
@@ -42871,11 +43019,36 @@ function Editor(_props) {
             D.fillWalls(selected, c);
         },
         onUnion: () => {
-          if (D.unionSelection(selected)) {
-            setSelected(new Set);
+          const n = D.combineSelection(selected, "union");
+          if (n.size) {
+            setSelected(n);
             setStatus("Birleştirildi");
           } else
             setStatus("En az 2 kapalı bölge seç");
+        },
+        onMinus: () => {
+          const n = D.combineSelection(selected, "minus");
+          if (n.size) {
+            setSelected(n);
+            setStatus("Çıkarıldı");
+          } else
+            setStatus("En az 2 kapalı bölge seç");
+        },
+        onIntersect: () => {
+          const n = D.combineSelection(selected, "intersect");
+          if (n.size) {
+            setSelected(n);
+            setStatus("Kesiştirildi");
+          } else
+            setStatus("En az 2 kapalı bölge seç");
+        },
+        onDetach: () => {
+          const c = D.detachSelection(selected);
+          if (c) {
+            setSelected(new Set);
+            setStatus(`Ayrıldı (${c} duvar)`);
+          } else
+            setStatus("Seçili bölge yok");
         }
       }),
       /* @__PURE__ */ jsx_runtime21.jsxs("div", {

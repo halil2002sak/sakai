@@ -1,9 +1,9 @@
 // geometri4/state/useDoc.ts - BELGE durumu: sayfa/nesne komutları + geri/ileri + localStorage
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Doc, Page, Point, Wall } from "../core/model";
-import { activePage, clone, newDoc, newPage, prune, uid, withNewLayer } from "../core/model";
+import { activePage, clone, findPoint, newDoc, newPage, prune, uid, withNewLayer } from "../core/model";
 import { circleItem, lineItem, pageRectItem, rectItem } from "../core/doc";
-import { selectedLoops, unionShapes } from "../core/shapes";
+import { selectedLoops, unionShapes, minusShapes, intersectShapes, detachLoops } from "../core/shapes";
 
 const LS_KEY = "sakai_geometri4";
 
@@ -44,8 +44,21 @@ export function useDoc() {
       return prune(withNewLayer(pg, name(n), it.points, it.walls));
     });
   }, [pushUndo, updateActive]);
-  const addLine = useCallback((ax: number, ay: number, bx: number, by: number, sw?: number) =>
-    addObject((n) => `Çizgi ${n}`, () => { const it = lineItem({ id: "", x: ax, y: ay }, { id: "", x: bx, y: by }, sw); return it; }), [addObject]);
+  const addLine = useCallback((ax: number, ay: number, bx: number, by: number, sw?: number, p0?: string, p1?: string) =>
+    addObject((n) => `Çizgi ${n}`, (pg) => {
+      // uçlar mevcut bir noktaya bazılıyorsa (p0/p1 id verilir ya da koordinat yakınsa) o noktaya BAĞLANIR → kapalı döngü oluşur (shape builder için şart)
+      const near = (x: number, y: number, skip?: string) => pg.points.find((q) => q.id !== skip && Math.hypot(q.x - x, q.y - y) <= 16) ?? null;
+      const pa = (p0 && pg.points.find((q) => q.id === p0)) || near(ax, ay);
+      const pb = (p1 && p1 !== pa?.id && pg.points.find((q) => q.id === p1)) || (p0 && pg.points.find((q) => q.id === p0) ? pg.points.find((q) => q.id !== pa?.id && Math.hypot(q.x - bx, q.y - by) <= 16) ?? null : near(bx, by, pa?.id));
+      if (pa && pb) {
+        // iki uç da mevcut nokta: aynı duvar varsa tekrar ekleme
+        if (pg.walls.some((w) => (w.a === pa.id && w.b === pb.id) || (w.a === pb.id && w.b === pa.id))) return null;
+        return { points: [], walls: [{ id: uid("w"), a: pa.id, b: pb.id, ...(sw && sw > 0 ? { sw } : {}) }] };
+      }
+      if (pa) { const q2: Point = { id: uid("n"), x: bx, y: by }; return { points: [q2], walls: [{ id: uid("w"), a: pa.id, b: q2.id, ...(sw && sw > 0 ? { sw } : {}) }] }; }
+      if (pb) { const q1: Point = { id: uid("n"), x: ax, y: ay }; return { points: [q1], walls: [{ id: uid("w"), a: q1.id, b: pb.id, ...(sw && sw > 0 ? { sw } : {}) }] }; }
+      return lineItem({ id: "", x: ax, y: ay }, { id: "", x: bx, y: by }, sw);
+    }), [addObject]);
   const addRect = useCallback((x0: number, y0: number, x1: number, y1: number, sw?: number) =>
     addObject((n) => `Dikdörtgen ${n}`, () => rectItem(x0, y0, x1, y1, sw)), [addObject]);
   const addCircle = useCallback((cx: number, cy: number, r: number, sw?: number) =>
@@ -77,13 +90,13 @@ export function useDoc() {
     pushUndo();
     updateActive((pg) => ({ ...pg, walls: pg.walls.map((w) => (ids.has(w.id) ? { ...w, fill: color } : w)) }));
   }, [pushUndo, updateActive]);
-  /** seçili döngüleri birleştir (shape builder) — yeni birleşik döngü ekler, eskileri siler */
-  const unionSelection = useCallback((ids: Set<string>): boolean => {
+  /** shape builder: seçili döngüleri `op` ile birleştir/çıkar/kesiştir. Yeni döngü ekler, eski duvarları siler; seçim sonuca geçer. */
+  const combineSelection = useCallback((ids: Set<string>, op: "union" | "minus" | "intersect"): Set<string> => {
     const pg = activePage(docRef.current);
     const loops = selectedLoops(pg, ids);
-    const res = unionShapes(pg, loops);
-    if (!res) return false;
-    // renk koruma: seçili duvarlarda bir dolgu varsa birleşik sonuca da uygula
+    const res = op === "union" ? unionShapes(pg, loops) : op === "minus" ? minusShapes(pg, loops) : intersectShapes(pg, loops);
+    if (!res) return new Set();
+    // renk koruma: seçili duvarlarda bir dolgu varsa sonuca da uygula
     const col = pg.walls.find((w) => ids.has(w.id) && w.fill)?.fill;
     const added = col ? res.walls.map((w) => ({ ...w, fill: col })) : res.walls;
     pushUndo();
@@ -92,8 +105,37 @@ export function useDoc() {
       points: [...p2.points, ...res.points],
       walls: [...p2.walls.filter((w) => !ids.has(w.id)), ...added],
     }));
-    return true;
+    return new Set(added.map((w) => w.id));
   }, [pushUndo, updateActive]);
+  /** shape builder "ayır": seçili döngülerin sınır duvarlarını klonla → bağımsız şekil (komşularla paylaşılan sınır kopar) */
+  const detachSelection = useCallback((ids: Set<string>): number => {
+    const pg = activePage(docRef.current);
+    const loops = selectedLoops(pg, ids);
+    if (!loops.length) return 0;
+    // döngü duvarları + noktaları klonlanır (yeni id), orijinaller kalır → seçili bölge artık bağımsız
+    const points: Point[] = []; const walls: Wall[] = [];
+    for (const lp of loops) {
+      const map = new Map<string, string>();
+      for (const pid of lp) {
+        const p = findPoint(pg, pid); if (!p) continue;
+        const id = uid("n"); map.set(pid, id); points.push({ id, x: p.x, y: p.y });
+      }
+      for (let i = 0; i < lp.length; i++) {
+        const a = lp[i]!, b = lp[(i + 1) % lp.length]!;
+        const w = pg.walls.find((q) => (q.a === a && q.b === b) || (q.a === b && q.b === a));
+        if (!w) continue; const na = map.get(a), nb = map.get(b); if (!na || !nb) continue;
+        walls.push({ ...w, id: uid("w"), a: na, b: nb });
+      }
+    }
+    if (!walls.length) return 0;
+    pushUndo();
+    updateActive((p2) => prune({ ...p2, points: [...p2.points, ...points], walls: [...p2.walls, ...walls] }));
+    return walls.length;
+  }, [pushUndo, updateActive]);
+  /** geriye uyum: birleştir */
+  const unionSelection = useCallback((ids: Set<string>): boolean => {
+    return combineSelection(ids, "union").size > 0;
+  }, [combineSelection]);
   /** duvar sil (silgi) — tek undo */
   const removeWall = useCallback((wid: string) => { pushUndo(); updateActive((pg) => prune({ ...pg, walls: pg.walls.filter((w) => w.id !== wid) })); }, [pushUndo, updateActive]);
   /** seçili duvarları sil */
@@ -137,7 +179,7 @@ export function useDoc() {
   void pageOf; void snap;
   return {
     doc, setDoc, undo, redo, redraw, canUndo: past.current.length > 0, canRedo: future.current.length > 0, pushUndo,
-    addLine, addRect, addCircle, setPoint, movePoints, fillWalls, unionSelection, removeWall, removeWalls, clearActive,
+    addLine, addRect, addCircle, setPoint, movePoints, fillWalls, combineSelection, unionSelection, detachSelection, removeWall, removeWalls, clearActive,
     openPage, addPageRect, removePage, duplicatePage, movePage, sizePage, patchPage,
     setGrid, setZoom, setSw, setFill,
   };

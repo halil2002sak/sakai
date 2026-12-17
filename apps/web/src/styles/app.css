@@ -94,7 +94,7 @@
   .geo-tool { transition: background .12s ease, color .12s ease, border-color .12s ease; }
   .geo-rail-sep { @apply w-6 my-1; height: 1px; background: var(--line); }
   .geo-toolname { @apply text-[11px] font-medium tracking-wide; color: var(--text); min-width: 76px; }
-  .geo-optnote { @apply text-[10.5px]; color: var(--muted); }
+  .geo-optnote { @apply text-[10.5px] whitespace-nowrap; color: var(--muted); }
   .geo-status-msg { @apply font-medium; color: var(--text); animation: geoflash 1.6s ease-out; }
   @keyframes geoflash { 0% { color: #8fe3a3; } 60% { color: var(--text); } 100% { color: var(--muted); } }
   .geo-status b { color: var(--text); font-weight: 500; }

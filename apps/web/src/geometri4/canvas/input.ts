@@ -37,7 +37,7 @@ type Ctx = {
   pushUndo: () => void;
   panTo: (ox: number, oy: number) => void;
   openPage: (id: string) => void;
-  addLine: (ax: number, ay: number, bx: number, by: number) => void;
+  addLine: (ax: number, ay: number, bx: number, by: number, p0?: string, p1?: string) => void;
   addRect: (x0: number, y0: number, x1: number, y1: number) => void;
   addCircle: (cx: number, cy: number, r: number) => void;
   addPageRect: (x0: number, y0: number, x1: number, y1: number) => void;
@@ -50,7 +50,7 @@ type Ctx = {
 
 type Drag =
   | { kind: "pan"; sx: number; sy: number; ox: number; oy: number; moved: boolean }
-  | { kind: "line"; x0: number; y0: number }                     // sayfa-yerel
+  | { kind: "line"; x0: number; y0: number; p0?: string }        // sayfa-yerel (p0 = başlangıç mevcut nokta id)
   | { kind: "rect" | "circle"; x0: number; y0: number }          // sayfa-yerel
   | { kind: "rubber"; x0: number; y0: number }                   // sayfa-yerel
   | { kind: "page"; x0: number; y0: number }                     // dünya
@@ -211,7 +211,9 @@ export function createInput(ctx: Ctx) {
     if (ui.tool === "circle") { drag = { kind: "circle", x0: ctx.snapW(q.x, "x"), y0: ctx.snapW(q.y, "y") }; return; }
     // Kalem: satır başı → hedefe snap'li duvar
     const fromPt = ui.tool === "draw" && h.np ? qi(ui.page, h.np.id) : null;
-    drag = fromPt ? { kind: "line", x0: fromPt.x, y0: fromPt.y } : { kind: "line", x0: ctx.snapW(q.x, "x"), y0: ctx.snapW(q.y, "y") };
+    drag = fromPt
+      ? { kind: "line", x0: fromPt.x, y0: fromPt.y, p0: h.np!.id }
+      : { kind: "line", x0: ctx.snapW(q.x, "x"), y0: ctx.snapW(q.y, "y") };
   };
 
   const qi = (pg: Page, id: string) => findPoint(pg, id)!;
@@ -334,7 +336,12 @@ export function createInput(ctx: Ctx) {
     if (ui.tool === "draw" && !e.ctrl) { const [lx, ly] = lockAngle(d.x0, d.y0, tx, ty, z, ui.doc.grid.angle); tx = ctx.snapW(lx, "x"); ty = ctx.snapW(ly, "y"); }
     const moved = Math.hypot(tx - d.x0, ty - d.y0) * z;
     if (moved <= 4) { ctx.status("Sürükleyerek çiz"); return; }
-    if (d.kind === "line") { ctx.addLine(d.x0, d.y0, tx, ty); ctx.status("Çizgi eklendi"); }
+    if (d.kind === "line") {
+      // bitiş bir mevcut noktaya denk geliyorsa ona bağla (kapalı döngü için)
+      const h2 = hits(ui, q.x, q.y);
+      const p1 = h2.np && h2.np.id !== d.p0 ? h2.np.id : undefined;
+      ctx.addLine(d.x0, d.y0, tx, ty, d.p0, p1); ctx.status("Çizgi eklendi");
+    }
     else if (d.kind === "rect") { ctx.addRect(Math.min(d.x0, tx), Math.min(d.y0, ty), Math.max(d.x0, tx), Math.max(d.y0, ty)); ctx.status("Dikdörtgen eklendi"); }
     else if (d.kind === "circle") {
       // köşeden köşeye kutu: daire kutuya sığar (kare kutu → tam daire)
