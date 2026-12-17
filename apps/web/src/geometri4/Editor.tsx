@@ -333,6 +333,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   return (
     <div className="geo-edit geo-svgedit">
       <div className="geo-sekmeler">
+        <button type="button" className="geo-sekme-ekle" data-on={solAcik ? 1 : 0} title="Araç paneli" aria-label="Araç paneli" onClick={() => setSolAcik((v) => !v)}><PanelLeft size={13} /></button>
         {B.belgeler.map((b) => (
           <div key={b.id} className={`geo-sekme ${b.id === B.aktif?.id ? "aktif" : ""}`} onClick={() => B.belgeSec(b.id)} title={b.ad}>
             <span className="geo-sekme-ad" onDoubleClick={() => { const y = prompt("Belge adı", b.ad); if (y?.trim()) B.belgeAd(b.id, y.trim()); }}>{b.ad}</span>
@@ -346,7 +347,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
           <button type="button" className="geo-sekme-ekle" title="JSON indir" aria-label="JSON indir" onClick={jsonIndir}><FilePlus2 size={13} /></button>
           <button type="button" className="geo-sekme-ekle" title="PNG indir" aria-label="PNG indir" onClick={pngIndir}><ImageIcon size={13} /></button>
         </>)}
-        <button type="button" className="geo-sekme-ekle" data-on={solAcik ? 1 : 0} title="Araç paneli" aria-label="Araç paneli" onClick={() => setSolAcik((v) => !v)}><PanelLeft size={13} /></button>
         <button type="button" className="geo-sekme-ekle" data-on={sagAcik ? 1 : 0} title="Özellikler paneli" aria-label="Özellikler paneli" onClick={() => setSagAcik((v) => !v)}><PanelRight size={13} /></button>
       </div>
 

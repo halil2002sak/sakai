@@ -51886,6 +51886,17 @@ function Editor(_props) {
       /* @__PURE__ */ jsx_runtime20.jsxs("div", {
         className: "geo-sekmeler",
         children: [
+          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+            type: "button",
+            className: "geo-sekme-ekle",
+            "data-on": solAcik ? 1 : 0,
+            title: "Araç paneli",
+            "aria-label": "Araç paneli",
+            onClick: () => setSolAcik((v) => !v),
+            children: /* @__PURE__ */ jsx_runtime20.jsx(PanelLeft, {
+              size: 13
+            })
+          }),
           B.belgeler.map((b) => /* @__PURE__ */ jsx_runtime20.jsxs("div", {
             className: `geo-sekme ${b.id === B.aktif?.id ? "aktif" : ""}`,
             onClick: () => B.belgeSec(b.id),
@@ -51960,17 +51971,6 @@ function Editor(_props) {
                 })
               })
             ]
-          }),
-          /* @__PURE__ */ jsx_runtime20.jsx("button", {
-            type: "button",
-            className: "geo-sekme-ekle",
-            "data-on": solAcik ? 1 : 0,
-            title: "Araç paneli",
-            "aria-label": "Araç paneli",
-            onClick: () => setSolAcik((v) => !v),
-            children: /* @__PURE__ */ jsx_runtime20.jsx(PanelLeft, {
-              size: 13
-            })
           }),
           /* @__PURE__ */ jsx_runtime20.jsx("button", {
             type: "button",
