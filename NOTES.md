@@ -124,6 +124,22 @@
 - **UI sadeleşti**: bar'dan seçim düğmeleri kaldırıldı (sadece özet); sağ panel `ui/Panels.tsx`: **LayersPanel** + **SelectionPanel** (Grupla/Grup çöz/Grup aç/kapa/Doldur/renk/Sil/Bırak). `.geo-list` CSS eklendi.
 - Test deseni aynı (`probe.tmp.cjs`, ekran görüntüleri `data/desktop/cad-*.png`). Son doğrulama: tsc temiz, test 50/50, build OK.
 
+## SVG Editör v4 (geometri4) — GÜNCEL EDİTÖR + kabuk (2026-12-19)
+- `app.tsx` → `<Editor t={t} />` (`geometri4/Editor.tsx`). `geometri2/`, `geometri3/` diskte, KULLANILMIYOR. `geometri/` silindi.
+- localStorage: **`sakai_geometri4`**; zoom% = scale (100 = 1:1, 5–4000, ×1.12 adım), `fitZoom`, non-passive wheel.
+- Model: `Pt, Point{id,x,y}, Wall{id,a,b,ctrl?,sw,fill?,layer}, Layer, Grid{on,snap,guides,cell,angle}, Page{id,name,x,y,w,h,bg,points,walls,layers}, Doc`.
+  Tek dosya: `core/{model,view,grid,loops,doc,shapes}.ts`; `state/{useDoc,useView}.ts`; `canvas/{render,input,minimap}.ts`; `ui/{BarV2,Chrome,SidePanel,CommandPalette}.tsx`.
+- Araçlar (BarV2): Seç · Kalem (Çizgi/Dikdörtgen/Daire) · **Shape Builder** · Silgi · Sayfa · Kaydır.
+  - Kalem daire: köşeden köşeye kutu; merkez ortada, r = min(w,h)/2; grid snap. Önizleme **şekil** olarak (kesikli rect / daire + sınır kutusu) — `Overlay.draftShape` (render.ts).
+  - Seç: kademeli tık (iç içe döngüler: küçük → büyük → tüm bileşen → bırak); **tek hareketle içe bas+sürükle = seç + taşı** (`moveDragFor`); kutu seçimi; tutamak sürükle = nokta taşı; Ctrl+A hepsi; Delete sil.
+  - Taşıma: `useDoc.movePoints(ids, dx, dy, walls)` → noktalar **+ duvarların `ctrl` bezier kontrol noktaları** aynı delta; ilk hareketten önce `pushUndo` (tek undo); grid'e snap.
+  - Shape Builder: tık = bölge seç/çıkar (`loopsAtPoint`+`loopWalls`, seçili olmayan en küçük); palet kapsülü (8 renk + özel + "Dolguyu kaldır") → `fillWalls(ids,color)`; **Birleştir** → `unionSelection` (`core/shapes.ts`, polygon-clipping union), renk korunur. (Ayır/detach core'da var, UI'da yok; minus/xor UI'a bağlanmadı.)
+- Üst bar: `ui/BarV2.tsx` — kapsüllü tek satır, 47px, scroll yok (`.geo-bar2/.geo-pill/.geo-input-ghost/.geo-btn-ghost/.geo-pal/.geo-swatch`).
+- Kabuk: sol ray (`.kabuk-ray-btn`, 44px, 12 uygulama), üst sekmeler kaldırıldı, başlıkta **CommandCenter** (`.komut-merkez`, Ctrl+K → tek palet, `window.__geoCommands` merge), chat içi `.chat-sekmeler`.
+  Şablonlar: `shell/layout.tsx` (`UygulamaKabuk`, `CanvasShell/ChatShell/ExploreShell/BoardShell/ConsoleShell`). Shell dosyaları: `types,storage,useSekmeler,komutlar,useHotkeys,useThreads,useAyarlar,PencereKontrol,PersonaMenu,Ray,CommandCenter,layout,useBolum(unused)`.
+- Test/probe: `probe.tmp.cjs` (playwright-core + Chrome), `http://127.0.0.1:8522/`, ray `.kabuk-ray-btn[title=/svg/i]`, `.geo-bar2 .geo-tool[aria-label="Seç|circle"]`, `.geo-status-msg`. Tüm doğrulama: `bunx tsc --noEmit` + `bun test` (50/50) + `bun run apps/web/build.ts` (repo kökünden).
+- Önemli: repo değişikliklerinde **her biten parçadan sonra commit** (kullanıcı isteği); dev sunucu şu an kapalı (8522/8520 DOWN) → `bun run dev`.
+
 ## Sıradaki işler (öncelik sırası)
 1. (Kullanıcı isteğine göre) SVG Editör ince ayarlar: daire/kavis için serbest çizim kolaylığı, yuvarlatma hissi.
 2. Sunucuyu uygulamanın içine al (Electron tek process; gateway `fetch` → Node `http`, statik web; spawn/waitForPort kaldır) — **0%**.
