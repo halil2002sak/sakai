@@ -1,5 +1,7 @@
 // persona.tsx - kisilik profilleri
 import { Plus, Trash } from "./icons";
+
+import { Btn } from "./ui";
 import { APP_NAME } from "./brand";
 
 export type Profil = { id: string; ad: string; not: string };
@@ -66,10 +68,10 @@ export function PersonaView(props: {
           <div className="persona-bas">
             <span>{t("persona.list")}</span>
             {props.duzenle && (
-              <button type="button" className="btn mini" onClick={ekle}>
+              <Btn size="sm" onClick={ekle}>
                 <Plus size={12} />
                 {t("persona.new")}
-              </button>
+              </Btn>
             )}
           </div>
 
@@ -82,17 +84,16 @@ export function PersonaView(props: {
               <span className="persona-ad">{p.ad || t("persona.unnamed")}</span>
               {p.id === "default" && <span className="chip">{t("persona.base")}</span>}
               {props.duzenle && p.id !== "default" && (
-                <button
-                  type="button"
-                  className="btn mini danger"
-                  title={t("persona.delete")}
-                  onClick={(e) => {
+                <Btn
+ variant="danger" size="sm"
+ title={t("persona.delete")}
+ onClick={(e) => {
                     e.stopPropagation();
                     sil(p.id);
                   }}
                 >
                   <Trash />
-                </button>
+                </Btn>
               )}
             </div>
           ))}
@@ -130,13 +131,12 @@ export function PersonaView(props: {
 
           {!varsayilan && props.duzenle && (
             <div className="form-alt">
-              <button
-                type="button"
-                className="btn primary"
-                onClick={() => aktif && props.onKaydet(aktif)}
+              <Btn
+ variant="primary"
+ onClick={() => aktif && props.onKaydet(aktif)}
               >
                 {t("action.save")}
-              </button>
+              </Btn>
             </div>
           )}
         </div>

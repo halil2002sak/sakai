@@ -1,7 +1,7 @@
 // files.tsx - klasor sec, agacta gez, dosyayi ac/duzenle/kaydet
 import { useEffect, useState } from "react";
 import { FileIcon, FolderIcon, FolderOpenIcon, Plus, SaveIcon } from "./icons";
-import { IconBtn } from "./ui";
+import { Btn, IconBtn } from "./ui";
 import { winApi } from "./win";
 
 type Oge = { ad: string; yol: string; klasor: boolean };
@@ -161,9 +161,9 @@ export function FilesView({ t }: { t: (k: string) => string }) {
             <div className="dosya-bos">
               <FolderOpenIcon size={26} />
               <p>{t("files.chooseHint")}</p>
-              <button type="button" className="btn primary" onClick={() => void klasorSec()}>
+              <Btn variant="primary" onClick={() => void klasorSec()}>
                 {t("files.choose")}
-              </button>
+              </Btn>
             </div>
           )}
         </div>

@@ -1,6 +1,7 @@
 // devmode.tsx - Dev Mode sekmesi: hata / uyari / olay canli paneli
 import { useEffect, useState } from "react";
 
+import { Btn } from "./ui";
 export type DevOlay = { t: number; seviye: "hata" | "uyari" | "bilgi"; kaynak: string; mesaj: string };
 
 const GLOBAL_OLAYLAR: DevOlay[] = [];
@@ -61,13 +62,13 @@ export function DevModeView() {
         <span style={{ color: "var(--faint)", fontSize: 11 }}>{dev ? "development sunucusu açık" : "production (dev sunucusu yok)"}</span>
         <span style={{ flex: 1 }} />
         {(["hepsi", "hata", "uyari", "bilgi"] as const).map((k) => (
-          <button key={k} type="button" className="btn ghost mini" onClick={() => setFiltre(k)}
+          <Btn key={k} variant="ghost" size="sm" onClick={() => setFiltre(k)}
             style={filtre === k ? { background: "var(--panel-3)", color: "var(--text)", borderColor: "var(--line-2)" } : undefined}>
             {k} ({k === "hepsi" ? olaylar.length : say(k)})
-          </button>
+          </Btn>
         ))}
-        <button type="button" className="btn ghost mini" onClick={devTemizle}>Temizle</button>
-        <button type="button" className="btn ghost mini" onClick={() => location.reload()}>Yenile</button>
+        <Btn variant="ghost" size="sm" onClick={devTemizle}>Temizle</Btn>
+        <Btn variant="ghost" size="sm" onClick={() => location.reload()}>Yenile</Btn>
       </div>
       <div style={{ flex: 1, overflowY: "auto", padding: "8px 12px" }}>
         {!g.length && <div style={{ color: "var(--faint)", padding: 12 }}>Kayıt yok. Hatalar ve uyarılar burada görünecek.</div>}

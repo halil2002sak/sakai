@@ -1,5 +1,7 @@
 // info.tsx - hakkinda penceresi ve uygulama ici onay diyalogu.
 import { useEffect } from "react";
+
+import { Btn } from "./ui";
 import { APP_DATA_FILE } from "./brand";
 import { Close, Wordmark } from "./icons";
 
@@ -114,9 +116,9 @@ export function ConfirmDialog(props: {
         <h3>{onay.baslik}</h3>
         {onay.metin && <p>{onay.metin}</p>}
         <div className="diyalog-eylem">
-          <button type="button" className="sayfa-btn" onClick={props.onClose}>
+          <Btn onClick={props.onClose}>
             {t("dialog.cancel")}
-          </button>
+          </Btn>
           <button
             type="button"
             className={`sayfa-btn ${onay.tehlike === false ? "dolu" : "tehlike"}`}

@@ -1,5 +1,7 @@
 // connections.tsx - saglayicilar. gorunum ve duzenleme modu.
 import { useEffect, useRef, useState } from "react";
+
+import { Btn } from "./ui";
 import { saglayiciApi, type SaglayiciDetay, type TestSonuc } from "./api";
 import { Plus, Trash } from "./icons";
 
@@ -154,9 +156,9 @@ export function ConnectionsView(props: {
 
       {props.duzenle && (
         <div className="baglanti-arac">
-          <button type="button" className="btn" onClick={formAcik ? kapat : ekleAc}>
+          <Btn onClick={formAcik ? kapat : ekleAc}>
             {formAcik ? t("action.cancel") : t("connections.add")}
-          </button>
+          </Btn>
           {formAcik && <span className="mono baglanti-form-ad">{duzenlenen ?? ""}</span>}
         </div>
       )}
@@ -187,32 +189,29 @@ export function ConnectionsView(props: {
               <span className="esnek" />
               {props.duzenle && (
                 <>
-                  <button
-                    type="button"
-                    className="btn mini ghost"
-                    disabled={mesgul}
-                    onClick={() => testEt(p)}
+                  <Btn
+ variant="ghost" size="sm"
+ disabled={mesgul}
+ onClick={() => testEt(p)}
                   >
                     {t("connections.test")}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn mini ghost"
-                    disabled={mesgul}
-                    onClick={() => duzenleAc(p)}
+                  </Btn>
+                  <Btn
+ variant="ghost" size="sm"
+ disabled={mesgul}
+ onClick={() => duzenleAc(p)}
                   >
                     {t("connections.edit")}
-                  </button>
+                  </Btn>
                   {!p.builtin && (
-                    <button
-                      type="button"
-                      className="btn mini danger"
-                      title={t("connections.delete")}
-                      disabled={mesgul}
-                      onClick={() => sil(p)}
+                    <Btn
+ variant="danger" size="sm"
+ title={t("connections.delete")}
+ disabled={mesgul}
+ onClick={() => sil(p)}
                     >
                       <Trash />
-                    </button>
+                    </Btn>
                   )}
                 </>
               )}
@@ -288,22 +287,18 @@ export function ConnectionsView(props: {
           {bilgi && <div className="test-not iyi">{bilgi}</div>}
 
           <div className="form-alt">
-            <button
-              type="button"
-              className="btn ghost"
-              disabled={mesgul}
-              onClick={formTestEt}
-            >
+            <Btn
+ variant="ghost"
+ disabled={mesgul}
+ onClick={formTestEt}>
               {mesgul ? t("connections.testing") : t("connections.test")}
-            </button>
-            <button
-              type="button"
-              className="btn primary"
-              disabled={mesgul || !form.id.trim() || !form.baseUrl.trim()}
-              onClick={kaydet}
-            >
+            </Btn>
+            <Btn
+ variant="primary"
+ disabled={mesgul || !form.id.trim() || !form.baseUrl.trim()}
+ onClick={kaydet}>
               {t("connections.save")}
-            </button>
+            </Btn>
           </div>
         </div>
       )}

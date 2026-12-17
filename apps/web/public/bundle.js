@@ -16748,16 +16748,14 @@ function ModelsPanel(props) {
               t("models.selected")
             ]
           }),
-          /* @__PURE__ */ jsx_runtime3.jsx("button", {
-            type: "button",
-            className: "btn mini",
+          /* @__PURE__ */ jsx_runtime3.jsx(Btn, {
+            size: "sm",
             disabled: !seciliAdet,
             onClick: () => topluKapat(false),
             children: t("models.turnOn")
           }),
-          /* @__PURE__ */ jsx_runtime3.jsx("button", {
-            type: "button",
-            className: "btn mini",
+          /* @__PURE__ */ jsx_runtime3.jsx(Btn, {
+            size: "sm",
             disabled: !seciliAdet,
             onClick: () => topluKapat(true),
             children: t("models.turnOff")
@@ -16777,9 +16775,9 @@ function ModelsPanel(props) {
             },
             disabled: !seciliAdet
           }),
-          /* @__PURE__ */ jsx_runtime3.jsx("button", {
-            type: "button",
-            className: "btn mini ghost",
+          /* @__PURE__ */ jsx_runtime3.jsx(Btn, {
+            variant: "ghost",
+            size: "sm",
             disabled: !seciliAdet,
             onClick: () => setSecili(new Set),
             children: t("action.clear")
@@ -17938,9 +17936,7 @@ ${p.id}`))
       props.duzenle && /* @__PURE__ */ jsx_runtime7.jsxs("div", {
         className: "baglanti-arac",
         children: [
-          /* @__PURE__ */ jsx_runtime7.jsx("button", {
-            type: "button",
-            className: "btn",
+          /* @__PURE__ */ jsx_runtime7.jsx(Btn, {
             onClick: formAcik ? kapat : ekleAc,
             children: formAcik ? t("action.cancel") : t("connections.add")
           }),
@@ -18005,23 +18001,23 @@ ${p.id}`))
                   }),
                   props.duzenle && /* @__PURE__ */ jsx_runtime7.jsxs(jsx_runtime7.Fragment, {
                     children: [
-                      /* @__PURE__ */ jsx_runtime7.jsx("button", {
-                        type: "button",
-                        className: "btn mini ghost",
+                      /* @__PURE__ */ jsx_runtime7.jsx(Btn, {
+                        variant: "ghost",
+                        size: "sm",
                         disabled: mesgul,
                         onClick: () => testEt(p),
                         children: t("connections.test")
                       }),
-                      /* @__PURE__ */ jsx_runtime7.jsx("button", {
-                        type: "button",
-                        className: "btn mini ghost",
+                      /* @__PURE__ */ jsx_runtime7.jsx(Btn, {
+                        variant: "ghost",
+                        size: "sm",
                         disabled: mesgul,
                         onClick: () => duzenleAc(p),
                         children: t("connections.edit")
                       }),
-                      !p.builtin && /* @__PURE__ */ jsx_runtime7.jsx("button", {
-                        type: "button",
-                        className: "btn mini danger",
+                      !p.builtin && /* @__PURE__ */ jsx_runtime7.jsx(Btn, {
+                        variant: "danger",
+                        size: "sm",
                         title: t("connections.delete"),
                         disabled: mesgul,
                         onClick: () => sil(p),
@@ -18136,16 +18132,14 @@ ${p.id}`))
           /* @__PURE__ */ jsx_runtime7.jsxs("div", {
             className: "form-alt",
             children: [
-              /* @__PURE__ */ jsx_runtime7.jsx("button", {
-                type: "button",
-                className: "btn ghost",
+              /* @__PURE__ */ jsx_runtime7.jsx(Btn, {
+                variant: "ghost",
                 disabled: mesgul,
                 onClick: formTestEt,
                 children: mesgul ? t("connections.testing") : t("connections.test")
               }),
-              /* @__PURE__ */ jsx_runtime7.jsx("button", {
-                type: "button",
-                className: "btn primary",
+              /* @__PURE__ */ jsx_runtime7.jsx(Btn, {
+                variant: "primary",
                 disabled: mesgul || !form.id.trim() || !form.baseUrl.trim(),
                 onClick: kaydet,
                 children: t("connections.save")
@@ -18224,9 +18218,8 @@ function PersonaView(props) {
                   /* @__PURE__ */ jsx_runtime8.jsx("span", {
                     children: t("persona.list")
                   }),
-                  props.duzenle && /* @__PURE__ */ jsx_runtime8.jsxs("button", {
-                    type: "button",
-                    className: "btn mini",
+                  props.duzenle && /* @__PURE__ */ jsx_runtime8.jsxs(Btn, {
+                    size: "sm",
                     onClick: ekle,
                     children: [
                       /* @__PURE__ */ jsx_runtime8.jsx(Plus2, {
@@ -18249,9 +18242,9 @@ function PersonaView(props) {
                     className: "chip",
                     children: t("persona.base")
                   }),
-                  props.duzenle && p.id !== "default" && /* @__PURE__ */ jsx_runtime8.jsx("button", {
-                    type: "button",
-                    className: "btn mini danger",
+                  props.duzenle && p.id !== "default" && /* @__PURE__ */ jsx_runtime8.jsx(Btn, {
+                    variant: "danger",
+                    size: "sm",
                     title: t("persona.delete"),
                     onClick: (e) => {
                       e.stopPropagation();
@@ -18305,9 +18298,8 @@ function PersonaView(props) {
               }),
               !varsayilan && props.duzenle && /* @__PURE__ */ jsx_runtime8.jsx("div", {
                 className: "form-alt",
-                children: /* @__PURE__ */ jsx_runtime8.jsx("button", {
-                  type: "button",
-                  className: "btn primary",
+                children: /* @__PURE__ */ jsx_runtime8.jsx(Btn, {
+                  variant: "primary",
                   onClick: () => aktif && props.onKaydet(aktif),
                   children: t("action.save")
                 })
@@ -18397,9 +18389,7 @@ function PurposesView(props) {
                   })
                 ]
               }),
-              duzenle && /* @__PURE__ */ jsx_runtime9.jsx("button", {
-                type: "button",
-                className: "sayfa-btn",
+              duzenle && /* @__PURE__ */ jsx_runtime9.jsx(Btn, {
                 onClick: () => setAcik((v) => !v),
                 children: acik ? t("action.close") : t("purposes.choose")
               })
@@ -18456,9 +18446,7 @@ function PurposesView(props) {
                   /* @__PURE__ */ jsx_runtime9.jsx("span", {
                     children: chat.length ? `${chat.length} ${t("purposes.selected")}` : t("purposes.all")
                   }),
-                  /* @__PURE__ */ jsx_runtime9.jsx("button", {
-                    type: "button",
-                    className: "sayfa-btn",
+                  /* @__PURE__ */ jsx_runtime9.jsx(Btn, {
                     disabled: kaydediyor || chat.length === 0,
                     onClick: () => void kaydet({ ...cfg, chat: { models: [] } }),
                     children: t("purposes.useAll")
@@ -23932,9 +23920,8 @@ function SessionsView(props) {
                     })
                   ]
                 }),
-                /* @__PURE__ */ jsx_runtime14.jsxs("button", {
-                  type: "button",
-                  className: "sayfa-btn dolu",
+                /* @__PURE__ */ jsx_runtime14.jsxs(Btn, {
+                  variant: "primary",
                   onClick: props.onNew,
                   children: [
                     /* @__PURE__ */ jsx_runtime14.jsx(Plus2, {
@@ -24049,9 +24036,7 @@ function WhyDetay(props) {
           /* @__PURE__ */ jsx_runtime15.jsx("h3", {
             children: t("why.title")
           }),
-          /* @__PURE__ */ jsx_runtime15.jsx("button", {
-            type: "button",
-            className: "sayfa-btn",
+          /* @__PURE__ */ jsx_runtime15.jsx(Btn, {
             onClick: props.onClose,
             children: t("why.close")
           })
@@ -24200,9 +24185,7 @@ function LogsView(props) {
             }),
             /* @__PURE__ */ jsx_runtime15.jsx("div", {
               className: "sayfa-eylem",
-              children: /* @__PURE__ */ jsx_runtime15.jsxs("button", {
-                type: "button",
-                className: "sayfa-btn",
+              children: /* @__PURE__ */ jsx_runtime15.jsxs(Btn, {
                 onClick: props.onClear,
                 children: [
                   /* @__PURE__ */ jsx_runtime15.jsx(Trash2, {
@@ -24259,9 +24242,7 @@ async function kopyala(metin) {
 }
 function KopyaBtn({ metin, t }) {
   const [oldu, setOldu] = import_react15.useState(false);
-  return /* @__PURE__ */ jsx_runtime16.jsxs("button", {
-    type: "button",
-    className: "sayfa-btn",
+  return /* @__PURE__ */ jsx_runtime16.jsxs(Btn, {
     onClick: async () => {
       if (!await kopyala(metin))
         return;
@@ -34221,9 +34202,7 @@ ${code >= 0 ? `[exit ${code}]` : "[closed]"}\r
           /* @__PURE__ */ jsx_runtime17.jsx("span", {
             children: props.t("terminal.exited")
           }),
-          /* @__PURE__ */ jsx_runtime17.jsx("button", {
-            type: "button",
-            className: "sayfa-btn",
+          /* @__PURE__ */ jsx_runtime17.jsx(Btn, {
             onClick: props.onRestart,
             children: props.t("terminal.restart")
           })
@@ -34412,9 +34391,8 @@ function FilesView({ t }) {
                 /* @__PURE__ */ jsx_runtime18.jsx("p", {
                   children: t("files.chooseHint")
                 }),
-                /* @__PURE__ */ jsx_runtime18.jsx("button", {
-                  type: "button",
-                  className: "btn primary",
+                /* @__PURE__ */ jsx_runtime18.jsx(Btn, {
+                  variant: "primary",
                   onClick: () => void klasorSec(),
                   children: t("files.choose")
                 })
@@ -44144,9 +44122,9 @@ function DevModeView() {
           /* @__PURE__ */ jsx_runtime22.jsx("span", {
             style: { flex: 1 }
           }),
-          ["hepsi", "hata", "uyari", "bilgi"].map((k) => /* @__PURE__ */ jsx_runtime22.jsxs("button", {
-            type: "button",
-            className: "btn ghost mini",
+          ["hepsi", "hata", "uyari", "bilgi"].map((k) => /* @__PURE__ */ jsx_runtime22.jsxs(Btn, {
+            variant: "ghost",
+            size: "sm",
             onClick: () => setFiltre(k),
             style: filtre === k ? { background: "var(--panel-3)", color: "var(--text)", borderColor: "var(--line-2)" } : undefined,
             children: [
@@ -44156,15 +44134,15 @@ function DevModeView() {
               ")"
             ]
           }, k)),
-          /* @__PURE__ */ jsx_runtime22.jsx("button", {
-            type: "button",
-            className: "btn ghost mini",
+          /* @__PURE__ */ jsx_runtime22.jsx(Btn, {
+            variant: "ghost",
+            size: "sm",
             onClick: devTemizle,
             children: "Temizle"
           }),
-          /* @__PURE__ */ jsx_runtime22.jsx("button", {
-            type: "button",
-            className: "btn ghost mini",
+          /* @__PURE__ */ jsx_runtime22.jsx(Btn, {
+            variant: "ghost",
+            size: "sm",
             onClick: () => location.reload(),
             children: "Yenile"
           })
@@ -44610,9 +44588,7 @@ function ConfirmDialog(props) {
         /* @__PURE__ */ jsx_runtime25.jsxs("div", {
           className: "diyalog-eylem",
           children: [
-            /* @__PURE__ */ jsx_runtime25.jsx("button", {
-              type: "button",
-              className: "sayfa-btn",
+            /* @__PURE__ */ jsx_runtime25.jsx(Btn, {
               onClick: props.onClose,
               children: t("dialog.cancel")
             }),

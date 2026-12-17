@@ -1,5 +1,7 @@
 // sessions.tsx - oturum listesi tam sayfa. eski sol rayin yerini alir.
 import { useState } from "react";
+
+import { Btn } from "./ui";
 import { Archive, ArchiveRestore, ChatIcon, Plus, Search, Trash } from "./icons";
 import type { ThreadSatir } from "./api";
 
@@ -51,10 +53,10 @@ export function SessionsView(props: {
               <Archive size={14} />
               <span>{t("session.archive")}</span>
             </button>
-            <button type="button" className="sayfa-btn dolu" onClick={props.onNew}>
+            <Btn variant="primary" onClick={props.onNew}>
               <Plus size={14} />
               <span>{t("session.new")}</span>
-            </button>
+            </Btn>
           </div>
         </header>
 

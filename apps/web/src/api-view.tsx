@@ -1,5 +1,7 @@
 // api-view.tsx - yerel gecit adresi, uclar ve ornek istek.
 import { useState } from "react";
+
+import { Btn } from "./ui";
 import { Check, Copy } from "./icons";
 
 async function kopyala(metin: string): Promise<boolean> {
@@ -14,10 +16,9 @@ async function kopyala(metin: string): Promise<boolean> {
 function KopyaBtn({ metin, t }: { metin: string; t: (k: string) => string }) {
   const [oldu, setOldu] = useState(false);
   return (
-    <button
-      type="button"
-      className="sayfa-btn"
-      onClick={async () => {
+    <Btn
+ 
+ onClick={async () => {
         if (!(await kopyala(metin))) return;
         setOldu(true);
         setTimeout(() => setOldu(false), 1400);
@@ -25,7 +26,7 @@ function KopyaBtn({ metin, t }: { metin: string; t: (k: string) => string }) {
     >
       {oldu ? <Check size={13} /> : <Copy size={13} />}
       <span>{oldu ? t("api.copied") : t("api.copy")}</span>
-    </button>
+    </Btn>
   );
 }
 

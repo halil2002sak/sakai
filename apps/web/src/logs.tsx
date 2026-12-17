@@ -1,5 +1,7 @@
 // logs.tsx - etkinlik kaydi ve "neden?" ayrintisi. eski sag panelin yerini alir.
 import type { Mesaj } from "./api";
+
+import { Btn } from "./ui";
 import { Trash } from "./icons";
 
 function WhyDetay(props: {
@@ -29,9 +31,9 @@ function WhyDetay(props: {
     <div className="why-kutu">
       <div className="why-ust">
         <h3>{t("why.title")}</h3>
-        <button type="button" className="sayfa-btn" onClick={props.onClose}>
+        <Btn onClick={props.onClose}>
           {t("why.close")}
-        </button>
+        </Btn>
       </div>
 
       <div className="why">
@@ -122,10 +124,10 @@ export function LogsView(props: {
             </p>
           </div>
           <div className="sayfa-eylem">
-            <button type="button" className="sayfa-btn" onClick={props.onClear}>
+            <Btn onClick={props.onClear}>
               <Trash size={13} />
               <span>{t("action.clear")}</span>
-            </button>
+            </Btn>
           </div>
         </header>
 

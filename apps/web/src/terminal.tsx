@@ -1,5 +1,7 @@
 // terminal.tsx - ConPTY uzerinden gercek kabuk + xterm gorunumu
 import { useEffect, useRef, useState } from "react";
+
+import { Btn } from "./ui";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { winApi } from "./win";
@@ -106,9 +108,9 @@ export function TerminalView(props: {
       {cikti !== null && (
         <div className="terminal-alt">
           <span>{props.t("terminal.exited")}</span>
-          <button type="button" className="sayfa-btn" onClick={props.onRestart}>
+          <Btn onClick={props.onRestart}>
             {props.t("terminal.restart")}
-          </button>
+          </Btn>
         </div>
       )}
     </div>

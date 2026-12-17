@@ -2,8 +2,7 @@
 import { useMemo, useState } from "react";
 import type { Level, ModelSatir, TiersInfo } from "./api";
 import { Check, Search } from "./icons";
-import { Segmented, Switch } from "./ui";
-
+import { Btn, Segmented, Switch } from "./ui";
 const SIRA: { id: Level; key: string }[] = [
   { id: "low", key: "tier.low" },
   { id: "medium", key: "tier.medium" },
@@ -113,22 +112,20 @@ export function ModelsPanel(props: {
             {seciliAdet} {t("models.selected")}
           </span>
 
-          <button
-            type="button"
-            className="btn mini"
-            disabled={!seciliAdet}
-            onClick={() => topluKapat(false)}
+          <Btn
+ size="sm"
+ disabled={!seciliAdet}
+ onClick={() => topluKapat(false)}
           >
             {t("models.turnOn")}
-          </button>
-          <button
-            type="button"
-            className="btn mini"
-            disabled={!seciliAdet}
-            onClick={() => topluKapat(true)}
+          </Btn>
+          <Btn
+ size="sm"
+ disabled={!seciliAdet}
+ onClick={() => topluKapat(true)}
           >
             {t("models.turnOff")}
-          </button>
+          </Btn>
 
           <span className="model-butce-etiket">{t("effort")}</span>
           <Segmented
@@ -141,14 +138,13 @@ export function ModelsPanel(props: {
             }}
             disabled={!seciliAdet}
           />
-          <button
-            type="button"
-            className="btn mini ghost"
-            disabled={!seciliAdet}
-            onClick={() => setSecili(new Set())}
+          <Btn
+ variant="ghost" size="sm"
+ disabled={!seciliAdet}
+ onClick={() => setSecili(new Set())}
           >
             {t("action.clear")}
-          </button>
+          </Btn>
         </div>
       )}
 

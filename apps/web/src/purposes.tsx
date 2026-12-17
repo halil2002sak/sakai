@@ -1,5 +1,7 @@
 // purposes.tsx - gorev/amac havuzu. chat coklu, gorevler tek model.
 import { useEffect, useMemo, useState } from "react";
+
+import { Btn } from "./ui";
 import { amacApi, type AmacBilgi, type ModelSatir } from "./api";
 import { Search } from "./icons";
 
@@ -81,9 +83,9 @@ export function PurposesView(props: {
             </span>
           </div>
           {duzenle && (
-            <button type="button" className="sayfa-btn" onClick={() => setAcik((v) => !v)}>
+            <Btn onClick={() => setAcik((v) => !v)}>
               {acik ? t("action.close") : t("purposes.choose")}
-            </button>
+            </Btn>
           )}
         </div>
 
@@ -119,14 +121,13 @@ export function PurposesView(props: {
               <span>
                 {chat.length ? `${chat.length} ${t("purposes.selected")}` : t("purposes.all")}
               </span>
-              <button
-                type="button"
-                className="sayfa-btn"
-                disabled={kaydediyor || chat.length === 0}
-                onClick={() => void kaydet({ ...cfg, chat: { models: [] } })}
+              <Btn
+ 
+ disabled={kaydediyor || chat.length === 0}
+ onClick={() => void kaydet({ ...cfg, chat: { models: [] } })}
               >
                 {t("purposes.useAll")}
-              </button>
+              </Btn>
             </div>
           </div>
         )}
