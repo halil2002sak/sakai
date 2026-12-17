@@ -40602,11 +40602,20 @@ function gridStep(cell, zoom, minPx = 12) {
     s *= 2;
   return s;
 }
+function softSnap(v, target, zoom, R) {
+  const d = (target - v) * zoom;
+  if (Math.abs(d) >= R)
+    return v;
+  const k = 1 - Math.abs(d) / R;
+  const pull = Math.min(1, k * k * (3 - 2 * k));
+  return v + (target - v) * pull;
+}
 function snapGrid(v, g, zoom) {
   if (!g.snap)
     return v;
-  const step = gridStep(g.cell, zoom, 12);
-  return Math.round(v / step) * step;
+  const step = gridStep(g.cell, zoom, 16);
+  const target = Math.round(v / step) * step;
+  return softSnap(v, target, zoom, 10);
 }
 function alignTargetsPage(page, axis) {
   const t = axis === "x" ? [0, page.w / 2, page.w] : [0, page.h / 2, page.h];
@@ -41836,25 +41845,16 @@ function render(cv, W, H, doc, cam, ov) {
   const page = activePage(doc);
   const z = cam.zoom;
   if (doc.grid.on) {
-    const step = gridStep(doc.grid.cell, z, 12) * z;
+    const step = gridStep(doc.grid.cell, z, 18) * z;
     c.save();
-    c.strokeStyle = "#ffffff";
-    c.globalAlpha = 0.14;
-    c.lineWidth = 1;
-    c.beginPath();
-    const x0 = (cam.ox % step + step) % step;
-    for (let x = x0;x < W; x += step) {
-      const px = Math.round(x) + 0.5;
-      c.moveTo(px, 0);
-      c.lineTo(px, H);
-    }
-    const y0 = (cam.oy % step + step) % step;
-    for (let y = y0;y < H; y += step) {
-      const py = Math.round(y) + 0.5;
-      c.moveTo(0, py);
-      c.lineTo(W, py);
-    }
-    c.stroke();
+    c.fillStyle = "#ffffff";
+    c.globalAlpha = 0.2;
+    const r0 = 1.1;
+    const x0 = (cam.ox % step + step) % step, y0 = (cam.oy % step + step) % step;
+    for (let x = x0;x < W; x += step)
+      for (let y = y0;y < H; y += step) {
+        c.fillRect(Math.round(x) - r0, Math.round(y) - r0, r0 * 2, r0 * 2);
+      }
     c.restore();
   }
   for (const pg of doc.pages) {
@@ -41876,21 +41876,15 @@ function render(cv, W, H, doc, cam, ov) {
   c.translate(ps.x, ps.y);
   c.scale(z, z);
   if (doc.grid.on) {
-    const step = gridStep(doc.grid.cell, z, 12);
+    const step = gridStep(doc.grid.cell, z, 18);
+    const dark = page.bg === "white";
     c.save();
-    c.strokeStyle = page.bg === "white" ? "#000" : "#ffffff";
-    c.globalAlpha = 0.13;
-    c.lineWidth = 1 / z;
-    c.beginPath();
-    for (let x = 0;x <= page.w; x += step) {
-      c.moveTo(x, 0);
-      c.lineTo(x, page.h);
-    }
-    for (let y = 0;y <= page.h; y += step) {
-      c.moveTo(0, y);
-      c.lineTo(page.w, y);
-    }
-    c.stroke();
+    c.fillStyle = dark ? "#000" : "#ffffff";
+    c.globalAlpha = dark ? 0.28 : 0.22;
+    const rd = 1.4;
+    for (let x = 0;x <= page.w; x += step)
+      for (let y = 0;y <= page.h; y += step)
+        c.fillRect(x - rd, y - rd, rd * 2, rd * 2);
     c.restore();
   }
   for (const lp of findLoops(page)) {
@@ -42061,6 +42055,67 @@ function render(cv, W, H, doc, cam, ov) {
     c.lineWidth = lw(1.6);
     c.strokeStyle = COL.snap;
     c.stroke();
+  }
+  if (ov.cursorPx && ov.cursorMode && ov.cursorMode !== "pan") {
+    const { x, y } = ov.cursorPx;
+    c.save();
+    if (ov.cursorMode === "select") {
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x, y + 14);
+      c.lineTo(x + 4.2, y + 10.6);
+      c.lineTo(x + 7, y + 15.6);
+      c.lineTo(x + 9.2, y + 14.4);
+      c.lineTo(x + 6.4, y + 9.6);
+      c.lineTo(x + 11, y + 9.2);
+      c.closePath();
+      c.fillStyle = "#ffffff";
+      c.strokeStyle = "#0a0b0d";
+      c.lineWidth = 1.4;
+      c.fill();
+      c.stroke();
+    } else if (ov.cursorMode === "erase") {
+      c.strokeStyle = "#ffd9d9";
+      c.lineWidth = 2;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(x - 9, y + 9);
+      c.lineTo(x + 9, y - 9);
+      c.stroke();
+      c.strokeStyle = "#0a0b0d";
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(x - 9, y + 9);
+      c.lineTo(x + 9, y - 9);
+      c.stroke();
+    } else if (ov.cursorMode === "shape") {
+      c.fillStyle = "rgba(127,180,255,0.35)";
+      c.strokeStyle = "#7fb4ff";
+      c.lineWidth = 1.4;
+      c.fillRect(x - 6, y - 6, 12, 12);
+      c.strokeRect(x - 6, y - 6, 12, 12);
+    } else {
+      c.save();
+      c.lineCap = "round";
+      c.strokeStyle = "rgba(10,11,13,0.85)";
+      c.lineWidth = 5;
+      c.beginPath();
+      c.moveTo(x + 6, y - 30);
+      c.lineTo(x, y);
+      c.stroke();
+      c.strokeStyle = "#f2f3f5";
+      c.lineWidth = 2.8;
+      c.beginPath();
+      c.moveTo(x + 6, y - 30);
+      c.lineTo(x, y);
+      c.stroke();
+      c.beginPath();
+      c.arc(x, y, 2.6, 0, 6.2832);
+      c.fillStyle = "#ff5da2";
+      c.fill();
+      c.restore();
+    }
+    c.restore();
   }
   if (ov.draftShape) {
     const d = ov.draftShape;
@@ -42938,6 +42993,7 @@ function Editor(_props) {
   const [hoverWall, setHoverWall] = import_react24.useState(null);
   const [cursorWorld, setCursorWorld] = import_react24.useState({ x: 0, y: 0 });
   const [snapPoint, setSnapPoint] = import_react24.useState(null);
+  const [cursorPx, setCursorPx] = import_react24.useState(null);
   const [wallStart, setWallStart] = import_react24.useState(null);
   const [fillColor, setFillColor] = import_react24.useState("#4a7fc0");
   const [status, setStatus] = import_react24.useState("");
@@ -43043,6 +43099,8 @@ function Editor(_props) {
       draftShape: isShapeDraft ? { kind: shapeKind, ...draft } : null,
       wallStart: tool === "wall" ? wallStart ? { x: wallStart.x, y: wallStart.y } : null : null,
       cursor: { x: cursorWorld.x - page.x, y: cursorWorld.y - page.y },
+      cursorPx,
+      cursorMode: tool === "pan" ? "pan" : tool === "select" ? "select" : tool === "eraser" ? "erase" : tool === "shape" ? "shape" : "draw",
       selectedLoops: selected.size ? selectedLoops(page, selected).map((lp) => lp.map((pid, i) => {
         const a = lp[i], b = lp[(i + 1) % lp.length];
         const w = page.walls.find((q) => q.a === a && q.b === b || q.a === b && q.b === a);
@@ -43113,6 +43171,7 @@ function Editor(_props) {
       return;
     cv.setPointerCapture(e.pointerId);
     const r = cv.getBoundingClientRect();
+    setCursorPx({ x: e.clientX - r.left, y: e.clientY - r.top });
     input.onDown({ sx: e.clientX - r.left, sy: e.clientY - r.top, button: e.button, alt: e.altKey });
   };
   const onMove = (e) => {
@@ -43120,6 +43179,7 @@ function Editor(_props) {
     if (!cv)
       return;
     const r = cv.getBoundingClientRect();
+    setCursorPx({ x: e.clientX - r.left, y: e.clientY - r.top });
     input.onMove({ sx: e.clientX - r.left, sy: e.clientY - r.top, ctrl: e.ctrlKey });
   };
   const onUp = (e) => {
@@ -43273,11 +43333,16 @@ function Editor(_props) {
                     asChild: true,
                     children: /* @__PURE__ */ jsx_runtime21.jsx("canvas", {
                       ref: canvasRef,
-                      style: { display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" },
+                      style: { display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "none" },
                       onPointerDown: onDown,
                       onPointerMove: onMove,
                       onPointerUp: onUp,
-                      onPointerCancel: onUp
+                      onPointerCancel: onUp,
+                      onPointerEnter: (e) => {
+                        const r = e.currentTarget.getBoundingClientRect();
+                        setCursorPx({ x: e.clientX - r.left, y: e.clientY - r.top });
+                      },
+                      onPointerLeave: () => setCursorPx(null)
                     })
                   }),
                   /* @__PURE__ */ jsx_runtime21.jsx(ContextMenuPortal, {

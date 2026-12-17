@@ -9,11 +9,23 @@ export function gridStep(cell: number, zoom: number, minPx = 12) {
   return s;
 }
 
-/** Grid'e tam snap (dünya veya sayfa-yerel — origin fark etmez, aynı grid). */
+/** Yumuşak snap: hedefe ekran uzaklığı `R` px'in içindeyse orantılı çekim (uzaktayken serbest, yakınca tam oturur).
+ *  "Mıknatıs gibi" — görünür grid çizgisi yok, his sert değil. R ekran px; tam oturma < 0.35R. */
+export function softSnap(v: number, target: number, zoom: number, R: number) {
+  const d = (target - v) * zoom;
+  if (Math.abs(d) >= R) return v;
+  const k = 1 - Math.abs(d) / R; // 0..1 (yaklaştıkça 1)
+  const pull = Math.min(1, k * k * (3 - 2 * k)); // smoothstep: yumuşak başlangıç, tam oturma
+  return v + (target - v) * pull;
+}
+
+/** Grid'e YUMUŞAK snap (dünya veya sayfa-yerel — origin fark etmez, aynı grid). */
 export function snapGrid(v: number, g: Doc["grid"], zoom: number) {
   if (!g.snap) return v;
-  const step = gridStep(g.cell, zoom, 12);
-  return Math.round(v / step) * step;
+  const step = gridStep(g.cell, zoom, 16);
+  const target = Math.round(v / step) * step;
+  // yumuşak mıknatıs: ekranda ~10px yarıçap; tam oturma iç kısımda
+  return softSnap(v, target, zoom, 10);
 }
 
 // ---- SAYFA (içerik) hizalama: aktif sayfanın kendi koordinat uzayı (0..w, 0..h) ----

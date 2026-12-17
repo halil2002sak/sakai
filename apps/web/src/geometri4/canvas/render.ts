@@ -25,6 +25,8 @@ export type Overlay = {
   /** duvar aracı tık-tık: ilk tık başlangıcı (sayfa-yerel) — imlece kesikli önizleme */
   wallStart?: { x: number; y: number } | null;
   cursor?: { x: number; y: number } | null; // sayfa-yerel imleç
+  cursorMode?: "draw" | "select" | "erase" | "pan" | "shape"; // özel imleç türü
+  cursorPx?: { x: number; y: number } | null; // ekran px imleç (özel imleç çizimi için)
 };
 
 export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, cam: Camera, ov: Overlay) {
@@ -36,16 +38,17 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
   const page = activePage(doc);
   const z = cam.zoom;
 
-  // ---- 1) SONSUZ GRID (en altta, sayfa dışı) ----
+  // ---- 1) SONSUZ NOKTALI KAĞIT (nokta nokta; grid çizgisi yok) ----
   if (doc.grid.on) {
-    const step = gridStep(doc.grid.cell, z, 12) * z;
-    c.save(); c.strokeStyle = "#ffffff"; c.globalAlpha = 0.14; c.lineWidth = 1;
-    c.beginPath();
-    const x0 = ((cam.ox % step) + step) % step;
-    for (let x = x0; x < W; x += step) { const px = Math.round(x) + 0.5; c.moveTo(px, 0); c.lineTo(px, H); }
-    const y0 = ((cam.oy % step) + step) % step;
-    for (let y = y0; y < H; y += step) { const py = Math.round(y) + 0.5; c.moveTo(0, py); c.lineTo(W, py); }
-    c.stroke(); c.restore();
+    const step = gridStep(doc.grid.cell, z, 18) * z;
+    c.save(); c.fillStyle = "#ffffff"; c.globalAlpha = 0.20;
+    const r0 = 1.1; // nokta yarıçapı (ekran px)
+    const x0 = ((cam.ox % step) + step) % step, y0 = ((cam.oy % step) + step) % step;
+    for (let x = x0; x < W; x += step) for (let y = y0; y < H; y += step) {
+      // ekran üzerinde yuvarlanmış nokta (net görünüm)
+      c.fillRect(Math.round(x) - r0, Math.round(y) - r0, r0 * 2, r0 * 2);
+    }
+    c.restore();
   }
 
   // ---- 2) SAYFALAR (temiz zemin; grid içinde görünmez) ----
@@ -67,14 +70,14 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
   c.save();
   const ps = toScreen(cam, page.x, page.y);
   c.translate(ps.x, ps.y); c.scale(z, z);
-  // sayfa içi grid (clip yok: sayfa dışına taşan çizim de görünür — tuval serbest) (sayfa-yerel; içerik snap'i bu adıma oturur)
+  // sayfa içi NOKTALI kağıt (sayfa-yerel; sayfa dışına taşan çizim de görünür — tuval serbest)
   if (doc.grid.on) {
-    const step = gridStep(doc.grid.cell, z, 12);
-    c.save(); c.strokeStyle = page.bg === "white" ? "#000" : "#ffffff"; c.globalAlpha = 0.13; c.lineWidth = 1 / z;
-    c.beginPath();
-    for (let x = 0; x <= page.w; x += step) { c.moveTo(x, 0); c.lineTo(x, page.h); }
-    for (let y = 0; y <= page.h; y += step) { c.moveTo(0, y); c.lineTo(page.w, y); }
-    c.stroke(); c.restore();
+    const step = gridStep(doc.grid.cell, z, 18);
+    const dark = page.bg === "white";
+    c.save(); c.fillStyle = dark ? "#000" : "#ffffff"; c.globalAlpha = dark ? 0.28 : 0.22;
+    const rd = 1.4; // dünya birimi nokta yarıçapı
+    for (let x = 0; x <= page.w; x += step) for (let y = 0; y <= page.h; y += step) c.fillRect(x - rd, y - rd, rd * 2, rd * 2);
+    c.restore();
   }
 
   // dolgulu (fill'li) kapalı döngüler → renkli alan
@@ -186,7 +189,40 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
     c.beginPath(); c.arc(ov.snapPoint.x, ov.snapPoint.y, lw(9), 0, 6.2832); c.lineWidth = lw(1.6); c.strokeStyle = COL.snap; c.stroke();
   }
 
-  // ---- 4) ÖNİZLEMELER ----
+  // ---- 4) ÖZEL İMLEÇ (ekran px; CSS cursor: none) ----
+  if (ov.cursorPx && ov.cursorMode && ov.cursorMode !== "pan") {
+    const { x, y } = ov.cursorPx;
+    c.save();
+    if (ov.cursorMode === "select") {
+      // ok imleci (beyaz, siyah kenar)
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 14); c.lineTo(x + 4.2, y + 10.6); c.lineTo(x + 7, y + 15.6); c.lineTo(x + 9.2, y + 14.4); c.lineTo(x + 6.4, y + 9.6); c.lineTo(x + 11, y + 9.2); c.closePath();
+      c.fillStyle = "#ffffff"; c.strokeStyle = "#0a0b0d"; c.lineWidth = 1.4; c.fill(); c.stroke();
+    } else if (ov.cursorMode === "erase") {
+      // silgi: ince çapraz çizgi (cımbız gibi)
+      c.strokeStyle = "#ffd9d9"; c.lineWidth = 2; c.lineCap = "round";
+      c.beginPath(); c.moveTo(x - 9, y + 9); c.lineTo(x + 9, y - 9); c.stroke();
+      c.strokeStyle = "#0a0b0d"; c.lineWidth = 1; c.beginPath(); c.moveTo(x - 9, y + 9); c.lineTo(x + 9, y - 9); c.stroke();
+    } else if (ov.cursorMode === "shape") {
+      // shape builder: küçük kare
+      c.fillStyle = "rgba(127,180,255,0.35)"; c.strokeStyle = "#7fb4ff"; c.lineWidth = 1.4;
+      c.fillRect(x - 6, y - 6, 12, 12); c.strokeRect(x - 6, y - 6, 12, 12);
+    } else {
+      // ÇİZİM İMLECİ: ince uzun silindir — ucu tam imleç noktasında, gövde yukarı uzanır
+      c.save();
+      c.lineCap = "round";
+      // gövde: açık renk + koyu kenar (her arkaplanda net)
+      c.strokeStyle = "rgba(10,11,13,0.85)"; c.lineWidth = 5.0;
+      c.beginPath(); c.moveTo(x + 6, y - 30); c.lineTo(x, y); c.stroke();
+      c.strokeStyle = "#f2f3f5"; c.lineWidth = 2.8;
+      c.beginPath(); c.moveTo(x + 6, y - 30); c.lineTo(x, y); c.stroke();
+      // ucunda hedef noktası
+      c.beginPath(); c.arc(x, y, 2.6, 0, 6.2832); c.fillStyle = "#ff5da2"; c.fill();
+      c.restore();
+    }
+    c.restore();
+  }
+
+  // ---- 5) ÖNİZLEMELER ----
   if (ov.draftShape) {
     const d = ov.draftShape;
     const x = Math.min(d.x0, d.x1), y = Math.min(d.y0, d.y1), w = Math.abs(d.x1 - d.x0), h = Math.abs(d.y1 - d.y0);

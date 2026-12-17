@@ -28,6 +28,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [hoverWall, setHoverWall] = useState<string | null>(null);
   const [cursorWorld, setCursorWorld] = useState({ x: 0, y: 0 });
   const [snapPoint, setSnapPoint] = useState<{ x: number; y: number } | null>(null);
+  const [cursorPx, setCursorPx] = useState<{ x: number; y: number } | null>(null);
   const [wallStart, setWallStart] = useState<Ui["wallStart"]>(null);
   const [fillColor, setFillColor] = useState("#4a7fc0");
   const [status, setStatus] = useState("");
@@ -111,6 +112,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
       draftShape: isShapeDraft ? { kind: shapeKind as "rect" | "circle", ...draft! } : null,
       wallStart: tool === "wall" ? (wallStart ? { x: wallStart.x, y: wallStart.y } : null) : null,
       cursor: { x: cursorWorld.x - page.x, y: cursorWorld.y - page.y },
+      cursorPx: cursorPx,
+      cursorMode: tool === "pan" ? "pan" : tool === "select" ? "select" : tool === "eraser" ? "erase" : tool === "shape" ? "shape" : "draw",
       selectedLoops: selected.size ? selectedLoops(page, selected).map((lp) => lp.map((pid, i) => {
         const a = lp[i]!, b = lp[(i + 1) % lp.length]!;
         const w = page.walls.find((q) => (q.a === a && q.b === b) || (q.a === b && q.b === a));
@@ -150,11 +153,13 @@ export function Editor(_props: { t?: (k: string) => string }) {
     const cv = canvasRef.current; if (!cv) return;
     cv.setPointerCapture(e.pointerId);
     const r = cv.getBoundingClientRect();
+    setCursorPx({ x: e.clientX - r.left, y: e.clientY - r.top });
     input.onDown({ sx: e.clientX - r.left, sy: e.clientY - r.top, button: e.button, alt: e.altKey });
   };
   const onMove = (e: React.PointerEvent) => {
     const cv = canvasRef.current; if (!cv) return;
     const r = cv.getBoundingClientRect();
+    setCursorPx({ x: e.clientX - r.left, y: e.clientY - r.top });
     input.onMove({ sx: e.clientX - r.left, sy: e.clientY - r.top, ctrl: e.ctrlKey });
   };
   const onUp = (e: React.PointerEvent) => {
@@ -223,8 +228,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
           {toast && <div key={toast.id} className="geo-toast"><b>{toast.title}</b><span>{toast.hint}</span></div>}
           <CM.Root>
             <CM.Trigger asChild>
-              <canvas ref={canvasRef} style={{ display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" }}
-                onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
+              <canvas ref={canvasRef} style={{ display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "none" }}
+                onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+                onPointerEnter={(e) => { const r = e.currentTarget.getBoundingClientRect(); setCursorPx({ x: e.clientX - r.left, y: e.clientY - r.top }); }}
+                onPointerLeave={() => setCursorPx(null)} />
             </CM.Trigger>
             <CM.Portal>
               <CM.Content className="geo-menu geo-menu-radix" collisionPadding={8} onPointerDown={(e) => e.stopPropagation()}>
