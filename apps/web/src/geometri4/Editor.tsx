@@ -10,7 +10,8 @@ import { useView } from "./state/useView";
 import { createInput, type Tool, type Ui } from "./canvas/input";
 import { toScreen } from "./core/view";
 import { selectedLoops } from "./core/shapes";
-import { render, type Overlay } from "./canvas/render";
+import type { Overlay } from "./canvas/render";
+import { Sahne } from "./ui/Sahne";
 import { BarV2, TOOLS } from "./ui/BarV2";
 import { SidePanel } from "./ui/SidePanel";
 import { renderMini, miniTransform } from "./canvas/minimap";
@@ -36,7 +37,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [toast, setToast] = useState<{ id: number; title: string; hint: string } | null>(null);
   const [panelTab, setPanelTab] = useState<"settings" | "help" | null>(null);
   const miniRef = useRef<HTMLCanvasElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const canvasRef = useRef<SVGSVGElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
   const doc = D.doc; const page = activePage(doc);
@@ -116,26 +117,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [V.camRef, doc.sw, doc.activePage]);
 
-  // çizim (render)
+
+  // minimap (kucuk ayri canvas): her render'da ciz
   useEffect(() => {
-    const cv = canvasRef.current; if (!cv || !size.W || !size.H) return;
-    const shapeKind = tool === "wall" && shapeMode !== "line" ? shapeMode : tool;
-    const isShapeDraft = draft && (shapeKind === "rect" || shapeKind === "circle");
-    const ov: Overlay = {
-      pageTool: tool === "page",
-      hoverWall, selected, rubber, pageDraft, snapPoint,
-      draftLine: isShapeDraft ? null : draft,
-      draftShape: isShapeDraft ? { kind: shapeKind as "rect" | "circle", ...draft! } : null,
-      wallStart: tool === "wall" ? (wallStart ? { x: wallStart.x, y: wallStart.y } : null) : null,
-      cursor: { x: cursorWorld.x - page.x, y: cursorWorld.y - page.y },
-      selectedLoops: selected.size ? selectedLoops(page, selected).map((lp) => lp.map((pid, i) => {
-        const a = lp[i]!, b = lp[(i + 1) % lp.length]!;
-        const w = page.walls.find((q) => (q.a === a && q.b === b) || (q.a === b && q.b === a));
-        return w?.id ?? "";
-      }).filter(Boolean)) : [],
-    };
-    render(cv, size.W, size.H, doc, V.camRef.current, ov);
-    if (miniRef.current) renderMini(miniRef.current, doc, V.camRef.current, size.W, size.H);
+    if (miniRef.current && size.W && size.H) renderMini(miniRef.current, doc, V.camRef.current, size.W, size.H);
   });
 
   // tekerlek / touchpad: non-passive listener (preventDefault için)
@@ -191,6 +176,23 @@ export function Editor(_props: { t?: (k: string) => string }) {
     const cv = canvasRef.current; if (!cv) return;
     const r = cv.getBoundingClientRect();
     input.onUp({ sx: e.clientX - r.left, sy: e.clientY - r.top, ctrl: e.ctrlKey });
+  };
+
+  // sahne overlay'i (her render'da hesaplanir; React/SVG dogrudan cizer)
+  const shapeKind = tool === "wall" && shapeMode !== "line" ? shapeMode : tool;
+  const isShapeDraft = draft && (shapeKind === "rect" || shapeKind === "circle");
+  const ov: Overlay = {
+    pageTool: tool === "page",
+    hoverWall, selected, rubber, pageDraft, snapPoint,
+    draftLine: isShapeDraft ? null : draft,
+    draftShape: isShapeDraft ? { kind: shapeKind as "rect" | "circle", ...draft! } : null,
+    wallStart: tool === "wall" ? (wallStart ? { x: wallStart.x, y: wallStart.y } : null) : null,
+    cursor: { x: cursorWorld.x - page.x, y: cursorWorld.y - page.y },
+    selectedLoops: selected.size ? selectedLoops(page, selected).map((lp) => lp.map((pid, i) => {
+      const a = lp[i]!, b = lp[(i + 1) % lp.length]!;
+      const w = page.walls.find((q) => (q.a === a && q.b === b) || (q.a === b && q.b === a));
+      return w?.id ?? "";
+    }).filter(Boolean)) : [],
   };
 
   const toolName = TOOLS.find((t) => t.id === tool)?.label ?? "";
@@ -257,8 +259,9 @@ export function Editor(_props: { t?: (k: string) => string }) {
 
           <CM.Root>
             <CM.Trigger asChild>
-              <canvas ref={canvasRef} style={{ display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : "none" }}
-                onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
+              <Sahne ref={canvasRef} className="geo-svg" style={{ display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : "none" }}
+                onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+                W={size.W} H={size.H} doc={doc} cam={V.camRef.current} ov={ov} />
             </CM.Trigger>
             <CM.Portal>
               <CM.Content className="geo-menu geo-menu-radix" collisionPadding={8} onPointerDown={(e) => e.stopPropagation()}>
