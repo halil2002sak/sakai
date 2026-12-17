@@ -54,7 +54,7 @@ type Ctx = {
   removeWalls: (ids: Set<string>) => void;
   movePage: (pid: string, x: number, y: number) => void;
   sizePage: (pid: string, w: number, h: number) => void;
-  stepZoom: (dir: number) => void;
+  stepZoom: (amount: number) => void;
 };
 
 type Drag =
@@ -536,7 +536,7 @@ export function createInput(ctx: Ctx) {
   //  - tekerlek → dikey kaydırma (pan): touchpad iki parmak kaydırma da buraya gelir
   return { onDown, onMove, onUp, onWheel: (e: { deltaX?: number; deltaY: number; ctrl: boolean; shift?: boolean; sx?: number; sy?: number; preventDefault: () => void }) => {
     const ui = ctx.get();
-    if (e.ctrl) { e.preventDefault(); ctx.stepZoom(e.deltaY < 0 ? 1 : -1); return; }
+    if (e.ctrl) { e.preventDefault(); ctx.stepZoom(Math.max(-3, Math.min(3, -e.deltaY / 60))); return; }
     e.preventDefault();
     const dx = e.shift ? e.deltaY : (e.deltaX ?? 0), dy = e.shift ? 0 : e.deltaY;
     ctx.panTo(ui.cam.ox - dx, ui.cam.oy - dy);

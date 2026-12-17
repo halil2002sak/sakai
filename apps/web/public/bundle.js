@@ -41129,7 +41129,7 @@ function softSnap(v, target, zoom, R) {
   if (Math.abs(d) >= R)
     return v;
   const k = 1 - Math.abs(d) / R;
-  const pull = Math.min(1, k * k * (3 - 2 * k));
+  const pull = k * k * k;
   return v + (target - v) * pull;
 }
 function snapGrid(v, g, zoom) {
@@ -41137,7 +41137,7 @@ function snapGrid(v, g, zoom) {
     return v;
   const step = gridStep(g.cell, zoom, 16);
   const target = Math.round(v / step) * step;
-  return softSnap(v, target, zoom, 10);
+  return softSnap(v, target, zoom, 6);
 }
 function alignTargetsPage(page, axis) {
   const t = axis === "x" ? [0, page.w / 2, page.w] : [0, page.h / 2, page.h];
@@ -42563,7 +42563,7 @@ function createInput(ctx) {
     const ui = ctx.get();
     if (e.ctrl) {
       e.preventDefault();
-      ctx.stepZoom(e.deltaY < 0 ? 1 : -1);
+      ctx.stepZoom(Math.max(-3, Math.min(3, -e.deltaY / 60)));
       return;
     }
     e.preventDefault();
@@ -43283,7 +43283,7 @@ function SidePanel({ tab, setTab, doc, setDoc, page }) {
             children: [
               /* @__PURE__ */ jsx_runtime21.jsx("div", {
                 className: "geo-h",
-                children: "Grid"
+                children: "Noktalı kağıt"
               }),
               /* @__PURE__ */ jsx_runtime21.jsxs("div", {
                 className: "geo-row",
@@ -43293,7 +43293,7 @@ function SidePanel({ tab, setTab, doc, setDoc, page }) {
                     className: "geo-btn",
                     "data-on": s.grid.on ? 1 : 0,
                     onClick: () => setGrid({ on: !s.grid.on }),
-                    children: "Grid"
+                    children: "Noktalar"
                   }),
                   /* @__PURE__ */ jsx_runtime21.jsx("button", {
                     type: "button",
@@ -43301,13 +43301,6 @@ function SidePanel({ tab, setTab, doc, setDoc, page }) {
                     "data-on": s.grid.snap ? 1 : 0,
                     onClick: () => setGrid({ snap: !s.grid.snap }),
                     children: "Yapıştır"
-                  }),
-                  /* @__PURE__ */ jsx_runtime21.jsx("button", {
-                    type: "button",
-                    className: "geo-btn",
-                    "data-on": s.grid.guides ? 1 : 0,
-                    onClick: () => setGrid({ guides: !s.grid.guides }),
-                    children: "Kılavuz"
                   })
                 ]
               }),
@@ -43316,7 +43309,7 @@ function SidePanel({ tab, setTab, doc, setDoc, page }) {
                 children: [
                   /* @__PURE__ */ jsx_runtime21.jsx("span", {
                     className: "geo-lbl",
-                    children: "Hücre"
+                    children: "Aralık"
                   }),
                   /* @__PURE__ */ jsx_runtime21.jsxs("select", {
                     className: "geo-input",
@@ -43348,7 +43341,7 @@ function SidePanel({ tab, setTab, doc, setDoc, page }) {
                     step: 1,
                     value: s.grid.cell,
                     onChange: (e) => setGrid({ cell: Math.max(1, Number(e.target.value) || 1) }),
-                    title: "Özel hücre (px)"
+                    title: "Özel aralık (px)"
                   })
                 ]
               }),
@@ -43363,7 +43356,7 @@ function SidePanel({ tab, setTab, doc, setDoc, page }) {
                     className: "geo-input",
                     value: s.grid.angle,
                     onChange: (e) => setGrid({ angle: Number(e.target.value) }),
-                    title: "Kalem yön kilidi (0 = serbest)",
+                    title: "Duvar yön kilidi (0 = serbest)",
                     children: [
                       /* @__PURE__ */ jsx_runtime21.jsx("option", {
                         value: 0,
@@ -43407,50 +43400,33 @@ function SidePanel({ tab, setTab, doc, setDoc, page }) {
                 className: "geo-h mt-2",
                 children: "Sayfa"
               }),
-              /* @__PURE__ */ jsx_runtime21.jsx("div", {
-                className: "geo-row",
-                children: /* @__PURE__ */ jsx_runtime21.jsxs("select", {
-                  className: "geo-input flex-1",
-                  value: page.bg,
-                  onChange: (e) => setPage({ bg: e.target.value }),
-                  children: [
-                    /* @__PURE__ */ jsx_runtime21.jsx("option", {
-                      value: "black",
-                      children: "Siyah zemin"
-                    }),
-                    /* @__PURE__ */ jsx_runtime21.jsx("option", {
-                      value: "white",
-                      children: "Beyaz zemin"
-                    })
-                  ]
-                })
-              }),
               /* @__PURE__ */ jsx_runtime21.jsxs("div", {
                 className: "geo-row",
                 children: [
                   /* @__PURE__ */ jsx_runtime21.jsx("span", {
                     className: "geo-lbl",
-                    children: "Boyut"
+                    children: "Zemin"
                   }),
-                  /* @__PURE__ */ jsx_runtime21.jsx("input", {
-                    className: "geo-input",
-                    style: { width: 62 },
-                    type: "number",
-                    value: Math.round(page.w),
-                    onChange: (e) => setPage({ w: Math.max(1, Number(e.target.value) || 1) })
-                  }),
-                  /* @__PURE__ */ jsx_runtime21.jsx("span", {
-                    className: "geo-lbl",
-                    children: "×"
-                  }),
-                  /* @__PURE__ */ jsx_runtime21.jsx("input", {
-                    className: "geo-input",
-                    style: { width: 62 },
-                    type: "number",
-                    value: Math.round(page.h),
-                    onChange: (e) => setPage({ h: Math.max(1, Number(e.target.value) || 1) })
+                  /* @__PURE__ */ jsx_runtime21.jsxs("select", {
+                    className: "geo-input flex-1",
+                    value: page.bg,
+                    onChange: (e) => setPage({ bg: e.target.value }),
+                    children: [
+                      /* @__PURE__ */ jsx_runtime21.jsx("option", {
+                        value: "black",
+                        children: "Siyah"
+                      }),
+                      /* @__PURE__ */ jsx_runtime21.jsx("option", {
+                        value: "white",
+                        children: "Beyaz"
+                      })
+                    ]
                   })
                 ]
+              }),
+              /* @__PURE__ */ jsx_runtime21.jsx("p", {
+                className: "geo-note",
+                children: "Sayfa adı ve boyutu, sayfanın üstündeki başlık çubuğundadır."
               })
             ]
           }),
@@ -43462,29 +43438,34 @@ function SidePanel({ tab, setTab, doc, setDoc, page }) {
                   /* @__PURE__ */ jsx_runtime21.jsx("b", {
                     children: "Seç"
                   }),
-                  " şeklin içine tıkla → seç · tekrar tıkla → bırak · boş sürükle → kutu seçimi"
+                  " şeklin içine tıkla = seç · üst üste varsa tekrar tıkla = sıradaki · boş sürükle = kutu seçimi · sürükle = taşı"
                 ]
               }),
               /* @__PURE__ */ jsx_runtime21.jsxs("div", {
                 className: "geo-help-row",
                 children: [
                   /* @__PURE__ */ jsx_runtime21.jsx("b", {
-                    children: "Kalem"
+                    children: "Kolon"
                   }),
-                  " sürükle → tek çizgi (bırakınca biter)"
+                  " tıkla = nokta koy · noktayı sürükle = taşı"
                 ]
               }),
               /* @__PURE__ */ jsx_runtime21.jsxs("div", {
                 className: "geo-help-row",
                 children: [
                   /* @__PURE__ */ jsx_runtime21.jsx("b", {
-                    children: "Dikdörtgen"
+                    children: "Duvar"
                   }),
-                  " sürükle → kutu · ",
+                  " kolon→kolon sürükle (veya tık-tık) = duvar · duvar gövdesine tıkla = T bağlantısı (kolon doğar, duvar bölünür)"
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime21.jsxs("div", {
+                className: "geo-help-row",
+                children: [
                   /* @__PURE__ */ jsx_runtime21.jsx("b", {
-                    children: "Yuvarlak"
+                    children: "Esnet"
                   }),
-                  " merkez + sürükle → daire"
+                  " duvarı seç, orta tutamaçtan çek = yay"
                 ]
               }),
               /* @__PURE__ */ jsx_runtime21.jsxs("div", {
@@ -43493,29 +43474,25 @@ function SidePanel({ tab, setTab, doc, setDoc, page }) {
                   /* @__PURE__ */ jsx_runtime21.jsx("b", {
                     children: "Silgi"
                   }),
-                  " çizgiye tıkla → sil · ",
+                  " duvara tıkla = sil · duvar boyunca sürükle = bölümü cımbızla al"
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime21.jsxs("div", {
+                className: "geo-help-row",
+                children: [
+                  /* @__PURE__ */ jsx_runtime21.jsx("b", {
+                    children: "Shape Builder"
+                  }),
+                  " bölgelere tıkla = seç → Birleştir / Çıkar / Kesiştir / Ayır"
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime21.jsxs("div", {
+                className: "geo-help-row",
+                children: [
                   /* @__PURE__ */ jsx_runtime21.jsx("b", {
                     children: "Sayfa"
                   }),
-                  " sürükle → yeni sayfa"
-                ]
-              }),
-              /* @__PURE__ */ jsx_runtime21.jsxs("div", {
-                className: "geo-help-row",
-                children: [
-                  /* @__PURE__ */ jsx_runtime21.jsx("b", {
-                    children: "Sayfa seç"
-                  }),
-                  " etiketine tıkla · etiket sürükle → taşı · kenar sürükle → boyut"
-                ]
-              }),
-              /* @__PURE__ */ jsx_runtime21.jsxs("div", {
-                className: "geo-help-row",
-                children: [
-                  /* @__PURE__ */ jsx_runtime21.jsx("b", {
-                    children: "Tuval"
-                  }),
-                  " sayfa dışında da çizilebilir; grid her yerde devam eder"
+                  " sürükle = yeni sayfa · başlıktaki ad / boyut alanlarıyla düzenle"
                 ]
               }),
               /* @__PURE__ */ jsx_runtime21.jsxs("div", {
@@ -43528,11 +43505,15 @@ function SidePanel({ tab, setTab, doc, setDoc, page }) {
                   /* @__PURE__ */ jsx_runtime21.jsx("b", {
                     children: "Sil"
                   }),
-                  " seçiliyken Delete · ",
+                  " Delete · ",
                   /* @__PURE__ */ jsx_runtime21.jsx("b", {
                     children: "Zoom"
                   }),
-                  " Ctrl+tekerlek · ⤢ tam sayfa"
+                  " Ctrl+tekerlek · ",
+                  /* @__PURE__ */ jsx_runtime21.jsx("b", {
+                    children: "Kaydır"
+                  }),
+                  " tekerlek · ⤢ tam sayfa"
                 ]
               })
             ]
@@ -43815,8 +43796,8 @@ function Editor(_props) {
     removeWalls: (ids) => D.removeWalls(ids),
     movePage: (pid, x, y) => D.movePage(pid, x, y),
     sizePage: (pid, w, h) => D.sizePage(pid, w, h),
-    stepZoom: (dir) => {
-      zoomAcc.current += dir;
+    stepZoom: (amount) => {
+      zoomAcc.current += amount;
       if (zoomRaf.current != null)
         return;
       zoomRaf.current = requestAnimationFrame(() => {
@@ -43826,9 +43807,7 @@ function Editor(_props) {
         if (!n)
           return;
         D.setDoc((dd) => {
-          let z = dd.zoom;
-          for (let i = 0;i < Math.abs(n); i++)
-            z = stepZoomPct(z, Math.sign(n));
+          const z = Math.max(5, Math.min(4000, Math.round(dd.zoom * Math.pow(1.06, n))));
           return { ...dd, zoom: z };
         });
       });
@@ -43868,7 +43847,9 @@ function Editor(_props) {
       const visible = sp.x + W0 * z > 0 && sp.x < size.W && sp.y > -H0 * z && sp.y - H0 * z < size.H;
       ph.style.opacity = visible ? "1" : "0";
       if (visible) {
-        ph.style.transform = `translate3d(${sp.x}px, ${sp.y}px, 0) translateY(-100%) scale(${Math.max(0.35, Math.min(2.5, z))})`;
+        const s = Math.max(0.65, Math.min(2.5, z));
+        ph.style.zoom = String(s);
+        ph.style.transform = `translate3d(${sp.x}px, ${sp.y}px, 0) translateY(-100%)`;
       }
     }
   });
@@ -44037,7 +44018,7 @@ function Editor(_props) {
         },
         onExport: (kind) => kind === "svg" ? exportSVG(page, doc.sw) : exportPNG(page, doc.sw),
         onZoom: (z) => D.setDoc((dd) => ({ ...dd, zoom: z })),
-        onStepZoom: (dir) => input.onWheel({ deltaY: dir > 0 ? -1 : 1, ctrl: true, preventDefault: () => {} }),
+        onStepZoom: (dir) => D.setDoc((dd) => ({ ...dd, zoom: Math.max(5, Math.min(4000, Math.round(dd.zoom * Math.pow(1.06, dir)))) })),
         onFit: () => V.fit(doc, D.setDoc),
         openPage: (id) => {
           D.openPage(id);
@@ -44175,11 +44156,12 @@ function Editor(_props) {
                       type: "button",
                       className: "geo-phead-btn geo-phead-sil",
                       title: "Sayfayı sil",
+                      "aria-label": "Sayfayı sil",
                       onClick: () => {
                         D.removePage(page.id);
                         setSelected(new Set);
                       },
-                      children: "×"
+                      children: "Sil"
                     })
                   ]
                 });

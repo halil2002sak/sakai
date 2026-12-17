@@ -311,3 +311,10 @@
   text-transform: uppercase;
 }
 .masaustu-not { color: var(--muted); font-size: 12.5px; }
+
+/* sayfa basligi: Sil dugmesi metin oldugu icin genislet */
+.geo-phead-sil {
+  width: auto;
+  padding: 0 6px;
+  font-size: 10.5px;
+}

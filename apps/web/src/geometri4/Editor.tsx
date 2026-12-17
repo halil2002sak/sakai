@@ -99,15 +99,18 @@ export function Editor(_props: { t?: (k: string) => string }) {
     removeWalls: (ids) => D.removeWalls(ids),
     movePage: (pid, x, y) => D.movePage(pid, x, y),
     sizePage: (pid, w, h) => D.sizePage(pid, w, h),
-    stepZoom: (dir) => {
+    stepZoom: (amount) => {
       // zoom isteklerini rAF'de topla → her frame'de tek güncelleme (wheel burst'ünde React render biriktirmez, akıcı)
-      zoomAcc.current += dir;
+      zoomAcc.current += amount;
       if (zoomRaf.current != null) return;
       zoomRaf.current = requestAnimationFrame(() => {
         zoomRaf.current = null;
         const n = zoomAcc.current; zoomAcc.current = 0;
         if (!n) return;
-        D.setDoc((dd) => { let z = dd.zoom; for (let i = 0; i < Math.abs(n); i++) z = stepZoomPct(z, Math.sign(n)); return { ...dd, zoom: z }; });
+        D.setDoc((dd) => {
+          const z = Math.max(5, Math.min(4000, Math.round(dd.zoom * Math.pow(1.06, n))));
+          return { ...dd, zoom: z };
+        });
       });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -142,7 +145,11 @@ export function Editor(_props: { t?: (k: string) => string }) {
       const visible = sp.x + W0 * z > 0 && sp.x < size.W && sp.y > -H0 * z && sp.y - H0 * z < size.H;
       ph.style.opacity = visible ? "1" : "0";
       if (visible) {
-        ph.style.transform = `translate3d(${sp.x}px, ${sp.y}px, 0) translateY(-100%) scale(${Math.max(0.35, Math.min(2.5, z))})`;
+        // not: scale() HTML metni bulaniklastirir; CSS zoom vektor metni keskin tutar
+        // baslik okunur kalsin: zoom 32%'de bile en az 0.65 olcekte gosterilir
+        const s = Math.max(0.65, Math.min(2.5, z));
+        ph.style.zoom = String(s);
+        ph.style.transform = `translate3d(${sp.x}px, ${sp.y}px, 0) translateY(-100%)`;
       }
     }
   });
@@ -245,7 +252,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
         onClear={() => { D.clearActive(); setSelected(new Set()); setStatus("Sayfayı temizle"); }}
         onExport={(kind) => kind === "svg" ? exportSVG(page, doc.sw) : exportPNG(page, doc.sw)}
         onZoom={(z) => D.setDoc((dd) => ({ ...dd, zoom: z }))}
-        onStepZoom={(dir) => input.onWheel({ deltaY: dir > 0 ? -1 : 1, ctrl: true, preventDefault: () => {} })}
+        onStepZoom={(dir) => D.setDoc((dd) => ({ ...dd, zoom: Math.max(5, Math.min(4000, Math.round(dd.zoom * Math.pow(1.06, dir)))) }))}
         onFit={() => V.fit(doc, D.setDoc)}
         openPage={(id) => { D.openPage(id); setSelected(new Set()); }}
         onToast={showToast}
@@ -276,7 +283,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
                   onChange={(e) => { const h = Math.max(60, Math.round(Number(e.target.value) || page.h)); D.patchPage(page.id, { h }); }} />
                 <button type="button" className="geo-phead-btn" title="Yeni sayfa (birden çok sayfa)" onClick={() => D.addPageRect(page.x + page.w + 128, page.y, page.x + page.w + 128 + 960, page.y + 540)}>+</button>
                 <button type="button" className="geo-phead-btn" title="Sayfayı kopyala" onClick={() => D.duplicatePage(page.id)}>⧉</button>
-                <button type="button" className="geo-phead-btn geo-phead-sil" title="Sayfayı sil" onClick={() => { D.removePage(page.id); setSelected(new Set()); }}>×</button>
+                <button type="button" className="geo-phead-btn geo-phead-sil" title="Sayfayı sil" aria-label="Sayfayı sil" onClick={() => { D.removePage(page.id); setSelected(new Set()); }}>Sil</button>
               </div>
             );
           })()}

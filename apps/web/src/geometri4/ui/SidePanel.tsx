@@ -25,23 +25,22 @@ export function SidePanel({ tab, setTab, doc, setDoc, page }: Props) {
       </div>
       <div className="geo-side-body">
         {tab === "settings" && (<>
-          <div className="geo-h">Grid</div>
+          <div className="geo-h">Noktalı kağıt</div>
           <div className="geo-row">
-            <button type="button" className="geo-btn" data-on={s.grid.on ? 1 : 0} onClick={() => setGrid({ on: !s.grid.on })}>Grid</button>
+            <button type="button" className="geo-btn" data-on={s.grid.on ? 1 : 0} onClick={() => setGrid({ on: !s.grid.on })}>Noktalar</button>
             <button type="button" className="geo-btn" data-on={s.grid.snap ? 1 : 0} onClick={() => setGrid({ snap: !s.grid.snap })}>Yapıştır</button>
-            <button type="button" className="geo-btn" data-on={s.grid.guides ? 1 : 0} onClick={() => setGrid({ guides: !s.grid.guides })}>Kılavuz</button>
           </div>
           <div className="geo-row">
-            <span className="geo-lbl">Hücre</span>
+            <span className="geo-lbl">Aralık</span>
             <select className="geo-input" value={[8, 16, 32, 64, 128, 256].includes(s.grid.cell) ? s.grid.cell : "ozel"} onChange={(e) => { const v = Number(e.target.value); if (v) setGrid({ cell: v }); }}>
               {[8, 16, 32, 64, 128, 256].map((v) => <option key={v} value={v}>{v} px</option>)}
               {![8, 16, 32, 64, 128, 256].includes(s.grid.cell) && <option value="ozel">Özel</option>}
             </select>
-            <input className="geo-input" style={{ width: 54 }} type="number" min={1} step={1} value={s.grid.cell} onChange={(e) => setGrid({ cell: Math.max(1, Number(e.target.value) || 1) })} title="Özel hücre (px)" />
+            <input className="geo-input" style={{ width: 54 }} type="number" min={1} step={1} value={s.grid.cell} onChange={(e) => setGrid({ cell: Math.max(1, Number(e.target.value) || 1) })} title="Özel aralık (px)" />
           </div>
           <div className="geo-row">
             <span className="geo-lbl">Açı</span>
-            <select className="geo-input" value={s.grid.angle} onChange={(e) => setGrid({ angle: Number(e.target.value) })} title="Kalem yön kilidi (0 = serbest)">
+            <select className="geo-input" value={s.grid.angle} onChange={(e) => setGrid({ angle: Number(e.target.value) })} title="Duvar yön kilidi (0 = serbest)">
               <option value={0}>Serbest</option>
               {[45, 30, 15, 10, 5].map((v) => <option key={v} value={v}>{v}°</option>)}
             </select>
@@ -53,25 +52,22 @@ export function SidePanel({ tab, setTab, doc, setDoc, page }: Props) {
           </div>
           <div className="geo-h mt-2">Sayfa</div>
           <div className="geo-row">
+            <span className="geo-lbl">Zemin</span>
             <select className="geo-input flex-1" value={page.bg} onChange={(e) => setPage({ bg: e.target.value as "black" | "white" })}>
-              <option value="black">Siyah zemin</option><option value="white">Beyaz zemin</option>
+              <option value="black">Siyah</option><option value="white">Beyaz</option>
             </select>
           </div>
-          <div className="geo-row">
-            <span className="geo-lbl">Boyut</span>
-            <input className="geo-input" style={{ width: 62 }} type="number" value={Math.round(page.w)} onChange={(e) => setPage({ w: Math.max(1, Number(e.target.value) || 1) })} />
-            <span className="geo-lbl">×</span>
-            <input className="geo-input" style={{ width: 62 }} type="number" value={Math.round(page.h)} onChange={(e) => setPage({ h: Math.max(1, Number(e.target.value) || 1) })} />
-          </div>
+          <p className="geo-note">Sayfa adı ve boyutu, sayfanın üstündeki başlık çubuğundadır.</p>
         </>)}
         {tab === "help" && (<>
-          <div className="geo-help-row"><b>Seç</b> şeklin içine tıkla → seç · tekrar tıkla → bırak · boş sürükle → kutu seçimi</div>
-          <div className="geo-help-row"><b>Kalem</b> sürükle → tek çizgi (bırakınca biter)</div>
-          <div className="geo-help-row"><b>Dikdörtgen</b> sürükle → kutu · <b>Yuvarlak</b> merkez + sürükle → daire</div>
-          <div className="geo-help-row"><b>Silgi</b> çizgiye tıkla → sil · <b>Sayfa</b> sürükle → yeni sayfa</div>
-          <div className="geo-help-row"><b>Sayfa seç</b> etiketine tıkla · etiket sürükle → taşı · kenar sürükle → boyut</div>
-          <div className="geo-help-row"><b>Tuval</b> sayfa dışında da çizilebilir; grid her yerde devam eder</div>
-          <div className="geo-help-row"><b>Geri</b> Ctrl+Z · <b>Sil</b> seçiliyken Delete · <b>Zoom</b> Ctrl+tekerlek · ⤢ tam sayfa</div>
+          <div className="geo-help-row"><b>Seç</b> şeklin içine tıkla = seç · üst üste varsa tekrar tıkla = sıradaki · boş sürükle = kutu seçimi · sürükle = taşı</div>
+          <div className="geo-help-row"><b>Kolon</b> tıkla = nokta koy · noktayı sürükle = taşı</div>
+          <div className="geo-help-row"><b>Duvar</b> kolon→kolon sürükle (veya tık-tık) = duvar · duvar gövdesine tıkla = T bağlantısı (kolon doğar, duvar bölünür)</div>
+          <div className="geo-help-row"><b>Esnet</b> duvarı seç, orta tutamaçtan çek = yay</div>
+          <div className="geo-help-row"><b>Silgi</b> duvara tıkla = sil · duvar boyunca sürükle = bölümü cımbızla al</div>
+          <div className="geo-help-row"><b>Shape Builder</b> bölgelere tıkla = seç → Birleştir / Çıkar / Kesiştir / Ayır</div>
+          <div className="geo-help-row"><b>Sayfa</b> sürükle = yeni sayfa · başlıktaki ad / boyut alanlarıyla düzenle</div>
+          <div className="geo-help-row"><b>Geri</b> Ctrl+Z · <b>Sil</b> Delete · <b>Zoom</b> Ctrl+tekerlek · <b>Kaydır</b> tekerlek · ⤢ tam sayfa</div>
         </>)}
       </div>
     </div>

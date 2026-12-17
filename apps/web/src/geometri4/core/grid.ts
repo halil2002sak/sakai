@@ -15,7 +15,8 @@ export function softSnap(v: number, target: number, zoom: number, R: number) {
   const d = (target - v) * zoom;
   if (Math.abs(d) >= R) return v;
   const k = 1 - Math.abs(d) / R; // 0..1 (yaklaştıkça 1)
-  const pull = Math.min(1, k * k * (3 - 2 * k)); // smoothstep: yumuşak başlangıç, tam oturma
+  // kubik: uzakta neredeyse sıfır çekim, sadece hedefin dibinde oturur (eskiden smoothstep çok yapışıyordu)
+  const pull = k * k * k;
   return v + (target - v) * pull;
 }
 
@@ -24,8 +25,8 @@ export function snapGrid(v: number, g: Doc["grid"], zoom: number) {
   if (!g.snap) return v;
   const step = gridStep(g.cell, zoom, 16);
   const target = Math.round(v / step) * step;
-  // yumuşak mıknatıs: ekranda ~10px yarıçap; tam oturma iç kısımda
-  return softSnap(v, target, zoom, 10);
+  // yumuşak mıknatıs: ekranda ~6px yarıçap (eskiden 10 çok yapışıyordu)
+  return softSnap(v, target, zoom, 6);
 }
 
 // ---- SAYFA (içerik) hizalama: aktif sayfanın kendi koordinat uzayı (0..w, 0..h) ----
