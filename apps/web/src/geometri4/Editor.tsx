@@ -151,7 +151,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
         // baslik okunur kalsin: zoom 32%'de bile en az 0.65 olcekte gosterilir
         const s = Math.max(0.65, Math.min(2.5, z));
         ph.style.zoom = String(s);
-        ph.style.transform = `translate3d(${sp.x}px, ${sp.y}px, 0) translateY(-100%)`;
+        // dikkat: CSS zoom konumu da olcekler → ekran koordinatini s'e bol
+        ph.style.transform = `translate3d(${sp.x / s}px, ${sp.y / s}px, 0) translateY(-100%)`;
       }
     }
   });
