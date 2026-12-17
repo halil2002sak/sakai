@@ -238,8 +238,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
     const teker = (e: WheelEvent) => {
       e.preventDefault();
       const v = paper.view;
-      const f = e.deltaY < 0 ? 1.1 : 0.91;
-      v.zoom = Math.max(0.1, Math.min(8, v.zoom * f));
+      // deltaY buyuklugu ölçekli; pinch/touchpad küçük delta -> küçük adım
+      const d = Math.max(-60, Math.min(60, e.deltaY));
+      const f = Math.pow(1.0025, -d);
+      v.zoom = Math.max(0.05, Math.min(80, v.zoom * f));
       setZoom(Math.round(v.zoom * 100));
     };
     cv.addEventListener("wheel", teker, { passive: false });
@@ -306,7 +308,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   function aracSec(a: Arac) { setArac(a); aracRef.current = a; }
   function yakinlastir(d: number) {
     const v = paper.view; if (!v) return;
-    v.zoom = Math.max(0.1, Math.min(8, v.zoom * Math.pow(1.15, d)));
+    v.zoom = Math.max(0.05, Math.min(80, v.zoom * Math.pow(1.08, d)));
     setZoom(Math.round(v.zoom * 100));
   }
   function sigdir() {
