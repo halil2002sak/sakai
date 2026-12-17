@@ -45,6 +45,8 @@ export type Overlay = {
   selectedLoops?: string[][]; // duvar id'leri halkası
   /** duvar aracı tık-tık: ilk tık başlangıcı (sayfa-yerel) — imlece kesikli önizleme */
   wallStart?: { x: number; y: number } | null;
+  /** aktif sayfa basligi (Sayfa araci): ekran genisligi px — sayfa ust kenari bu aralikta kesilir */
+  pheadW?: number;
   cursor?: { x: number; y: number } | null; // sayfa-yerel imleç (tık-tık önizlemesi için)
 };
 
@@ -79,7 +81,16 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
     c.globalAlpha = act ? 1 : 0.55;
     c.fillRect(s.x, s.y, e.x - s.x, e.y - s.y);
     c.strokeStyle = act ? "#5b6a86" : "#2a2e37"; c.lineWidth = act ? 1.5 : 1;
-    c.strokeRect(s.x + 0.5, s.y + 0.5, e.x - s.x - 1, e.y - s.y - 1);
+    // sayfa araci: baslik tab'i sayfa ust kenarina oturur → ust kenar tab araliginda kesilir (tab'dan sonra devam)
+    const tabW = act && ov.pheadW ? Math.min(ov.pheadW, e.x - s.x - 1) : 0;
+    if (tabW > 0) {
+      const x0 = s.x + 0.5, y0 = s.y + 0.5, x1 = e.x - 0.5, y1 = e.y - 0.5;
+      c.beginPath();
+      c.moveTo(x0, y0); c.lineTo(x0, y1); c.lineTo(x1, y1); c.lineTo(x1, y0); c.lineTo(x0 + tabW, y0);
+      c.stroke();
+    } else {
+      c.strokeRect(s.x + 0.5, s.y + 0.5, e.x - s.x - 1, e.y - s.y - 1);
+    }
     // etiket artık HTML başlıkta (.geo-phead) — canvas yazısı yok
   }
 

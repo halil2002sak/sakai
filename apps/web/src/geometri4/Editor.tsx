@@ -121,7 +121,12 @@ export function Editor(_props: { t?: (k: string) => string }) {
     const cv = canvasRef.current; if (!cv || !size.W || !size.H) return;
     const shapeKind = tool === "wall" && shapeMode !== "line" ? shapeMode : tool;
     const isShapeDraft = draft && (shapeKind === "rect" || shapeKind === "circle");
+    // sayfa basligi (Sayfa araci): tab genisligi ekranda = offsetWidth * zoom; sayfa ust kenari bu aralikta kesilir
+    const ph0 = pheadRef.current;
+    const phZoom = Math.max(0.65, Math.min(2.5, V.camRef.current.zoom));
+    const pheadW = tool === "page" && ph0 ? ph0.offsetWidth * V.camRef.current.zoom : 0;
     const ov: Overlay = {
+      pheadW,
       hoverWall, selected, rubber, pageDraft, snapPoint,
       draftLine: isShapeDraft ? null : draft,
       draftShape: isShapeDraft ? { kind: shapeKind as "rect" | "circle", ...draft! } : null,
@@ -150,10 +155,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
         // not: scale() HTML metni bulaniklastirir; CSS zoom vektor metni keskin tutar
         // baslik okunur kalsin: zoom 32%'de bile en az 0.65 olcekte gosterilir
         const s = Math.max(0.65, Math.min(2.5, z));
-        ph.style.zoom = String(s);
-        // dikkat: CSS zoom konumu da olcekler → ekran koordinatini s'e bol
-        // baslik sayfanin PARCASI: sayfanin tam ust kenarina yapisik serit (arada bosluk yok, havada durmaz)
-        ph.style.transform = `translate3d(${sp.x / s}px, ${sp.y / s}px, 0) translateY(-100%)`;
+        // zoom CSS konumu da olcekleyip kaydiriyordu → konum translate3d ile birebir (sp), olcek scale ile
+        ph.style.zoom = "";
+        ph.style.transformOrigin = "left bottom";
+        ph.style.transform = `translate3d(${sp.x}px, ${sp.y}px, 0) scale(${s})`;
       }
     }
   });

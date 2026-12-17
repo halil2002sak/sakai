@@ -42640,7 +42640,19 @@ function render(cv, W, H, doc, cam, ov) {
     c.fillRect(s.x, s.y, e.x - s.x, e.y - s.y);
     c.strokeStyle = act ? "#5b6a86" : "#2a2e37";
     c.lineWidth = act ? 1.5 : 1;
-    c.strokeRect(s.x + 0.5, s.y + 0.5, e.x - s.x - 1, e.y - s.y - 1);
+    const tabW = act && ov.pheadW ? Math.min(ov.pheadW, e.x - s.x - 1) : 0;
+    if (tabW > 0) {
+      const x0 = s.x + 0.5, y0 = s.y + 0.5, x1 = e.x - 0.5, y1 = e.y - 0.5;
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.lineTo(x0, y1);
+      c.lineTo(x1, y1);
+      c.lineTo(x1, y0);
+      c.lineTo(x0 + tabW, y0);
+      c.stroke();
+    } else {
+      c.strokeRect(s.x + 0.5, s.y + 0.5, e.x - s.x - 1, e.y - s.y - 1);
+    }
   }
   c.save();
   const ps = toScreen(cam, page.x, page.y);
@@ -43823,7 +43835,11 @@ function Editor(_props) {
       return;
     const shapeKind = tool === "wall" && shapeMode !== "line" ? shapeMode : tool;
     const isShapeDraft = draft && (shapeKind === "rect" || shapeKind === "circle");
+    const ph0 = pheadRef.current;
+    const phZoom = Math.max(0.65, Math.min(2.5, V.camRef.current.zoom));
+    const pheadW = tool === "page" && ph0 ? ph0.offsetWidth * V.camRef.current.zoom : 0;
     const ov = {
+      pheadW,
       hoverWall,
       selected,
       rubber,
@@ -43853,8 +43869,9 @@ function Editor(_props) {
       ph.style.pointerEvents = visible ? "auto" : "none";
       if (visible) {
         const s = Math.max(0.65, Math.min(2.5, z));
-        ph.style.zoom = String(s);
-        ph.style.transform = `translate3d(${sp.x / s}px, ${sp.y / s}px, 0) translateY(-100%)`;
+        ph.style.zoom = "";
+        ph.style.transformOrigin = "left bottom";
+        ph.style.transform = `translate3d(${sp.x}px, ${sp.y}px, 0) scale(${s})`;
       }
     }
   });

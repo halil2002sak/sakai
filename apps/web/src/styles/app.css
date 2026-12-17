@@ -325,3 +325,13 @@
   border-bottom: none;
   box-shadow: none;
 }
+
+/* sayfa basligi: sayfa cercevesiyle ayni cizgi tarzi (aktif sayfa #5b6a86, 1.5px) + ic bosluk */
+.geo-phead {
+  border: 1.5px solid #5b6a86;
+  border-bottom: none;
+  padding: 0 10px;
+  height: 30px;
+  gap: 4px;
+  border-radius: 8px 8px 0 0;
+}
