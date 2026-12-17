@@ -43234,7 +43234,7 @@ function BarV2(p) {
 
 // apps/web/src/geometri4/ui/SidePanel.tsx
 var jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
-function SidePanel({ tab, setTab, doc, setDoc, page }) {
+function SidePanel({ tab, setTab, doc, setDoc, page, tool }) {
   if (!tab)
     return null;
   const s = doc;
@@ -43396,37 +43396,41 @@ function SidePanel({ tab, setTab, doc, setDoc, page }) {
                   })
                 ]
               }),
-              /* @__PURE__ */ jsx_runtime21.jsx("div", {
-                className: "geo-h mt-2",
-                children: "Sayfa"
-              }),
-              /* @__PURE__ */ jsx_runtime21.jsxs("div", {
-                className: "geo-row",
+              tool === "page" && /* @__PURE__ */ jsx_runtime21.jsxs(jsx_runtime21.Fragment, {
                 children: [
-                  /* @__PURE__ */ jsx_runtime21.jsx("span", {
-                    className: "geo-lbl",
-                    children: "Zemin"
+                  /* @__PURE__ */ jsx_runtime21.jsx("div", {
+                    className: "geo-h mt-2",
+                    children: "Sayfa"
                   }),
-                  /* @__PURE__ */ jsx_runtime21.jsxs("select", {
-                    className: "geo-input flex-1",
-                    value: page.bg,
-                    onChange: (e) => setPage({ bg: e.target.value }),
+                  /* @__PURE__ */ jsx_runtime21.jsxs("div", {
+                    className: "geo-row",
                     children: [
-                      /* @__PURE__ */ jsx_runtime21.jsx("option", {
-                        value: "black",
-                        children: "Siyah"
+                      /* @__PURE__ */ jsx_runtime21.jsx("span", {
+                        className: "geo-lbl",
+                        children: "Zemin"
                       }),
-                      /* @__PURE__ */ jsx_runtime21.jsx("option", {
-                        value: "white",
-                        children: "Beyaz"
+                      /* @__PURE__ */ jsx_runtime21.jsxs("select", {
+                        className: "geo-input flex-1",
+                        value: page.bg,
+                        onChange: (e) => setPage({ bg: e.target.value }),
+                        children: [
+                          /* @__PURE__ */ jsx_runtime21.jsx("option", {
+                            value: "black",
+                            children: "Siyah"
+                          }),
+                          /* @__PURE__ */ jsx_runtime21.jsx("option", {
+                            value: "white",
+                            children: "Beyaz"
+                          })
+                        ]
                       })
                     ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime21.jsx("p", {
+                    className: "geo-note",
+                    children: "Sayfa adı, boyutu ve silme: sayfanın üstündeki başlık çubuğunda."
                   })
                 ]
-              }),
-              /* @__PURE__ */ jsx_runtime21.jsx("p", {
-                className: "geo-note",
-                children: "Sayfa adı ve boyutu, sayfanın üstündeki başlık çubuğundadır."
               })
             ]
           }),
@@ -43844,8 +43848,9 @@ function Editor(_props) {
       const sp = toScreen(cam, page.x, page.y);
       const z = cam.zoom;
       const H0 = 26, W0 = 330;
-      const visible = sp.x + W0 * z > 0 && sp.x < size.W && sp.y > -H0 * z && sp.y - H0 * z < size.H;
+      const visible = tool === "page" && sp.x + W0 * z > 0 && sp.x < size.W && sp.y > -H0 * z && sp.y - H0 * z < size.H;
       ph.style.opacity = visible ? "1" : "0";
+      ph.style.pointerEvents = visible ? "auto" : "none";
       if (visible) {
         const s = Math.max(0.65, Math.min(2.5, z));
         ph.style.zoom = String(s);
@@ -44328,7 +44333,8 @@ function Editor(_props) {
             setTab: setPanelTab,
             doc,
             setDoc: D.setDoc,
-            page
+            page,
+            tool
           })
         ]
       }),

@@ -142,8 +142,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
       const sp = toScreen(cam, page.x, page.y);
       const z = cam.zoom;
       const H0 = 26, W0 = 330;
-      const visible = sp.x + W0 * z > 0 && sp.x < size.W && sp.y > -H0 * z && sp.y - H0 * z < size.H;
+      // sayfa ayarlari (baslik) YALNIZ "Sayfa" araci seciliyken gorunur (sayfa ayarlari = sayfa aracinin ozelligi)
+      const visible = tool === "page" && sp.x + W0 * z > 0 && sp.x < size.W && sp.y > -H0 * z && sp.y - H0 * z < size.H;
       ph.style.opacity = visible ? "1" : "0";
+      ph.style.pointerEvents = visible ? "auto" : "none";
       if (visible) {
         // not: scale() HTML metni bulaniklastirir; CSS zoom vektor metni keskin tutar
         // baslik okunur kalsin: zoom 32%'de bile en az 0.65 olcekte gosterilir
@@ -331,7 +333,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
       </div>
         </div>
         {menuPlaceholder}
-      {panelTab && <SidePanel tab={panelTab} setTab={setPanelTab} doc={doc} setDoc={D.setDoc} page={page} />}
+      {panelTab && <SidePanel tab={panelTab} setTab={setPanelTab} doc={doc} setDoc={D.setDoc} page={page} tool={tool} />}
       </div>
       <div className="geo-status">
         <span>X <b>{cursorWorld.x}</b> Y <b>{cursorWorld.y}</b></span>

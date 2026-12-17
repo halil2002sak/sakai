@@ -1,14 +1,16 @@
 // geometri4/ui/SidePanel.tsx - sağdan açılan panel: Ayarlar · Yardım
 import type { Doc, Page } from "../core/model";
+import type { Tool } from "./Chrome";
 
 type Props = {
   tab: "settings" | "help" | null;
   setTab: (t: "settings" | "help" | null) => void;
   doc: Doc; setDoc: (f: (d: Doc) => Doc) => void;
   page: Page;
+  tool?: Tool;
 };
 
-export function SidePanel({ tab, setTab, doc, setDoc, page }: Props) {
+export function SidePanel({ tab, setTab, doc, setDoc, page, tool }: Props) {
   if (!tab) return null;
   const s = doc;
   const setGrid = (patch: Partial<Doc["grid"]>) => setDoc((d) => ({ ...d, grid: { ...d.grid, ...patch } }));
@@ -50,14 +52,16 @@ export function SidePanel({ tab, setTab, doc, setDoc, page }: Props) {
             <span className="geo-lbl">Kalınlık</span>
             <input className="geo-input" style={{ width: 54 }} type="number" min={0.5} max={80} step={0.5} value={s.sw} onChange={(e) => setDoc((d) => ({ ...d, sw: Math.max(0.5, Number(e.target.value) || 2) }))} />
           </div>
-          <div className="geo-h mt-2">Sayfa</div>
-          <div className="geo-row">
-            <span className="geo-lbl">Zemin</span>
-            <select className="geo-input flex-1" value={page.bg} onChange={(e) => setPage({ bg: e.target.value as "black" | "white" })}>
-              <option value="black">Siyah</option><option value="white">Beyaz</option>
-            </select>
-          </div>
-          <p className="geo-note">Sayfa adı ve boyutu, sayfanın üstündeki başlık çubuğundadır.</p>
+          {tool === "page" && (<>
+            <div className="geo-h mt-2">Sayfa</div>
+            <div className="geo-row">
+              <span className="geo-lbl">Zemin</span>
+              <select className="geo-input flex-1" value={page.bg} onChange={(e) => setPage({ bg: e.target.value as "black" | "white" })}>
+                <option value="black">Siyah</option><option value="white">Beyaz</option>
+              </select>
+            </div>
+            <p className="geo-note">Sayfa adı, boyutu ve silme: sayfanın üstündeki başlık çubuğunda.</p>
+          </>)}
         </>)}
         {tab === "help" && (<>
           <div className="geo-help-row"><b>Seç</b> şeklin içine tıkla = seç · üst üste varsa tekrar tıkla = sıradaki · boş sürükle = kutu seçimi · sürükle = taşı</div>
