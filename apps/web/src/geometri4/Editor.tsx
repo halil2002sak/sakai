@@ -54,6 +54,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const gecmisRef = useRef<string[]>([]);
   const gecmisIdx = useRef(-1);
   const yeniRef = useRef<() => void>(() => {});
+  const tutamDrag = useRef<string | null>(null);
+  const tutamBas = useRef<{ p: paper.Point; b: paper.Rectangle } | null>(null);
 
   // --- Paper.js kurulumu (tek sefer)
   useEffect(() => {
@@ -65,14 +67,34 @@ export function Editor(_props: { t?: (k: string) => string }) {
 
     const kaydetGecmis = () => {
       try {
-        const s = JSON.stringify(paper.project.exportJSON());
+        const s = (view as unknown as { __temizJson?: () => string }).__temizJson?.() ?? JSON.stringify(paper.project.exportJSON());
         const g = gecmisRef.current.slice(0, gecmisIdx.current + 1);
         g.push(s); if (g.length > 60) g.shift();
         gecmisRef.current = g; gecmisIdx.current = g.length - 1;
       } catch { /* */ }
     };
     kaydetGecmis();
+    let cerceve: paper.Path.Rectangle | null = null;
+    const tutam = new Map<string, paper.Path.Rectangle>();
+    const cerceveCiz = () => {
+      cerceve?.remove(); cerceve = null;
+      tutam.forEach((t) => t.remove()); tutam.clear();
+      const sel = seciliRef.current.filter((x) => Boolean((x as { parent?: unknown }).parent));
+      if (!sel.length) return;
+      const b = new paper.Group(sel).bounds;
+      cerceve = new paper.Path.Rectangle({
+        rectangle: b, strokeColor: "#4a7fc0", strokeWidth: 1 / paper.view.zoom, dashArray: [4 / paper.view.zoom, 3 / paper.view.zoom], fillColor: null,
+      });
+      (cerceve as unknown as { data: { gecici: boolean } }).data = { gecici: true };
+      const s = 8 / paper.view.zoom;
+      for (const [ad, pt] of [["tl", b.topLeft], ["tr", b.topRight], ["bl", b.bottomLeft], ["br", b.bottomRight]] as const) {
+        const t = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(pt.x - s / 2, pt.y - s / 2, s, s), fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 1.5 / paper.view.zoom });
+        (t as unknown as { data: { tutam: string; gecici: boolean } }).data = { tutam: ad, gecici: true };
+        tutam.set(ad, t);
+      }
+    };
     const secimYenile = () => {
+      cerceveCiz();
       const sel = seciliRef.current.filter((x) => Boolean((x as { parent?: unknown }).parent));
       const it = sel[0] as unknown as { fillColor?: paper.Color | null; strokeColor?: paper.Color | null; strokeWidth?: number } | undefined;
       setSecim(sel.length ? {
@@ -86,8 +108,14 @@ export function Editor(_props: { t?: (k: string) => string }) {
     yeniRef.current = secimYenile;
     (view as unknown as { __kaydet: () => void }).__kaydet = kaydetGecmis;
 
+    const temizJson = () => {
+      const j = JSON.parse(JSON.stringify(paper.project.exportJSON())) as { layers?: { children?: { data?: { gecici?: boolean } }[] }[] }[];
+      if (Array.isArray(j)) for (const p of j) for (const l of p.layers ?? []) l.children = (l.children ?? []).filter((c) => !c.data?.gecici);
+      return JSON.stringify(j);
+    };
+    (view as unknown as { __temizJson: () => string }).__temizJson = temizJson;
     const kaydetBelge = () => {
-      try { if (aktifIdRef.current) B.belgeYaz(aktifIdRef.current, JSON.stringify(paper.project.exportJSON())); } catch { /* */ }
+      try { if (aktifIdRef.current) B.belgeYaz(aktifIdRef.current, temizJson()); } catch { /* */ }
     };
     (view as unknown as { __kaydetBelge: () => void }).__kaydetBelge = kaydetBelge;
 
@@ -98,6 +126,13 @@ export function Editor(_props: { t?: (k: string) => string }) {
       if (boslukRef.current) { sonRef.current = p; return; }
       if (a === "select") {
         const hit = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / view.zoom });
+        const tat = hit?.item && (hit.item as unknown as { data?: { tutam?: string; gecici?: boolean } }).data;
+        if (tat?.tutam) {
+          tutamDrag.current = tat.tutam;
+          tutamBas.current = { p, b: new paper.Group(seciliRef.current).bounds.clone() };
+          return;
+        }
+        if (tat?.gecici) return;
         seciliRef.current = hit ? [hit.item] : [];
         secimYenile();
       } else if (a === "eraser") {
@@ -133,6 +168,17 @@ export function Editor(_props: { t?: (k: string) => string }) {
         return;
       }
       if (a === "select") {
+        if (tutamDrag.current && tutamBas.current) {
+          const { p: p0, b } = tutamBas.current;
+          const dx = e.point.x - p0.x, dy = e.point.y - p0.y;
+          const t = tutamDrag.current;
+          const sx = Math.max(0.05, (b.width + ((t === "tr" || t === "br") ? dx : -dx)) / Math.max(1, b.width));
+          const sy = Math.max(0.05, (b.height + ((t === "bl" || t === "br") ? dy : -dy)) / Math.max(1, b.height));
+          void sy;
+          seciliRef.current.forEach((it) => { try { it.scale(sx, (t === "tl" || t === "tr") ? sy : sy, it.bounds.center); } catch { /* */ } });
+          secimYenile();
+          return;
+        }
         if (seciliRef.current.length) {
           seciliRef.current.forEach((it) => it.translate(e.delta));
           kaydetBelge();
@@ -157,6 +203,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
       }
     };
     ta.onMouseUp = () => {
+      if (tutamDrag.current) { tutamDrag.current = null; tutamBas.current = null; kaydetGecmis(); kaydetBelge(); return; }
       if (aracRef.current === "select") { kaydetGecmis(); return; }
       if (!cizenRef.current) return;
       if (aracRef.current === "path") (cizenRef.current as paper.Path).smooth?.();
@@ -273,7 +320,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" })); a.download = "sakai.svg"; a.click();
   }
   function jsonIndir() {
-    const s = JSON.stringify(paper.project.exportJSON(), null, 1);
+    const s = (paper.view as unknown as { __temizJson?: () => string }).__temizJson?.() ?? JSON.stringify(paper.project.exportJSON());
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([s], { type: "application/json" })); a.download = "sakai.json"; a.click();
   }
   function pngIndir() {

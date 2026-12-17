@@ -51526,6 +51526,8 @@ function Editor(_props) {
   const gecmisRef = import_react20.useRef([]);
   const gecmisIdx = import_react20.useRef(-1);
   const yeniRef = import_react20.useRef(() => {});
+  const tutamDrag = import_react20.useRef(null);
+  const tutamBas = import_react20.useRef(null);
   import_react20.useEffect(() => {
     const cv = cvRef.current;
     if (!cv)
@@ -51535,7 +51537,7 @@ function Editor(_props) {
     const view = import_paper.default.view;
     const kaydetGecmis = () => {
       try {
-        const s = JSON.stringify(import_paper.default.project.exportJSON());
+        const s = view.__temizJson?.() ?? JSON.stringify(import_paper.default.project.exportJSON());
         const g = gecmisRef.current.slice(0, gecmisIdx.current + 1);
         g.push(s);
         if (g.length > 60)
@@ -51545,7 +51547,34 @@ function Editor(_props) {
       } catch {}
     };
     kaydetGecmis();
+    let cerceve = null;
+    const tutam = new Map;
+    const cerceveCiz = () => {
+      cerceve?.remove();
+      cerceve = null;
+      tutam.forEach((t) => t.remove());
+      tutam.clear();
+      const sel = seciliRef.current.filter((x) => Boolean(x.parent));
+      if (!sel.length)
+        return;
+      const b = new import_paper.default.Group(sel).bounds;
+      cerceve = new import_paper.default.Path.Rectangle({
+        rectangle: b,
+        strokeColor: "#4a7fc0",
+        strokeWidth: 1 / import_paper.default.view.zoom,
+        dashArray: [4 / import_paper.default.view.zoom, 3 / import_paper.default.view.zoom],
+        fillColor: null
+      });
+      cerceve.data = { gecici: true };
+      const s = 8 / import_paper.default.view.zoom;
+      for (const [ad, pt] of [["tl", b.topLeft], ["tr", b.topRight], ["bl", b.bottomLeft], ["br", b.bottomRight]]) {
+        const t = new import_paper.default.Path.Rectangle({ rectangle: new import_paper.default.Rectangle(pt.x - s / 2, pt.y - s / 2, s, s), fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 1.5 / import_paper.default.view.zoom });
+        t.data = { tutam: ad, gecici: true };
+        tutam.set(ad, t);
+      }
+    };
     const secimYenile = () => {
+      cerceveCiz();
       const sel = seciliRef.current.filter((x) => Boolean(x.parent));
       const it = sel[0];
       setSecim(sel.length ? {
@@ -51558,10 +51587,19 @@ function Editor(_props) {
     view.__secimYenile = secimYenile;
     yeniRef.current = secimYenile;
     view.__kaydet = kaydetGecmis;
+    const temizJson = () => {
+      const j = JSON.parse(JSON.stringify(import_paper.default.project.exportJSON()));
+      if (Array.isArray(j))
+        for (const p of j)
+          for (const l of p.layers ?? [])
+            l.children = (l.children ?? []).filter((c) => !c.data?.gecici);
+      return JSON.stringify(j);
+    };
+    view.__temizJson = temizJson;
     const kaydetBelge = () => {
       try {
         if (aktifIdRef.current)
-          B.belgeYaz(aktifIdRef.current, JSON.stringify(import_paper.default.project.exportJSON()));
+          B.belgeYaz(aktifIdRef.current, temizJson());
       } catch {}
     };
     view.__kaydetBelge = kaydetBelge;
@@ -51575,6 +51613,14 @@ function Editor(_props) {
       }
       if (a === "select") {
         const hit = import_paper.default.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / view.zoom });
+        const tat = hit?.item && hit.item.data;
+        if (tat?.tutam) {
+          tutamDrag.current = tat.tutam;
+          tutamBas.current = { p, b: new import_paper.default.Group(seciliRef.current).bounds.clone() };
+          return;
+        }
+        if (tat?.gecici)
+          return;
         seciliRef.current = hit ? [hit.item] : [];
         secimYenile();
       } else if (a === "eraser") {
@@ -51615,6 +51661,20 @@ function Editor(_props) {
         return;
       }
       if (a === "select") {
+        if (tutamDrag.current && tutamBas.current) {
+          const { p: p0, b } = tutamBas.current;
+          const dx = e.point.x - p0.x, dy = e.point.y - p0.y;
+          const t = tutamDrag.current;
+          const sx = Math.max(0.05, (b.width + (t === "tr" || t === "br" ? dx : -dx)) / Math.max(1, b.width));
+          const sy = Math.max(0.05, (b.height + (t === "bl" || t === "br" ? dy : -dy)) / Math.max(1, b.height));
+          seciliRef.current.forEach((it) => {
+            try {
+              it.scale(sx, t === "tl" || t === "tr" ? sy : sy, it.bounds.center);
+            } catch {}
+          });
+          secimYenile();
+          return;
+        }
         if (seciliRef.current.length) {
           seciliRef.current.forEach((it) => it.translate(e.delta));
           kaydetBelge();
@@ -51641,6 +51701,13 @@ function Editor(_props) {
       }
     };
     ta.onMouseUp = () => {
+      if (tutamDrag.current) {
+        tutamDrag.current = null;
+        tutamBas.current = null;
+        kaydetGecmis();
+        kaydetBelge();
+        return;
+      }
       if (aracRef.current === "select") {
         kaydetGecmis();
         return;
@@ -51793,7 +51860,7 @@ function Editor(_props) {
     a.click();
   }
   function jsonIndir() {
-    const s = JSON.stringify(import_paper.default.project.exportJSON(), null, 1);
+    const s = import_paper.default.view.__temizJson?.() ?? JSON.stringify(import_paper.default.project.exportJSON());
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([s], { type: "application/json" }));
     a.download = "sakai.json";
