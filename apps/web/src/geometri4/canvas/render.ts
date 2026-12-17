@@ -58,10 +58,7 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
     c.fillRect(s.x, s.y, e.x - s.x, e.y - s.y);
     c.strokeStyle = act ? "#5b6a86" : "#2a2e37"; c.lineWidth = act ? 1.5 : 1;
     c.strokeRect(s.x + 0.5, s.y + 0.5, e.x - s.x - 1, e.y - s.y - 1);
-    // etiket (dünyada sayfa.x, sayfa.y - 22/zoom)
-    c.fillStyle = act ? COL.text : COL.faint; c.globalAlpha = 1;
-    c.font = "11px 'Segoe UI', system-ui, sans-serif";
-    c.fillText(`${pg.name} · ${pg.w}×${pg.h}`, s.x + 4, s.y - 7);
+    // etiket artık HTML başlıkta (.geo-phead) — canvas yazısı yok
   }
 
   // ---- 3) AKTİF SAYFANIN İÇERİĞİ (sayfa-yerel → ekran) ----

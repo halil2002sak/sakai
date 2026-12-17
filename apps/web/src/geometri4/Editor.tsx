@@ -8,6 +8,7 @@ import { toWorld, stepZoomPct } from "./core/view";
 import { useDoc } from "./state/useDoc";
 import { useView } from "./state/useView";
 import { createInput, type Tool, type Ui } from "./canvas/input";
+import { toScreen } from "./core/view";
 import { selectedLoops } from "./core/shapes";
 import { render, type Overlay } from "./canvas/render";
 import { BarV2, TOOLS } from "./ui/BarV2";
@@ -231,14 +232,32 @@ export function Editor(_props: { t?: (k: string) => string }) {
         onDetach={() => { const c = D.detachSelection(selected); if (c) { setSelected(new Set()); setStatus(`Ayrıldı (${c} duvar)`); } else setStatus("Seçili bölge yok"); }}
       />
       <div style={{ flex: 1, display: "flex", minHeight: 0, position: "relative" }}>
-        <div ref={stageRef} style={{ flex: 1, position: "relative", minWidth: 0, overflow: "hidden" }}
+        <div ref={stageRef} style={{ flex: 1, position: "relative", minWidth: 0, overflow: "hidden", cursor: tool === "pan" ? "grab" : tool === "select" ? "none" : "none" }}
           onPointerMove={moveCursor} onPointerLeave={() => { const d = curRef.current; if (d) d.style.opacity = "0"; }}>
           {toast && <div key={toast.id} className="geo-toast"><b>{toast.title}</b><span>{toast.hint}</span></div>}
+          {/* SAYFA BAŞLIĞI + AYARLAR: sayfanın hemen üstünde */}
+          {(() => {
+            const sp = toScreen(V.camRef.current, page.x, page.y);
+            return (
+              <div className="geo-phead" style={{ left: sp.x, top: sp.y - 34 }} onPointerDown={(e) => e.stopPropagation()}>
+                <input className="geo-phead-ad" value={page.name} title="Sayfa adı" aria-label="Sayfa adı"
+                  onChange={(e) => { e.stopPropagation(); D.patchPage(page.id, { name: e.target.value }); }} />
+                <input className="geo-phead-sz" type="number" value={page.w} min={60} title="Sayfa genişliği (px)" aria-label="Sayfa genişliği"
+                  onChange={(e) => { const w = Math.max(60, Math.round(Number(e.target.value) || page.w)); D.patchPage(page.id, { w }); }} />
+                <span className="geo-phead-x">×</span>
+                <input className="geo-phead-sz" type="number" value={page.h} min={60} title="Sayfa yüksekliği (px)" aria-label="Sayfa yüksekliği"
+                  onChange={(e) => { const h = Math.max(60, Math.round(Number(e.target.value) || page.h)); D.patchPage(page.id, { h }); }} />
+                <button type="button" className="geo-phead-btn" title="Yeni sayfa (birden çok sayfa)" onClick={() => D.addPageRect(page.x + page.w + 128, page.y, page.x + page.w + 128 + 960, page.y + 540)}>+</button>
+                <button type="button" className="geo-phead-btn" title="Sayfayı kopyala" onClick={() => D.duplicatePage(page.id)}>⧉</button>
+                <button type="button" className="geo-phead-btn geo-phead-sil" title="Sayfayı sil" onClick={() => { D.removePage(page.id); setSelected(new Set()); }}>×</button>
+              </div>
+            );
+          })()}
           <div ref={curRef} className="geo-cur" data-mode={tool === "pan" ? "pan" : tool === "select" ? "select" : tool === "eraser" ? "erase" : tool === "shape" ? "shape" : "draw"} aria-hidden />
 
           <CM.Root>
             <CM.Trigger asChild>
-              <canvas ref={canvasRef} style={{ display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "none" }}
+              <canvas ref={canvasRef} style={{ display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : "none" }}
                 onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
             </CM.Trigger>
             <CM.Portal>

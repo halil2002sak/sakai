@@ -41916,10 +41916,6 @@ function render(cv, W, H, doc, cam, ov) {
     c.strokeStyle = act ? "#5b6a86" : "#2a2e37";
     c.lineWidth = act ? 1.5 : 1;
     c.strokeRect(s.x + 0.5, s.y + 0.5, e.x - s.x - 1, e.y - s.y - 1);
-    c.fillStyle = act ? COL.text : COL.faint;
-    c.globalAlpha = 1;
-    c.font = "11px 'Segoe UI', system-ui, sans-serif";
-    c.fillText(`${pg.name} · ${pg.w}×${pg.h}`, s.x + 4, s.y - 7);
   }
   c.save();
   const ps = toScreen(cam, page.x, page.y);
@@ -43327,7 +43323,7 @@ function Editor(_props) {
         children: [
           /* @__PURE__ */ jsx_runtime21.jsxs("div", {
             ref: stageRef,
-            style: { flex: 1, position: "relative", minWidth: 0, overflow: "hidden" },
+            style: { flex: 1, position: "relative", minWidth: 0, overflow: "hidden", cursor: tool === "pan" ? "grab" : tool === "select" ? "none" : "none" },
             onPointerMove: moveCursor,
             onPointerLeave: () => {
               const d = curRef.current;
@@ -43346,6 +43342,78 @@ function Editor(_props) {
                   })
                 ]
               }, toast.id),
+              (() => {
+                const sp = toScreen(V.camRef.current, page.x, page.y);
+                return /* @__PURE__ */ jsx_runtime21.jsxs("div", {
+                  className: "geo-phead",
+                  style: { left: sp.x, top: sp.y - 34 },
+                  onPointerDown: (e) => e.stopPropagation(),
+                  children: [
+                    /* @__PURE__ */ jsx_runtime21.jsx("input", {
+                      className: "geo-phead-ad",
+                      value: page.name,
+                      title: "Sayfa adı",
+                      "aria-label": "Sayfa adı",
+                      onChange: (e) => {
+                        e.stopPropagation();
+                        D.patchPage(page.id, { name: e.target.value });
+                      }
+                    }),
+                    /* @__PURE__ */ jsx_runtime21.jsx("input", {
+                      className: "geo-phead-sz",
+                      type: "number",
+                      value: page.w,
+                      min: 60,
+                      title: "Sayfa genişliği (px)",
+                      "aria-label": "Sayfa genişliği",
+                      onChange: (e) => {
+                        const w = Math.max(60, Math.round(Number(e.target.value) || page.w));
+                        D.patchPage(page.id, { w });
+                      }
+                    }),
+                    /* @__PURE__ */ jsx_runtime21.jsx("span", {
+                      className: "geo-phead-x",
+                      children: "×"
+                    }),
+                    /* @__PURE__ */ jsx_runtime21.jsx("input", {
+                      className: "geo-phead-sz",
+                      type: "number",
+                      value: page.h,
+                      min: 60,
+                      title: "Sayfa yüksekliği (px)",
+                      "aria-label": "Sayfa yüksekliği",
+                      onChange: (e) => {
+                        const h = Math.max(60, Math.round(Number(e.target.value) || page.h));
+                        D.patchPage(page.id, { h });
+                      }
+                    }),
+                    /* @__PURE__ */ jsx_runtime21.jsx("button", {
+                      type: "button",
+                      className: "geo-phead-btn",
+                      title: "Yeni sayfa (birden çok sayfa)",
+                      onClick: () => D.addPageRect(page.x + page.w + 128, page.y, page.x + page.w + 128 + 960, page.y + 540),
+                      children: "+"
+                    }),
+                    /* @__PURE__ */ jsx_runtime21.jsx("button", {
+                      type: "button",
+                      className: "geo-phead-btn",
+                      title: "Sayfayı kopyala",
+                      onClick: () => D.duplicatePage(page.id),
+                      children: "⧉"
+                    }),
+                    /* @__PURE__ */ jsx_runtime21.jsx("button", {
+                      type: "button",
+                      className: "geo-phead-btn geo-phead-sil",
+                      title: "Sayfayı sil",
+                      onClick: () => {
+                        D.removePage(page.id);
+                        setSelected(new Set);
+                      },
+                      children: "×"
+                    })
+                  ]
+                });
+              })(),
               /* @__PURE__ */ jsx_runtime21.jsx("div", {
                 ref: curRef,
                 className: "geo-cur",
@@ -43358,7 +43426,7 @@ function Editor(_props) {
                     asChild: true,
                     children: /* @__PURE__ */ jsx_runtime21.jsx("canvas", {
                       ref: canvasRef,
-                      style: { display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "none" },
+                      style: { display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : "none" },
                       onPointerDown: onDown,
                       onPointerMove: onMove,
                       onPointerUp: onUp,
