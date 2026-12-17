@@ -2842,8 +2842,9 @@ kbd {
   justify-content: center;
   min-width: 0;
   padding: 0 16px;
-  -webkit-app-region: no-drag;
+  -webkit-app-region: drag;
 }
+.baslik-orta .komut-merkez { -webkit-app-region: no-drag; }
 .komut-merkez {
   display: flex;
   align-items: center;
