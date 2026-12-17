@@ -4,7 +4,7 @@ const BRAND = { name: "sakai", appId: "com.halilsak.sakai", dbFile: "sakai.db" }
 // Starts the local gateway and web server if they are not running,
 // then shows the app in a native window.
 
-const { app, BrowserWindow, Menu, Tray, nativeImage, shell, dialog, nativeTheme, ipcMain } = require("electron");
+const { app, BrowserWindow, Menu, Tray, nativeImage, shell, dialog, nativeTheme, ipcMain, protocol, net: eNet } = require("electron");
 const { spawn, spawnSync } = require("node:child_process");
 const net = require("node:net");
 const fs = require("node:fs");
@@ -189,10 +189,21 @@ function applyLogin(prefs) {
   }
 }
 
+function tipOf(f) {
+  const e = path.extname(f).toLowerCase();
+  return e === ".html" ? "text/html; charset=utf-8"
+    : e === ".js" ? "text/javascript; charset=utf-8"
+    : e === ".css" ? "text/css; charset=utf-8"
+    : e === ".svg" ? "image/svg+xml"
+    : e === ".png" ? "image/png"
+    : e === ".json" ? "application/json"
+    : "application/octet-stream";
+}
+
 function isLocal(url) {
   try {
     const u = new URL(url);
-    return (u.hostname === "127.0.0.1" || u.hostname === "localhost") && (u.port === "8522" || u.port === "8520");
+    return u.protocol === "app:" || ((u.hostname === "127.0.0.1" || u.hostname === "localhost") && (u.port === "8522" || u.port === "8520"));
   } catch {
     return false;
   }
@@ -326,7 +337,7 @@ function createWindow() {
     if (!tray || SMOKE) app.quit();
   });
 
-  win.loadURL(WEB_URL);
+  win.loadURL("app://sakai/");
   return win;
 }
 
@@ -694,7 +705,47 @@ const gotLock = app.requestSingleInstanceLock();if (!gotLock) {
     setTimeout(() => smokeDone(1, "FAIL timeout"), 120000);
   }
 
-  app.whenReady().then(() => {
+  protocol.registerSchemesAsPrivileged([
+  { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
+]);
+
+app.whenReady().then(() => {
+    // app://sakai : uygulama protokolu. dev: 8522 web sunucusuna proxy (/__dev, /__build), paket: public/ dosyasi
+    protocol.handle("app", async (req) => {
+      const u = new URL(req.url);
+      const yol = u.pathname === "/" ? "/index.html" : u.pathname;
+      // dev ozel uclari (/__dev, /__build) web sunucusuna gider; geri kalan her sey dosyadan sunulur
+      if (!PAKET && (yol === "/__dev" || yol === "/__build" || yol === "/__ver")) {
+        try {
+          return await eNet.fetch(`${WEB_URL}${yol}${u.search}`, {
+            method: req.method,
+            headers: { "content-type": req.headers.get("content-type") || "application/json" },
+            body: req.method === "GET" || req.method === "HEAD" ? undefined : await req.text(),
+          });
+        } catch {
+          return new Response(JSON.stringify({ ok: false, dev: false }), {
+            status: 502,
+            headers: { "content-type": "application/json" },
+          });
+        }
+      }
+      if (yol === "/__dev" || yol === "/__build" || yol === "/__ver") {
+        return new Response(JSON.stringify({ dev: false }), {
+          status: 200,
+          headers: { "content-type": "application/json", "cache-control": "no-store" },
+        });
+      }
+      const dosyaKok = PAKET ? path.join(process.resourcesPath, "web") : path.join(KAYNAK, "apps", "web", "public");
+      const tam = path.normalize(path.join(dosyaKok, decodeURIComponent(yol)));
+      if (!tam.startsWith(path.normalize(dosyaKok))) return new Response("forbidden", { status: 403 });
+      try {
+        return new Response(fs.readFileSync(tam), {
+          headers: { "content-type": tipOf(tam), ...(PAKET ? {} : { "cache-control": "no-store" }) },
+        });
+      } catch {
+        return new Response("not found", { status: 404 });
+      }
+    });
     buildMenu();
     applyLogin(readPrefs());
     boot().catch((err) => {

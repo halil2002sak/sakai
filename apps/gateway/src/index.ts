@@ -98,12 +98,20 @@ async function calistirGorev(ad: string, args: unknown, state?: string): Promise
 
 modelleriKur();
 
-// CORS: yalniz gelistirme UI'i (8522) izinli; tarayicidaki baska sayfalar erisemez
+// CORS: yalniz uygulama origin'leri izinli (app://sakai = Electron, http://127.0.0.1:8522 = dev tarayici);
+// istegin Origin basligina yansitilir, taban degeri dev UI olarak kalir.
+const CORS_IZINLI = new Set(["app://sakai", "http://127.0.0.1:8522", "null"]);
 const CORS: Record<string, string> = {
   "access-control-allow-origin": "http://127.0.0.1:8522",
   "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
   "access-control-allow-headers": "authorization, content-type",
 };
+let corsTaban = "http://127.0.0.1:8522";
+function corsYansit(req: Request) {
+  const o = req.headers.get("origin");
+  const taban = o && CORS_IZINLI.has(o) ? o : corsTaban;
+  CORS["access-control-allow-origin"] = taban;
+}
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -944,6 +952,7 @@ function yetkili(req: Request, yol: string): boolean {
 export async function handle(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const yol = url.pathname;
+  corsYansit(req);
 
   // CORS preflight anahtarsiz yapilir (tarayici authorization basligi tasimaz)
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
