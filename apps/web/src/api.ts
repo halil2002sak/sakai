@@ -254,3 +254,16 @@ export async function* akis(
     }
   }
 }
+
+// --- dis kapi (opsiyonel HTTP) ---
+
+export type ApiDurum = { acik: boolean; koruma: boolean; anahtar: string };
+
+export async function apiDurum(g: string): Promise<ApiDurum> {
+  return al<ApiDurum>(g, "/sakai/v1/api");
+}
+
+export async function apiAc(g: string, acik: boolean): Promise<ApiDurum> {
+  return yaz<ApiDurum>(g, "/sakai/v1/api", { acik }, "POST");
+}
+

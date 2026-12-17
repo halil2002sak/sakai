@@ -921,7 +921,7 @@ async function apiAnahtari(): Promise<string> {
 
 const API_ANAHTAR = await apiAnahtari();
 const API_KORUMA = process.env.SAKAI_API_KORUMA === "1";
-const HTTP_ACIK = process.env.SAKAI_HTTP !== "0";
+let HTTP_ACIK = process.env.SAKAI_HTTP !== "0";
 
 function apiJson(): Response {
   return json({ acik: HTTP_ACIK, koruma: API_KORUMA, anahtar: API_ANAHTAR });
@@ -945,12 +945,12 @@ export async function handle(req: Request): Promise<Response> {
     return json({ code: "unauthorized", message: "gecersiz api anahtari" }, 401);
   }
 
-  // api durumu + anahtar (UI ayarlarda goster/kopyala)
+  // api durumu + anahtar (UI ayarlarda goster/kopyala) — her zaman erisilebilir
   if (yol === "/sakai/v1/api") {
     if (req.method === "GET") return apiJson();
     if (req.method === "POST") {
       const b = (await govde(req)) ?? {};
-      if (typeof b.acik === "boolean") process.env.SAKAI_HTTP = b.acik ? "1" : "0";
+      if (typeof b.acik === "boolean") HTTP_ACIK = b.acik;
       return apiJson();
     }
   }
@@ -958,6 +958,11 @@ export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
   if (yol === "/health") return json({ ok: true });
+
+  // dis kapi kapali: yalniz yonetim/health cevap verir, cagri uclari kapali
+  if (!HTTP_ACIK) {
+    return json({ code: "disabled", message: "dis kapi kapali (ayarlardan ac)" }, 403);
+  }
 
   // tek cagri yolu
   if (yol === "/sakai/v1/calls" && req.method === "POST") return cagri(req);
@@ -1070,7 +1075,6 @@ export async function handle(req: Request): Promise<Response> {
   return json({ code: "not_found", message: `yol yok: ${yol}` }, 404);
 }
 
-if (HTTP_ACIK) {
 const sunucu = Bun.serve({
   port: PORT,
   hostname: HOST,
@@ -1080,4 +1084,4 @@ const sunucu = Bun.serve({
 
 console.log(`sakai dinliyor: http://${HOST}:${sunucu.port}`);
 console.log(`havuz: ${POOLS_DIR} | model: ${pools.models.length} | saglayici: ${pools.providers.length}`);
-}
+console.log(`dis kapi: ${HTTP_ACIK ? "acik" : "kapali"}`);

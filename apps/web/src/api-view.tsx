@@ -1,6 +1,7 @@
 // api-view.tsx - yerel gecit adresi, uclar ve ornek istek.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
+import { apiAc, apiDurum, type ApiDurum } from "./api";
 import { Btn } from "./ui";
 import { Check, Copy } from "./icons";
 
@@ -33,6 +34,38 @@ function KopyaBtn({ metin, t }: { metin: string; t: (k: string) => string }) {
 export function ApiView(props: { gateway: string; acik: boolean; t: (k: string) => string }) {
   const { t } = props;
   const base = `${props.gateway}/sakai/v1`;
+  const [durum, setDurum] = useState<ApiDurum | null>(null);
+  const [mesgul, setMesgul] = useState(false);
+
+  useEffect(() => {
+    let iptal = false;
+    if (!props.acik) {
+      setDurum(null);
+      return;
+    }
+    void apiDurum(props.gateway)
+      .then((d) => {
+        if (!iptal) setDurum(d);
+      })
+      .catch(() => {
+        if (!iptal) setDurum(null);
+      });
+    return () => {
+      iptal = true;
+    };
+  }, [props.gateway, props.acik]);
+
+  async function disKapi(acik: boolean) {
+    setMesgul(true);
+    try {
+      const d = await apiAc(props.gateway, acik);
+      setDurum(d);
+    } catch {
+      /* olmadi */
+    } finally {
+      setMesgul(false);
+    }
+  }
 
   const uclar: [string, string, string][] = [
     ["POST", "/calls", t("api.e.calls")],
@@ -72,6 +105,29 @@ export function ApiView(props: { gateway: string; acik: boolean; t: (k: string) 
         </div>
         <code className="api-kod">{base}</code>
       </section>
+
+      {durum ? (
+        <section className="api-blok">
+          <div className="api-bas">
+            <span>{t("api.external")}</span>
+            <Btn
+              variant={durum.acik ? "primary" : "ghost"}
+              size="sm"
+              disabled={mesgul}
+              onClick={() => void disKapi(!durum.acik)}
+            >
+              {durum.acik ? t("api.on") : t("api.off")}
+            </Btn>
+          </div>
+          <p className="api-not">{t("api.externalHint")}</p>
+          <div className="api-bas">
+            <span>{t("api.key")}</span>
+            <KopyaBtn metin={durum.anahtar} t={t} />
+          </div>
+          <code className="api-kod">{durum.anahtar}</code>
+          <p className="api-not">{t("api.keyHint")}</p>
+        </section>
+      ) : null}
 
       <section className="api-blok">
         <div className="api-bas">

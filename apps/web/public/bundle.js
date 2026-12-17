@@ -14762,6 +14762,12 @@ async function* akis(gateway, govde) {
     }
   }
 }
+async function apiDurum(g) {
+  return al(g, "/sakai/v1/api");
+}
+async function apiAc(g, acik) {
+  return yaz(g, "/sakai/v1/api", { acik }, "POST");
+}
 
 // apps/web/src/i18n.ts
 var DILLER = [
@@ -15081,7 +15087,13 @@ var en = {
   "api.e.pools": "providers, tools, tasks",
   "api.e.tasks": "decide, safety, embed",
   "api.e.threads": "stored sessions",
-  "api.e.decide": "judge picks a model"
+  "api.e.decide": "judge picks a model",
+  "api.external": "Open to other apps",
+  "api.externalHint": "Listen on 127.0.0.1 as an HTTP API with a bearer key. Off: in-app only.",
+  "api.key": "API key",
+  "api.keyHint": "Send as: Authorization: Bearer <key>",
+  "api.on": "On",
+  "api.off": "Off"
 };
 var tr = {
   "app.tagline": "yerel model geçidi",
@@ -15386,6 +15398,12 @@ var tr = {
   "events.one": "olay",
   "events.empty": "Henüz bir şey yok.",
   "api.local": "Geçit yalnız yerelde dinler. Anahtar gerekmez.",
+  "api.external": "Dışarıya aç",
+  "api.externalHint": "127.0.0.1 üzerinden HTTP API olarak dinle, Bearer anahtarı iste. Kapalı: yalnız uygulama içi.",
+  "api.key": "API anahtarı",
+  "api.keyHint": "Gönderim: Authorization: Bearer <anahtar>",
+  "api.on": "Açık",
+  "api.off": "Kapalı",
   "api.base": "Adres",
   "api.copy": "Kopyala",
   "api.copied": "Kopyalandı",
@@ -24264,6 +24282,34 @@ function KopyaBtn({ metin, t }) {
 function ApiView(props) {
   const { t } = props;
   const base = `${props.gateway}/sakai/v1`;
+  const [durum, setDurum] = import_react15.useState(null);
+  const [mesgul, setMesgul] = import_react15.useState(false);
+  import_react15.useEffect(() => {
+    let iptal = false;
+    if (!props.acik) {
+      setDurum(null);
+      return;
+    }
+    apiDurum(props.gateway).then((d) => {
+      if (!iptal)
+        setDurum(d);
+    }).catch(() => {
+      if (!iptal)
+        setDurum(null);
+    });
+    return () => {
+      iptal = true;
+    };
+  }, [props.gateway, props.acik]);
+  async function disKapi(acik) {
+    setMesgul(true);
+    try {
+      const d = await apiAc(props.gateway, acik);
+      setDurum(d);
+    } catch {} finally {
+      setMesgul(false);
+    }
+  }
   const uclar = [
     ["POST", "/calls", t("api.e.calls")],
     ["GET", "/models", t("api.e.models")],
@@ -24321,6 +24367,50 @@ function ApiView(props) {
           })
         ]
       }),
+      durum ? /* @__PURE__ */ jsx_runtime16.jsxs("section", {
+        className: "api-blok",
+        children: [
+          /* @__PURE__ */ jsx_runtime16.jsxs("div", {
+            className: "api-bas",
+            children: [
+              /* @__PURE__ */ jsx_runtime16.jsx("span", {
+                children: t("api.external")
+              }),
+              /* @__PURE__ */ jsx_runtime16.jsx(Btn, {
+                variant: durum.acik ? "primary" : "ghost",
+                size: "sm",
+                disabled: mesgul,
+                onClick: () => void disKapi(!durum.acik),
+                children: durum.acik ? t("api.on") : t("api.off")
+              })
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime16.jsx("p", {
+            className: "api-not",
+            children: t("api.externalHint")
+          }),
+          /* @__PURE__ */ jsx_runtime16.jsxs("div", {
+            className: "api-bas",
+            children: [
+              /* @__PURE__ */ jsx_runtime16.jsx("span", {
+                children: t("api.key")
+              }),
+              /* @__PURE__ */ jsx_runtime16.jsx(KopyaBtn, {
+                metin: durum.anahtar,
+                t
+              })
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime16.jsx("code", {
+            className: "api-kod",
+            children: durum.anahtar
+          }),
+          /* @__PURE__ */ jsx_runtime16.jsx("p", {
+            className: "api-not",
+            children: t("api.keyHint")
+          })
+        ]
+      }) : null,
       /* @__PURE__ */ jsx_runtime16.jsxs("section", {
         className: "api-blok",
         children: [

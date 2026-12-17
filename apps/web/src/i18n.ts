@@ -316,6 +316,12 @@ const en: Record<string, string> = {
   "api.e.tasks": "decide, safety, embed",
   "api.e.threads": "stored sessions",
   "api.e.decide": "judge picks a model",
+  "api.external": "Open to other apps",
+  "api.externalHint": "Listen on 127.0.0.1 as an HTTP API with a bearer key. Off: in-app only.",
+  "api.key": "API key",
+  "api.keyHint": "Send as: Authorization: Bearer <key>",
+  "api.on": "On",
+  "api.off": "Off",
 };
 
 const tr: Record<string, string> = {
@@ -616,6 +622,12 @@ const tr: Record<string, string> = {
   "events.one": "olay",
   "events.empty": "Henüz bir şey yok.",
   "api.local": "Geçit yalnız yerelde dinler. Anahtar gerekmez.",
+  "api.external": "Dışarıya aç",
+  "api.externalHint": "127.0.0.1 üzerinden HTTP API olarak dinle, Bearer anahtarı iste. Kapalı: yalnız uygulama içi.",
+  "api.key": "API anahtarı",
+  "api.keyHint": "Gönderim: Authorization: Bearer <anahtar>",
+  "api.on": "Açık",
+  "api.off": "Kapalı",
   "api.base": "Adres",
   "api.copy": "Kopyala",
   "api.copied": "Kopyalandı",
