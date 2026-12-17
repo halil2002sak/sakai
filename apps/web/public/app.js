@@ -51591,21 +51591,6 @@ function Editor(_props) {
       const sel = seciliRef.current.filter((x) => Boolean(x.parent));
       if (!sel.length)
         return;
-      const b = topluBounds(sel);
-      cerceve = new import_paper.default.Path.Rectangle({
-        rectangle: b,
-        strokeColor: "#4a7fc0",
-        strokeWidth: 1 / import_paper.default.view.zoom,
-        dashArray: [4 / import_paper.default.view.zoom, 3 / import_paper.default.view.zoom],
-        fillColor: null
-      });
-      cerceve.data = { gecici: true };
-      const s = 8 / import_paper.default.view.zoom;
-      for (const [ad, pt] of [["tl", b.topLeft], ["tr", b.topRight], ["bl", b.bottomLeft], ["br", b.bottomRight]]) {
-        const t = new import_paper.default.Path.Rectangle({ rectangle: new import_paper.default.Rectangle(pt.x - s / 2, pt.y - s / 2, s, s), fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 1.5 / import_paper.default.view.zoom });
-        t.data = { tutam: ad, gecici: true };
-        tutam.set(ad, t);
-      }
       for (const it of sel) {
         if (!(it instanceof import_paper.default.Path))
           continue;
@@ -51674,11 +51659,8 @@ function Editor(_props) {
           tutamDrag.current = { tutam: "kolon", itemIdx: tat.itemIdx, segId: tat.segId };
           return;
         }
-        if (tat?.tutam) {
-          tutamDrag.current = tat.tutam;
-          tutamBas.current = { p, b: topluBounds(seciliRef.current) };
+        if (tat?.tutam && tat.tutam !== "kolon")
           return;
-        }
         if (tat?.gecici)
           return;
         seciliRef.current = hit ? [hit.item] : [];

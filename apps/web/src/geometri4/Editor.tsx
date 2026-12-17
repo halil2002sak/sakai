@@ -96,18 +96,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
       tutam.forEach((t) => t.remove()); tutam.clear();
       const sel = seciliRef.current.filter((x) => Boolean((x as { parent?: unknown }).parent));
       if (!sel.length) return;
-      const b = topluBounds(sel);
-      cerceve = new paper.Path.Rectangle({
-        rectangle: b, strokeColor: "#4a7fc0", strokeWidth: 1 / paper.view.zoom, dashArray: [4 / paper.view.zoom, 3 / paper.view.zoom], fillColor: null,
-      });
-      (cerceve as unknown as { data: { gecici: boolean } }).data = { gecici: true };
-      const s = 8 / paper.view.zoom;
-      for (const [ad, pt] of [["tl", b.topLeft], ["tr", b.topRight], ["bl", b.bottomLeft], ["br", b.bottomRight]] as const) {
-        const t = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(pt.x - s / 2, pt.y - s / 2, s, s), fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 1.5 / paper.view.zoom });
-        (t as unknown as { data: { tutam: string; gecici: boolean } }).data = { tutam: ad, gecici: true };
-        tutam.set(ad, t);
-      }
       // secili duvarlarin kolonlari (segment noktalari) — halka; surukle = kolon tasima
+      // (seçim çerçevesi/köşe tutamaclari YOK — materyal mantigi: sadece kolonlar + duvar rengi)
       for (const it of sel) {
         if (!(it instanceof paper.Path)) continue;
         it.segments.forEach((seg, si) => {
@@ -160,11 +150,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
           (tutamDrag as { current: unknown }).current = { tutam: "kolon", itemIdx: (tat as { itemIdx: number }).itemIdx, segId: (tat as { segId: number }).segId };
           return;
         }
-        if (tat?.tutam) {
-          (tutamDrag as { current: unknown }).current = tat.tutam;
-          tutamBas.current = { p, b: topluBounds(seciliRef.current) };
-          return;
-        }
+        if (tat?.tutam && tat.tutam !== "kolon") return;
         if (tat?.gecici) return;
         seciliRef.current = hit ? [hit.item] : [];
         secimYenile();
