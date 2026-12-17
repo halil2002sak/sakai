@@ -254,7 +254,7 @@ export function App() {
     closeActiveTab: () => sekmeKapat(aktifSekme),
     openSessions: () => setOturumAcik((v) => !v),
     openLogs: () => sekmeAc("logs"),
-    openApi: () => sekmeAc("api"),
+    openApi: () => ayarAc("api"),
   });
 
   const acikModeller = useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
@@ -491,9 +491,7 @@ export function App() {
       return th?.title || t("session.untitled");
     }
     if (s.kind === "settings") return t("tab.settings");
-    if (s.kind === "profile") return t("profile.title");
     if (s.kind === "logs") return t("tab.logs");
-    if (s.kind === "api") return t("tab.api");
     if (s.kind === "terminal") return t("tab.terminal");
     if (s.kind === "files") return t("tab.files");
     if (s.kind === "svg") return t("tab.svg");
@@ -511,9 +509,7 @@ export function App() {
   function sekmeIkon(s: Sekme) {
     if (s.kind === "chat") return <ChatIcon size={12} />;
     if (s.kind === "browser") return <Globe size={12} />;
-    if (s.kind === "profile") return <UserIcon size={12} />;
     if (s.kind === "logs") return <LogIcon size={12} />;
-    if (s.kind === "api") return <Plug size={12} />;
     if (s.kind === "terminal") return <TerminalIcon size={12} />;
     if (s.kind === "files") return <FileIcon size={12} />;
     if (s.kind === "svg") return <FileIcon size={12} />;
@@ -752,29 +748,6 @@ export function App() {
           </div>
         )}
 
-        {aktif.kind === "profile" && (
-          <div className="panel panel-kaydir">
-            <BoardShell ust={<span className="uk-baslik">{t("profile.title")}</span>}>
-            <div className="sayfa-icerik">
-              <ProfileView
-                name={isim}
-                persona={aktifProfil?.ad ?? "Default"}
-                lang={dil}
-                gateway={gateway}
-                version={SURUM}
-                sessions={threads.length}
-                messages={threads.reduce((a, x) => a + x.count, 0)}
-                models={modeller.length}
-                tools={sayilar.tools ?? 0}
-                agents={sayilar.agents ?? 0}
-                flows={sayilar.workflows ?? 0}
-                swarms={sayilar.swarms ?? 0}
-                t={t}
-              />
-            </div>
-            </BoardShell>
-          </div>
-        )}
 
         {sekmeler.map((s) => {
           if (s.kind !== "browser") return null;
@@ -837,18 +810,6 @@ export function App() {
                 onClear={() => setOlaylar([])}
                 t={t}
               />
-            </ConsoleShell>
-          </div>
-        )}
-
-        {aktif.kind === "api" && (
-          <div className="panel panel-kaydir">
-            <ConsoleShell
-              ust={<><span className="uk-baslik">{t("tab.api")}</span><span className="uk-aciklama">{acik ? t("status.connected") : t("status.offline")}</span><span style={{ flex: 1 }} /><span className="uk-aciklama">{gateway}</span></>}
-            >
-              <div className="sayfa-icerik">
-                <ApiView gateway={gateway} acik={acik} t={t} />
-              </div>
             </ConsoleShell>
           </div>
         )}

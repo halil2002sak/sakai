@@ -12,7 +12,7 @@ export type KomutCtx = {
   models: { ref: string }[];
   yeniSohbet: () => void;
   ayarAc: (bolum: AyarBolum) => void;
-  sekmeAc: (kind: "chat" | "settings" | "profile" | "browser" | "logs" | "api" | "terminal" | "files" | "svg" | "dev") => void;
+  sekmeAc: (kind: "chat" | "settings" | "browser" | "logs" | "terminal" | "files" | "svg" | "dev") => void;
   setInfoAcik: (v: boolean) => void;
   setOlaylar: (f: (o: string[]) => string[]) => void;
   secildi: (v: Secim, set: (x: Secim) => void, anahtar: string) => void;

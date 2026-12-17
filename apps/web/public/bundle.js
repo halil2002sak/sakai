@@ -16107,24 +16107,8 @@ var __iconData31 = {
 };
 __iconData31.node;
 var PaintBucket = createLucideIcon(__iconData31);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/plug.mjs
-var __iconData32 = {
-  name: "plug",
-  size: 24,
-  node: [
-    ["path", { d: "M12 22v-5", key: "1ega77" }],
-    ["path", { d: "M15 8V2", key: "18g5xt" }],
-    [
-      "path",
-      { d: "M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z", key: "1xoxul" }
-    ],
-    ["path", { d: "M9 8V2", key: "14iosj" }]
-  ]
-};
-__iconData32.node;
-var Plug = createLucideIcon(__iconData32);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData33 = {
+var __iconData32 = {
   name: "plus",
   size: 24,
   node: [
@@ -16132,10 +16116,10 @@ var __iconData33 = {
     ["path", { d: "M12 5v14", key: "s699le" }]
   ]
 };
-__iconData33.node;
-var Plus = createLucideIcon(__iconData33);
+__iconData32.node;
+var Plus = createLucideIcon(__iconData32);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/redo-2.mjs
-var __iconData34 = {
+var __iconData33 = {
   name: "redo-2",
   size: 24,
   node: [
@@ -16143,10 +16127,10 @@ var __iconData34 = {
     ["path", { d: "M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13", key: "130331" }]
   ]
 };
-__iconData34.node;
-var Redo2 = createLucideIcon(__iconData34);
+__iconData33.node;
+var Redo2 = createLucideIcon(__iconData33);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
-var __iconData35 = {
+var __iconData34 = {
   name: "rotate-cw",
   size: 24,
   node: [
@@ -16154,10 +16138,10 @@ var __iconData35 = {
     ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
   ]
 };
-__iconData35.node;
-var RotateCw = createLucideIcon(__iconData35);
+__iconData34.node;
+var RotateCw = createLucideIcon(__iconData34);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/save.mjs
-var __iconData36 = {
+var __iconData35 = {
   name: "save",
   size: 24,
   node: [
@@ -16172,10 +16156,10 @@ var __iconData36 = {
     ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7", key: "t51u73" }]
   ]
 };
-__iconData36.node;
-var Save = createLucideIcon(__iconData36);
+__iconData35.node;
+var Save = createLucideIcon(__iconData35);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/scroll-text.mjs
-var __iconData37 = {
+var __iconData36 = {
   name: "scroll-text",
   size: 24,
   node: [
@@ -16191,10 +16175,10 @@ var __iconData37 = {
     ]
   ]
 };
-__iconData37.node;
-var ScrollText = createLucideIcon(__iconData37);
+__iconData36.node;
+var ScrollText = createLucideIcon(__iconData36);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData38 = {
+var __iconData37 = {
   name: "search",
   size: 24,
   node: [
@@ -16202,10 +16186,10 @@ var __iconData38 = {
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
   ]
 };
-__iconData38.node;
-var Search = createLucideIcon(__iconData38);
+__iconData37.node;
+var Search = createLucideIcon(__iconData37);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/settings-2.mjs
-var __iconData39 = {
+var __iconData38 = {
   name: "settings-2",
   size: 24,
   node: [
@@ -16215,10 +16199,10 @@ var __iconData39 = {
     ["circle", { cx: "7", cy: "7", r: "3", key: "dfmy0x" }]
   ]
 };
-__iconData39.node;
-var Settings2 = createLucideIcon(__iconData39);
+__iconData38.node;
+var Settings2 = createLucideIcon(__iconData38);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/spline.mjs
-var __iconData40 = {
+var __iconData39 = {
   name: "spline",
   size: 24,
   node: [
@@ -16227,18 +16211,18 @@ var __iconData40 = {
     ["path", { d: "M5 17A12 12 0 0 1 17 5", key: "1okkup" }]
   ]
 };
-__iconData40.node;
-var Spline = createLucideIcon(__iconData40);
+__iconData39.node;
+var Spline = createLucideIcon(__iconData39);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/square.mjs
-var __iconData41 = {
+var __iconData40 = {
   name: "square",
   size: 24,
   node: [["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]]
 };
-__iconData41.node;
-var Square = createLucideIcon(__iconData41);
+__iconData40.node;
+var Square = createLucideIcon(__iconData40);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/terminal.mjs
-var __iconData42 = {
+var __iconData41 = {
   name: "terminal",
   size: 24,
   node: [
@@ -16246,10 +16230,10 @@ var __iconData42 = {
     ["path", { d: "m4 17 6-6-6-6", key: "1yngyt" }]
   ]
 };
-__iconData42.node;
-var Terminal = createLucideIcon(__iconData42);
+__iconData41.node;
+var Terminal = createLucideIcon(__iconData41);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/undo-2.mjs
-var __iconData43 = {
+var __iconData42 = {
   name: "undo-2",
   size: 24,
   node: [
@@ -16257,21 +16241,10 @@ var __iconData43 = {
     ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11", key: "1hiwst" }]
   ]
 };
-__iconData43.node;
-var Undo2 = createLucideIcon(__iconData43);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/user.mjs
-var __iconData44 = {
-  name: "user",
-  size: 24,
-  node: [
-    ["path", { d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2", key: "975kel" }],
-    ["circle", { cx: "12", cy: "7", r: "4", key: "17ys0d" }]
-  ]
-};
-__iconData44.node;
-var User = createLucideIcon(__iconData44);
+__iconData42.node;
+var Undo2 = createLucideIcon(__iconData42);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/video.mjs
-var __iconData45 = {
+var __iconData43 = {
   name: "video",
   size: 24,
   node: [
@@ -16285,10 +16258,10 @@ var __iconData45 = {
     ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2", key: "158x01" }]
   ]
 };
-__iconData45.node;
-var Video = createLucideIcon(__iconData45);
+__iconData43.node;
+var Video = createLucideIcon(__iconData43);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData46 = {
+var __iconData44 = {
   name: "x",
   size: 24,
   node: [
@@ -16296,8 +16269,8 @@ var __iconData46 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData46.node;
-var X = createLucideIcon(__iconData46);
+__iconData44.node;
+var X = createLucideIcon(__iconData44);
 // apps/web/src/icons.tsx
 var jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var s = 1.7;
@@ -16428,18 +16401,6 @@ function More({ size = 15 }) {
 }
 function ChatIcon({ size = 15 }) {
   return /* @__PURE__ */ jsx_runtime.jsx(MessageSquare, {
-    size,
-    strokeWidth: s
-  });
-}
-function UserIcon({ size = 15 }) {
-  return /* @__PURE__ */ jsx_runtime.jsx(User, {
-    size,
-    strokeWidth: s
-  });
-}
-function Plug2({ size = 15 }) {
-  return /* @__PURE__ */ jsx_runtime.jsx(Plug, {
     size,
     strokeWidth: s
   });
@@ -44652,7 +44613,7 @@ function adOf(mesajlar) {
 var import_react27 = __toESM(require_react(), 1);
 
 // apps/web/src/shell/types.ts
-var SEKME_TURLERI = ["chat", "settings", "profile", "browser", "logs", "api", "terminal", "files", "svg", "dev"];
+var SEKME_TURLERI = ["chat", "settings", "browser", "logs", "terminal", "files", "svg", "dev"];
 function sekmeGecerli(x) {
   if (typeof x !== "object" || x === null)
     return false;
@@ -45172,12 +45133,6 @@ function Ray({ aktif, ai, onOpen, t }) {
     { kind: "logs", icon: /* @__PURE__ */ jsx_runtime27.jsx(LogIcon, {
       size: 17
     }), label: t("tab.logs") },
-    { kind: "api", icon: /* @__PURE__ */ jsx_runtime27.jsx(Plug2, {
-      size: 17
-    }), label: t("tab.api") },
-    { kind: "profile", icon: /* @__PURE__ */ jsx_runtime27.jsx(UserIcon, {
-      size: 17
-    }), label: t("profile.title") },
     { kind: "settings", icon: /* @__PURE__ */ jsx_runtime27.jsx(Settings, {
       size: 17
     }), label: t("tab.settings") },
@@ -45373,7 +45328,7 @@ function App() {
     closeActiveTab: () => sekmeKapat(aktifSekme),
     openSessions: () => setOturumAcik((v) => !v),
     openLogs: () => sekmeAc("logs"),
-    openApi: () => sekmeAc("api")
+    openApi: () => ayarAc("api")
   });
   const acikModeller = import_react33.useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
   const aktifProfil = profiller.find((p) => p.id === profilId) ?? profiller[0];
@@ -45606,12 +45561,8 @@ function App() {
     }
     if (s.kind === "settings")
       return t("tab.settings");
-    if (s.kind === "profile")
-      return t("profile.title");
     if (s.kind === "logs")
       return t("tab.logs");
-    if (s.kind === "api")
-      return t("tab.api");
     if (s.kind === "terminal")
       return t("tab.terminal");
     if (s.kind === "files")
@@ -45638,16 +45589,8 @@ function App() {
       return /* @__PURE__ */ jsx_runtime29.jsx(Globe2, {
         size: 12
       });
-    if (s.kind === "profile")
-      return /* @__PURE__ */ jsx_runtime29.jsx(UserIcon, {
-        size: 12
-      });
     if (s.kind === "logs")
       return /* @__PURE__ */ jsx_runtime29.jsx(LogIcon, {
-        size: 12
-      });
-    if (s.kind === "api")
-      return /* @__PURE__ */ jsx_runtime29.jsx(Plug2, {
         size: 12
       });
     if (s.kind === "terminal")
@@ -45988,33 +45931,6 @@ ${SAKAI_BILGI}`,
                   })
                 })
               }),
-              aktif.kind === "profile" && /* @__PURE__ */ jsx_runtime29.jsx("div", {
-                className: "panel panel-kaydir",
-                children: /* @__PURE__ */ jsx_runtime29.jsx(BoardShell, {
-                  ust: /* @__PURE__ */ jsx_runtime29.jsx("span", {
-                    className: "uk-baslik",
-                    children: t("profile.title")
-                  }),
-                  children: /* @__PURE__ */ jsx_runtime29.jsx("div", {
-                    className: "sayfa-icerik",
-                    children: /* @__PURE__ */ jsx_runtime29.jsx(ProfileView, {
-                      name: isim,
-                      persona: aktifProfil?.ad ?? "Default",
-                      lang: dil,
-                      gateway,
-                      version: SURUM,
-                      sessions: threads.length,
-                      messages: threads.reduce((a, x) => a + x.count, 0),
-                      models: modeller.length,
-                      tools: sayilar.tools ?? 0,
-                      agents: sayilar.agents ?? 0,
-                      flows: sayilar.workflows ?? 0,
-                      swarms: sayilar.swarms ?? 0,
-                      t
-                    })
-                  })
-                })
-              }),
               sekmeler.map((s) => {
                 if (s.kind !== "browser")
                   return null;
@@ -46107,38 +46023,6 @@ ${SAKAI_BILGI}`,
                     onCloseWhy: () => setWhy(null),
                     onClear: () => setOlaylar([]),
                     t
-                  })
-                })
-              }),
-              aktif.kind === "api" && /* @__PURE__ */ jsx_runtime29.jsx("div", {
-                className: "panel panel-kaydir",
-                children: /* @__PURE__ */ jsx_runtime29.jsx(ConsoleShell, {
-                  ust: /* @__PURE__ */ jsx_runtime29.jsxs(jsx_runtime29.Fragment, {
-                    children: [
-                      /* @__PURE__ */ jsx_runtime29.jsx("span", {
-                        className: "uk-baslik",
-                        children: t("tab.api")
-                      }),
-                      /* @__PURE__ */ jsx_runtime29.jsx("span", {
-                        className: "uk-aciklama",
-                        children: acik ? t("status.connected") : t("status.offline")
-                      }),
-                      /* @__PURE__ */ jsx_runtime29.jsx("span", {
-                        style: { flex: 1 }
-                      }),
-                      /* @__PURE__ */ jsx_runtime29.jsx("span", {
-                        className: "uk-aciklama",
-                        children: gateway
-                      })
-                    ]
-                  }),
-                  children: /* @__PURE__ */ jsx_runtime29.jsx("div", {
-                    className: "sayfa-icerik",
-                    children: /* @__PURE__ */ jsx_runtime29.jsx(ApiView, {
-                      gateway,
-                      acik,
-                      t
-                    })
                   })
                 })
               }),

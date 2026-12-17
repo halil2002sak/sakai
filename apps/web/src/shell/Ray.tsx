@@ -11,8 +11,6 @@ export function Ray({ aktif, ai, onOpen, t }: { aktif: SekmeKind | undefined; ai
     { kind: "terminal", icon: <TerminalIcon size={17} />, label: t("tab.terminal") },
     { kind: "files", icon: <FileIcon size={17} />, label: t("tab.files") },
     { kind: "logs", icon: <LogIcon size={17} />, label: t("tab.logs") },
-    { kind: "api", icon: <Plug size={17} />, label: t("tab.api") },
-    { kind: "profile", icon: <UserIcon size={17} />, label: t("profile.title") },
     { kind: "settings", icon: <SettingsIcon size={17} />, label: t("tab.settings") },
     { kind: "dev", icon: <Settings2Icon size={17} />, label: t("tab.dev") },
   ];
