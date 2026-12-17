@@ -2,13 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import paper from "paper";
 import {
-  MousePointer2, PenLine, Square, Circle, Minus, Type, Eraser,
-  Undo2, Redo2, ZoomIn, ZoomOut, Download, PanelLeft, PanelRight, Maximize2,
+  MousePointer2, PenLine, Square, Circle, Type, Eraser,
+  Undo2, Redo2, ZoomIn, ZoomOut, Download, PanelLeft, PanelRight, Maximize2, Magnet,
   Plus, X, FilePlus2, Image as ImageIcon,
 } from "lucide-react";
 import { useBelgeler } from "./state/useBelgeler";
 
-type Arac = "select" | "path" | "duvar" | "kolon" | "rect" | "ellipse" | "line" | "text" | "eraser";
+type Arac = "select" | "duvar" | "kolon" | "rect" | "ellipse" | "text" | "eraser";
 
 const GRUPLAR: { ad: string; araclar: { id: Arac; ad: string; tus: string; ikon: React.ReactNode }[] }[] = [
   { ad: "Seçim", araclar: [{ id: "select", ad: "Seç", tus: "V", ikon: <MousePointer2 size={16} /> }] },
@@ -22,8 +22,6 @@ const GRUPLAR: { ad: string; araclar: { id: Arac; ad: string; tus: string; ikon:
   {
     ad: "Çizim",
     araclar: [
-      { id: "path", ad: "Kalem", tus: "B", ikon: <PenLine size={16} /> },
-      { id: "line", ad: "Çizgi", tus: "L", ikon: <Minus size={16} /> },
       { id: "text", ad: "Metin", tus: "T", ikon: <Type size={16} /> },
     ],
   },
@@ -61,6 +59,9 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const gecmisRef = useRef<string[]>([]);
   const gecmisIdx = useRef(-1);
   const yeniRef = useRef<() => void>(() => {});
+  const izgaraRef = useRef<HTMLCanvasElement | null>(null);
+  const snapRef = useRef(true);
+  const [snapAcik, setSnapAcik] = useState(true);
   const tutamDrag = useRef<string | null>(null);
   const duvarBas = useRef<paper.Point | null>(null);
   const duvarPath = useRef<paper.Path | null>(null);
@@ -130,8 +131,13 @@ export function Editor(_props: { t?: (k: string) => string }) {
 
     const ta = new paper.Tool();
     ta.onMouseDown = (e: paper.ToolEvent) => {
-      const p = e.point;
       const a = aracRef.current;
+      let p = e.point;
+      if (a === "duvar" || a === "kolon") {
+        const st = 32, R = 8 / Math.max(0.01, view.zoom);
+        const soft = (v: number) => { const t = Math.round(v / st) * st; const d = Math.abs(t - v); if (d >= R) return v; const k = 1 - d / R; return v + (t - v) * (k * k); };
+        if (snapRef.current) p = new paper.Point(soft(p.x), soft(p.y));
+      }
       if (boslukRef.current) { sonRef.current = p; return; }
       if (a === "select") {
         const hit = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / view.zoom });
@@ -176,15 +182,12 @@ export function Editor(_props: { t?: (k: string) => string }) {
       } else {
         // cizim araclari
         let it: paper.Path;
-        if (a === "path") {
-          it = new paper.Path({ strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, strokeCap: "round", strokeJoin: "round" });
-          it.add(p);
-        } else if (a === "rect") {
+        if (a === "rect") {
           it = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(p.x, p.y, 0, 0), strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, fillColor: "#4a7fc0" });
         } else if (a === "ellipse") {
           it = new paper.Path.Ellipse({ rectangle: new paper.Rectangle(p.x, p.y, 0, 0), strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, fillColor: "#4a7fc0" });
         } else {
-          it = new paper.Path.Line({ from: p, to: p, strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom });
+          return;
         }
         cizenRef.current = it;
         basRef.current = p;
@@ -217,7 +220,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
       }
       const it = cizenRef.current; const b = basRef.current;
       if (!it || !b) return;
-      if (a === "path") { it.add(e.point); return; }
       const x = Math.min(b.x, e.point.x), y = Math.min(b.y, e.point.y);
       const w = Math.abs(e.point.x - b.x), h = Math.abs(e.point.y - b.y);
       if (a === "rect" || a === "ellipse") {
@@ -228,15 +230,12 @@ export function Editor(_props: { t?: (k: string) => string }) {
           ? new paper.Path.Rectangle({ rectangle: new paper.Rectangle(x, y, w, h), ...oz })
           : new paper.Path.Ellipse({ rectangle: new paper.Rectangle(x, y, w, h), ...oz });
         cizenRef.current = yeni;
-      } else if (a === "line") {
-        (it as paper.Path).lastSegment.point = e.point;
       }
     };
     ta.onMouseUp = () => {
       if (tutamDrag.current) { tutamDrag.current = null; tutamBas.current = null; kaydetGecmis(); kaydetBelge(); return; }
       if (aracRef.current === "select") { kaydetGecmis(); return; }
       if (!cizenRef.current) return;
-      if (aracRef.current === "path") (cizenRef.current as paper.Path).smooth?.();
       cizenRef.current = null; basRef.current = null;
       kaydetGecmis(); kaydetBelge();
     };
@@ -336,9 +335,52 @@ export function Editor(_props: { t?: (k: string) => string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [B.aktif?.id]);
 
+  // noktali izgara overlay (ekran uzayi; view.zoom/center'a gore)
+  useEffect(() => {
+    const k = izgaraRef.current; if (!k) return;
+    let raf = 0; let iptal = false;
+    const ciz = () => {
+      if (iptal) return;
+      const host = kapRef.current;
+      if (host && (k.width !== host.clientWidth || k.height !== host.clientHeight)) {
+        k.width = host.clientWidth; k.height = host.clientHeight;
+      }
+      const g = k.getContext("2d");
+      if (g) {
+        g.clearRect(0, 0, k.width, k.height);
+        try {
+          const v = paper.view;
+          const step = 32 * v.zoom; // ekran px
+          if (step >= 8) {
+            const o = v.projectToView(new paper.Point(0, 0));
+            const x0 = ((o.x % step) + step) % step, y0 = ((o.y % step) + step) % step;
+            g.fillStyle = "rgba(0,0,0,0.18)";
+            for (let x = x0; x < k.width; x += step) for (let y = y0; y < k.height; y += step) g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+          }
+        } catch { /* */ }
+      }
+      raf = requestAnimationFrame(ciz);
+    };
+    raf = requestAnimationFrame(ciz);
+    return () => { iptal = true; cancelAnimationFrame(raf); };
+  }, []);
+
   function aracSec(a: Arac) {
     if (a !== aracRef.current) { duvarBas.current = null; duvarPath.current = null; }
     setArac(a); aracRef.current = a;
+  }
+  /** Yumusak izgara yapistirma: ekran uzakligi R px icindeyse orantili ceker (dunya adimi 32) */
+  function snapNokta(pt: paper.Point): paper.Point {
+    if (!snapRef.current) return pt;
+    const step = 32, R = 8 / Math.max(0.01, paper.view.zoom);
+    const yumusak = (v: number) => {
+      const t = Math.round(v / step) * step;
+      const d = Math.abs(t - v);
+      if (d >= R) return v;
+      const k = 1 - d / R;
+      return v + (t - v) * (k * k);
+    };
+    return new paper.Point(yumusak(pt.x), yumusak(pt.y));
   }
   function yakinlastir(d: number) {
     const v = paper.view; if (!v) return;
@@ -410,6 +452,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
                 </div>
               ))}
               <div className="geo-svg-izgara geo-svg-alt">
+                <button type="button" className="geo-tool" title="Izgara yapıştırma" aria-label="Yapıştır" data-on={snapAcik ? 1 : 0}
+                  onClick={() => { const y = !snapAcik; setSnapAcik(y); snapRef.current = y; }}><Magnet size={15} /></button>
                 <button type="button" className="geo-tool" title="Geri al (Ctrl+Z)" aria-label="Geri al" onClick={() => {
                   const idx = gecmisIdx.current - 1;
                   if (idx < 0 || idx >= gecmisRef.current.length) return;
@@ -428,6 +472,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
 
           <div className="geo-svgtuval" ref={kapRef}>
             <canvas ref={cvRef} className="geo-paper-tuval" />
+            <canvas ref={izgaraRef} className="geo-paper-izgara" aria-hidden />
             {yukleniyor && <div className="geo-svg-yukleniyor">Yükleniyor…</div>}
           </div>
 
