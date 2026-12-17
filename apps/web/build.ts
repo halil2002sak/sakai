@@ -1,5 +1,6 @@
 // build.ts - arayuzu derler: Tailwind CSS + bundle.js
 import { join } from "node:path";
+import { copyFileSync } from "node:fs";
 import { geoWasmDerle } from "./geo-wasm";
 
 const dir = import.meta.dir;
@@ -31,5 +32,13 @@ if (!sonuc.success) {
 
 // 3) Rust geometri cekirdegi -> public/geo_core.wasm
 const wasmOk = await geoWasmDerle();
+excalKopya();
 
 console.log(`bundle yazildi: public/app.js (+ style.css)${wasmOk ? " (+ geo_core.wasm)" : ""}`);
+
+function excalKopya() {
+  try {
+    const k = join(import.meta.dir, "..", "..", "node_modules", "@excalidraw", "excalidraw", "dist", "prod", "index.css");
+    copyFileSync(k, join(import.meta.dir, "public", "excal.css"));
+  } catch {}
+}

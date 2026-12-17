@@ -2,6 +2,7 @@
 // Degisiklikler header'daki "Build & Reload" dugmesi (POST /__build) ile derlenir; otomatik reload yok.
 
 import { join } from "node:path";
+import { copyFileSync } from "node:fs";
 import { spawn } from "bun";
 import { geoWasmDerle } from "./geo-wasm";
 
@@ -54,6 +55,7 @@ async function derle(): Promise<boolean> {
   }
   // 3) Rust geometri cekirdegi -> public/geo_core.wasm
   await geoWasmDerle();
+  excalKopya();
   console.log(`bundle ${Math.round(performance.now() - t0)} ms`);
   return true;
 }
@@ -79,3 +81,10 @@ process.on("SIGINT", kapat);
 process.on("SIGTERM", kapat);
 
 console.log("dev: acilista derlendi; degisiklikler icin header'daki Build & Reload dugmesini kullan (Ctrl+C ile cik)");
+
+function excalKopya() {
+  try {
+    const k = join(import.meta.dir, "..", "..", "node_modules", "@excalidraw", "excalidraw", "dist", "prod", "index.css");
+    copyFileSync(k, join(import.meta.dir, "public", "excal.css"));
+  } catch {}
+}
