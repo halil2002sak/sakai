@@ -121,12 +121,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
     const cv = canvasRef.current; if (!cv || !size.W || !size.H) return;
     const shapeKind = tool === "wall" && shapeMode !== "line" ? shapeMode : tool;
     const isShapeDraft = draft && (shapeKind === "rect" || shapeKind === "circle");
-    // sayfa basligi (Sayfa araci): tab genisligi ekranda = offsetWidth * olcek(s); sayfa ust kenari bu aralikta kesilir
-    const ph0 = pheadRef.current;
-    const phS = Math.max(0.65, Math.min(2.5, V.camRef.current.zoom));
-    const pheadW = tool === "page" && ph0 ? ph0.offsetWidth * phS : 0;
     const ov: Overlay = {
-      pheadW,
+      pageTool: tool === "page",
       hoverWall, selected, rubber, pageDraft, snapPoint,
       draftLine: isShapeDraft ? null : draft,
       draftShape: isShapeDraft ? { kind: shapeKind as "rect" | "circle", ...draft! } : null,
@@ -140,30 +136,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
     };
     render(cv, size.W, size.H, doc, V.camRef.current, ov);
     if (miniRef.current) renderMini(miniRef.current, doc, V.camRef.current, size.W, size.H);
-    // sayfa başlığı: canvas ile AYNI frame'de, aynı kamera değerleriyle imperatif yerleştir
-    const ph = pheadRef.current;
-    if (ph) {
-      const cam = V.camRef.current;
-      const sp = toScreen(cam, page.x, page.y);
-      const z = cam.zoom;
-      const H0 = 26, W0 = 330;
-      // sayfa ayarlari (baslik) YALNIZ "Sayfa" araci seciliyken gorunur (sayfa ayarlari = sayfa aracinin ozelligi)
-      const visible = tool === "page" && sp.x + W0 * z > 0 && sp.x < size.W && sp.y > -H0 * z && sp.y - H0 * z < size.H;
-      ph.style.opacity = visible ? "1" : "0";
-      ph.style.pointerEvents = visible ? "auto" : "none";
-      if (visible) {
-        // not: scale() HTML metni bulaniklastirir; CSS zoom vektor metni keskin tutar
-        // baslik okunur kalsin: zoom 32%'de bile en az 0.65 olcekte gosterilir
-        const s = Math.max(0.65, Math.min(2.5, z));
-        // CSS zoom: vektor (keskin) olcekleme; zoom konumu da olcekledigi icin left/top s'e bolunur
-        const h = 30; // .geo-phead yuksekligi (px, olceksiz)
-        ph.style.transform = "";
-        ph.style.zoom = String(s);
-        ph.style.left = `${sp.x / s}px`;
-        // taban = canvas ust kenar cizgisi (s.y + 0.5) tam hizasinda — arada bosluk/kayma yok
-        ph.style.top = `${(sp.y + 0.5) / s - h}px`;
-      }
-    }
   });
 
   // tekerlek / touchpad: non-passive listener (preventDefault için)
@@ -192,7 +164,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
 
   // ÖZEL İMLEÇ (DOM): pointermove doğrudan transform yazar (React render yok → akıcı, tam fare noktası)
   const curRef = useRef<HTMLDivElement | null>(null);
-  const pheadRef = useRef<HTMLDivElement | null>(null);
   const zoomAcc = useRef(0);
   const zoomRaf = useRef<number | null>(null);
   const moveCursor = useCallback((e: { clientX: number; clientY: number }) => {
@@ -282,23 +253,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
         <div ref={stageRef} style={{ flex: 1, position: "relative", minWidth: 0, overflow: "hidden", cursor: tool === "pan" ? "grab" : "none" }}
           onPointerMove={moveCursor} onPointerLeave={() => { const d = curRef.current; if (d) d.style.opacity = "0"; }}>
           {toast && <div key={toast.id} className="geo-toast"><b>{toast.title}</b><span>{toast.hint}</span></div>}
-          {/* SAYFA BAŞLIĞI + AYARLAR: sayfanın hemen üstünde (konum/ölçek canvas ile aynı frame'de imperatif yazılır) */}
-          {(() => {
-            return (
-              <div ref={pheadRef} className="geo-phead" style={{ left: 0, top: 0, opacity: 0 }} onPointerDown={(e) => e.stopPropagation()}>
-                <input className="geo-phead-ad" value={page.name} title="Sayfa adı" aria-label="Sayfa adı"
-                  onChange={(e) => { e.stopPropagation(); D.patchPage(page.id, { name: e.target.value }); }} />
-                <input className="geo-phead-sz" type="number" value={page.w} min={60} title="Sayfa genişliği (px)" aria-label="Sayfa genişliği"
-                  onChange={(e) => { const w = Math.max(60, Math.round(Number(e.target.value) || page.w)); D.patchPage(page.id, { w }); }} />
-                <span className="geo-phead-x">×</span>
-                <input className="geo-phead-sz" type="number" value={page.h} min={60} title="Sayfa yüksekliği (px)" aria-label="Sayfa yüksekliği"
-                  onChange={(e) => { const h = Math.max(60, Math.round(Number(e.target.value) || page.h)); D.patchPage(page.id, { h }); }} />
-                <button type="button" className="geo-phead-btn" title="Yeni sayfa (birden çok sayfa)" onClick={() => D.addPageRect(page.x + page.w + 128, page.y, page.x + page.w + 128 + 1024, page.y + 1024)}>+</button>
-                <button type="button" className="geo-phead-btn" title="Sayfayı kopyala" onClick={() => D.duplicatePage(page.id)}>⧉</button>
-                <button type="button" className="geo-phead-btn geo-phead-sil" title="Sayfayı sil" aria-label="Sayfayı sil" onClick={() => { D.removePage(page.id); setSelected(new Set()); }}>Sil</button>
-              </div>
-            );
-          })()}
           <div ref={curRef} className="geo-cur" data-mode={tool === "pan" ? "pan" : tool === "select" || tool === "bend" ? "select" : tool === "eraser" ? "erase" : tool === "shape" ? "shape" : "draw"} aria-hidden />
 
           <CM.Root>
@@ -343,7 +297,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
       </div>
         </div>
         {menuPlaceholder}
-      {panelTab && <SidePanel tab={panelTab} setTab={setPanelTab} doc={doc} setDoc={D.setDoc} page={page} tool={tool} />}
+      {panelTab && <SidePanel tab={panelTab} setTab={setPanelTab} doc={doc} setDoc={D.setDoc} page={page} tool={tool}
+        onYeniSayfa={() => D.addPageRect(page.x + page.w + 128, page.y, page.x + page.w + 128 + 1024, page.y + 1024)}
+        onKopyaSayfa={() => D.duplicatePage(page.id)}
+        onSilSayfa={() => { D.removePage(page.id); setSelected(new Set()); }} />}
       </div>
       <div className="geo-status">
         <span>X <b>{cursorWorld.x}</b> Y <b>{cursorWorld.y}</b></span>

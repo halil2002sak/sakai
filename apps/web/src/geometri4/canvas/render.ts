@@ -45,10 +45,43 @@ export type Overlay = {
   selectedLoops?: string[][]; // duvar id'leri halkası
   /** duvar aracı tık-tık: ilk tık başlangıcı (sayfa-yerel) — imlece kesikli önizleme */
   wallStart?: { x: number; y: number } | null;
-  /** aktif sayfa basligi (Sayfa araci): ekran genisligi px — sayfa ust kenari bu aralikta kesilir */
-  pheadW?: number;
+  /** Sayfa araci: baslik tab'i canvas'ta cizilir (metin keskin, konum/zoom canvas ile ayni) */
+  pageTool?: boolean;
   cursor?: { x: number; y: number } | null; // sayfa-yerel imleç (tık-tık önizlemesi için)
 };
+
+/** Sayfa basligi tab'i: yazi olcusu/olcegi (ekran px) */
+const pheadFont = (s: number) => `600 ${(12 * s).toFixed(1)}px ui-sans-serif, system-ui, "Segoe UI", sans-serif`;
+const pheadMetin = (pg: Page) => `${pg.name} ${pg.w}×${pg.h}`;
+const pheadPad = (s: number) => 12 * s;
+
+/** Tab genisligi (ekran px) — canvas ust kenari bu aralikta kesilir */
+function baslikTabW(c: CanvasRenderingContext2D, pg: Page, s: number): number {
+  c.save(); c.font = pheadFont(s); const w = c.measureText(pheadMetin(pg)).width; c.restore();
+  return Math.min(w + pheadPad(s) * 2, 420 * s);
+}
+
+/** Tab cizimi: sayfanin sol ustunde, sayfa ust kenarine yapisik (konum/zoom canvas ile ayni, metin keskin) */
+function baslikTabCiz(c: CanvasRenderingContext2D, pg: Page, s: number, x: number, y: number) {
+  const w = baslikTabW(c, pg, s), h = 30 * s;
+  const r = 8 * s;
+  c.save();
+  // zemin
+  c.beginPath();
+  c.moveTo(x, y); c.lineTo(x, y - h + r); c.arcTo(x, y - h, x + r, y - h, r); c.lineTo(x + w - r, y - h);
+  c.arcTo(x + w, y - h, x + w, y - h + r, r); c.lineTo(x + w, y); c.closePath();
+  c.fillStyle = temaRenk().pageDark; c.globalAlpha = 1; c.fill();
+  // cerceve: sayfa cizgisiyle ayni tarz (1.5px #5b6a86), alt kenar yok (sayfa kenarina yapisik)
+  c.strokeStyle = "#5b6a86"; c.lineWidth = 1.5;
+  c.beginPath();
+  c.moveTo(x, y); c.lineTo(x, y - h + r); c.arcTo(x, y - h, x + r, y - h, r); c.lineTo(x + w - r, y - h);
+  c.arcTo(x + w, y - h, x + w, y - h + r, r); c.lineTo(x + w, y);
+  c.stroke();
+  // yazi
+  c.font = pheadFont(s); c.fillStyle = temaRenk().text; c.textBaseline = "middle"; c.textAlign = "left";
+  c.fillText(pheadMetin(pg), x + pheadPad(s), y - h / 2 + 0.5 * s);
+  c.restore();
+}
 
 export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, cam: Camera, ov: Overlay) {
   const dpr = window.devicePixelRatio || 1;
@@ -82,7 +115,8 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
     c.fillRect(s.x, s.y, e.x - s.x, e.y - s.y);
     c.strokeStyle = act ? "#5b6a86" : "#2a2e37"; c.lineWidth = act ? 1.5 : 1;
     // sayfa araci: baslik tab'i sayfa ust kenarina oturur → ust kenar tab araliginda kesilir (tab'dan sonra devam)
-    const tabW = act && ov.pheadW ? Math.min(ov.pheadW, e.x - s.x - 1) : 0;
+    const sTab = Math.max(0.65, Math.min(2.5, cam.zoom));
+    const tabW = act && ov.pageTool ? baslikTabW(c, pg, sTab) : 0;
     if (tabW > 0) {
       const x0 = s.x + 0.5, y0 = s.y + 0.5, x1 = e.x - 0.5, y1 = e.y - 0.5;
       c.beginPath();
@@ -91,6 +125,7 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
     } else {
       c.strokeRect(s.x + 0.5, s.y + 0.5, e.x - s.x - 1, e.y - s.y - 1);
     }
+    if (tabW > 0) baslikTabCiz(c, pg, sTab, s.x, s.y + 0.5);
     // etiket artık HTML başlıkta (.geo-phead) — canvas yazısı yok
   }
 

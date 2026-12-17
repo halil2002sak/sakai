@@ -42606,6 +42606,48 @@ var COL = {
   warn: "#ffb86b",
   snap: "#ff5da2"
 };
+var pheadFont = (s) => `600 ${(12 * s).toFixed(1)}px ui-sans-serif, system-ui, "Segoe UI", sans-serif`;
+var pheadMetin = (pg) => `${pg.name} ${pg.w}×${pg.h}`;
+var pheadPad = (s) => 12 * s;
+function baslikTabW(c, pg, s) {
+  c.save();
+  c.font = pheadFont(s);
+  const w = c.measureText(pheadMetin(pg)).width;
+  c.restore();
+  return Math.min(w + pheadPad(s) * 2, 420 * s);
+}
+function baslikTabCiz(c, pg, s, x, y) {
+  const w = baslikTabW(c, pg, s), h = 30 * s;
+  const r = 8 * s;
+  c.save();
+  c.beginPath();
+  c.moveTo(x, y);
+  c.lineTo(x, y - h + r);
+  c.arcTo(x, y - h, x + r, y - h, r);
+  c.lineTo(x + w - r, y - h);
+  c.arcTo(x + w, y - h, x + w, y - h + r, r);
+  c.lineTo(x + w, y);
+  c.closePath();
+  c.fillStyle = temaRenk().pageDark;
+  c.globalAlpha = 1;
+  c.fill();
+  c.strokeStyle = "#5b6a86";
+  c.lineWidth = 1.5;
+  c.beginPath();
+  c.moveTo(x, y);
+  c.lineTo(x, y - h + r);
+  c.arcTo(x, y - h, x + r, y - h, r);
+  c.lineTo(x + w - r, y - h);
+  c.arcTo(x + w, y - h, x + w, y - h + r, r);
+  c.lineTo(x + w, y);
+  c.stroke();
+  c.font = pheadFont(s);
+  c.fillStyle = temaRenk().text;
+  c.textBaseline = "middle";
+  c.textAlign = "left";
+  c.fillText(pheadMetin(pg), x + pheadPad(s), y - h / 2 + 0.5 * s);
+  c.restore();
+}
 function render(cv, W, H, doc, cam, ov) {
   const dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
@@ -42640,7 +42682,8 @@ function render(cv, W, H, doc, cam, ov) {
     c.fillRect(s.x, s.y, e.x - s.x, e.y - s.y);
     c.strokeStyle = act ? "#5b6a86" : "#2a2e37";
     c.lineWidth = act ? 1.5 : 1;
-    const tabW = act && ov.pheadW ? Math.min(ov.pheadW, e.x - s.x - 1) : 0;
+    const sTab = Math.max(0.65, Math.min(2.5, cam.zoom));
+    const tabW = act && ov.pageTool ? baslikTabW(c, pg, sTab) : 0;
     if (tabW > 0) {
       const x0 = s.x + 0.5, y0 = s.y + 0.5, x1 = e.x - 0.5, y1 = e.y - 0.5;
       c.beginPath();
@@ -42653,6 +42696,8 @@ function render(cv, W, H, doc, cam, ov) {
     } else {
       c.strokeRect(s.x + 0.5, s.y + 0.5, e.x - s.x - 1, e.y - s.y - 1);
     }
+    if (tabW > 0)
+      baslikTabCiz(c, pg, sTab, s.x, s.y + 0.5);
   }
   c.save();
   const ps = toScreen(cam, page.x, page.y);
@@ -43246,7 +43291,7 @@ function BarV2(p) {
 
 // apps/web/src/geometri4/ui/SidePanel.tsx
 var jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
-function SidePanel({ tab, setTab, doc, setDoc, page, tool }) {
+function SidePanel({ tab, setTab, doc, setDoc, page, tool, onYeniSayfa, onKopyaSayfa, onSilSayfa }) {
   if (!tab)
     return null;
   const s = doc;
@@ -43419,6 +43464,52 @@ function SidePanel({ tab, setTab, doc, setDoc, page, tool }) {
                     children: [
                       /* @__PURE__ */ jsx_runtime21.jsx("span", {
                         className: "geo-lbl",
+                        children: "Ad"
+                      }),
+                      /* @__PURE__ */ jsx_runtime21.jsx("input", {
+                        className: "geo-input flex-1",
+                        value: page.name,
+                        onChange: (e) => setPage({ name: e.target.value }),
+                        "aria-label": "Sayfa adı"
+                      })
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime21.jsxs("div", {
+                    className: "geo-row",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime21.jsx("span", {
+                        className: "geo-lbl",
+                        children: "Boyut"
+                      }),
+                      /* @__PURE__ */ jsx_runtime21.jsx("input", {
+                        className: "geo-input",
+                        style: { width: 62 },
+                        type: "number",
+                        min: 60,
+                        value: page.w,
+                        onChange: (e) => setPage({ w: Math.max(60, Math.round(Number(e.target.value) || page.w)) }),
+                        "aria-label": "Sayfa genişliği"
+                      }),
+                      /* @__PURE__ */ jsx_runtime21.jsx("span", {
+                        className: "geo-lbl",
+                        children: "×"
+                      }),
+                      /* @__PURE__ */ jsx_runtime21.jsx("input", {
+                        className: "geo-input",
+                        style: { width: 62 },
+                        type: "number",
+                        min: 60,
+                        value: page.h,
+                        onChange: (e) => setPage({ h: Math.max(60, Math.round(Number(e.target.value) || page.h)) }),
+                        "aria-label": "Sayfa yüksekliği"
+                      })
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime21.jsxs("div", {
+                    className: "geo-row",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime21.jsx("span", {
+                        className: "geo-lbl",
                         children: "Zemin"
                       }),
                       /* @__PURE__ */ jsx_runtime21.jsxs("select", {
@@ -43438,9 +43529,28 @@ function SidePanel({ tab, setTab, doc, setDoc, page, tool }) {
                       })
                     ]
                   }),
-                  /* @__PURE__ */ jsx_runtime21.jsx("p", {
-                    className: "geo-note",
-                    children: "Sayfa adı, boyutu ve silme: sayfanın üstündeki başlık çubuğunda."
+                  /* @__PURE__ */ jsx_runtime21.jsxs("div", {
+                    className: "geo-row",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime21.jsx("button", {
+                        type: "button",
+                        className: "geo-btn",
+                        onClick: onYeniSayfa,
+                        children: "+ Sayfa"
+                      }),
+                      /* @__PURE__ */ jsx_runtime21.jsx("button", {
+                        type: "button",
+                        className: "geo-btn",
+                        onClick: onKopyaSayfa,
+                        children: "Kopyala"
+                      }),
+                      /* @__PURE__ */ jsx_runtime21.jsx("button", {
+                        type: "button",
+                        className: "geo-btn",
+                        onClick: onSilSayfa,
+                        children: "Sil"
+                      })
+                    ]
                   })
                 ]
               })
@@ -43835,11 +43945,8 @@ function Editor(_props) {
       return;
     const shapeKind = tool === "wall" && shapeMode !== "line" ? shapeMode : tool;
     const isShapeDraft = draft && (shapeKind === "rect" || shapeKind === "circle");
-    const ph0 = pheadRef.current;
-    const phS = Math.max(0.65, Math.min(2.5, V.camRef.current.zoom));
-    const pheadW = tool === "page" && ph0 ? ph0.offsetWidth * phS : 0;
     const ov = {
-      pheadW,
+      pageTool: tool === "page",
       hoverWall,
       selected,
       rubber,
@@ -43858,24 +43965,6 @@ function Editor(_props) {
     render(cv, size.W, size.H, doc, V.camRef.current, ov);
     if (miniRef.current)
       renderMini(miniRef.current, doc, V.camRef.current, size.W, size.H);
-    const ph = pheadRef.current;
-    if (ph) {
-      const cam = V.camRef.current;
-      const sp = toScreen(cam, page.x, page.y);
-      const z = cam.zoom;
-      const H0 = 26, W0 = 330;
-      const visible = tool === "page" && sp.x + W0 * z > 0 && sp.x < size.W && sp.y > -H0 * z && sp.y - H0 * z < size.H;
-      ph.style.opacity = visible ? "1" : "0";
-      ph.style.pointerEvents = visible ? "auto" : "none";
-      if (visible) {
-        const s = Math.max(0.65, Math.min(2.5, z));
-        const h = 30;
-        ph.style.transform = "";
-        ph.style.zoom = String(s);
-        ph.style.left = `${sp.x / s}px`;
-        ph.style.top = `${(sp.y + 0.5) / s - h}px`;
-      }
-    }
   });
   import_react25.useEffect(() => {
     const st = stageRef.current;
@@ -43931,7 +44020,6 @@ function Editor(_props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [D, selected]);
   const curRef = import_react25.useRef(null);
-  const pheadRef = import_react25.useRef(null);
   const zoomAcc = import_react25.useRef(0);
   const zoomRaf = import_react25.useRef(null);
   const moveCursor = import_react25.useCallback((e) => {
@@ -44117,79 +44205,6 @@ function Editor(_props) {
                   })
                 ]
               }, toast.id),
-              (() => {
-                return /* @__PURE__ */ jsx_runtime22.jsxs("div", {
-                  ref: pheadRef,
-                  className: "geo-phead",
-                  style: { left: 0, top: 0, opacity: 0 },
-                  onPointerDown: (e) => e.stopPropagation(),
-                  children: [
-                    /* @__PURE__ */ jsx_runtime22.jsx("input", {
-                      className: "geo-phead-ad",
-                      value: page.name,
-                      title: "Sayfa adı",
-                      "aria-label": "Sayfa adı",
-                      onChange: (e) => {
-                        e.stopPropagation();
-                        D.patchPage(page.id, { name: e.target.value });
-                      }
-                    }),
-                    /* @__PURE__ */ jsx_runtime22.jsx("input", {
-                      className: "geo-phead-sz",
-                      type: "number",
-                      value: page.w,
-                      min: 60,
-                      title: "Sayfa genişliği (px)",
-                      "aria-label": "Sayfa genişliği",
-                      onChange: (e) => {
-                        const w = Math.max(60, Math.round(Number(e.target.value) || page.w));
-                        D.patchPage(page.id, { w });
-                      }
-                    }),
-                    /* @__PURE__ */ jsx_runtime22.jsx("span", {
-                      className: "geo-phead-x",
-                      children: "×"
-                    }),
-                    /* @__PURE__ */ jsx_runtime22.jsx("input", {
-                      className: "geo-phead-sz",
-                      type: "number",
-                      value: page.h,
-                      min: 60,
-                      title: "Sayfa yüksekliği (px)",
-                      "aria-label": "Sayfa yüksekliği",
-                      onChange: (e) => {
-                        const h = Math.max(60, Math.round(Number(e.target.value) || page.h));
-                        D.patchPage(page.id, { h });
-                      }
-                    }),
-                    /* @__PURE__ */ jsx_runtime22.jsx("button", {
-                      type: "button",
-                      className: "geo-phead-btn",
-                      title: "Yeni sayfa (birden çok sayfa)",
-                      onClick: () => D.addPageRect(page.x + page.w + 128, page.y, page.x + page.w + 128 + 1024, page.y + 1024),
-                      children: "+"
-                    }),
-                    /* @__PURE__ */ jsx_runtime22.jsx("button", {
-                      type: "button",
-                      className: "geo-phead-btn",
-                      title: "Sayfayı kopyala",
-                      onClick: () => D.duplicatePage(page.id),
-                      children: "⧉"
-                    }),
-                    /* @__PURE__ */ jsx_runtime22.jsx("button", {
-                      type: "button",
-                      className: "geo-phead-btn geo-phead-sil",
-                      title: "Sayfayı sil",
-                      "aria-label": "Sayfayı sil",
-                      onClick: () => {
-                        D.removePage(page.id);
-                        setSelected(new Set);
-                      },
-                      children: "Sil"
-                    })
-                  ]
-                });
-              })(),
               /* @__PURE__ */ jsx_runtime22.jsx("div", {
                 ref: curRef,
                 className: "geo-cur",
@@ -44353,7 +44368,13 @@ function Editor(_props) {
             doc,
             setDoc: D.setDoc,
             page,
-            tool
+            tool,
+            onYeniSayfa: () => D.addPageRect(page.x + page.w + 128, page.y, page.x + page.w + 128 + 1024, page.y + 1024),
+            onKopyaSayfa: () => D.duplicatePage(page.id),
+            onSilSayfa: () => {
+              D.removePage(page.id);
+              setSelected(new Set);
+            }
           })
         ]
       }),
