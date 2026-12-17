@@ -5,8 +5,8 @@ import type { Camera } from "../core/view";
 import { toScreen } from "../core/view";
 import { gridStep } from "../core/grid";
 import { findLoops } from "../core/loops";
-import type { Overlay } from "../canvas/render";
-import { COL, temaRenk } from "../canvas/render";
+import type { Overlay } from "./sahne-tipler";
+import { COL, temaRenk } from "./sahne-tipler";
 
 /** Duvari SVG path parcasina cevir: M a [Q ctrl b | L b] */
 function duvarD(a: Point, b: Point, ctrl: [number, number] | null | undefined): string {

@@ -10,11 +10,11 @@ import { useView } from "./state/useView";
 import { createInput, type Tool, type Ui } from "./canvas/input";
 import { toScreen } from "./core/view";
 import { selectedLoops } from "./core/shapes";
-import type { Overlay } from "./canvas/render";
+import type { Overlay } from "./ui/sahne-tipler";
 import { Sahne } from "./ui/Sahne";
 import { BarV2, TOOLS } from "./ui/BarV2";
 import { SidePanel } from "./ui/SidePanel";
-import { renderMini, miniTransform } from "./canvas/minimap";
+import { MiniHarita, miniTikla } from "./ui/MiniHarita";
 import { exportPNG, exportSVG } from "./export";
 
 export function Editor(_props: { t?: (k: string) => string }) {
@@ -36,7 +36,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [flash, setFlash] = useState(0);
   const [toast, setToast] = useState<{ id: number; title: string; hint: string } | null>(null);
   const [panelTab, setPanelTab] = useState<"settings" | "help" | null>(null);
-  const miniRef = useRef<HTMLCanvasElement | null>(null);
   const canvasRef = useRef<SVGSVGElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
@@ -117,11 +116,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [V.camRef, doc.sw, doc.activePage]);
 
-
-  // minimap (kucuk ayri canvas): her render'da ciz
-  useEffect(() => {
-    if (miniRef.current && size.W && size.H) renderMini(miniRef.current, doc, V.camRef.current, size.W, size.H);
-  });
 
   // tekerlek / touchpad: non-passive listener (preventDefault için)
   useEffect(() => {
@@ -286,17 +280,13 @@ export function Editor(_props: { t?: (k: string) => string }) {
             </CM.Portal>
           </CM.Root>
       {/* MİNİMAP */}
-      <div className="geo-mini" title="Mini harita — tıkla: oraya kaydır">
-        <canvas ref={miniRef} width={230} height={140}
-          onClick={(e) => {
-            const cv = miniRef.current; if (!cv) return;
-            const r = cv.getBoundingClientRect();
-            const mx = ((e.clientX - r.left) / r.width) * cv.width, my = ((e.clientY - r.top) / r.height) * cv.height;
-            const { sc, ox, oy } = miniTransform(doc, cv.width, cv.height, V.camRef.current, size.W, size.H);
-            const wx = (mx - ox) / sc, wy = (my - oy) / sc;
-            V.camRef.current = { ...V.camRef.current, ox: size.W / 2 - wx * V.camRef.current.zoom, oy: size.H / 2 - wy * V.camRef.current.zoom };
-            V.redraw();
-          }} />
+      <div className="geo-mini" title="Mini harita — tıkla: oraya kaydır"
+        onClick={(e) => {
+          const { x, y } = miniTikla(e, doc, V.camRef.current, size.W, size.H);
+          V.camRef.current = { ...V.camRef.current, ox: size.W / 2 - x * V.camRef.current.zoom, oy: size.H / 2 - y * V.camRef.current.zoom };
+          V.redraw();
+        }}>
+        <MiniHarita doc={doc} cam={V.camRef.current} W={size.W} H={size.H} />
       </div>
         </div>
         {menuPlaceholder}
