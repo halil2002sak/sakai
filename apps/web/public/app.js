@@ -51554,6 +51554,7 @@ function Editor(_props) {
   const [snapAcik, setSnapAcik] = import_react20.useState(true);
   const tutamDrag = import_react20.useRef(null);
   const duvarBas = import_react20.useRef(null);
+  const cimbiz = import_react20.useRef(null);
   const duvarPath = import_react20.useRef(null);
   const tutamBas = import_react20.useRef(null);
   import_react20.useEffect(() => {
@@ -51696,10 +51697,14 @@ function Editor(_props) {
         kaydetBelge();
       } else if (a === "eraser") {
         const hit = import_paper.default.project.hitTest(p, { fill: true, stroke: true, tolerance: 8 / view.zoom });
-        if (hit) {
+        if (hit && hit.item instanceof import_paper.default.Path && hit.location) {
+          cimbiz.current = { item: hit.item, a: hit.location, b: hit.location, surukle: false };
+        } else if (hit) {
           hit.item.remove();
           seciliRef.current = [];
           secimYenile();
+          kaydetGecmis();
+          kaydetBelge();
         }
       } else if (a === "text") {
         const y = window.prompt("Metin");
@@ -51726,6 +51731,15 @@ function Editor(_props) {
       if (boslukRef.current) {
         const v = import_paper.default.view;
         v.center = v.center.subtract(e.delta.divide(v.zoom));
+        return;
+      }
+      const cz = cimbiz.current;
+      if (a === "eraser" && cz) {
+        const loc = cz.item.getNearestLocation(e.point);
+        if (loc) {
+          cz.b = loc;
+          cz.surukle = true;
+        }
         return;
       }
       if (a === "select") {
@@ -51795,6 +51809,25 @@ function Editor(_props) {
       }
     };
     ta.onMouseUp = () => {
+      const cz = cimbiz.current;
+      if (aracRef.current === "eraser" && cz) {
+        cimbiz.current = null;
+        try {
+          if (cz.surukle) {
+            const [t1, t2] = cz.a.offset < cz.b.offset ? [cz.a, cz.b] : [cz.b, cz.a];
+            const p1 = cz.item.splitAt(t1.offset);
+            if (p1) {
+              const loc2 = p1.getNearestLocation(t2.point);
+              const p2 = loc2 ? p1.splitAt(loc2.offset) : null;
+              if (p2 && p1.segments.length)
+                p1.remove();
+            }
+            kaydetGecmis();
+            kaydetBelge();
+          }
+        } catch {}
+        return;
+      }
       if (tutamDrag.current) {
         const td = tutamDrag.current;
         tutamDrag.current = null;

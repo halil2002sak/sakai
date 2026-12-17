@@ -64,6 +64,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [snapAcik, setSnapAcik] = useState(true);
   const tutamDrag = useRef<string | null>(null);
   const duvarBas = useRef<paper.Point | null>(null);
+  const cimbiz = useRef<{ item: paper.Path; a: paper.CurveLocation; b: paper.CurveLocation; surukle: boolean } | null>(null);
   const duvarPath = useRef<paper.Path | null>(null);
   const tutamBas = useRef<{ p: paper.Point; b: paper.Rectangle } | null>(null);
 
@@ -186,7 +187,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
         kaydetGecmis(); kaydetBelge();
       } else if (a === "eraser") {
         const hit = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 8 / view.zoom });
-        if (hit) { hit.item.remove(); seciliRef.current = []; secimYenile(); }
+        if (hit && hit.item instanceof paper.Path && hit.location) {
+          // cimbiz: duvar uzerinde surukle -> iki kesim arasi parca sil (tiklama = tum duvar)
+          cimbiz.current = { item: hit.item, a: hit.location, b: hit.location, surukle: false };
+        } else if (hit) { hit.item.remove(); seciliRef.current = []; secimYenile(); kaydetGecmis(); kaydetBelge(); }
       } else if (a === "text") {
         const y = window.prompt("Metin");
         if (y) {
@@ -211,6 +215,12 @@ export function Editor(_props: { t?: (k: string) => string }) {
       const a = aracRef.current;
       if (boslukRef.current) {
         const v = paper.view; v.center = v.center.subtract(e.delta.divide(v.zoom));
+        return;
+      }
+      const cz = cimbiz.current;
+      if (a === "eraser" && cz) {
+        const loc = cz.item.getNearestLocation(e.point);
+        if (loc) { cz.b = loc; cz.surukle = true; }
         return;
       }
       if (a === "select") {
@@ -274,6 +284,24 @@ export function Editor(_props: { t?: (k: string) => string }) {
       }
     };
     ta.onMouseUp = () => {
+      const cz = cimbiz.current;
+      if (aracRef.current === "eraser" && cz) {
+        cimbiz.current = null;
+        try {
+          if (cz.surukle) {
+            const [t1, t2] = cz.a.offset < cz.b.offset ? [cz.a, cz.b] : [cz.b, cz.a];
+            // splitAt: orijinal bir parca kalir, donen deger diger parca
+            const p1 = cz.item.splitAt(t1.offset);            // cz.item = once, p1 = kalan
+            if (p1) {
+              const loc2 = p1.getNearestLocation(t2.point);
+              const p2 = loc2 ? p1.splitAt(loc2.offset) : null; // p1 = orta, p2 = son
+              if (p2 && p1.segments.length) p1.remove();        // ortadaki parcayi sil (cimbiz)
+            }
+            kaydetGecmis(); kaydetBelge();
+          }
+        } catch { /* */ }
+        return;
+      }
       if (tutamDrag.current) {
         const td = tutamDrag.current as unknown as { tutam?: string } | string | null;
         (tutamDrag as { current: unknown }).current = null; tutamBas.current = null;
