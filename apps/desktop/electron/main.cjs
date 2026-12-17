@@ -573,6 +573,44 @@ ipcMain.handle("term:shells", () => SHELLS);
 
 // --- api anahtari (gateway her zaman anahtar ister) ---
 
+// --- gateway koprusu: renderer dogrudan HTTP yapmaz, istek buradan 8520'ye gider ---
+
+function gwAnahtar() {
+  try {
+    const kk = process.env.SAKAI_POOLS || path.join(KAYNAK, "pools");
+    return JSON.parse(fs.readFileSync(path.join(kk, "api-key.json"), "utf8")).anahtar || "";
+  } catch { return ""; }
+}
+
+ipcMain.handle("gw:istek", async (event, istek) => {
+  const anahtar = gwAnahtar();
+  const hedef = new URL(`${GATEWAY_URL}${istek.yol}`);
+  const basliklar = { ...(istek.headers || {}) };
+  if (anahtar) basliklar.authorization = `Bearer ${anahtar}`;
+  if (istek.body) basliklar["content-length"] = Buffer.byteLength(istek.body);
+  const mod = require("node:http");
+  return await new Promise((resolve) => {
+    const req = mod.request(hedef, { method: istek.method || "GET", headers: basliklar }, (res) => {
+      const akis = String(res.headers["content-type"] || "").includes("text/event-stream");
+      if (akis) {
+        const id = istek.akisId || "";
+        res.on("data", (b) => { if (id) event.sender.send("gw:parca", id, b.toString("utf8")); });
+        res.on("end", () => { if (id) event.sender.send("gw:bitti", id); resolve({ durum: res.statusCode || 0, metin: "", akisId: id }); });
+        res.on("error", () => { if (id) event.sender.send("gw:bitti", id); resolve({ durum: 0, metin: "", akisId: id }); });
+        return;
+      }
+      let govde = "";
+      res.setEncoding("utf8");
+      res.on("data", (t) => { govde += t; });
+      res.on("end", () => resolve({ durum: res.statusCode || 0, metin: govde }));
+      res.on("error", () => resolve({ durum: 0, metin: "" }));
+    });
+    req.on("error", () => resolve({ durum: 0, metin: "" }));
+    if (istek.body) req.write(istek.body);
+    req.end();
+  });
+});
+
 ipcMain.handle("api:key", () => {
   try {
     const kok = process.env.SAKAI_POOLS || path.join(KAYNAK, "pools");

@@ -14675,8 +14675,94 @@ var APP_DATA_FILE = brand_default.dbFile;
 var import_react33 = __toESM(require_react(), 1);
 var import_client = __toESM(require_client(), 1);
 
+// apps/web/src/win.ts
+function winApi() {
+  return window.sakaiWin ?? null;
+}
+
 // apps/web/src/api.ts
 var VARSAYILAN = "http://127.0.0.1:8520";
+async function gwYap(gateway, yol, init = {}) {
+  const w = winApi();
+  if (w?.gateway) {
+    const r = await w.gateway({
+      method: init.method ?? "GET",
+      yol,
+      body: init.body,
+      headers: { ...init.headers ?? {}, ...yetkiBasliklari() }
+    });
+    return { durum: r.durum, metin: r.metin };
+  }
+  const r = await fetch(`${gateway}${yol}`, {
+    method: init.method ?? "GET",
+    headers: { ...init.headers ?? {}, ...yetkiBasliklari() },
+    ...init.body ? { body: init.body } : {}
+  });
+  return { durum: r.status, metin: await r.text() };
+}
+async function* gwAkisVer(gateway, yol, body) {
+  const w = winApi();
+  if (w?.gateway && w.gwAkis) {
+    const id = `ak-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const kuyruk = [];
+    let bit = false;
+    let uyandir = null;
+    const tetik = () => {
+      const u = uyandir;
+      uyandir = null;
+      u?.();
+    };
+    const dinle = w.gwAkis(id, (parca) => {
+      kuyruk.push(parca);
+      tetik();
+    }, () => {
+      bit = true;
+      tetik();
+    });
+    const r = await w.gateway({
+      method: "POST",
+      yol,
+      body,
+      headers: { "content-type": "application/json", ...yetkiBasliklari() },
+      akisId: id
+    });
+    if (r.durum < 200 || r.durum >= 300) {
+      dinle();
+      throw new Error(r.metin || `HTTP ${r.durum}`);
+    }
+    try {
+      while (true) {
+        if (kuyruk.length) {
+          yield kuyruk.shift();
+          continue;
+        }
+        if (bit)
+          break;
+        await new Promise((res) => {
+          uyandir = res;
+        });
+      }
+    } finally {
+      dinle();
+    }
+    return;
+  }
+  const r = await fetch(`${gateway}${yol}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...yetkiBasliklari() },
+    body
+  });
+  if (!r.ok || !r.body)
+    throw new Error(`HTTP ${r.status}`);
+  const okuyucu = r.body.getReader();
+  const cozucu = new TextDecoder;
+  while (true) {
+    const { done, value } = await okuyucu.read();
+    if (done)
+      break;
+    yield cozucu.decode(value, { stream: true });
+  }
+}
 var API_ANAHTAR = "";
 function anahtarAyarla(anahtar) {
   API_ANAHTAR = anahtar.trim();
@@ -14693,15 +14779,15 @@ function urlAyarla(v) {
   return t || VARSAYILAN;
 }
 async function al(gateway, yol) {
-  const r = await fetch(`${gateway}${yol}`, { headers: yetkiBasliklari() });
-  if (!r.ok)
-    throw new Error(`HTTP ${r.status}`);
-  return await r.json();
+  const r = await gwYap(gateway, yol);
+  if (r.durum < 200 || r.durum >= 300)
+    throw new Error(`HTTP ${r.durum}`);
+  return JSON.parse(r.metin);
 }
 async function saglik(gateway) {
   try {
-    const r = await fetch(`${gateway}/health`, { signal: AbortSignal.timeout(2500) });
-    return r.ok;
+    const r = await gwYap(gateway, "/health");
+    return r.durum >= 200 && r.durum < 300;
   } catch {
     return false;
   }
@@ -14715,14 +14801,20 @@ function tiers(g) {
   return al(g, "/sakai/v1/tiers");
 }
 async function yaz(gateway, yol, govde, method = "POST") {
-  const r = await fetch(`${gateway}${yol}`, {
+  const r = await gwYap(gateway, yol, {
     method,
-    headers: yetkiBasliklari({ "content-type": "application/json" }),
+    headers: { "content-type": "application/json" },
     ...govde === undefined ? {} : { body: JSON.stringify(govde) }
   });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok)
-    throw new Error(String(j.message ?? `HTTP ${r.status}`));
+  const j = (() => {
+    try {
+      return JSON.parse(r.metin);
+    } catch {
+      return {};
+    }
+  })();
+  if (r.durum < 200 || r.durum >= 300)
+    throw new Error(String(j.message ?? `HTTP ${r.durum}`));
   return j;
 }
 var saglayiciApi = {
@@ -14750,23 +14842,9 @@ var threadApi = {
   iceAktar: (g, items) => yaz(g, "/sakai/v1/threads/import", { items })
 };
 async function* akis(gateway, govde) {
-  const r = await fetch(`${gateway}/sakai/v1/calls`, {
-    method: "POST",
-    headers: yetkiBasliklari({ "content-type": "application/json" }),
-    body: JSON.stringify(govde)
-  });
-  if (!r.ok || !r.body) {
-    const h = await r.json().catch(() => ({}));
-    throw new Error(h.message || `HTTP ${r.status}`);
-  }
-  const okuyucu = r.body.getReader();
-  const cozucu = new TextDecoder;
   let tampon = "";
-  while (true) {
-    const { done, value } = await okuyucu.read();
-    if (done)
-      break;
-    tampon += cozucu.decode(value, { stream: true });
+  for await (const parca of gwAkisVer(gateway, "/sakai/v1/calls", JSON.stringify(govde))) {
+    tampon += parca;
     const parcalar = tampon.split(`
 
 `);
@@ -17052,13 +17130,6 @@ function Palette(props) {
 
 // apps/web/src/settings.tsx
 var import_react7 = __toESM(require_react(), 1);
-
-// apps/web/src/win.ts
-function winApi() {
-  return window.sakaiWin ?? null;
-}
-
-// apps/web/src/settings.tsx
 var jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
 var SIRA2 = [
   "general",

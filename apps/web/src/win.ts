@@ -17,6 +17,16 @@ export type WinApi = {
   api?: {
     key: () => Promise<string>;
   };
+  /** gateway'e uygulama ici (IPC) istek; renderer dogrudan HTTP yapmaz. */
+  gateway?: (istek: {
+    method: string;
+    yol: string;
+    body?: string;
+    headers?: Record<string, string>;
+    akisId?: string;
+  }) => Promise<{ durum: number; metin: string; akisId?: string }>;
+  /** akis (SSE) parcalari: id ile dinlenir */
+  gwAkis?: (id: string, onParca: (parca: string) => void, onBitti: () => void) => () => void;
   term: {
     shells: () => Promise<ShellDef[]>;
     create: (id: string, cols: number, rows: number, shell: string) => void;

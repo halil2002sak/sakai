@@ -1,5 +1,88 @@
 // api.ts - gateway istemcisi
+import { winApi } from "./win";
+
 export const VARSAYILAN = "http://127.0.0.1:8520";
+
+/**
+ * Tum gateway istekleri buradan gecer.
+ * Electron'da renderer dogrudan HTTP yapmaz: istek IPC ile ana surece, oradan gateway'e gider.
+ * (Tarayici yolu kapali; winApi yoksa normal fetch denenir — dev kolayligi.)
+ */
+export type GwSonuc = { durum: number; metin: string };
+
+export async function gwYap(
+  gateway: string,
+  yol: string,
+  init: { method?: string; body?: string; headers?: Record<string, string> } = {},
+): Promise<GwSonuc> {
+  const w = winApi();
+  if (w?.gateway) {
+    const r = await w.gateway({
+      method: init.method ?? "GET",
+      yol,
+      body: init.body,
+      headers: { ...(init.headers ?? {}), ...yetkiBasliklari() },
+    });
+    return { durum: r.durum, metin: r.metin };
+  }
+  const r = await fetch(`${gateway}${yol}`, {
+    method: init.method ?? "GET",
+    headers: { ...(init.headers ?? {}), ...yetkiBasliklari() },
+    ...(init.body ? { body: init.body } : {}),
+  });
+  return { durum: r.status, metin: await r.text() };
+}
+
+/** Akis (SSE): Electron'da IPC parcalari; tarayicida fetch stream. */
+export async function* gwAkisVer(
+  gateway: string,
+  yol: string,
+  body: string,
+): AsyncGenerator<string> {
+  const w = winApi();
+  if (w?.gateway && w.gwAkis) {
+    const id = `ak-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const kuyruk: string[] = [];
+    let bit = false;
+    let uyandir: (() => void) | null = null;
+    const tetik = () => { const u = uyandir; uyandir = null; u?.(); };
+    const dinle = w.gwAkis(id, (parca) => { kuyruk.push(parca); tetik(); }, () => { bit = true; tetik(); });
+    const r = await w.gateway({
+      method: "POST",
+      yol,
+      body,
+      headers: { "content-type": "application/json", ...yetkiBasliklari() },
+      akisId: id,
+    });
+    if (r.durum < 200 || r.durum >= 300) {
+      dinle();
+      throw new Error(r.metin || `HTTP ${r.durum}`);
+    }
+    try {
+      while (true) {
+        if (kuyruk.length) { yield kuyruk.shift()!; continue; }
+        if (bit) break;
+        await new Promise<void>((res) => { uyandir = res; });
+      }
+    } finally {
+      dinle();
+    }
+    return;
+  }
+  const r = await fetch(`${gateway}${yol}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...yetkiBasliklari() },
+    body,
+  });
+  if (!r.ok || !r.body) throw new Error(`HTTP ${r.status}`);
+  const okuyucu = r.body.getReader();
+  const cozucu = new TextDecoder();
+  while (true) {
+    const { done, value } = await okuyucu.read();
+    if (done) break;
+    yield cozucu.decode(value, { stream: true });
+  }
+}
 
 // API anahtari yalniz Electron preload'undan (winApi().api.key()) gelir; bellege alinir.
 // Gateway her istekte Bearer anahtari ister (localhost olsa bile).
@@ -95,15 +178,15 @@ export function urlAyarla(v: string): string {
 }
 
 async function al<T>(gateway: string, yol: string): Promise<T> {
-  const r = await fetch(`${gateway}${yol}`, { headers: yetkiBasliklari() });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return (await r.json()) as T;
+  const r = await gwYap(gateway, yol);
+  if (r.durum < 200 || r.durum >= 300) throw new Error(`HTTP ${r.durum}`);
+  return JSON.parse(r.metin) as T;
 }
 
 export async function saglik(gateway: string): Promise<boolean> {
   try {
-    const r = await fetch(`${gateway}/health`, { signal: AbortSignal.timeout(2500) });
-    return r.ok;
+    const r = await gwYap(gateway, "/health");
+    return r.durum >= 200 && r.durum < 300;
   } catch {
     return false;
   }
@@ -152,13 +235,13 @@ async function yaz<T>(
   govde?: unknown,
   method: "POST" | "DELETE" = "POST",
 ): Promise<T> {
-  const r = await fetch(`${gateway}${yol}`, {
+  const r = await gwYap(gateway, yol, {
     method,
-    headers: yetkiBasliklari({ "content-type": "application/json" }),
+    headers: { "content-type": "application/json" },
     ...(govde === undefined ? {} : { body: JSON.stringify(govde) }),
   });
-  const j = (await r.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!r.ok) throw new Error(String(j.message ?? `HTTP ${r.status}`));
+  const j = (() => { try { return JSON.parse(r.metin) as Record<string, unknown>; } catch { return {}; } })();
+  if (r.durum < 200 || r.durum >= 300) throw new Error(String(j.message ?? `HTTP ${r.durum}`));
   return j as T;
 }
 
@@ -234,26 +317,9 @@ export async function* akis(
   gateway: string,
   govde: unknown,
 ): AsyncGenerator<Olay> {
-  const r = await fetch(`${gateway}/sakai/v1/calls`, {
-    method: "POST",
-    headers: yetkiBasliklari({ "content-type": "application/json" }),
-    body: JSON.stringify(govde),
-  });
-
-  if (!r.ok || !r.body) {
-    const h = (await r.json().catch(() => ({}))) as { message?: string };
-    throw new Error(h.message || `HTTP ${r.status}`);
-  }
-
-  const okuyucu = r.body.getReader();
-  const cozucu = new TextDecoder();
   let tampon = "";
-
-  while (true) {
-    const { done, value } = await okuyucu.read();
-    if (done) break;
-    tampon += cozucu.decode(value, { stream: true });
-
+  for await (const parca of gwAkisVer(gateway, "/sakai/v1/calls", JSON.stringify(govde))) {
+    tampon += parca;
     const parcalar = tampon.split("\n\n");
     tampon = parcalar.pop() ?? "";
 

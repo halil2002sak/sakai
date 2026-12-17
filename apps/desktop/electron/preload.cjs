@@ -13,6 +13,18 @@ contextBridge.exposeInMainWorld("sakaiWin", {
   api: {
     key: () => ipcRenderer.invoke("api:key"),
   },
+  gateway: (istek) => ipcRenderer.invoke("gw:istek", istek),
+  gwAkis: (id, onParca, onBitti) => {
+    const p = (_e, xid, txt) => { if (xid === id) onParca(txt); };
+    const b = (_e, xid) => { if (xid === id) { bitir(); onBitti(); } };
+    const bitir = () => {
+      ipcRenderer.removeListener("gw:parca", p);
+      ipcRenderer.removeListener("gw:bitti", b);
+    };
+    ipcRenderer.on("gw:parca", p);
+    ipcRenderer.on("gw:bitti", b);
+    return bitir;
+  },
   term: {
     shells: () => ipcRenderer.invoke("term:shells"),
     create: (id, cols, rows, shell) => ipcRenderer.send("term:create", id, cols, rows, shell),
