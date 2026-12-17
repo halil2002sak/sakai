@@ -49,12 +49,12 @@
   .geo-cur { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 25; opacity: 0; will-change: transform; }
   .geo-cur::before, .geo-cur::after { content: ""; position: absolute; pointer-events: none; }
   /* çizim: ince çubuk (yukarı uzanır) + uçta pembe hedef noktası */
-  .geo-cur[data-mode="draw"]::before { left: -1.5px; top: -15px; width: 3px; height: 15px; border-radius: 2px; background: #f2f3f5; }
+  .geo-cur[data-mode="draw"]::before { left: -1.5px; top: -15px; width: 3px; height: 15px; border-radius: 2px; background: var(--text); }
   .geo-cur[data-mode="draw"]::after { left: -2.4px; top: -2.4px; width: 4.8px; height: 4.8px; border-radius: 50%; background: #ff5da2; }
   /* seç: ok */
-  .geo-cur[data-mode="select"]::before { left: 0; top: 0; width: 12px; height: 18px; background: #fff; clip-path: polygon(0 0, 0 13px, 3.2px 10.2px, 5.6px 15px, 7.6px 14px, 5.2px 9.4px, 9.6px 9.2px); }
+  .geo-cur[data-mode="select"]::before { left: 0; top: 0; width: 12px; height: 18px; background: var(--text); clip-path: polygon(0 0, 0 13px, 3.2px 10.2px, 5.6px 15px, 7.6px 14px, 5.2px 9.4px, 9.6px 9.2px); }
   /* silgi: çapraz cımbız */
-  .geo-cur[data-mode="erase"]::before { left: -8px; top: -8px; width: 16px; height: 16px; background: linear-gradient(45deg, transparent 44%, #ffd9d9 44%, #ffd9d9 56%, transparent 56%); }
+  .geo-cur[data-mode="erase"]::before { left: -8px; top: -8px; width: 16px; height: 16px; background: linear-gradient(45deg, transparent 44%, var(--bad) 44%, var(--bad) 56%, transparent 56%); }
   /* shape builder: kare */
   .geo-cur[data-mode="shape"]::before { left: -6px; top: -6px; width: 12px; height: 12px; background: rgba(127,180,255,.3); border: 1.5px solid #7fb4ff; }
   .geo-cur[data-mode="pan"]::before, .geo-cur[data-mode="pan"]::after { display: none; }

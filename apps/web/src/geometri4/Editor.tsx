@@ -11,7 +11,7 @@ import { createInput, type Tool, type Ui } from "./canvas/input";
 import { toScreen } from "./core/view";
 import { selectedLoops } from "./core/shapes";
 import type { Overlay } from "./ui/sahne-tipler";
-import { Sahne } from "./ui/Sahne";
+import { Sahne, baslikTabKutu } from "./ui/Sahne";
 import { BarV2, TOOLS } from "./ui/BarV2";
 import { SidePanel } from "./ui/SidePanel";
 import { MiniHarita, miniTikla } from "./ui/MiniHarita";
@@ -153,12 +153,21 @@ export function Editor(_props: { t?: (k: string) => string }) {
     d.style.opacity = "1";
   }, []);
   const onDown = (e: React.PointerEvent) => {
-    setPanelTab(null);
     const cv = canvasRef.current; if (!cv) return;
-    cv.setPointerCapture(e.pointerId);
     const r = cv.getBoundingClientRect();
+    const sx = e.clientX - r.left, sy = e.clientY - r.top;
+    // sayfa aracinda baslik tab'ina tikla → sayfa ayarlari paneli (sayfa olusturma degil)
+    if (tool === "page") {
+      const k = baslikTabKutu(page, V.camRef.current);
+      if (sx >= k.x && sx <= k.x + k.w && sy >= k.y && sy <= k.y + k.h) {
+        setPanelTab("settings");
+        return;
+      }
+    }
+    setPanelTab(null);
+    cv.setPointerCapture(e.pointerId);
     moveCursor(e);
-    input.onDown({ sx: e.clientX - r.left, sy: e.clientY - r.top, button: e.button, alt: e.altKey });
+    input.onDown({ sx, sy, button: e.button, alt: e.altKey });
   };
   const onMove = (e: React.PointerEvent) => {
     const cv = canvasRef.current; if (!cv) return;

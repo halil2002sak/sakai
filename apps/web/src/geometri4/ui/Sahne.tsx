@@ -8,6 +8,16 @@ import { findLoops } from "../core/loops";
 import type { Overlay } from "./sahne-tipler";
 import { COL, temaRenk } from "./sahne-tipler";
 
+/** Sayfa basligi tab kutusu (ekran koosil): tiklayinca ayarlar paneli acilir */
+export function baslikTabKutu(pg: Page, cam: Camera): { x: number; y: number; w: number; h: number } {
+  const s = Math.max(0.65, Math.min(2.5, cam.zoom));
+  const sp = toScreen(cam, pg.x, pg.y);
+  const pad = 12 * s;
+  const metin = `${pg.name} ${pg.w}×${pg.h}`;
+  const w = Math.min((metin.length * 7.2 + pad * 2) * s, 420 * s);
+  return { x: sp.x, y: sp.y - 30 * s, w, h: 30 * s };
+}
+
 /** Duvari SVG path parcasina cevir: M a [Q ctrl b | L b] */
 function duvarD(a: Point, b: Point, ctrl: [number, number] | null | undefined): string {
   return ctrl
@@ -195,8 +205,13 @@ export function Sahne(props: {
           );
         })}
 
-        {/* snap halkasi */}
-        {ov.snapPoint && <circle cx={ov.snapPoint.x} cy={ov.snapPoint.y} r={lw(9)} fill="none" stroke={COL.snap} strokeWidth={lw(1.6)} />}
+        {/* snap halkasi: ince, hafif + merkez noktasi (yapisirken hedef) */}
+        {ov.snapPoint && (
+          <g opacity={0.8}>
+            <circle cx={ov.snapPoint.x} cy={ov.snapPoint.y} r={lw(7)} fill="none" stroke={COL.snap} strokeWidth={lw(1.1)} />
+            <circle cx={ov.snapPoint.x} cy={ov.snapPoint.y} r={lw(1.8)} fill={COL.snap} />
+          </g>
+        )}
 
         {/* onizlemeler */}
         {ov.draftShape && (() => {

@@ -42609,6 +42609,14 @@ var COL = {
 
 // apps/web/src/geometri4/ui/Sahne.tsx
 var jsx_runtime20 = __toESM(require_jsx_runtime(), 1);
+function baslikTabKutu(pg, cam) {
+  const s = Math.max(0.65, Math.min(2.5, cam.zoom));
+  const sp = toScreen(cam, pg.x, pg.y);
+  const pad = 12 * s;
+  const metin = `${pg.name} ${pg.w}×${pg.h}`;
+  const w = Math.min((metin.length * 7.2 + pad * 2) * s, 420 * s);
+  return { x: sp.x, y: sp.y - 30 * s, w, h: 30 * s };
+}
 function duvarD(a, b, ctrl) {
   return ctrl ? `M ${a.x} ${a.y} Q ${ctrl[0]} ${ctrl[1]} ${b.x} ${b.y}` : `M ${a.x} ${a.y} L ${b.x} ${b.y}`;
 }
@@ -42899,13 +42907,24 @@ function Sahne(props) {
               ]
             }, `m${w.id}`);
           }),
-          ov.snapPoint && /* @__PURE__ */ jsx_runtime20.jsx("circle", {
-            cx: ov.snapPoint.x,
-            cy: ov.snapPoint.y,
-            r: lw(9),
-            fill: "none",
-            stroke: COL.snap,
-            strokeWidth: lw(1.6)
+          ov.snapPoint && /* @__PURE__ */ jsx_runtime20.jsxs("g", {
+            opacity: 0.8,
+            children: [
+              /* @__PURE__ */ jsx_runtime20.jsx("circle", {
+                cx: ov.snapPoint.x,
+                cy: ov.snapPoint.y,
+                r: lw(7),
+                fill: "none",
+                stroke: COL.snap,
+                strokeWidth: lw(1.1)
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsx("circle", {
+                cx: ov.snapPoint.x,
+                cy: ov.snapPoint.y,
+                r: lw(1.8),
+                fill: COL.snap
+              })
+            ]
           }),
           ov.draftShape && (() => {
             const d = ov.draftShape;
@@ -44085,14 +44104,22 @@ function Editor(_props) {
     d.style.opacity = "1";
   }, []);
   const onDown = (e) => {
-    setPanelTab(null);
     const cv = canvasRef.current;
     if (!cv)
       return;
-    cv.setPointerCapture(e.pointerId);
     const r = cv.getBoundingClientRect();
+    const sx = e.clientX - r.left, sy = e.clientY - r.top;
+    if (tool === "page") {
+      const k = baslikTabKutu(page, V.camRef.current);
+      if (sx >= k.x && sx <= k.x + k.w && sy >= k.y && sy <= k.y + k.h) {
+        setPanelTab("settings");
+        return;
+      }
+    }
+    setPanelTab(null);
+    cv.setPointerCapture(e.pointerId);
     moveCursor(e);
-    input.onDown({ sx: e.clientX - r.left, sy: e.clientY - r.top, button: e.button, alt: e.altKey });
+    input.onDown({ sx, sy, button: e.button, alt: e.altKey });
   };
   const onMove = (e) => {
     const cv = canvasRef.current;
