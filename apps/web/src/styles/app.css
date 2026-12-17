@@ -365,3 +365,33 @@
 /* SVG-Edit arac seridi: metinli dugmeler (dar geo-tool genisligini as) */
 .geo-svgtoolbar { flex-wrap: wrap; background: var(--panel); }
 .geo-svgtoolbar .geo-tool { width: auto; padding: 0 8px; height: 26px; font-size: 11.5px; white-space: nowrap; }
+
+/* SVG-Edit editor kabugu: modern cizim alani */
+.geo-svgedit { display: flex; flex-direction: column; flex: 1; min-height: 0; background: var(--bg); }
+.geo-svgtuval {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg-2);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 24px;
+}
+.geo-svgtuval-iç { position: relative; flex: none; }
+.geo-svgtuval-iç #svgcontent {
+  display: block;
+  background: #ffffff;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  box-shadow: none;
+}
+.geo-zoom-yazi { font-size: 11.5px; color: var(--muted); min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+.geo-btn-prim {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 28px; padding: 0 10px; border-radius: 8px;
+  border: 1px solid var(--line-2); background: var(--panel); color: var(--text);
+  font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.geo-btn-prim:hover { background: var(--panel-3); }

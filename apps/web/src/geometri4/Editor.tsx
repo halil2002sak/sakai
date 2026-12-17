@@ -1,6 +1,20 @@
-// geometri4/Editor.tsx - vektor editor: SVG-Edit cekirdegi (@svgedit/svgcanvas, MIT) + bizim arac seridi
+// geometri4/Editor.tsx - vektor editor: SVG-Edit cekirdegi (@svgedit/svgcanvas, MIT) + bizim tasarim
 import { useEffect, useRef, useState } from "react";
 import SvgCanvas from "@svgedit/svgcanvas";
+import {
+  MousePointer2,
+  PenLine,
+  Square,
+  Circle,
+  Minus,
+  Type,
+  Eraser,
+  Undo2,
+  Redo2,
+  ZoomIn,
+  ZoomOut,
+  Download,
+} from "lucide-react";
 
 const LS_SVG = "sakai_svg";
 const BOYUT = 1024;
@@ -16,18 +30,17 @@ type Cv = {
   redo: () => void;
   getSelectedElements: () => Element[];
   deleteSelectedElements: () => void;
-  setCurrentLayerName?: (n: string) => void;
   destroy?: () => void;
 };
 
-const ARACLAR: { id: string; mod: string; ad: string; tus: string }[] = [
-  { id: "select", mod: "select", ad: "Seç", tus: "V" },
-  { id: "path", mod: "path", ad: "Kalem (bezier)", tus: "B" },
-  { id: "rect", mod: "rect", ad: "Dikdörtgen", tus: "R" },
-  { id: "ellipse", mod: "ellipse", ad: "Elips", tus: "E" },
-  { id: "line", mod: "line", ad: "Çizgi", tus: "L" },
-  { id: "text", mod: "text", ad: "Metin", tus: "T" },
-  { id: "eraser", mod: "eraser", ad: "Silgi", tus: "X" },
+const ARACLAR: { id: string; mod: string; ad: string; tus: string; ikon: React.ReactNode }[] = [
+  { id: "select", mod: "select", ad: "Seç", tus: "V", ikon: <MousePointer2 size={15} /> },
+  { id: "path", mod: "path", ad: "Kalem (bezier)", tus: "B", ikon: <PenLine size={15} /> },
+  { id: "rect", mod: "rect", ad: "Dikdörtgen", tus: "R", ikon: <Square size={15} /> },
+  { id: "ellipse", mod: "ellipse", ad: "Elips", tus: "E", ikon: <Circle size={15} /> },
+  { id: "line", mod: "line", ad: "Çizgi", tus: "L", ikon: <Minus size={15} /> },
+  { id: "text", mod: "text", ad: "Metin", tus: "T", ikon: <Type size={15} /> },
+  { id: "eraser", mod: "eraser", ad: "Silgi", tus: "X", ikon: <Eraser size={15} /> },
 ];
 
 export function Editor(_props: { t?: (k: string) => string }) {
@@ -52,13 +65,11 @@ export function Editor(_props: { t?: (k: string) => string }) {
     } as never) as unknown as Cv;
     cvRef.current = cv;
 
-    // kayitli belgeyi yukle
     try {
       const kayit = localStorage.getItem(LS_SVG);
       if (kayit && kayit.includes("<svg")) cv.setSvgString(kayit, true);
     } catch { /* yok */ }
 
-    // otomatik kaydet (debounce'lu)
     let zaman: number | null = null;
     let son = "";
     const degisti = () => {
@@ -73,7 +84,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
     };
     try { cv.bind("changed", degisti); cv.bind("selected", degisti); } catch { /* */ }
 
-    // kisayollar (input/textarea haric)
     const tus = (e: KeyboardEvent) => {
       const t = (e.target as HTMLElement | null)?.tagName ?? "";
       if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT") return;
@@ -116,25 +126,35 @@ export function Editor(_props: { t?: (k: string) => string }) {
   }
 
   return (
-    <div className="geo-edit" style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", background: "var(--bg)" }}>
-      {/* arac seridi */}
-      <div className="geo-svgtoolbar" style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 8px", borderBottom: "1px solid var(--line)" }}>
-        {ARACLAR.map((a) => (
-          <button key={a.id} type="button" className="geo-tool" data-on={arac === a.id ? 1 : 0}
-            title={`${a.ad} (${a.tus})`} aria-label={a.ad} onClick={() => aracSec(a)}>
-            <span style={{ fontSize: 11 }}>{a.ad.split(" ")[0]}</span>
+    <div className="geo-edit geo-svgedit">
+      {/* araç çubuğu: kapsüllü ikon grubu */}
+      <div className="geo-bar2">
+        <div className="geo-bar2-r">
+          <div className="geo-pill">
+            {ARACLAR.map((a) => (
+              <button key={a.id} type="button" className="geo-tool" data-on={arac === a.id ? 1 : 0}
+                title={`${a.ad} (${a.tus})`} aria-label={a.ad} onClick={() => aracSec(a)}>
+                {a.ikon}
+              </button>
+            ))}
+          </div>
+          <div className="geo-pill">
+            <button type="button" className="geo-tool" title="Geri al (Ctrl+Z)" aria-label="Geri al" onClick={() => cvRef.current?.undo()}><Undo2 size={15} /></button>
+            <button type="button" className="geo-tool" title="Yinele (Ctrl+Y)" aria-label="Yinele" onClick={() => cvRef.current?.redo()}><Redo2 size={15} /></button>
+          </div>
+          <span className="flex-1" />
+          <div className="geo-pill geo-pill-pad">
+            <button type="button" className="geo-tool" title="Uzaklaş" aria-label="Uzaklaş" onClick={() => yakinlastir(-1)}><ZoomOut size={15} /></button>
+            <span className="geo-zoom-yazi">{zoom}%</span>
+            <button type="button" className="geo-tool" title="Yakınlaş" aria-label="Yakınlaş" onClick={() => yakinlastir(1)}><ZoomIn size={15} /></button>
+          </div>
+          <button type="button" className="geo-btn-prim" title="SVG indir" aria-label="SVG indir" onClick={svgIndir}>
+            <Download size={14} /> SVG
           </button>
-        ))}
-        <span style={{ flex: 1 }} />
-        <button type="button" className="geo-tool" title="Geri al (Ctrl+Z)" onClick={() => cvRef.current?.undo()}>↶</button>
-        <button type="button" className="geo-tool" title="Yinele (Ctrl+Y)" onClick={() => cvRef.current?.redo()}>↷</button>
-        <button type="button" className="geo-tool" title="Uzaklaş" onClick={() => yakinlastir(-1)}>−</button>
-        <span style={{ fontSize: 12, minWidth: 44, textAlign: "center" }}>{zoom}%</span>
-        <button type="button" className="geo-tool" title="Yakınlaş" onClick={() => yakinlastir(1)}>+</button>
-        <button type="button" className="geo-tool" title="SVG indir" onClick={svgIndir}>SVG</button>
+        </div>
       </div>
-      <div style={{ position: "relative", flex: 1, minHeight: 0, overflow: "auto", background: "var(--bg-2)" }}>
-        <div ref={kapRef} style={{ position: "absolute", inset: 0 }} />
+      <div className="geo-svgtuval">
+        <div ref={kapRef} className="geo-svgtuval-iç" />
       </div>
     </div>
   );
