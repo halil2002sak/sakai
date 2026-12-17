@@ -10,27 +10,9 @@
     <link rel="manifest" href="/manifest.json" />
     <link rel="stylesheet" href="/xterm.css" />
     <link rel="stylesheet" href="/style.css" />
-    <script>
-      window.addEventListener("error", (e) => {
-        document.body.innerHTML =
-          '<pre style="color:#ff8b8b;padding:16px;white-space:pre-wrap;font:12px monospace">ui error\n' +
-          (e.message || "unknown") +
-          "\n" +
-          (e.filename || "") +
-          ":" +
-          (e.lineno || 0) +
-          "</pre>";
-      });
-      window.addEventListener("unhandledrejection", (e) => {
-        document.body.innerHTML =
-          '<pre style="color:#ff8b8b;padding:16px;white-space:pre-wrap;font:12px monospace">promise error\n' +
-          ((e.reason && e.reason.message) || String(e.reason)) +
-          "</pre>";
-      });
-    </script>
   </head>
   <body>
     <div id="kok"></div>
-    <script type="module" src="/bundle.js"></script>
+    <script type="module" src="/app.js"></script>
   </body>
 </html>

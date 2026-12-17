@@ -17,7 +17,7 @@ if (css.exitCode !== 0) {
 const sonuc = await Bun.build({
   entrypoints: [join(dir, "src", "app.tsx")],
   outdir: join(dir, "public"),
-  naming: "bundle.js",
+  naming: "[name].[ext]",
   target: "browser",
   minify: false,
   define: { "process.env.NODE_ENV": '"production"' },
@@ -32,4 +32,4 @@ if (!sonuc.success) {
 // 3) Rust geometri cekirdegi -> public/geo_core.wasm
 const wasmOk = await geoWasmDerle();
 
-console.log(`bundle yazildi: public/bundle.js (+ style.css)${wasmOk ? " (+ geo_core.wasm)" : ""}`);
+console.log(`bundle yazildi: public/app.js (+ style.css)${wasmOk ? " (+ geo_core.wasm)" : ""}`);

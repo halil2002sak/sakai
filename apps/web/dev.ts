@@ -42,7 +42,7 @@ async function derle(): Promise<boolean> {
   const sonuc = await Bun.build({
     entrypoints: [join(dir, "src", "app.tsx")],
     outdir: join(dir, "public"),
-    naming: "bundle.js",
+    naming: "[name].[ext]",
     target: "browser",
     minify: false,
     define: { "process.env.NODE_ENV": '"production"' },

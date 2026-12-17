@@ -27,7 +27,7 @@ function tur(dosya: string): string {
   return TURLER[uzanti] ?? "application/octet-stream";
 }
 
-if (!(await Bun.file(join(KOK, "bundle.js")).exists())) {
+if (!(await Bun.file(join(KOK, "app.js")).exists())) {
   console.error("bundle yok. once: bun run build (apps/web)");
   process.exit(1);
 }
@@ -40,7 +40,7 @@ const sunucu = Bun.serve({
     const istenen = yol === "/" ? "/index.html" : yol;
 
     if (DEV && yol === "/__ver") {
-      const dosya = Bun.file(join(KOK, "bundle.js"));
+      const dosya = Bun.file(join(KOK, "app.js"));
       const varMi = await dosya.exists();
       return Response.json(
         { v: varMi ? `${dosya.lastModified}-${dosya.size}` : "0" },
