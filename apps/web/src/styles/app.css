@@ -395,3 +395,31 @@
   font-size: 11.5px; font-weight: 600; cursor: pointer;
 }
 .geo-btn-prim:hover { background: var(--panel-3); }
+
+/* SVG-Edit sag ozellik paneli */
+.geo-svgedit-govde { display: flex; flex: 1; min-height: 0; }
+.geo-svgpanel {
+  width: 236px;
+  flex: none;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: auto;
+}
+.geo-svgpanel-bas { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 2px; }
+.geo-svgpanel .geo-h { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); margin-top: 8px; }
+.geo-swlari { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.geo-sw {
+  width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--line-2);
+  cursor: pointer; padding: 0; flex: none;
+}
+.geo-sw:hover { transform: scale(1.06); }
+.geo-sw-yok { background: var(--panel-2); color: var(--muted); font-size: 12px; }
+.geo-svgpanel .geo-row { display: flex; align-items: center; gap: 6px; margin: 0; }
+.geo-svgpanel .geo-btn { height: 24px; font-size: 11px; padding: 0 8px; }
+
+/* Tailwind preflight svg'yi max-width:100% + height:auto yapar -> SVG-Edit tuvalleri sikisiyordu */
+.geo-svgtuval-iç #svgcontent { max-width: none; width: 1024px; height: 1024px; }

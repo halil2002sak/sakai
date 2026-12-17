@@ -77272,6 +77272,23 @@ wb.$id = Ze3, wb.$qq = Qe2, wb.$qa = $e3, wb.$click = et2, wb.encode64 = he3, wb
 var jsx_runtime20 = __toESM(require_jsx_runtime(), 1);
 var LS_SVG = "sakai_svg";
 var BOYUT = 1024;
+var PALETTE = ["#4a7fc0", "#e05a5a", "#4caf50", "#f0a030", "#9b59b6", "#22b8cf", "#1b1b19", "#ffffff"];
+function secimOzeti(cv) {
+  if (!cv)
+    return null;
+  try {
+    const els = cv.getSelectedElements();
+    if (!els.length)
+      return null;
+    const e = els[0];
+    const fill = e.getAttribute("fill") ?? "";
+    const stroke = e.getAttribute("stroke") ?? "";
+    const sw = Number(e.getAttribute("stroke-width") ?? 0) || 0;
+    return { adet: els.length, fill, stroke, sw };
+  } catch {
+    return null;
+  }
+}
 var ARACLAR = [
   { id: "select", mod: "select", ad: "Seç", tus: "V", ikon: /* @__PURE__ */ jsx_runtime20.jsx(MousePointer2, {
     size: 15
@@ -77300,6 +77317,7 @@ function Editor(_props) {
   const cvRef = import_react19.useRef(null);
   const [arac, setArac] = import_react19.useState("select");
   const [zoom, setZoom] = import_react19.useState(100);
+  const [secim, setSecim] = import_react19.useState(null);
   import_react19.useEffect(() => {
     const kap = kapRef.current;
     if (!kap)
@@ -77318,8 +77336,17 @@ function Editor(_props) {
     cvRef.current = cv;
     try {
       const kayit = localStorage.getItem(LS_SVG);
-      if (kayit && kayit.includes("<svg"))
-        cv.setSvgString(kayit, true);
+      if (kayit && kayit.includes("<svg")) {
+        const norm = kayit.replace(/<svg\b[^>]*>/, (m) => m.replace(/\swidth="[^"]*"/, ' width="1024"').replace(/\sheight="[^"]*"/, ' height="1024"').replace(/\sviewBox="[^"]*"/, ' viewBox="0 0 1024 1024"'));
+        const imp = cv.importSvgString;
+        cv.setSvgString(norm, true);
+        setTimeout(() => {
+          try {
+            cv.setZoom(1);
+            setZoom(Math.round((cv.getZoom() || 1) * 100));
+          } catch {}
+        }, 30);
+      }
     } catch {}
     let zaman = null;
     let son = "";
@@ -77337,9 +77364,12 @@ function Editor(_props) {
         } catch {}
       }, 500);
     };
+    const secimGuncelle = () => setSecim(secimOzeti(cv));
     try {
       cv.bind("changed", degisti);
       cv.bind("selected", degisti);
+      cv.bind("selected", secimGuncelle);
+      cv.bind("zoom", () => zoomTazele());
     } catch {}
     const tus = (e) => {
       const t = e.target?.tagName ?? "";
@@ -77388,10 +77418,76 @@ function Editor(_props) {
     setArac(a.id);
     cvRef.current?.setMode(a.mod);
   }
+  function zoomTazele() {
+    try {
+      setZoom(Math.round((cvRef.current?.getZoom() ?? 1) * 100));
+    } catch {}
+  }
   function yakinlastir(d) {
-    const z = Math.max(0.1, Math.min(8, zoom / 100 * Math.pow(1.06, d)));
+    const cv = cvRef.current;
+    if (!cv)
+      return;
+    const z = Math.max(0.1, Math.min(8, cv.getZoom() * Math.pow(1.06, d)));
+    cv.setZoom(z);
     setZoom(Math.round(z * 100));
-    cvRef.current?.setZoom(z);
+  }
+  function yeni() {
+    const cv = cvRef.current;
+    if (!cv)
+      return;
+    cv.setSvgString('<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"></svg>', true);
+    try {
+      localStorage.removeItem(LS_SVG);
+    } catch {}
+    setSecim(null);
+  }
+  function svgAc() {
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = ".svg,image/svg+xml";
+    inp.onchange = () => {
+      const f = inp.files?.[0];
+      if (!f)
+        return;
+      f.text().then((xml) => {
+        try {
+          cvRef.current?.setSvgString(xml);
+          setSecim(null);
+        } catch {}
+      });
+    };
+    inp.click();
+  }
+  function pngIndir() {
+    const cv = cvRef.current;
+    if (!cv)
+      return;
+    const s = cv.getSvgString();
+    if (!s)
+      return;
+    const img = new Image;
+    const url = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" }));
+    img.onload = () => {
+      const k = 1024;
+      const c = document.createElement("canvas");
+      c.width = k;
+      c.height = k;
+      const g = c.getContext("2d");
+      if (!g)
+        return;
+      g.drawImage(img, 0, 0, k, k);
+      URL.revokeObjectURL(url);
+      c.toBlob((b) => {
+        if (!b)
+          return;
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(b);
+        a.download = "sakai.png";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }, "image/png");
+    };
+    img.src = url;
   }
   function svgIndir() {
     const s = cvRef.current?.getSvgString();
@@ -77484,6 +77580,26 @@ function Editor(_props) {
                 })
               ]
             }),
+            /* @__PURE__ */ jsx_runtime20.jsx("button", {
+              type: "button",
+              className: "geo-tool",
+              title: "Yeni (temizle)",
+              "aria-label": "Temizle",
+              onClick: yeni,
+              children: /* @__PURE__ */ jsx_runtime20.jsx(Trash, {
+                size: 15
+              })
+            }),
+            /* @__PURE__ */ jsx_runtime20.jsx("button", {
+              type: "button",
+              className: "geo-tool",
+              title: "SVG dosyası aç",
+              "aria-label": "SVG aç",
+              onClick: svgAc,
+              children: /* @__PURE__ */ jsx_runtime20.jsx(FolderOpen, {
+                size: 15
+              })
+            }),
             /* @__PURE__ */ jsx_runtime20.jsxs("button", {
               type: "button",
               className: "geo-btn-prim",
@@ -77496,16 +77612,143 @@ function Editor(_props) {
                 }),
                 " SVG"
               ]
+            }),
+            /* @__PURE__ */ jsx_runtime20.jsxs("button", {
+              type: "button",
+              className: "geo-btn-prim",
+              title: "PNG indir",
+              "aria-label": "PNG indir",
+              onClick: pngIndir,
+              children: [
+                /* @__PURE__ */ jsx_runtime20.jsx(Download, {
+                  size: 14
+                }),
+                " PNG"
+              ]
             })
           ]
         })
       }),
-      /* @__PURE__ */ jsx_runtime20.jsx("div", {
-        className: "geo-svgtuval",
-        children: /* @__PURE__ */ jsx_runtime20.jsx("div", {
-          ref: kapRef,
-          className: "geo-svgtuval-iç"
-        })
+      /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+        className: "geo-svgedit-govde",
+        children: [
+          /* @__PURE__ */ jsx_runtime20.jsx("div", {
+            className: "geo-svgtuval",
+            children: /* @__PURE__ */ jsx_runtime20.jsx("div", {
+              ref: kapRef,
+              className: "geo-svgtuval-iç"
+            })
+          }),
+          /* @__PURE__ */ jsx_runtime20.jsxs("aside", {
+            className: "geo-svgpanel",
+            children: [
+              /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                className: "geo-svgpanel-bas",
+                children: secim ? `Seçili: ${secim.adet}` : "Özellikler"
+              }),
+              secim ? /* @__PURE__ */ jsx_runtime20.jsxs(jsx_runtime20.Fragment, {
+                children: [
+                  /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                    className: "geo-h",
+                    children: "Dolgu"
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                    className: "geo-swlari",
+                    children: [
+                      PALETTE.map((c) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                        type: "button",
+                        className: "geo-sw",
+                        title: c,
+                        style: { background: c },
+                        onClick: () => {
+                          cvRef.current?.setFillColor?.(c);
+                          setSecim(secimOzeti(cvRef.current));
+                        }
+                      }, c)),
+                      /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                        type: "button",
+                        className: "geo-sw geo-sw-yok",
+                        title: "Dolgu yok",
+                        onClick: () => {
+                          cvRef.current?.setFillColor?.("none");
+                          setSecim(secimOzeti(cvRef.current));
+                        },
+                        children: "∅"
+                      })
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                    className: "geo-h",
+                    children: "Çizgi"
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                    className: "geo-swlari",
+                    children: [
+                      PALETTE.map((c) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                        type: "button",
+                        className: "geo-sw",
+                        title: c,
+                        style: { background: c },
+                        onClick: () => {
+                          cvRef.current?.setStrokeColor?.(c);
+                          setSecim(secimOzeti(cvRef.current));
+                        }
+                      }, c)),
+                      /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                        type: "button",
+                        className: "geo-sw geo-sw-yok",
+                        title: "Çizgi yok",
+                        onClick: () => {
+                          cvRef.current?.setStrokeColor?.("none");
+                          setSecim(secimOzeti(cvRef.current));
+                        },
+                        children: "∅"
+                      })
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                    className: "geo-row",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                        className: "geo-lbl",
+                        children: "Kalınlık"
+                      }),
+                      /* @__PURE__ */ jsx_runtime20.jsx("input", {
+                        className: "geo-input",
+                        style: { width: 56 },
+                        type: "number",
+                        min: 0,
+                        max: 64,
+                        step: 0.5,
+                        value: secim.sw,
+                        onChange: (e) => {
+                          const w = Math.max(0, Number(e.target.value) || 0);
+                          cvRef.current?.setStrokeWidth?.(w);
+                        }
+                      })
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                    className: "geo-h",
+                    children: "Hizala"
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                    className: "geo-swlari",
+                    children: [["sol", "Sol"], ["orta", "Orta"], ["sağ", "Sağ"], ["üst", "Üst"], ["dikey", "Dikey"], ["alt", "Alt"]].map(([k, ad]) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                      type: "button",
+                      className: "geo-btn",
+                      onClick: () => cvRef.current?.alignSelectedElements?.(k),
+                      children: ad
+                    }, k))
+                  })
+                ]
+              }) : /* @__PURE__ */ jsx_runtime20.jsx("p", {
+                className: "geo-note",
+                children: "Bir öğe seçince dolgu, çizgi, kalınlık ve hizalama burada görünür."
+              })
+            ]
+          })
+        ]
       })
     ]
   });
