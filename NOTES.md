@@ -148,3 +148,13 @@
 5. `ANA-FIKIR.md` güncelle + commit (kullanıcı demeden commit YOK).
 - Değişiklik sonrası her seferinde: `bunx tsc --noEmit` + `bun test` + `bun run apps/web/build.ts`.
 - Yeni dosya kuralı: kısa yaz, küçük modüllere böl; refactor/güvenlik en sonda.
+
+## 2026-12-19 son durum (geometri4 + kabuk + tema + UI kuralları) — GÜNCEL
+- Aktif editör: **geometri4** (localStorage `sakai_geometri4`). geometri2/3 diskte, kullanılmıyor.
+- Editor: Kolon + Duvar araçları, T/Y bağlantı (duvar gövdesinden başla → kolon doğar + duvar bölünür), Esnet aracı, Seç (döngüsel seçim üst üste, taşıma, orta/uç tutamaç), cerrahi Silgi (tık=duvar, duvar üstünde sürükle=cımbız bölüm al), Shape Builder (Birleştir/Çıkar/Kesiştir/Ayır + palet), noktalı kağıt arkaplan, yumuşak snap, özel DOM imleç (silindir, canvas cursor:none), yumuşak zoom (easeOutCubic, step ×1.06), sayfa başlığı sayfaya bağlı & ölçekli (imperatif, canvas ile aynı frame), pan serbest (kamera sayfaya zıplamaz).
+- Kabuk: ray (12 uygulama), Command Center (Ctrl+K), kabuk şablonları. Tema: OS temasına otomatik (light→paper), renkten tema üretici (8 ton + 8 gri, WCAG kontrast garantili).
+- UI kuralı: .ui-btn[data-variant/size], .ui-iconbtn, .ui-input (renkler tema tokenından color-mix; KATMANSIZ — legacy button{color:inherit} ezmesin diye app.css sonunda). ui.tsx: Btn, Input. Codemod: scripts/btn_codemod.py (24 buton 11 dosyada dönüştürüldü; --dry destekli).
+- Codemode (Pi): settings.json defaultTools'a +codemode eklendi (global). Bundan sonra iş yükü tek araç codemode içinden tools.bash/grep/read... paralel; bağlam süzülmüş gelir.
+- Test: 56 test / 8 dosya (test/split.test.ts dahil). Doğrulama: bunx tsc --noEmit + bun test + bun run apps/web/build.ts (repo kökünden).
+- Kullanıcı tercihi: önce çizim mantığı; temizlik/rebranding sonra `moonsteer/` klasöründe. Kod adlandırma kararı (TR→EN) henüz verilmedi.
+
