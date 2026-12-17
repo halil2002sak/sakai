@@ -96,6 +96,15 @@ export function createInput(ctx: Ctx) {
 
   const local = (ui: Ui, sx: number, sy: number) => { const w = toWorld(ui.cam, sx, sy); return { x: w.x - ui.page.x, y: w.y - ui.page.y, wx: w.x, wy: w.y }; };
 
+  /** verilen duvar id'lerinin uç noktaları için taşıma drag'i */
+  const moveDragFor = (pg: Page, walls: Set<string>, x: number, y: number): Drag => {
+    const ids = new Set<string>();
+    for (const w of pg.walls) if (walls.has(w.id)) { ids.add(w.a); ids.add(w.b); }
+    const orig: Record<string, number[]> = {};
+    for (const id of ids) { const p = findPoint(pg, id); if (p) orig[id] = [p.x, p.y]; }
+    return { kind: "move", sx: x, sy: y, ids: [...ids], orig };
+  };
+
   const onDown = (e: { sx: number; sy: number; button: number; alt: boolean }) => {
     const ui = ctx.get();
     const q = local(ui, e.sx, e.sy);
@@ -162,6 +171,8 @@ export function createInput(ctx: Ctx) {
             ctx.setSelected(new Set()); ctx.status("Seçim bırakıldı"); return;
           }
           ctx.setSelected(new Set(cands[0]!)); ctx.status("Şekil seçildi");
+          // seç + aynı harekette sürüklenirse taşı
+          drag = moveDragFor(ui.page, cands[0]!, q.x, q.y);
           return;
         }
       } else {
@@ -187,6 +198,7 @@ export function createInput(ctx: Ctx) {
           const same = comp.size === ui.selected.size && [...comp].every((w) => ui.selected.has(w));
           ctx.setSelected(same ? new Set() : new Set(comp));
           ctx.status(same ? "Seçim bırakıldı" : "Şekil seçildi");
+          if (!same && ui.tool === "select") drag = moveDragFor(ui.page, comp, q.x, q.y);
           return;
         }
       }

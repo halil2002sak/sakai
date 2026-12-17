@@ -41213,6 +41213,21 @@ function createInput(ctx) {
     const w = toWorld(ui.cam, sx, sy);
     return { x: w.x - ui.page.x, y: w.y - ui.page.y, wx: w.x, wy: w.y };
   };
+  const moveDragFor = (pg, walls, x, y) => {
+    const ids = new Set;
+    for (const w of pg.walls)
+      if (walls.has(w.id)) {
+        ids.add(w.a);
+        ids.add(w.b);
+      }
+    const orig = {};
+    for (const id of ids) {
+      const p = findPoint(pg, id);
+      if (p)
+        orig[id] = [p.x, p.y];
+    }
+    return { kind: "move", sx: x, sy: y, ids: [...ids], orig };
+  };
   const onDown = (e) => {
     const ui = ctx.get();
     const q = local(ui, e.sx, e.sy);
@@ -41310,6 +41325,7 @@ function createInput(ctx) {
           }
           ctx.setSelected(new Set(cands[0]));
           ctx.status("Şekil seçildi");
+          drag = moveDragFor(ui.page, cands[0], q.x, q.y);
           return;
         }
       } else {
@@ -41337,6 +41353,8 @@ function createInput(ctx) {
           const same = comp.size === ui.selected.size && [...comp].every((w) => ui.selected.has(w));
           ctx.setSelected(same ? new Set : new Set(comp));
           ctx.status(same ? "Seçim bırakıldı" : "Şekil seçildi");
+          if (!same && ui.tool === "select")
+            drag = moveDragFor(ui.page, comp, q.x, q.y);
           return;
         }
       }
