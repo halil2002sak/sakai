@@ -31,7 +31,7 @@ export function zoomAroundCenter(W: number, H: number, c: Camera, zoomPct: numbe
 
 /** Bir adım zoom: yumuşak oransal (×1.12). dir=+1 yakınlaş, −1 uzaklaş. */
 export function stepZoomPct(cur: number, dir: number, min = 5, max = 4000) {
-  const nz = dir > 0 ? cur * 1.12 : cur / 1.12;
+  const nz = dir > 0 ? cur * 1.06 : cur / 1.06; // yumuşak/yavaş zoom adımı (önce 1.12)
   return Math.max(min, Math.min(max, Math.round(nz)));
 }
 

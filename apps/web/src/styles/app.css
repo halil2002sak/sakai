@@ -155,3 +155,10 @@
   .geo-preview canvas { @apply block; width: 240px; height: 135px; }
   .geo-mini { @apply absolute right-2.5 bottom-2.5 rounded-md overflow-hidden; width: 230px; height: 140px; border: 1px solid var(--line); background: var(--panel); }
 }
+  /* --- tema üretici (renkten 8 ton + gri 8 ton) --- */
+  .tema-uretici { display: flex; flex-direction: column; gap: 8px; padding: 10px 0 4px; border-top: 1px solid var(--line); margin-top: 12px; }
+  .tema-uretici-ust { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tema-uretici-ad { font-size: 11.5px; color: var(--muted); }
+  .tema-ton-seridi { display: flex; gap: 2px; }
+  .tema-ton-seridi span { width: 22px; height: 16px; border-radius: 3px; border: 1px solid var(--line-2); }
+  .tema-ton-seridi span:nth-child(9) { margin-left: 8px; }

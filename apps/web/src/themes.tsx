@@ -1,7 +1,7 @@
 // themes.tsx - tema secimi ve renk duzenleyici.
 import { useState } from "react";
 import { Switch } from "./ui";
-import { TEMA_RENKLERI, type Tema } from "./theme";
+import { TEMA_RENKLERI, temaUret, griPalet, tonPaleti, type Tema } from "./theme";
 
 function onizleme(t: Tema) {
   return (
@@ -11,6 +11,28 @@ function onizleme(t: Tema) {
       <span className="t-muted" style={{ background: t.colors.muted }} />
       <span className="t-accent" style={{ background: t.colors.accent }} />
     </span>
+  );
+}
+
+function Uretici({ onKaydet, t }: { onKaydet: (t: Tema) => void; t: (k: string) => string }) {
+  const [taban, setTaban] = useState("#c8443c");
+  const [koyu, setKoyu] = useState(true);
+  const ton = tonPaleti(taban, 8), gri = griPalet(8);
+  return (
+    <div className="tema-uretici">
+      <div className="tema-uretici-ust">
+        <span className="tema-uretici-ad">{t("theme.generate")}</span>
+        <input type="color" value={taban} onChange={(e) => setTaban(e.target.value)} title={t("theme.baseColor")} />
+        <label className="tema-koyu"><Switch checked={koyu} onChange={setKoyu} />{t("theme.dark")}</label>
+        <button type="button" className="sayfa-btn" onClick={() => onKaydet(temaUret(`${t("theme.custom")} ${taban.slice(1)}`, taban, koyu))}>
+          {t("theme.generateAction")}
+        </button>
+      </div>
+      <div className="tema-ton-seridi" title="8 ton (koyu → açık)">
+        {ton.map((c, i) => <span key={i} style={{ background: c }} title={c} />)}
+        {gri.map((c, i) => <span key={`g${i}`} style={{ background: c }} title={c} />)}
+      </div>
+    </div>
   );
 }
 
@@ -70,6 +92,8 @@ export function ThemesView(props: {
           </button>
         )}
       </div>
+
+      <Uretici onKaydet={props.onKaydet} t={t} />
 
       {secili && (
         <div className="tema-editor">

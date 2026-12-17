@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Level, Secim, Tier } from "../api";
 import type { Dil } from "../i18n";
-import { HAZIR_TEMALAR, temalariOku, temaUygula, type Tema } from "../theme";
+import { HAZIR_TEMALAR, osAcikTema, temalariOku, temaUygula, type Tema } from "../theme";
 import { oku, yaz } from "./storage";
 
 export function useAyarlar() {
@@ -10,7 +10,7 @@ export function useAyarlar() {
   const [ozelTemalar, setOzelTemalar] = useState<Tema[]>(() =>
     temalariOku(oku<unknown>("sakai_temalar", [])),
   );
-  const [temaId, setTemaId] = useState(() => localStorage.getItem("sakai_tema") ?? "graphite");
+  const [temaId, setTemaId] = useState(() => localStorage.getItem("sakai_tema") ?? (osAcikTema() ? "paper" : "graphite"));
   const [tier, setTier] = useState<Tier>(() => oku<Tier>("sakai_tier", "auto"));
   const [effort, setEffort] = useState<Secim>(() => oku<Secim>("sakai_effort", "low"));
   const [rounds, setRounds] = useState<Secim>(() => oku<Secim>("sakai_rounds", "low"));
@@ -23,6 +23,14 @@ export function useAyarlar() {
   const temalar = useMemo(() => [...HAZIR_TEMALAR, ...ozelTemalar], [ozelTemalar]);
   const aktifTema = temalar.find((x) => x.id === temaId) ?? temalar[0]!;
   useEffect(() => { temaUygula(aktifTema); }, [aktifTema]);
+  // işletim sistemi teması değişince (kullanıcı elle tema seçmediyse) otomatik uy
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    const h = () => { if (!localStorage.getItem("sakai_tema")) setTemaId(mq.matches ? "paper" : "graphite"); };
+    mq.addEventListener?.("change", h);
+    return () => mq.removeEventListener?.("change", h);
+  }, []);
 
   // ayar değişince kalıcı yaz
   const yazTercih = <K extends string>(anahtar: string, deger: unknown) => { yaz(anahtar, deger); void (anahtar as K); };

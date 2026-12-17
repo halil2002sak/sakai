@@ -14883,6 +14883,10 @@ var en = {
   "theme.light": "Light",
   "theme.new": "New theme",
   "theme.edit": "Edit",
+  "theme.generate": "Generate from color",
+  "theme.generateAction": "Create theme",
+  "theme.baseColor": "Base color",
+  "theme.custom": "Custom",
   "theme.delete": "Delete",
   "theme.deleteAsk": "Delete this theme?",
   "settings.accountHint": "Local account and counts.",
@@ -15194,6 +15198,10 @@ var tr = {
   "theme.light": "Açık",
   "theme.new": "Yeni tema",
   "theme.edit": "Düzenle",
+  "theme.generate": "Renkten tema üret",
+  "theme.generateAction": "Tema oluştur",
+  "theme.baseColor": "Baz renk",
+  "theme.custom": "Özel",
   "theme.delete": "Sil",
   "theme.deleteAsk": "Bu tema silinsin mi?",
   "settings.accountHint": "Yerel hesap ve sayımlar.",
@@ -18632,6 +18640,104 @@ function temaUygula(t) {
     kok.style.setProperty(`--${k}`, t.colors[k]);
   kok.style.colorScheme = t.dark ? "dark" : "light";
 }
+function hexHsl(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m)
+    return { h: 0, s: 0, l: 0 };
+  const n = parseInt(m[1], 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  const l = (mx + mn) / 2, s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (d !== 0) {
+    h = mx === r ? (g - b) / d % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60;
+    if (h < 0)
+      h += 360;
+  }
+  return { h, s, l };
+}
+function hslHex({ h, s, l }) {
+  const c = (1 - Math.abs(2 * l - 1)) * s, hp = (h % 360 + 360) % 360 / 60, x = c * (1 - Math.abs(hp % 2 - 1));
+  const m = l - c / 2;
+  let r = 0, g = 0, b = 0;
+  if (hp < 1) {
+    r = c;
+    g = x;
+  } else if (hp < 2) {
+    r = x;
+    g = c;
+  } else if (hp < 3) {
+    g = c;
+    b = x;
+  } else if (hp < 4) {
+    g = x;
+    b = c;
+  } else if (hp < 5) {
+    r = x;
+    b = c;
+  } else {
+    r = c;
+    b = x;
+  }
+  const to = (v) => Math.round((v + m) * 255).toString(16).padStart(2, "0");
+  return `#${to(r)}${to(g)}${to(b)}`;
+}
+function tonPaleti(taban, n = 8) {
+  const { h, s } = hexHsl(taban);
+  const out = [];
+  for (let i = 0;i < n; i++) {
+    const t = i / (n - 1);
+    const l = 0.08 + t * 0.84;
+    const sat = Math.max(0.06, Math.min(0.9, s * (0.55 + 0.45 * Math.sin(Math.PI * t))));
+    out.push(hslHex({ h, s: sat, l }));
+  }
+  return out;
+}
+function griPalet(n = 8) {
+  return Array.from({ length: n }, (_, i) => {
+    const v = Math.round(i / (n - 1) * 255).toString(16).padStart(2, "0");
+    return `#${v}${v}${v}`;
+  });
+}
+function temaUret(ad, tabanHex, dark) {
+  const g = griPalet(8);
+  const t = tonPaleti(tabanHex, 8);
+  const G = (i) => dark ? g[i] : g[7 - i];
+  const tOn = (i) => dark ? t[i] : t[7 - i];
+  const colors = {
+    bg: G(0),
+    "bg-2": G(1),
+    panel: G(1),
+    "panel-2": G(2),
+    "panel-3": G(3),
+    line: G(2),
+    "line-2": G(4),
+    text: dark ? g[7] : g[0],
+    muted: dark ? g[4] : g[3],
+    faint: dark ? g[3] : g[4],
+    accent: tOn(6),
+    "accent-soft": dark ? t[1] : t[6],
+    ok: "#3fae6c",
+    bad: "#e05a5a",
+    warn: "#d9a530",
+    "ok-bg": dark ? "#10241a" : "#e3f2e8",
+    "ok-line": dark ? "#1f4a2c" : "#bfdccb",
+    "bad-bg": dark ? "#2a1518" : "#f8e4e2",
+    "bad-line": dark ? "#52242a" : "#e6c3bf",
+    "danger-bg": dark ? "#2b1a1d" : "#f7e3e1",
+    "danger-solid": dark ? "#8a2424" : "#b3261e",
+    scroll: G(4),
+    "scroll-hover": G(5)
+  };
+  return { id: `t-${Date.now().toString(36)}${Math.floor(Math.random() * 1000).toString(36)}`, ad, dark, colors };
+}
+function osAcikTema() {
+  try {
+    return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches;
+  } catch {
+    return false;
+  }
+}
 
 // apps/web/src/themes.tsx
 var jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
@@ -18655,6 +18761,61 @@ function onizleme(t) {
       /* @__PURE__ */ jsx_runtime10.jsx("span", {
         className: "t-accent",
         style: { background: t.colors.accent }
+      })
+    ]
+  });
+}
+function Uretici({ onKaydet, t }) {
+  const [taban, setTaban] = import_react11.useState("#c8443c");
+  const [koyu, setKoyu] = import_react11.useState(true);
+  const ton = tonPaleti(taban, 8), gri = griPalet(8);
+  return /* @__PURE__ */ jsx_runtime10.jsxs("div", {
+    className: "tema-uretici",
+    children: [
+      /* @__PURE__ */ jsx_runtime10.jsxs("div", {
+        className: "tema-uretici-ust",
+        children: [
+          /* @__PURE__ */ jsx_runtime10.jsx("span", {
+            className: "tema-uretici-ad",
+            children: t("theme.generate")
+          }),
+          /* @__PURE__ */ jsx_runtime10.jsx("input", {
+            type: "color",
+            value: taban,
+            onChange: (e) => setTaban(e.target.value),
+            title: t("theme.baseColor")
+          }),
+          /* @__PURE__ */ jsx_runtime10.jsxs("label", {
+            className: "tema-koyu",
+            children: [
+              /* @__PURE__ */ jsx_runtime10.jsx(Switch, {
+                checked: koyu,
+                onChange: setKoyu
+              }),
+              t("theme.dark")
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime10.jsx("button", {
+            type: "button",
+            className: "sayfa-btn",
+            onClick: () => onKaydet(temaUret(`${t("theme.custom")} ${taban.slice(1)}`, taban, koyu)),
+            children: t("theme.generateAction")
+          })
+        ]
+      }),
+      /* @__PURE__ */ jsx_runtime10.jsxs("div", {
+        className: "tema-ton-seridi",
+        title: "8 ton (koyu → açık)",
+        children: [
+          ton.map((c, i) => /* @__PURE__ */ jsx_runtime10.jsx("span", {
+            style: { background: c },
+            title: c
+          }, i)),
+          gri.map((c, i) => /* @__PURE__ */ jsx_runtime10.jsx("span", {
+            style: { background: c },
+            title: c
+          }, `g${i}`))
+        ]
       })
     ]
   });
@@ -18728,6 +18889,10 @@ function ThemesView(props) {
             ]
           })
         ]
+      }),
+      /* @__PURE__ */ jsx_runtime10.jsx(Uretici, {
+        onKaydet: props.onKaydet,
+        t
       }),
       secili && /* @__PURE__ */ jsx_runtime10.jsxs("div", {
         className: "tema-editor",
@@ -40709,7 +40874,7 @@ function zoomAroundCenter(W, H, c, zoomPct) {
   return { ox: W / 2 - cx * z, oy: H / 2 - cy * z, zoom: z };
 }
 function stepZoomPct(cur, dir, min = 5, max = 4000) {
-  const nz = dir > 0 ? cur * 1.12 : cur / 1.12;
+  const nz = dir > 0 ? cur * 1.06 : cur / 1.06;
   return Math.max(min, Math.min(max, Math.round(nz)));
 }
 
@@ -44662,7 +44827,7 @@ var import_react30 = __toESM(require_react(), 1);
 function useAyarlar() {
   const [dil, setDil] = import_react30.useState(() => oku("sakai_lang", "en"));
   const [ozelTemalar, setOzelTemalar] = import_react30.useState(() => temalariOku(oku("sakai_temalar", [])));
-  const [temaId, setTemaId] = import_react30.useState(() => localStorage.getItem("sakai_tema") ?? "graphite");
+  const [temaId, setTemaId] = import_react30.useState(() => localStorage.getItem("sakai_tema") ?? (osAcikTema() ? "paper" : "graphite"));
   const [tier, setTier] = import_react30.useState(() => oku("sakai_tier", "auto"));
   const [effort, setEffort] = import_react30.useState(() => oku("sakai_effort", "low"));
   const [rounds, setRounds] = import_react30.useState(() => oku("sakai_rounds", "low"));
@@ -44676,6 +44841,17 @@ function useAyarlar() {
   import_react30.useEffect(() => {
     temaUygula(aktifTema);
   }, [aktifTema]);
+  import_react30.useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia)
+      return;
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    const h = () => {
+      if (!localStorage.getItem("sakai_tema"))
+        setTemaId(mq.matches ? "paper" : "graphite");
+    };
+    mq.addEventListener?.("change", h);
+    return () => mq.removeEventListener?.("change", h);
+  }, []);
   const yazTercih = (anahtar, deger) => {
     yaz2(anahtar, deger);
   };
