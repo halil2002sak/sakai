@@ -43854,7 +43854,7 @@ function Editor(_props) {
       if (visible) {
         const s = Math.max(0.65, Math.min(2.5, z));
         ph.style.zoom = String(s);
-        ph.style.transform = `translate3d(${sp.x / s}px, ${sp.y / s}px, 0)`;
+        ph.style.transform = `translate3d(${sp.x / s}px, ${sp.y / s}px, 0) translateY(-100%)`;
       }
     }
   });

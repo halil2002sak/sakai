@@ -323,5 +323,5 @@
 .geo-phead {
   border-radius: 7px 7px 0 0;
   border-bottom: none;
-  box-shadow: 0 1px 0 var(--line-2);
+  box-shadow: none;
 }
