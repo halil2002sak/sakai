@@ -43344,9 +43344,12 @@ function Editor(_props) {
               }, toast.id),
               (() => {
                 const sp = toScreen(V.camRef.current, page.x, page.y);
+                const bh = 26, bw = 330;
+                const left = Math.max(8, Math.min(size.W - bw - 8, sp.x));
+                const top = Math.max(8, Math.min(size.H - bh - 8, sp.y - 34));
                 return /* @__PURE__ */ jsx_runtime21.jsxs("div", {
                   className: "geo-phead",
-                  style: { left: sp.x, top: sp.y - 34 },
+                  style: { left, top },
                   onPointerDown: (e) => e.stopPropagation(),
                   children: [
                     /* @__PURE__ */ jsx_runtime21.jsx("input", {

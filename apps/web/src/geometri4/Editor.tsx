@@ -238,8 +238,12 @@ export function Editor(_props: { t?: (k: string) => string }) {
           {/* SAYFA BAŞLIĞI + AYARLAR: sayfanın hemen üstünde */}
           {(() => {
             const sp = toScreen(V.camRef.current, page.x, page.y);
+            // yapışkan başlık: zoom'da sayfa köşesi ekrandan çıksa da ekran içinde kalır
+            const bh = 26, bw = 330; // yaklaşık kutu boyutu
+            const left = Math.max(8, Math.min(size.W - bw - 8, sp.x));
+            const top = Math.max(8, Math.min(size.H - bh - 8, sp.y - 34));
             return (
-              <div className="geo-phead" style={{ left: sp.x, top: sp.y - 34 }} onPointerDown={(e) => e.stopPropagation()}>
+              <div className="geo-phead" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()}>
                 <input className="geo-phead-ad" value={page.name} title="Sayfa adı" aria-label="Sayfa adı"
                   onChange={(e) => { e.stopPropagation(); D.patchPage(page.id, { name: e.target.value }); }} />
                 <input className="geo-phead-sz" type="number" value={page.w} min={60} title="Sayfa genişliği (px)" aria-label="Sayfa genişliği"
