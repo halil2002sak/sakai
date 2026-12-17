@@ -181,6 +181,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
         }
         if (seciliRef.current.length) {
           seciliRef.current.forEach((it) => it.translate(e.delta));
+          cerceveCiz();
           kaydetBelge();
         }
         return;

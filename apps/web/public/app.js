@@ -51677,6 +51677,7 @@ function Editor(_props) {
         }
         if (seciliRef.current.length) {
           seciliRef.current.forEach((it) => it.translate(e.delta));
+          cerceveCiz();
           kaydetBelge();
         }
         return;
