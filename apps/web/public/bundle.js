@@ -40961,6 +40961,34 @@ function intersectShapes(pg, loops) {
   return combineShapes(pg, rings.map((r) => [r]), "intersect");
 }
 
+// apps/web/src/geometri4/core/split.ts
+function splitCtrl(a, ctrl, b, t) {
+  const lerp = (p, q, u) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
+  const m1 = lerp(a, ctrl, t), m2 = lerp(ctrl, b, t);
+  return { c1: m1, c2: m2 };
+}
+function splitWallAt(pg, w, x, y) {
+  const a = findPoint(pg, w.a), b = findPoint(pg, w.b);
+  if (!a || !b)
+    return null;
+  let q = pg.points.find((p) => Math.hypot(p.x - x, p.y - y) <= 0.6);
+  const points = [...pg.points];
+  if (!q) {
+    q = { id: uid("n"), x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000, ...w.layer ? { layer: w.layer } : {} };
+    points.push(q);
+  }
+  let ctrl1, ctrl2;
+  if (w.ctrl) {
+    const cl = curveClosest(a, b, w.ctrl, x, y);
+    const sp = splitCtrl([a.x, a.y], w.ctrl, [b.x, b.y], cl.t);
+    ctrl1 = sp.c1;
+    ctrl2 = sp.c2;
+  }
+  const q1 = { ...w, id: w.id, a: w.a, b: q.id, ...ctrl1 ? { ctrl: ctrl1 } : {} };
+  const q2 = { ...w, id: uid("w"), a: q.id, b: w.b, ...ctrl2 ? { ctrl: ctrl2 } : {} };
+  return { page: { ...pg, points, walls: pg.walls.flatMap((x2) => x2.id === w.id ? [q1, q2] : [x2]) }, pointId: q.id };
+}
+
 // apps/web/src/geometri4/state/useDoc.ts
 var LS_KEY = "sakai_geometri4";
 function loadDoc() {
@@ -41038,6 +41066,18 @@ function useDoc() {
       walls: [{ id: uid("w"), a: qa.id, b: qb.id, ...sw && sw > 0 ? { sw } : {} }]
     };
   }), [addObject]);
+  const attachWall = import_react21.useCallback((wallId, x, y) => {
+    const pg = activePage(docRef.current);
+    const w = pg.walls.find((q) => q.id === wallId);
+    if (!w)
+      return null;
+    const res = splitWallAt(pg, w, x, y);
+    if (!res)
+      return null;
+    pushUndo();
+    updateActive(() => res.page);
+    return res.pointId;
+  }, [pushUndo, updateActive]);
   const addPoint = import_react21.useCallback((x, y) => {
     pushUndo();
     updateActive((pg) => {
@@ -41179,7 +41219,7 @@ function useDoc() {
       return { ...d, pages: [...d.pages, cp], activePage: cp.id };
     });
   }, [pushUndo]);
-  const movePage = import_react21.useCallback((pid, x, y) => updatePage(pid, (p) => ({ ...p, x, y })), [updatePage]);
+  const movePage = import_react21.useCallback((pid, x, y) => updatePage(pid, (p) => ({ ...p, x: Math.round(x), y: Math.round(y) })), [updatePage]);
   const sizePage = import_react21.useCallback((pid, w, h) => updatePage(pid, (p) => ({ ...p, w: Math.max(60, Math.round(w)), h: Math.max(60, Math.round(h)) })), [updatePage]);
   const patchPage = import_react21.useCallback((pid, patch) => updatePage(pid, (p) => ({ ...p, ...patch })), [updatePage]);
   const setGrid = import_react21.useCallback((patch) => setDoc((d) => ({ ...d, grid: { ...d.grid, ...patch } })), []);
@@ -41197,6 +41237,7 @@ function useDoc() {
     pushUndo,
     addLine,
     addPoint,
+    attachWall,
     addRect,
     addCircle,
     setPoint,
@@ -41412,8 +41453,9 @@ function createInput(ctx) {
       if (h.nw) {
         ctx.removeWall(h.nw.id);
         ctx.status("Silindi");
-      }
-      drag = { kind: "erase", lastX: q.x, lastY: q.y };
+      } else
+        ctx.status("Silinecek duvar yok");
+      drag = null;
       return;
     }
     if (ui.tool === "select" || ui.tool === "shape") {
@@ -41534,6 +41576,20 @@ function createInput(ctx) {
       if (from) {
         drag = { kind: "line", x0: from.x, y0: from.y, p0: from.id };
         return;
+      }
+      if (h.nw && (!h.np || !from)) {
+        const w = ui.page.walls.find((x2) => x2.id === h.nw.id);
+        if (w) {
+          const cl = curveClosest(findPoint(ui.page, w.a), findPoint(ui.page, w.b), w.ctrl, q.x, q.y);
+          const pid = ctx.attachWall(w.id, cl.x, cl.y);
+          if (pid) {
+            const pt = findPoint(ui.page, pid);
+            const nx = pt?.x ?? cl.x, ny = pt?.y ?? cl.y;
+            drag = { kind: "line", x0: nx, y0: ny, p0: pid };
+            ctx.status("Duvar ortasından başladı (T bağlantı)");
+            return;
+          }
+        }
       }
       const sx0 = ctx.snapW(q.x, "x"), sy0 = ctx.snapW(q.y, "y");
       drag = { kind: "line", x0: sx0, y0: sy0 };
@@ -41973,22 +42029,36 @@ function render(cv, W, H, doc, cam, ov) {
     c.lineCap = "round";
     c.stroke();
   }
-  {
-    const ptSwAll = new Map;
+  if (ov.selected?.size) {
     for (const w of page.walls) {
-      const sw = w.sw && w.sw > 0 ? w.sw : doc.sw;
-      for (const id of [w.a, w.b])
-        ptSwAll.set(id, Math.max(ptSwAll.get(id) ?? 0, sw));
-    }
-    for (const p of page.points) {
-      if (p.layer && !(page.layers.find((l) => l.id === p.layer)?.visible ?? true))
+      if (!ov.selected.has(w.id))
         continue;
-      const sw = ptSwAll.get(p.id) ?? doc.sw;
-      const rad = Math.max(sw / 2, 2.5 / z);
+      const pp = wallEnds(page, w);
+      if (!pp)
+        continue;
+      const off = 4.5 / z;
+      const yOff = (x) => x;
+      c.save();
+      c.strokeStyle = COL.sel;
+      c.globalAlpha = 0.55;
+      c.lineWidth = 1.2 / z;
+      c.lineCap = "round";
       c.beginPath();
-      c.arc(p.x, p.y, rad, 0, 6.2832);
-      c.fillStyle = "#e6e8ec";
-      c.fill();
+      const a = { x: pp.a.x, y: pp.a.y - off }, b = { x: pp.b.x, y: pp.b.y - off };
+      c.moveTo(a.x, a.y);
+      if (w.ctrl)
+        c.quadraticCurveTo(w.ctrl[0], w.ctrl[1] - off, b.x, b.y);
+      else
+        c.lineTo(b.x, b.y);
+      c.stroke();
+      c.globalAlpha = 0.9;
+      c.fillStyle = COL.sel;
+      for (const q of [a, b]) {
+        c.beginPath();
+        c.arc(q.x, q.y, 2.2 / z, 0, 6.2832);
+        c.fill();
+      }
+      c.restore();
     }
   }
   if (ov.selected?.size) {
@@ -43058,6 +43128,7 @@ function Editor(_props) {
     setSnapPoint: (p) => setSnapPoint(p),
     setWallStart: (w) => setWallStart(w),
     addPoint: (x, y) => D.addPoint(x, y),
+    attachWall: (wid, x, y) => D.attachWall(wid, x, y),
     setPoint: (pid, x, y, undo = true) => D.setPoint(pid, x, y, undo),
     setWallCtrl: (wid, ctrl) => D.setWallCtrl(wid, ctrl),
     movePoints: (ids, dx, dy, walls) => D.movePoints(ids, dx, dy, walls),

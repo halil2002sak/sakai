@@ -37,6 +37,7 @@ type Ctx = {
   setSnapPoint: (p: { x: number; y: number } | null) => void;
   setWallStart: (w: Ui["wallStart"]) => void;
   addPoint: (x: number, y: number) => void;
+  attachWall: (wid: string, x: number, y: number) => string | null;
   setPoint: (pid: string, x: number, y: number, undo?: boolean) => void;
   setWallCtrl: (wid: string, ctrl: [number, number] | undefined) => void;
   movePoints: (ids: string[], dx: number, dy: number, walls?: string[]) => void;
@@ -169,9 +170,10 @@ export function createInput(ctx: Ctx) {
     }
 
     if (ui.tool === "eraser") {
-      // tık = o çizgiyi sil · sürükle = fırça (değdiklerini sil)
+      // CERRAHİ SİLME (cımbız): sürtme/fırça yok — sadece tıkladığın duvarı tek tek kaldırır
       if (h.nw) { ctx.removeWall(h.nw.id); ctx.status("Silindi"); }
-      drag = { kind: "erase", lastX: q.x, lastY: q.y };
+      else ctx.status("Silinecek duvar yok");
+      drag = null;
       return;
     }
 
@@ -261,9 +263,25 @@ export function createInput(ctx: Ctx) {
     }
 
     if (ui.tool === "wall") {
-      // DUVAR: kolona bas = oradan başla · boş alana bas = yeni kolon + başla · sürükle = bitişe duvar
+      // DUVAR: kolona bas = oradan başla · duvarın üstüne bas = orada kolon doğar, duvar bölünür (T bağlantı) · boş alana bas = yeni kolon + başla
       const from = h.np ? qi(ui.page, h.np.id) : null;
       if (from) { drag = { kind: "line", x0: from.x, y0: from.y, p0: from.id }; return; }
+      // duvarın gövdesine basıldıysa: T bağlantı (manuel — kullanıcı duvara basarak başlattı)
+      if (h.nw && (!h.np || !from)) {
+        const w = ui.page.walls.find((x2) => x2.id === h.nw!.id);
+        if (w) {
+          const cl = curveClosest(findPoint(ui.page, w.a)!, findPoint(ui.page, w.b)!, w.ctrl, q.x, q.y);
+          // tıklamanın düştüğü nokta (eğri üstündeki en yakın nokta)
+          const pid = ctx.attachWall(w.id, cl.x, cl.y);
+          if (pid) {
+            const pt = findPoint(ui.page, pid);
+            const nx = pt?.x ?? cl.x, ny = pt?.y ?? cl.y;
+            drag = { kind: "line", x0: nx, y0: ny, p0: pid };
+            ctx.status("Duvar ortasından başladı (T bağlantı)");
+            return;
+          }
+        }
+      }
       const sx0 = ctx.snapW(q.x, "x"), sy0 = ctx.snapW(q.y, "y");
       drag = { kind: "line", x0: sx0, y0: sy0 };
       return;

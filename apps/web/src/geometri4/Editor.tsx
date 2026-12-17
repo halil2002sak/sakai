@@ -83,6 +83,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     setSnapPoint: (p) => setSnapPoint(p),
     setWallStart: (w) => setWallStart(w),
     addPoint: (x, y) => D.addPoint(x, y),
+    attachWall: (wid, x, y) => D.attachWall(wid, x, y),
     setPoint: (pid, x, y, undo = true) => D.setPoint(pid, x, y, undo),
     setWallCtrl: (wid, ctrl) => D.setWallCtrl(wid, ctrl),
     movePoints: (ids, dx, dy, walls) => D.movePoints(ids, dx, dy, walls),

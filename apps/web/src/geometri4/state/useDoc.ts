@@ -4,6 +4,7 @@ import type { Doc, Page, Point, Wall } from "../core/model";
 import { activePage, clone, findPoint, newDoc, newPage, prune, uid, withNewLayer } from "../core/model";
 import { circleItem, lineItem, pageRectItem, rectItem } from "../core/doc";
 import { selectedLoops, unionShapes, minusShapes, intersectShapes, detachLoops } from "../core/shapes";
+import { splitWallAt } from "../core/split";
 
 const LS_KEY = "sakai_geometri4";
 
@@ -62,6 +63,15 @@ export function useDoc() {
         walls: [{ id: uid("w"), a: qa.id, b: qb.id, ...(sw && sw > 0 ? { sw } : {}) }],
       };
     }), [addObject]);
+  /** duvarın üstündeki (x,y) noktasında kolon oluştur ve duvarı oradan ikiye böl → yeni kolonun id'si (T bağlantı) */
+  const attachWall = useCallback((wallId: string, x: number, y: number): string | null => {
+    const pg = activePage(docRef.current);
+    const w = pg.walls.find((q) => q.id === wallId); if (!w) return null;
+    const res = splitWallAt(pg, w, x, y); if (!res) return null;
+    pushUndo();
+    updateActive(() => res.page);
+    return res.pointId;
+  }, [pushUndo, updateActive]);
   /** kolon ekle (nokta) — duvarsız da kalır; varsa aynı yere ikinci kolon koymaz */
   const addPoint = useCallback((x: number, y: number) => {
     pushUndo();
@@ -184,7 +194,7 @@ export function useDoc() {
       return { ...d, pages: [...d.pages, cp], activePage: cp.id };
     });
   }, [pushUndo]);
-  const movePage = useCallback((pid: string, x: number, y: number) => updatePage(pid, (p) => ({ ...p, x, y })), [updatePage]);
+  const movePage = useCallback((pid: string, x: number, y: number) => updatePage(pid, (p) => ({ ...p, x: Math.round(x), y: Math.round(y) })), [updatePage]);
   const sizePage = useCallback((pid: string, w: number, h: number) => updatePage(pid, (p) => ({ ...p, w: Math.max(60, Math.round(w)), h: Math.max(60, Math.round(h)) })), [updatePage]);
   const patchPage = useCallback((pid: string, patch: Partial<Page>) => updatePage(pid, (p) => ({ ...p, ...patch })), [updatePage]);
 
@@ -196,7 +206,7 @@ export function useDoc() {
   void pageOf; void snap;
   return {
     doc, setDoc, undo, redo, redraw, canUndo: past.current.length > 0, canRedo: future.current.length > 0, pushUndo,
-    addLine, addPoint, addRect, addCircle, setPoint, setWallCtrl, movePoints, fillWalls, combineSelection, unionSelection, detachSelection, removeWall, removeWalls, clearActive,
+    addLine, addPoint, attachWall, addRect, addCircle, setPoint, setWallCtrl, movePoints, fillWalls, combineSelection, unionSelection, detachSelection, removeWall, removeWalls, clearActive,
     openPage, addPageRect, removePage, duplicatePage, movePage, sizePage, patchPage,
     setGrid, setZoom, setSw, setFill,
   };

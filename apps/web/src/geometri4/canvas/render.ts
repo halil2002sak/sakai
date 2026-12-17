@@ -133,19 +133,27 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
     c.lineCap = "round"; c.stroke();
   }
 
-  // KOLONLAR (noktalar) — duvar kalınlığında disk (duvar ucuyla aynı kalınlık → görünür)
-  {
-    const ptSwAll = new Map<string, number>();
+  // KOLONLAR: normalde görünmez — sadece SEÇİLİ duvarın uçlarında tutamaç olarak (aşağıda)
+
+  // SEÇİLİ DUVARIN TUTMA ÇİZGİSİ (ince, duvarın üstünde sağa-sola paralel — "malzeme aşağıda, tutaç yukarıda")
+  if (ov.selected?.size) {
     for (const w of page.walls) {
-      const sw = w.sw && w.sw > 0 ? w.sw : doc.sw;
-      for (const id of [w.a, w.b]) ptSwAll.set(id, Math.max(ptSwAll.get(id) ?? 0, sw));
-    }
-    for (const p of page.points) {
-      if (p.layer && !(page.layers.find((l) => l.id === p.layer)?.visible ?? true)) continue;
-      const sw = ptSwAll.get(p.id) ?? doc.sw;
-      const rad = Math.max(sw / 2, 2.5 / z); // en az ~2.5 ekran px okunur
-      c.beginPath(); c.arc(p.x, p.y, rad, 0, 6.2832);
-      c.fillStyle = "#e6e8ec"; c.fill();
+      if (!ov.selected.has(w.id)) continue;
+      const pp = wallEnds(page, w); if (!pp) continue;
+      const off = 4.5 / z; // ekran ~4.5px yukarı (dünyada)
+      const yOff = (x: number) => x; // yatay tutma çizgisi: duvarın 1-2px üstünde (ekran ölçeğinde)
+      void yOff;
+      c.save(); c.strokeStyle = COL.sel; c.globalAlpha = 0.55; c.lineWidth = 1.2 / z; c.lineCap = "round";
+      c.beginPath();
+      // paralel offset eğri (basit: noktaları dikey yukarı kaydır)
+      const a = { x: pp.a.x, y: pp.a.y - off }, b = { x: pp.b.x, y: pp.b.y - off };
+      c.moveTo(a.x, a.y);
+      if (w.ctrl) c.quadraticCurveTo(w.ctrl[0], w.ctrl[1] - off, b.x, b.y); else c.lineTo(b.x, b.y);
+      c.stroke();
+      // uçlarındaki küçük çentikler (tutamaç uçları)
+      c.globalAlpha = 0.9; c.fillStyle = COL.sel;
+      for (const q of [a, b]) { c.beginPath(); c.arc(q.x, q.y, 2.2 / z, 0, 6.2832); c.fill(); }
+      c.restore();
     }
   }
 
