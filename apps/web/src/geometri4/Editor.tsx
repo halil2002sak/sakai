@@ -36,6 +36,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [flash, setFlash] = useState(0);
   const [toast, setToast] = useState<{ id: number; title: string; hint: string } | null>(null);
   const [panelTab, setPanelTab] = useState<"settings" | "help" | null>(null);
+  const [pheadAcik, setPheadAcik] = useState(false);
   const canvasRef = useRef<SVGSVGElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
@@ -156,14 +157,15 @@ export function Editor(_props: { t?: (k: string) => string }) {
     const cv = canvasRef.current; if (!cv) return;
     const r = cv.getBoundingClientRect();
     const sx = e.clientX - r.left, sy = e.clientY - r.top;
-    // sayfa aracinda baslik tab'ina tikla → sayfa ayarlari paneli (sayfa olusturma degil)
+    // sayfa aracinda baslik tab'ina tikla → basligin altinda sayfa ayarlari popover'i (sayfa olusturma degil)
     if (tool === "page") {
       const k = baslikTabKutu(page, V.camRef.current);
       if (sx >= k.x && sx <= k.x + k.w && sy >= k.y && sy <= k.y + k.h) {
-        setPanelTab("settings");
+        setPheadAcik((v) => !v);
         return;
       }
     }
+    setPheadAcik(false);
     setPanelTab(null);
     cv.setPointerCapture(e.pointerId);
     moveCursor(e);
@@ -258,6 +260,40 @@ export function Editor(_props: { t?: (k: string) => string }) {
         <div ref={stageRef} style={{ flex: 1, position: "relative", minWidth: 0, overflow: "hidden", cursor: tool === "pan" ? "grab" : "none" }}
           onPointerMove={moveCursor} onPointerLeave={() => { const d = curRef.current; if (d) d.style.opacity = "0"; }}>
           {toast && <div key={toast.id} className="geo-toast"><b>{toast.title}</b><span>{toast.hint}</span></div>}
+          {/* Sayfa basligi ayarlari: tab'a tiklayinca basligin hemen altinda acilir (sayfanin parcasi gibi) */}
+          {pheadAcik && tool === "page" && (() => {
+            const k = baslikTabKutu(page, V.camRef.current);
+            return (
+              <div className="geo-phead-pop" style={{ left: 0, top: 0, transform: `translate3d(${k.x}px, ${k.y + k.h + 6}px, 0)` }}
+                onPointerDown={(e) => e.stopPropagation()}>
+                <div className="geo-row">
+                  <span className="geo-lbl">Ad</span>
+                  <input className="geo-input flex-1" value={page.name} aria-label="Sayfa adı"
+                    onChange={(e) => D.patchPage(page.id, { name: e.target.value })} />
+                </div>
+                <div className="geo-row">
+                  <span className="geo-lbl">Boyut</span>
+                  <input className="geo-input" style={{ width: 62 }} type="number" min={60} value={page.w} aria-label="Sayfa genişliği"
+                    onChange={(e) => D.patchPage(page.id, { w: Math.max(60, Math.round(Number(e.target.value) || page.w)) })} />
+                  <span className="geo-lbl">×</span>
+                  <input className="geo-input" style={{ width: 62 }} type="number" min={60} value={page.h} aria-label="Sayfa yüksekliği"
+                    onChange={(e) => D.patchPage(page.id, { h: Math.max(60, Math.round(Number(e.target.value) || page.h)) })} />
+                </div>
+                <div className="geo-row">
+                  <span className="geo-lbl">Zemin</span>
+                  <select className="geo-input flex-1" value={page.bg}
+                    onChange={(e) => D.patchPage(page.id, { bg: e.target.value as "black" | "white" })}>
+                    <option value="black">Siyah</option><option value="white">Beyaz</option>
+                  </select>
+                </div>
+                <div className="geo-row">
+                  <button type="button" className="geo-btn" onClick={() => { D.addPageRect(page.x + page.w + 128, page.y, page.x + page.w + 128 + 1024, page.y + 1024); setPheadAcik(false); }}>+ Sayfa</button>
+                  <button type="button" className="geo-btn" onClick={() => D.duplicatePage(page.id)}>Kopyala</button>
+                  <button type="button" className="geo-btn" onClick={() => { D.removePage(page.id); setSelected(new Set()); setPheadAcik(false); }}>Sil</button>
+                </div>
+              </div>
+            );
+          })()}
           <div ref={curRef} className="geo-cur" data-mode={tool === "pan" ? "pan" : tool === "select" || tool === "bend" ? "select" : tool === "eraser" ? "erase" : tool === "shape" ? "shape" : "draw"} aria-hidden />
 
           <CM.Root>
@@ -299,10 +335,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
       </div>
         </div>
         {menuPlaceholder}
-      {panelTab && <SidePanel tab={panelTab} setTab={setPanelTab} doc={doc} setDoc={D.setDoc} page={page} tool={tool}
-        onYeniSayfa={() => D.addPageRect(page.x + page.w + 128, page.y, page.x + page.w + 128 + 1024, page.y + 1024)}
-        onKopyaSayfa={() => D.duplicatePage(page.id)}
-        onSilSayfa={() => { D.removePage(page.id); setSelected(new Set()); }} />}
+      {panelTab && <SidePanel tab={panelTab} setTab={setPanelTab} doc={doc} setDoc={D.setDoc} page={page} tool={tool} />}
       </div>
       <div className="geo-status">
         <span>X <b>{cursorWorld.x}</b> Y <b>{cursorWorld.y}</b></span>

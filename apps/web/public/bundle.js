@@ -43350,7 +43350,7 @@ function BarV2(p) {
 
 // apps/web/src/geometri4/ui/SidePanel.tsx
 var jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
-function SidePanel({ tab, setTab, doc, setDoc, page, tool, onYeniSayfa, onKopyaSayfa, onSilSayfa }) {
+function SidePanel({ tab, setTab, doc, setDoc, page, tool }) {
   if (!tab)
     return null;
   const s = doc;
@@ -43509,107 +43509,6 @@ function SidePanel({ tab, setTab, doc, setDoc, page, tool, onYeniSayfa, onKopyaS
                     step: 0.5,
                     value: s.sw,
                     onChange: (e) => setDoc((d) => ({ ...d, sw: Math.max(0.5, Number(e.target.value) || 2) }))
-                  })
-                ]
-              }),
-              tool === "page" && /* @__PURE__ */ jsx_runtime22.jsxs(jsx_runtime22.Fragment, {
-                children: [
-                  /* @__PURE__ */ jsx_runtime22.jsx("div", {
-                    className: "geo-h mt-2",
-                    children: "Sayfa"
-                  }),
-                  /* @__PURE__ */ jsx_runtime22.jsxs("div", {
-                    className: "geo-row",
-                    children: [
-                      /* @__PURE__ */ jsx_runtime22.jsx("span", {
-                        className: "geo-lbl",
-                        children: "Ad"
-                      }),
-                      /* @__PURE__ */ jsx_runtime22.jsx("input", {
-                        className: "geo-input flex-1",
-                        value: page.name,
-                        onChange: (e) => setPage({ name: e.target.value }),
-                        "aria-label": "Sayfa adı"
-                      })
-                    ]
-                  }),
-                  /* @__PURE__ */ jsx_runtime22.jsxs("div", {
-                    className: "geo-row",
-                    children: [
-                      /* @__PURE__ */ jsx_runtime22.jsx("span", {
-                        className: "geo-lbl",
-                        children: "Boyut"
-                      }),
-                      /* @__PURE__ */ jsx_runtime22.jsx("input", {
-                        className: "geo-input",
-                        style: { width: 62 },
-                        type: "number",
-                        min: 60,
-                        value: page.w,
-                        onChange: (e) => setPage({ w: Math.max(60, Math.round(Number(e.target.value) || page.w)) }),
-                        "aria-label": "Sayfa genişliği"
-                      }),
-                      /* @__PURE__ */ jsx_runtime22.jsx("span", {
-                        className: "geo-lbl",
-                        children: "×"
-                      }),
-                      /* @__PURE__ */ jsx_runtime22.jsx("input", {
-                        className: "geo-input",
-                        style: { width: 62 },
-                        type: "number",
-                        min: 60,
-                        value: page.h,
-                        onChange: (e) => setPage({ h: Math.max(60, Math.round(Number(e.target.value) || page.h)) }),
-                        "aria-label": "Sayfa yüksekliği"
-                      })
-                    ]
-                  }),
-                  /* @__PURE__ */ jsx_runtime22.jsxs("div", {
-                    className: "geo-row",
-                    children: [
-                      /* @__PURE__ */ jsx_runtime22.jsx("span", {
-                        className: "geo-lbl",
-                        children: "Zemin"
-                      }),
-                      /* @__PURE__ */ jsx_runtime22.jsxs("select", {
-                        className: "geo-input flex-1",
-                        value: page.bg,
-                        onChange: (e) => setPage({ bg: e.target.value }),
-                        children: [
-                          /* @__PURE__ */ jsx_runtime22.jsx("option", {
-                            value: "black",
-                            children: "Siyah"
-                          }),
-                          /* @__PURE__ */ jsx_runtime22.jsx("option", {
-                            value: "white",
-                            children: "Beyaz"
-                          })
-                        ]
-                      })
-                    ]
-                  }),
-                  /* @__PURE__ */ jsx_runtime22.jsxs("div", {
-                    className: "geo-row",
-                    children: [
-                      /* @__PURE__ */ jsx_runtime22.jsx("button", {
-                        type: "button",
-                        className: "geo-btn",
-                        onClick: onYeniSayfa,
-                        children: "+ Sayfa"
-                      }),
-                      /* @__PURE__ */ jsx_runtime22.jsx("button", {
-                        type: "button",
-                        className: "geo-btn",
-                        onClick: onKopyaSayfa,
-                        children: "Kopyala"
-                      }),
-                      /* @__PURE__ */ jsx_runtime22.jsx("button", {
-                        type: "button",
-                        className: "geo-btn",
-                        onClick: onSilSayfa,
-                        children: "Sil"
-                      })
-                    ]
                   })
                 ]
               })
@@ -43939,6 +43838,7 @@ function Editor(_props) {
   const [flash, setFlash] = import_react25.useState(0);
   const [toast, setToast] = import_react25.useState(null);
   const [panelTab, setPanelTab] = import_react25.useState(null);
+  const [pheadAcik, setPheadAcik] = import_react25.useState(false);
   const canvasRef = import_react25.useRef(null);
   const stageRef = import_react25.useRef(null);
   const doc = D.doc;
@@ -44112,10 +44012,11 @@ function Editor(_props) {
     if (tool === "page") {
       const k = baslikTabKutu(page, V.camRef.current);
       if (sx >= k.x && sx <= k.x + k.w && sy >= k.y && sy <= k.y + k.h) {
-        setPanelTab("settings");
+        setPheadAcik((v) => !v);
         return;
       }
     }
+    setPheadAcik(false);
     setPanelTab(null);
     cv.setPointerCapture(e.pointerId);
     moveCursor(e);
@@ -44302,6 +44203,116 @@ function Editor(_props) {
                   })
                 ]
               }, toast.id),
+              pheadAcik && tool === "page" && (() => {
+                const k = baslikTabKutu(page, V.camRef.current);
+                return /* @__PURE__ */ jsx_runtime24.jsxs("div", {
+                  className: "geo-phead-pop",
+                  style: { left: 0, top: 0, transform: `translate3d(${k.x}px, ${k.y + k.h + 6}px, 0)` },
+                  onPointerDown: (e) => e.stopPropagation(),
+                  children: [
+                    /* @__PURE__ */ jsx_runtime24.jsxs("div", {
+                      className: "geo-row",
+                      children: [
+                        /* @__PURE__ */ jsx_runtime24.jsx("span", {
+                          className: "geo-lbl",
+                          children: "Ad"
+                        }),
+                        /* @__PURE__ */ jsx_runtime24.jsx("input", {
+                          className: "geo-input flex-1",
+                          value: page.name,
+                          "aria-label": "Sayfa adı",
+                          onChange: (e) => D.patchPage(page.id, { name: e.target.value })
+                        })
+                      ]
+                    }),
+                    /* @__PURE__ */ jsx_runtime24.jsxs("div", {
+                      className: "geo-row",
+                      children: [
+                        /* @__PURE__ */ jsx_runtime24.jsx("span", {
+                          className: "geo-lbl",
+                          children: "Boyut"
+                        }),
+                        /* @__PURE__ */ jsx_runtime24.jsx("input", {
+                          className: "geo-input",
+                          style: { width: 62 },
+                          type: "number",
+                          min: 60,
+                          value: page.w,
+                          "aria-label": "Sayfa genişliği",
+                          onChange: (e) => D.patchPage(page.id, { w: Math.max(60, Math.round(Number(e.target.value) || page.w)) })
+                        }),
+                        /* @__PURE__ */ jsx_runtime24.jsx("span", {
+                          className: "geo-lbl",
+                          children: "×"
+                        }),
+                        /* @__PURE__ */ jsx_runtime24.jsx("input", {
+                          className: "geo-input",
+                          style: { width: 62 },
+                          type: "number",
+                          min: 60,
+                          value: page.h,
+                          "aria-label": "Sayfa yüksekliği",
+                          onChange: (e) => D.patchPage(page.id, { h: Math.max(60, Math.round(Number(e.target.value) || page.h)) })
+                        })
+                      ]
+                    }),
+                    /* @__PURE__ */ jsx_runtime24.jsxs("div", {
+                      className: "geo-row",
+                      children: [
+                        /* @__PURE__ */ jsx_runtime24.jsx("span", {
+                          className: "geo-lbl",
+                          children: "Zemin"
+                        }),
+                        /* @__PURE__ */ jsx_runtime24.jsxs("select", {
+                          className: "geo-input flex-1",
+                          value: page.bg,
+                          onChange: (e) => D.patchPage(page.id, { bg: e.target.value }),
+                          children: [
+                            /* @__PURE__ */ jsx_runtime24.jsx("option", {
+                              value: "black",
+                              children: "Siyah"
+                            }),
+                            /* @__PURE__ */ jsx_runtime24.jsx("option", {
+                              value: "white",
+                              children: "Beyaz"
+                            })
+                          ]
+                        })
+                      ]
+                    }),
+                    /* @__PURE__ */ jsx_runtime24.jsxs("div", {
+                      className: "geo-row",
+                      children: [
+                        /* @__PURE__ */ jsx_runtime24.jsx("button", {
+                          type: "button",
+                          className: "geo-btn",
+                          onClick: () => {
+                            D.addPageRect(page.x + page.w + 128, page.y, page.x + page.w + 128 + 1024, page.y + 1024);
+                            setPheadAcik(false);
+                          },
+                          children: "+ Sayfa"
+                        }),
+                        /* @__PURE__ */ jsx_runtime24.jsx("button", {
+                          type: "button",
+                          className: "geo-btn",
+                          onClick: () => D.duplicatePage(page.id),
+                          children: "Kopyala"
+                        }),
+                        /* @__PURE__ */ jsx_runtime24.jsx("button", {
+                          type: "button",
+                          className: "geo-btn",
+                          onClick: () => {
+                            D.removePage(page.id);
+                            setSelected(new Set);
+                            setPheadAcik(false);
+                          },
+                          children: "Sil"
+                        })
+                      ]
+                    })
+                  ]
+                });
+              })(),
               /* @__PURE__ */ jsx_runtime24.jsx("div", {
                 ref: curRef,
                 className: "geo-cur",
@@ -44466,13 +44477,7 @@ function Editor(_props) {
             doc,
             setDoc: D.setDoc,
             page,
-            tool,
-            onYeniSayfa: () => D.addPageRect(page.x + page.w + 128, page.y, page.x + page.w + 128 + 1024, page.y + 1024),
-            onKopyaSayfa: () => D.duplicatePage(page.id),
-            onSilSayfa: () => {
-              D.removePage(page.id);
-              setSelected(new Set);
-            }
+            tool
           })
         ]
       }),

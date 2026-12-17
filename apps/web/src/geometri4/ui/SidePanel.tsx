@@ -8,12 +8,9 @@ type Props = {
   doc: Doc; setDoc: (f: (d: Doc) => Doc) => void;
   page: Page;
   tool?: Tool;
-  onYeniSayfa?: () => void;
-  onKopyaSayfa?: () => void;
-  onSilSayfa?: () => void;
 };
 
-export function SidePanel({ tab, setTab, doc, setDoc, page, tool, onYeniSayfa, onKopyaSayfa, onSilSayfa }: Props) {
+export function SidePanel({ tab, setTab, doc, setDoc, page, tool }: Props) {
   if (!tab) return null;
   const s = doc;
   const setGrid = (patch: Partial<Doc["grid"]>) => setDoc((d) => ({ ...d, grid: { ...d.grid, ...patch } }));
@@ -55,30 +52,6 @@ export function SidePanel({ tab, setTab, doc, setDoc, page, tool, onYeniSayfa, o
             <span className="geo-lbl">Kalınlık</span>
             <input className="geo-input" style={{ width: 54 }} type="number" min={0.5} max={80} step={0.5} value={s.sw} onChange={(e) => setDoc((d) => ({ ...d, sw: Math.max(0.5, Number(e.target.value) || 2) }))} />
           </div>
-          {tool === "page" && (<>
-            <div className="geo-h mt-2">Sayfa</div>
-            <div className="geo-row">
-              <span className="geo-lbl">Ad</span>
-              <input className="geo-input flex-1" value={page.name} onChange={(e) => setPage({ name: e.target.value })} aria-label="Sayfa adı" />
-            </div>
-            <div className="geo-row">
-              <span className="geo-lbl">Boyut</span>
-              <input className="geo-input" style={{ width: 62 }} type="number" min={60} value={page.w} onChange={(e) => setPage({ w: Math.max(60, Math.round(Number(e.target.value) || page.w)) })} aria-label="Sayfa genişliği" />
-              <span className="geo-lbl">×</span>
-              <input className="geo-input" style={{ width: 62 }} type="number" min={60} value={page.h} onChange={(e) => setPage({ h: Math.max(60, Math.round(Number(e.target.value) || page.h)) })} aria-label="Sayfa yüksekliği" />
-            </div>
-            <div className="geo-row">
-              <span className="geo-lbl">Zemin</span>
-              <select className="geo-input flex-1" value={page.bg} onChange={(e) => setPage({ bg: e.target.value as "black" | "white" })}>
-                <option value="black">Siyah</option><option value="white">Beyaz</option>
-              </select>
-            </div>
-            <div className="geo-row">
-              <button type="button" className="geo-btn" onClick={onYeniSayfa}>+ Sayfa</button>
-              <button type="button" className="geo-btn" onClick={onKopyaSayfa}>Kopyala</button>
-              <button type="button" className="geo-btn" onClick={onSilSayfa}>Sil</button>
-            </div>
-          </>)}
         </>)}
         {tab === "help" && (<>
           <div className="geo-help-row"><b>Seç</b> şeklin içine tıkla = seç · üst üste varsa tekrar tıkla = sıradaki · boş sürükle = kutu seçimi · sürükle = taşı</div>
