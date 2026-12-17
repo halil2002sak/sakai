@@ -41198,6 +41198,42 @@ function pageRectItem(doc, x0, y0, x1, y1) {
 // apps/web/src/geometri4/core/shapes.ts
 var import_polygon_clipping = __toESM(require_polygon_clipping_umd(), 1);
 
+// apps/web/src/geometri4/core/wasm.ts
+var ex = null;
+var baslatildi = false;
+function wasmHazirla() {
+  if (baslatildi)
+    return Promise.resolve();
+  baslatildi = true;
+  return fetch("/geo_core.wasm").then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error(`wasm ${r.status}`))).then((buf) => WebAssembly.instantiate(buf, {})).then(({ instance }) => {
+    ex = instance.exports;
+    globalThis.__geoWasm = true;
+  }).catch(() => {
+    ex = null;
+  });
+}
+function ringle(ring, fn) {
+  if (!ex)
+    return null;
+  const len = ring.length * 2;
+  if (len === 0)
+    return fn(ex.geo_alloc(1), 0);
+  const ptr = ex.geo_alloc(len);
+  const arr = new Float64Array(ex.memory.buffer, ptr, len);
+  for (let i = 0;i < ring.length; i++) {
+    arr[i * 2] = ring[i][0];
+    arr[i * 2 + 1] = ring[i][1];
+  }
+  try {
+    return fn(ptr, len);
+  } finally {
+    ex.geo_free(ptr, len);
+  }
+}
+function wasmNoktaHalkada(ring, x, y) {
+  return ringle(ring, (ptr, len) => ex.geo_point_in_ring(ptr, len, x, y) === 1);
+}
+
 // apps/web/src/geometri4/core/loops.ts
 function findLoops(pg) {
   const adj = new Map;
@@ -41248,6 +41284,9 @@ function loopRing(pg, loop) {
   return pts;
 }
 function pointInRing(ring, x, y) {
+  const hizli = wasmNoktaHalkada(ring, x, y);
+  if (hizli !== null)
+    return hizli;
   let inside = false;
   for (let i = 0, j = ring.length - 1;i < ring.length; j = i++) {
     const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
@@ -45223,6 +45262,7 @@ function App() {
   import_react33.useEffect(() => {
     document.title = APP_NAME;
     devYakala();
+    wasmHazirla();
     winApi()?.api?.key?.().then((k) => {
       if (k)
         anahtarAyarla(k);

@@ -1,6 +1,7 @@
 // geometri4/core/loops.ts - kapalı döngü / bölge / bileşen (saf geometri)
 import type { Page, Point, Wall, Pt } from "./model";
 import { curveAt, findPoint } from "./model";
+import { wasmNoktaHalkada } from "./wasm";
 
 /** Her noktada tam 2 duvar olan kapalı halkalar (nokta id zinciri). */
 export function findLoops(pg: Page): string[][] {
@@ -49,6 +50,9 @@ export function loopRing(pg: Page, loop: string[]): Pt[] | null {
 
 /** Nokta poligonun içinde mi (ray casting). */
 export function pointInRing(ring: Pt[], x: number, y: number) {
+  // Rust/WASM varsa hizli yol (esit sonuc: ray casting)
+  const hizli = wasmNoktaHalkada(ring, x, y);
+  if (hizli !== null) return hizli;
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const xi = ring[i]![0], yi = ring[i]![1], xj = ring[j]![0], yj = ring[j]![1];

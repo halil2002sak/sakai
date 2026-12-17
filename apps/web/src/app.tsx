@@ -61,6 +61,7 @@ import { TerminalView } from "./terminal";
 import { FilesView } from "./files";
 import { Editor } from "./geometri4/Editor";
 import { devYakala } from "./devmode";
+import { wasmHazirla } from "./geometri4/core/wasm";
 import { BoardShell, ConsoleShell, ChatShell, ExploreShell, CanvasShell } from "./shell/layout";
 import { SAKAI_BILGI } from "./knowledge";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
@@ -95,6 +96,7 @@ export function App() {
   useEffect(() => {
     document.title = APP_NAME;
     devYakala();
+    void wasmHazirla();
     // anahtar: once localStorage (hazir), sonra Electron preload'undan gercek anahtar
     void winApi()
       ?.api?.key?.()
