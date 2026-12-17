@@ -43836,8 +43836,8 @@ function Editor(_props) {
     const shapeKind = tool === "wall" && shapeMode !== "line" ? shapeMode : tool;
     const isShapeDraft = draft && (shapeKind === "rect" || shapeKind === "circle");
     const ph0 = pheadRef.current;
-    const phZoom = Math.max(0.65, Math.min(2.5, V.camRef.current.zoom));
-    const pheadW = tool === "page" && ph0 ? ph0.offsetWidth * V.camRef.current.zoom : 0;
+    const phS = Math.max(0.65, Math.min(2.5, V.camRef.current.zoom));
+    const pheadW = tool === "page" && ph0 ? ph0.offsetWidth * phS : 0;
     const ov = {
       pheadW,
       hoverWall,
@@ -43871,7 +43871,7 @@ function Editor(_props) {
         const s = Math.max(0.65, Math.min(2.5, z));
         const h = 30;
         ph.style.left = `${sp.x}px`;
-        ph.style.top = `${sp.y - h * s}px`;
+        ph.style.top = `${sp.y + 0.5 - h * s}px`;
         ph.style.transformOrigin = "left top";
         ph.style.transform = `scale(${s})`;
       }

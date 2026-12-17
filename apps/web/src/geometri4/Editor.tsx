@@ -121,10 +121,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
     const cv = canvasRef.current; if (!cv || !size.W || !size.H) return;
     const shapeKind = tool === "wall" && shapeMode !== "line" ? shapeMode : tool;
     const isShapeDraft = draft && (shapeKind === "rect" || shapeKind === "circle");
-    // sayfa basligi (Sayfa araci): tab genisligi ekranda = offsetWidth * zoom; sayfa ust kenari bu aralikta kesilir
+    // sayfa basligi (Sayfa araci): tab genisligi ekranda = offsetWidth * olcek(s); sayfa ust kenari bu aralikta kesilir
     const ph0 = pheadRef.current;
-    const phZoom = Math.max(0.65, Math.min(2.5, V.camRef.current.zoom));
-    const pheadW = tool === "page" && ph0 ? ph0.offsetWidth * V.camRef.current.zoom : 0;
+    const phS = Math.max(0.65, Math.min(2.5, V.camRef.current.zoom));
+    const pheadW = tool === "page" && ph0 ? ph0.offsetWidth * phS : 0;
     const ov: Overlay = {
       pheadW,
       hoverWall, selected, rubber, pageDraft, snapPoint,
@@ -158,7 +158,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
         // konum left/top ile birebir (transform karisikligi yok): taban = sayfa ust kenari (sp.y), olcek = scale
         const h = 30; // .geo-phead yuksekligi (px, olceksiz)
         ph.style.left = `${sp.x}px`;
-        ph.style.top = `${sp.y - h * s}px`;
+        // taban = canvas ust kenar cizgisi (s.y + 0.5) tam hizasinda — arada bosluk/kayma yok
+        ph.style.top = `${sp.y + 0.5 - h * s}px`;
         ph.style.transformOrigin = "left top";
         ph.style.transform = `scale(${s})`;
       }
