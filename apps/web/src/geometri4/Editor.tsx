@@ -108,8 +108,9 @@ export function Editor(_props: { t?: (k: string) => string }) {
         // esnetme: her segment arasinda orta kare (sürükle = kavis)
         for (let si = 0; si < it.segments.length - 1; si++) {
           const s0 = it.segments[si]!, s1 = it.segments[si + 1]!;
-          const mid = s0.point.add(s1.point).divide(2);
           const hasHandle = s0.handleOut.length > 0 || s1.handleIn.length > 0;
+          // kavis varsa tutamac kontrol noktasinda: ctrl = p0 + 1.5*handleOut (handleOut = 2/3 (ctrl-p0))
+          const mid = hasHandle ? s0.point.add(s0.handleOut.multiply(1.5)) : s0.point.add(s1.point).divide(2);
           const kare = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(mid.x - 4 / paper.view.zoom, mid.y - 4 / paper.view.zoom, 8 / paper.view.zoom, 8 / paper.view.zoom), fillColor: hasHandle ? "#4a7fc0" : "#0e1116", strokeColor: "#ffffff", strokeWidth: 1.4 / paper.view.zoom });
           (kare as unknown as { data: { tutam: string; gecici: boolean; segId: number; itemIdx: number } }).data = { tutam: "esnet", gecici: true, segId: si, itemIdx: sel.indexOf(it) };
           tutam.set(`e${sel.indexOf(it)}_${si}`, kare as unknown as paper.Path.Rectangle);

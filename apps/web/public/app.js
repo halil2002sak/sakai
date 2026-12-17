@@ -51601,8 +51601,8 @@ function Editor(_props) {
         });
         for (let si = 0;si < it.segments.length - 1; si++) {
           const s0 = it.segments[si], s1 = it.segments[si + 1];
-          const mid = s0.point.add(s1.point).divide(2);
           const hasHandle = s0.handleOut.length > 0 || s1.handleIn.length > 0;
+          const mid = hasHandle ? s0.point.add(s0.handleOut.multiply(1.5)) : s0.point.add(s1.point).divide(2);
           const kare = new import_paper.default.Path.Rectangle({ rectangle: new import_paper.default.Rectangle(mid.x - 4 / import_paper.default.view.zoom, mid.y - 4 / import_paper.default.view.zoom, 8 / import_paper.default.view.zoom, 8 / import_paper.default.view.zoom), fillColor: hasHandle ? "#4a7fc0" : "#0e1116", strokeColor: "#ffffff", strokeWidth: 1.4 / import_paper.default.view.zoom });
           kare.data = { tutam: "esnet", gecici: true, segId: si, itemIdx: sel.indexOf(it) };
           tutam.set(`e${sel.indexOf(it)}_${si}`, kare);
