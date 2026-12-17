@@ -289,3 +289,25 @@
   white-space: nowrap;
 }
 .chat-sekme-ekle.aktif { background: var(--panel-3); color: var(--text); }
+
+/* Masaustu disi (tarayici) acilista gosterilen sade ekran */
+.masaustu-ekran {
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+}
+.masaustu-kutu {
+  text-align: center;
+  max-width: 380px;
+  display: grid;
+  gap: 8px;
+}
+.masaustu-ad {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.masaustu-not { color: var(--muted); font-size: 12.5px; }

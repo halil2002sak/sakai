@@ -9,6 +9,8 @@ export const DILLER: { value: Dil; label: string }[] = [
 
 const en: Record<string, string> = {
   "app.tagline": "local model gateway",
+  "app.desktopOnly": "This is a desktop application.",
+  "app.desktopOnlyHint": "Open it from the installed app (the desktop window), not in a browser.",
   "nav.command": "Command",
   "nav.settings": "Settings",
   "nav.models": "Models",
@@ -331,6 +333,8 @@ const en: Record<string, string> = {
 
 const tr: Record<string, string> = {
   "app.tagline": "yerel model geçidi",
+  "app.desktopOnly": "Bu bir masaüstü uygulamasıdır.",
+  "app.desktopOnlyHint": "Tarayıcıdan değil, masaüstü penceresinden açın.",
   "nav.command": "Komut",
   "nav.settings": "Ayarlar",
   "nav.models": "Modeller",

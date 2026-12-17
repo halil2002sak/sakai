@@ -82,6 +82,20 @@ import { CommandCenter } from "./shell/CommandCenter";
 const SURUM = "v1.0";
 
 
+function MasaustuEkrani() {
+  const dil = oku<Dil>("sakai_lang", "tr");
+  const t = ceviri(dil);
+  return (
+    <div className="masaustu-ekran">
+      <div className="masaustu-kutu">
+        <div className="masaustu-ad">{APP_NAME}</div>
+        <p>{t("app.desktopOnly")}</p>
+        <p className="masaustu-not">{t("app.desktopOnlyHint")}</p>
+      </div>
+    </div>
+  );
+}
+
 export function App() {
   const A = useAyarlar();
   const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, tier, setTier, effort, setEffort, rounds, setRounds, medya, setMedya, boltSec, setBoltSec, kapali, setKapali, perModel, setPerModel } = A;
@@ -957,5 +971,6 @@ if (kok) {
   const baslangic = [...HAZIR_TEMALAR, ...temalariOku(oku<unknown>("sakai_temalar", []))];
   const secili = localStorage.getItem("sakai_tema") ?? "graphite";
   temaUygula(baslangic.find((x) => x.id === secili) ?? HAZIR_TEMALAR[0]!);
-  createRoot(kok).render(<App />);
+  // masaustu uygulamasi: tarayicida acilirsa uygulama calismaz, sade ekran gosterilir
+  createRoot(kok).render(winApi() ? <App /> : <MasaustuEkrani />);
 }

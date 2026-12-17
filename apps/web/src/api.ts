@@ -1,19 +1,13 @@
 // api.ts - gateway istemcisi
 export const VARSAYILAN = "http://127.0.0.1:8520";
 
-// API anahtari: Electron preload'undan (winApi().api.key()) veya localStorage'dan gelir.
+// API anahtari yalniz Electron preload'undan (winApi().api.key()) gelir; bellege alinir.
 // Gateway her istekte Bearer anahtari ister (localhost olsa bile).
 let API_ANAHTAR = "";
 export function anahtarAyarla(anahtar: string) {
   API_ANAHTAR = anahtar.trim();
-  try {
-    if (API_ANAHTAR) localStorage.setItem("sakai_api_key", API_ANAHTAR);
-    else localStorage.removeItem("sakai_api_key");
-  } catch { /* yok */ }
 }
 export function anahtarAl(): string {
-  if (API_ANAHTAR) return API_ANAHTAR;
-  try { API_ANAHTAR = localStorage.getItem("sakai_api_key") ?? ""; } catch { /* yok */ }
   return API_ANAHTAR;
 }
 export function yetkiBasliklari(ek?: Record<string, string>): Record<string, string> {

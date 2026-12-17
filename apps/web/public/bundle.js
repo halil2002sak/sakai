@@ -14680,19 +14680,8 @@ var VARSAYILAN = "http://127.0.0.1:8520";
 var API_ANAHTAR = "";
 function anahtarAyarla(anahtar) {
   API_ANAHTAR = anahtar.trim();
-  try {
-    if (API_ANAHTAR)
-      localStorage.setItem("sakai_api_key", API_ANAHTAR);
-    else
-      localStorage.removeItem("sakai_api_key");
-  } catch {}
 }
 function anahtarAl() {
-  if (API_ANAHTAR)
-    return API_ANAHTAR;
-  try {
-    API_ANAHTAR = localStorage.getItem("sakai_api_key") ?? "";
-  } catch {}
   return API_ANAHTAR;
 }
 function yetkiBasliklari(ek) {
@@ -14810,6 +14799,8 @@ var DILLER = [
 ];
 var en = {
   "app.tagline": "local model gateway",
+  "app.desktopOnly": "This is a desktop application.",
+  "app.desktopOnlyHint": "Open it from the installed app (the desktop window), not in a browser.",
   "nav.command": "Command",
   "nav.settings": "Settings",
   "nav.models": "Models",
@@ -15136,6 +15127,8 @@ var en = {
 };
 var tr = {
   "app.tagline": "yerel model geçidi",
+  "app.desktopOnly": "Bu bir masaüstü uygulamasıdır.",
+  "app.desktopOnlyHint": "Tarayıcıdan değil, masaüstü penceresinden açın.",
   "nav.command": "Komut",
   "nav.settings": "Ayarlar",
   "nav.models": "Modeller",
@@ -45249,6 +45242,29 @@ function CommandCenter({ onOpen, label, hint }) {
 // apps/web/src/app.tsx
 var jsx_runtime29 = __toESM(require_jsx_runtime(), 1);
 var SURUM = "v1.0";
+function MasaustuEkrani() {
+  const dil = oku("sakai_lang", "tr");
+  const t = ceviri(dil);
+  return /* @__PURE__ */ jsx_runtime29.jsx("div", {
+    className: "masaustu-ekran",
+    children: /* @__PURE__ */ jsx_runtime29.jsxs("div", {
+      className: "masaustu-kutu",
+      children: [
+        /* @__PURE__ */ jsx_runtime29.jsx("div", {
+          className: "masaustu-ad",
+          children: APP_NAME
+        }),
+        /* @__PURE__ */ jsx_runtime29.jsx("p", {
+          children: t("app.desktopOnly")
+        }),
+        /* @__PURE__ */ jsx_runtime29.jsx("p", {
+          className: "masaustu-not",
+          children: t("app.desktopOnlyHint")
+        })
+      ]
+    })
+  });
+}
 function App() {
   const A = useAyarlar();
   const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, tier, setTier, effort, setEffort, rounds, setRounds, medya, setMedya, boltSec, setBoltSec, kapali, setKapali, perModel, setPerModel } = A;
@@ -46237,7 +46253,7 @@ if (kok) {
   const baslangic = [...HAZIR_TEMALAR, ...temalariOku(oku("sakai_temalar", []))];
   const secili = localStorage.getItem("sakai_tema") ?? "graphite";
   temaUygula(baslangic.find((x) => x.id === secili) ?? HAZIR_TEMALAR[0]);
-  import_client.createRoot(kok).render(/* @__PURE__ */ jsx_runtime29.jsx(App, {}));
+  import_client.createRoot(kok).render(winApi() ? /* @__PURE__ */ jsx_runtime29.jsx(App, {}) : /* @__PURE__ */ jsx_runtime29.jsx(MasaustuEkrani, {}));
 }
 export {
   App
