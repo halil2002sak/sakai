@@ -3,6 +3,7 @@ import type { Mesaj } from "./api";
 
 import { Btn } from "./ui";
 import { Trash } from "./icons";
+import { DevModeView } from "./devmode";
 
 function WhyDetay(props: {
   mesajlar: Mesaj[];
@@ -93,6 +94,8 @@ export function LogsView(props: {
   why: { mesajlar: Mesaj[]; index: number } | null;
   onCloseWhy: () => void;
   onClear: () => void;
+  sekme: "etkinlik" | "gelistirici";
+  onSekme: (s: "etkinlik" | "gelistirici") => void;
   t: (k: string) => string;
 }) {
   const { t } = props;
@@ -124,26 +127,42 @@ export function LogsView(props: {
             </p>
           </div>
           <div className="sayfa-eylem">
-            <Btn onClick={props.onClear}>
-              <Trash size={13} />
-              <span>{t("action.clear")}</span>
-            </Btn>
+            <span className="seg">
+              <Btn variant={props.sekme === "etkinlik" ? "primary" : "ghost"} size="sm" onClick={() => props.onSekme("etkinlik")}>
+                {t("logs.tab.activity")}
+              </Btn>
+              <Btn variant={props.sekme === "gelistirici" ? "primary" : "ghost"} size="sm" onClick={() => props.onSekme("gelistirici")}>
+                {t("logs.tab.dev")}
+              </Btn>
+            </span>
+            {props.sekme === "etkinlik" && (
+              <Btn onClick={props.onClear}>
+                <Trash size={13} />
+                <span>{t("action.clear")}</span>
+              </Btn>
+            )}
           </div>
         </header>
 
-        <div className="olay-liste">
-          {props.olaylar.length === 0 && <div className="sayfa-bos">{t("events.empty")}</div>}
-          {props.olaylar.map((o, i) => (
-            <div key={i} className="olay-satir">
-              {o}
-            </div>
-          ))}
-        </div>
-
-        {props.bilgi && (
+        {props.sekme === "gelistirici" ? (
+          <DevModeView />
+        ) : (
           <>
-            <h3 className="sayfa-alt-bas">{t("info.title")}</h3>
-            <div className="olay-bilgi">{props.bilgi}</div>
+            <div className="olay-liste">
+              {props.olaylar.length === 0 && <div className="sayfa-bos">{t("events.empty")}</div>}
+              {props.olaylar.map((o, i) => (
+                <div key={i} className="olay-satir">
+                  {o}
+                </div>
+              ))}
+            </div>
+
+            {props.bilgi && (
+              <>
+                <h3 className="sayfa-alt-bas">{t("info.title")}</h3>
+                <div className="olay-bilgi">{props.bilgi}</div>
+              </>
+            )}
           </>
         )}
       </div>

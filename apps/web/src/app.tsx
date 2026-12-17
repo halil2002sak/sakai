@@ -60,7 +60,7 @@ import { ApiView } from "./api-view";
 import { TerminalView } from "./terminal";
 import { FilesView } from "./files";
 import { Editor } from "./geometri4/Editor";
-import { DevModeView, devYakala } from "./devmode";
+import { devYakala } from "./devmode";
 import { BoardShell, ConsoleShell, ChatShell, ExploreShell, CanvasShell } from "./shell/layout";
 import { SAKAI_BILGI } from "./knowledge";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
@@ -88,6 +88,7 @@ export function App() {
   const [acik, setAcik] = useState(false);
   const [modeller, setModeller] = useState<ModelSatir[]>([]);
   const [oturumAcik, setOturumAcik] = useState(false);
+  const [logSekme, setLogSekme] = useState<"etkinlik" | "gelistirici">("etkinlik");
   const [tipler, setTipler] = useState<TiersInfo | null>(null);
   const [sayilar, setSayilar] = useState<Record<string, number>>({});
 
@@ -495,7 +496,6 @@ export function App() {
     if (s.kind === "terminal") return t("tab.terminal");
     if (s.kind === "files") return t("tab.files");
     if (s.kind === "svg") return t("tab.svg");
-    if (s.kind === "dev") return t("tab.dev");
     if (s.url) {
       try {
         return new URL(s.url).host.replace(/^www\./, "");
@@ -513,7 +513,6 @@ export function App() {
     if (s.kind === "terminal") return <TerminalIcon size={12} />;
     if (s.kind === "files") return <FileIcon size={12} />;
     if (s.kind === "svg") return <FileIcon size={12} />;
-    if (s.kind === "dev") return <SettingsIcon size={12} />;
     return <SettingsIcon size={12} />;
   }
 
@@ -796,9 +795,8 @@ export function App() {
             <ConsoleShell
               ust={<>
                 <span className="uk-baslik">{t("tab.logs")}</span>
-                <span className="uk-aciklama">{olaylar.length} {t("logs.events")}</span>
+                <span className="uk-aciklama">{logSekme === "etkinlik" ? `${olaylar.length} ${t("logs.events")}` : t("logs.tab.dev")}</span>
                 <span style={{ flex: 1 }} />
-                <Btn variant="ghost" size="sm" onClick={() => setOlaylar([])}>{t("cmd.clearLog")}</Btn>
               </>}
               alt={<span className="uk-aciklama">gateway: {gateway}</span>}
             >
@@ -808,6 +806,8 @@ export function App() {
                 why={why}
                 onCloseWhy={() => setWhy(null)}
                 onClear={() => setOlaylar([])}
+                sekme={logSekme}
+                onSekme={setLogSekme}
                 t={t}
               />
             </ConsoleShell>
@@ -830,15 +830,7 @@ export function App() {
           </div>
         )}
 
-        {aktif.kind === "dev" && (
-          <div className="panel">
-            <ConsoleShell ust={<><span className="uk-baslik">{t("tab.dev")}</span><span className="uk-aciklama">Hata ve uyarı kaydı</span></>}>
-              <DevModeView />
-            </ConsoleShell>
-          </div>
-        )}
-
-        </div>
+                </div>
       </div>
 
       <footer className={`durum ${ai ? "" : "ai-yok"}`}>

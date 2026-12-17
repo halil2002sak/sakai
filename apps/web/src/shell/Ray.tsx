@@ -12,7 +12,6 @@ export function Ray({ aktif, ai, onOpen, t }: { aktif: SekmeKind | undefined; ai
     { kind: "files", icon: <FileIcon size={17} />, label: t("tab.files") },
     { kind: "logs", icon: <LogIcon size={17} />, label: t("tab.logs") },
     { kind: "settings", icon: <SettingsIcon size={17} />, label: t("tab.settings") },
-    { kind: "dev", icon: <Settings2Icon size={17} />, label: t("tab.dev") },
   ];
   const items = all.filter((x) => ai || !(["chat", "logs"] as string[]).includes(x.kind));
   return (

@@ -10,14 +10,13 @@ export type Sekme =
   | { id: string; kind: "logs" }
   | { id: string; kind: "terminal"; shell?: string; nesil?: number }
   | { id: string; kind: "files" }
-  | { id: string; kind: "svg" }
-  | { id: string; kind: "dev" };
+  | { id: string; kind: "svg" };
 
 export type SekmeKind = Sekme["kind"];
 
 export type Gezinti = { url: string; ad: string };
 
-export const SEKME_TURLERI: SekmeKind[] = ["chat", "settings", "browser", "logs", "terminal", "files", "svg", "dev"];
+export const SEKME_TURLERI: SekmeKind[] = ["chat", "settings", "browser", "logs", "terminal", "files", "svg"];
 
 // eski kayitlardaki "home" sekmeleri chat'in evine cevrilir
 export function eskiSekmeDuzelt(x: unknown): Sekme | null {
