@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   VARSAYILAN,
+  anahtarAyarla,
   havuz,
   profilApi,
   saglik,
@@ -93,6 +94,11 @@ export function App() {
   useEffect(() => {
     document.title = APP_NAME;
     devYakala();
+    // anahtar: once localStorage (hazir), sonra Electron preload'undan gercek anahtar
+    void winApi()
+      ?.api?.key?.()
+      .then((k) => { if (k) anahtarAyarla(k); })
+      .catch(() => {});
   }, []);
 
   const [isim, setIsim] = useState(() => localStorage.getItem("sakai_isim") ?? "");

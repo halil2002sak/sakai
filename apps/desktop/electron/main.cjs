@@ -548,6 +548,15 @@ function terminalBaslat(id, cols, rows, shellId) {
 
 ipcMain.handle("term:shells", () => SHELLS);
 
+// --- api anahtari (gateway her zaman anahtar ister) ---
+
+ipcMain.handle("api:key", () => {
+  try {
+    const kok = process.env.SAKAI_POOLS || path.join(KAYNAK, "pools");
+    return JSON.parse(fs.readFileSync(path.join(kok, "api-key.json"), "utf8")).anahtar || "";
+  } catch { return ""; }
+});
+
 // --- dosyalar ---
 
 let dosyaKok = null;

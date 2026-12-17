@@ -10,6 +10,9 @@ contextBridge.exposeInMainWorld("sakaiWin", {
     get: () => ipcRenderer.invoke("prefs:get"),
     set: (next) => ipcRenderer.invoke("prefs:set", next),
   },
+  api: {
+    key: () => ipcRenderer.invoke("api:key"),
+  },
   term: {
     shells: () => ipcRenderer.invoke("term:shells"),
     create: (id, cols, rows, shell) => ipcRenderer.send("term:create", id, cols, rows, shell),

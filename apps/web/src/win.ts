@@ -14,6 +14,9 @@ export type WinApi = {
     get: () => Promise<Prefs>;
     set: (next: Partial<Prefs>) => Promise<Prefs>;
   };
+  api?: {
+    key: () => Promise<string>;
+  };
   term: {
     shells: () => Promise<ShellDef[]>;
     create: (id: string, cols: number, rows: number, shell: string) => void;

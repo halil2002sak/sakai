@@ -98,10 +98,11 @@ async function calistirGorev(ad: string, args: unknown, state?: string): Promise
 
 modelleriKur();
 
+// CORS: yalniz gelistirme UI'i (8522) izinli; tarayicidaki baska sayfalar erisemez
 const CORS: Record<string, string> = {
-  "access-control-allow-origin": "*",
+  "access-control-allow-origin": "http://127.0.0.1:8522",
   "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
-  "access-control-allow-headers": "*",
+  "access-control-allow-headers": "authorization, content-type",
 };
 
 function json(body: unknown, status = 200): Response {
@@ -924,19 +925,18 @@ async function apiAnahtari(): Promise<string> {
 }
 
 let API_ANAHTAR = await apiAnahtari();
-const API_KORUMA = process.env.SAKAI_API_KORUMA === "1";
 let HTTP_ACIK = process.env.SAKAI_HTTP !== "0";
 
 function apiJson(): Response {
-  return json({ acik: HTTP_ACIK, koruma: API_KORUMA, anahtar: API_ANAHTAR });
+  return json({ acik: HTTP_ACIK, anahtar: API_ANAHTAR });
 }
 
+// anahtar her zaman zorunlu (localhost olsa bile); yalniz /health muaf
 function yetkili(req: Request, yol: string): boolean {
-  if (!API_KORUMA) return true;
   if (yol === "/health") return true;
   const h = req.headers.get("authorization") ?? "";
   const g = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
-  return g === API_ANAHTAR;
+  return g.length > 0 && g === API_ANAHTAR;
 }
 
 // --- yonlendirme ---

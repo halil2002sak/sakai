@@ -14668,12 +14668,34 @@ var import_client = __toESM(require_client(), 1);
 
 // apps/web/src/api.ts
 var VARSAYILAN = "http://127.0.0.1:8520";
+var API_ANAHTAR = "";
+function anahtarAyarla(anahtar) {
+  API_ANAHTAR = anahtar.trim();
+  try {
+    if (API_ANAHTAR)
+      localStorage.setItem("sakai_api_key", API_ANAHTAR);
+    else
+      localStorage.removeItem("sakai_api_key");
+  } catch {}
+}
+function anahtarAl() {
+  if (API_ANAHTAR)
+    return API_ANAHTAR;
+  try {
+    API_ANAHTAR = localStorage.getItem("sakai_api_key") ?? "";
+  } catch {}
+  return API_ANAHTAR;
+}
+function yetkiBasliklari(ek) {
+  const k = anahtarAl();
+  return { ...ek ?? {}, ...k ? { authorization: `Bearer ${k}` } : {} };
+}
 function urlAyarla(v) {
   const t = v.trim().replace(/\/+$/, "");
   return t || VARSAYILAN;
 }
 async function al(gateway, yol) {
-  const r = await fetch(`${gateway}${yol}`);
+  const r = await fetch(`${gateway}${yol}`, { headers: yetkiBasliklari() });
   if (!r.ok)
     throw new Error(`HTTP ${r.status}`);
   return await r.json();
@@ -14697,7 +14719,7 @@ function tiers(g) {
 async function yaz(gateway, yol, govde, method = "POST") {
   const r = await fetch(`${gateway}${yol}`, {
     method,
-    headers: { "content-type": "application/json" },
+    headers: yetkiBasliklari({ "content-type": "application/json" }),
     ...govde === undefined ? {} : { body: JSON.stringify(govde) }
   });
   const j = await r.json().catch(() => ({}));
@@ -14732,7 +14754,7 @@ var threadApi = {
 async function* akis(gateway, govde) {
   const r = await fetch(`${gateway}/sakai/v1/calls`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: yetkiBasliklari({ "content-type": "application/json" }),
     body: JSON.stringify(govde)
   });
   if (!r.ok || !r.body) {
@@ -45365,6 +45387,10 @@ function App() {
   import_react33.useEffect(() => {
     document.title = APP_NAME;
     devYakala();
+    winApi()?.api?.key?.().then((k) => {
+      if (k)
+        anahtarAyarla(k);
+    }).catch(() => {});
   }, []);
   const [isim, setIsim] = import_react33.useState(() => localStorage.getItem("sakai_isim") ?? "");
   const [profiller, setProfiller] = import_react33.useState(() => oku("sakai_profiller", ilkProfiller()));

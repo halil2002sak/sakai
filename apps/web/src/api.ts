@@ -1,6 +1,26 @@
 // api.ts - gateway istemcisi
 export const VARSAYILAN = "http://127.0.0.1:8520";
 
+// API anahtari: Electron preload'undan (winApi().api.key()) veya localStorage'dan gelir.
+// Gateway her istekte Bearer anahtari ister (localhost olsa bile).
+let API_ANAHTAR = "";
+export function anahtarAyarla(anahtar: string) {
+  API_ANAHTAR = anahtar.trim();
+  try {
+    if (API_ANAHTAR) localStorage.setItem("sakai_api_key", API_ANAHTAR);
+    else localStorage.removeItem("sakai_api_key");
+  } catch { /* yok */ }
+}
+export function anahtarAl(): string {
+  if (API_ANAHTAR) return API_ANAHTAR;
+  try { API_ANAHTAR = localStorage.getItem("sakai_api_key") ?? ""; } catch { /* yok */ }
+  return API_ANAHTAR;
+}
+export function yetkiBasliklari(ek?: Record<string, string>): Record<string, string> {
+  const k = anahtarAl();
+  return { ...(ek ?? {}), ...(k ? { authorization: `Bearer ${k}` } : {}) };
+}
+
 export type Level = "low" | "medium" | "high";
 export type Secim = Level | "auto";
 export type Tier = Level | "auto";
@@ -81,7 +101,7 @@ export function urlAyarla(v: string): string {
 }
 
 async function al<T>(gateway: string, yol: string): Promise<T> {
-  const r = await fetch(`${gateway}${yol}`);
+  const r = await fetch(`${gateway}${yol}`, { headers: yetkiBasliklari() });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return (await r.json()) as T;
 }
@@ -140,7 +160,7 @@ async function yaz<T>(
 ): Promise<T> {
   const r = await fetch(`${gateway}${yol}`, {
     method,
-    headers: { "content-type": "application/json" },
+    headers: yetkiBasliklari({ "content-type": "application/json" }),
     ...(govde === undefined ? {} : { body: JSON.stringify(govde) }),
   });
   const j = (await r.json().catch(() => ({}))) as Record<string, unknown>;
@@ -222,7 +242,7 @@ export async function* akis(
 ): AsyncGenerator<Olay> {
   const r = await fetch(`${gateway}/sakai/v1/calls`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: yetkiBasliklari({ "content-type": "application/json" }),
     body: JSON.stringify(govde),
   });
 
