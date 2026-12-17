@@ -41279,6 +41279,7 @@ function useView(doc, W, H) {
   const keyRef = import_react22.useRef("");
   const [, force] = import_react22.useState(0);
   const redraw = import_react22.useCallback(() => force((n) => n + 1), []);
+  const animRaf = import_react22.useRef(null);
   const sync = import_react22.useCallback((d) => {
     const zoomPct = d.zoom, z = scaleFor(zoomPct);
     const k = `${W}x${H}:${zoomPct}`;
@@ -41286,15 +41287,30 @@ function useView(doc, W, H) {
       return;
     const page = activePage(d);
     const prev = camRef.current;
-    let next;
-    if (!keyRef.current || prev.zoom <= 0)
-      next = cameraFor(W, H, page, zoomPct);
-    else {
-      next = { ox: W / 2 - (W / 2 - prev.ox) / prev.zoom * z, oy: H / 2 - (H / 2 - prev.oy) / prev.zoom * z, zoom: z };
-    }
-    camRef.current = next;
+    const first = !keyRef.current || prev.zoom <= 0;
     keyRef.current = k;
-  }, [W, H]);
+    if (first) {
+      camRef.current = cameraFor(W, H, page, zoomPct);
+      return;
+    }
+    const start = { ...prev };
+    const t0 = performance.now(), DUR = 130;
+    if (animRaf.current != null)
+      cancelAnimationFrame(animRaf.current);
+    const step = () => {
+      const p = Math.min(1, (performance.now() - t0) / DUR);
+      const e = 1 - Math.pow(1 - p, 3);
+      const cx = (W / 2 - start.ox) / start.zoom, cy = (H / 2 - start.oy) / start.zoom;
+      const zz = start.zoom * Math.pow(z / start.zoom, e);
+      camRef.current = { ox: W / 2 - cx * zz, oy: H / 2 - cy * zz, zoom: zz };
+      redraw();
+      if (p < 1)
+        animRaf.current = requestAnimationFrame(step);
+      else
+        animRaf.current = null;
+    };
+    animRaf.current = requestAnimationFrame(step);
+  }, [W, H, redraw]);
   const setZoom = import_react22.useCallback((d, setDoc, zoomPct) => {
     setDoc((dd) => ({ ...dd, zoom: Math.max(5, Math.min(4000, Math.round(zoomPct))) }));
   }, []);
@@ -41303,11 +41319,28 @@ function useView(doc, W, H) {
   }, []);
   const fit = import_react22.useCallback((d, setDoc) => {
     const page = activePage(d);
-    const z = Math.min(4000, Math.max(5, Math.floor(Math.min((W - 80) / page.w, (H - 80) / page.h) * 100)));
-    setDoc((dd) => ({ ...dd, zoom: z || 10 }));
-    camRef.current = cameraFor(W, H, page, z || 10);
-    keyRef.current = `${W}x${H}:${z || 10}`;
-    redraw();
+    const z = Math.min(4000, Math.max(5, Math.floor(Math.min((W - 80) / page.w, (H - 80) / page.h) * 100))) || 10;
+    setDoc((dd) => ({ ...dd, zoom: z }));
+    keyRef.current = `${W}x${H}:${z}`;
+    const start = { ...camRef.current };
+    const tgt = cameraFor(W, H, page, z);
+    const t0 = performance.now(), DUR = 180;
+    if (animRaf.current != null)
+      cancelAnimationFrame(animRaf.current);
+    const step = () => {
+      const p = Math.min(1, (performance.now() - t0) / DUR);
+      const e = 1 - Math.pow(1 - p, 3);
+      const zz = start.zoom * Math.pow(tgt.zoom / start.zoom, e);
+      camRef.current = { ox: start.ox + (tgt.ox - start.ox) * e, oy: start.oy + (tgt.oy - start.oy) * e, zoom: zz };
+      redraw();
+      if (p < 1)
+        animRaf.current = requestAnimationFrame(step);
+      else {
+        animRaf.current = null;
+        camRef.current = tgt;
+      }
+    };
+    animRaf.current = requestAnimationFrame(step);
   }, [W, H, redraw]);
   const pan = import_react22.useCallback((sx, sy, ox0, oy0, startX, startY) => {
     camRef.current = { ...camRef.current, ox: ox0 + (sx - startX), oy: oy0 + (sy - startY) };
