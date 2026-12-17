@@ -933,10 +933,36 @@ async function apiAnahtari(): Promise<string> {
 }
 
 let API_ANAHTAR = await apiAnahtari();
-let HTTP_ACIK = process.env.SAKAI_HTTP !== "0";
+
+// ic jeton: yalniz Electron ana surecini (uygulama ici) tanir; dis dunyaya kapaliyken
+// /sakai/v1/* icin "x-sakai-internal" basligi bu jeton olmalidir.
+const IC_KANCA = `${POOLS_DIR}/internal-token.json`;
+async function icJetonu(): Promise<string> {
+  try {
+    const j = (await Bun.file(IC_KANCA).json()) as { jeton?: string };
+    if (typeof j.jeton === "string" && j.jeton.length >= 24) return j.jeton;
+  } catch {}
+  const jeton = `ic-${crypto.randomUUID().replace(/-/g, "")}`;
+  await Bun.write(IC_KANCA, JSON.stringify({ jeton }, null, 2) + "\n");
+  return jeton;
+}
+let IC_JETON = await icJetonu();
+// dis kapi: varsayilan KAPALI (yalniz uygulama ici). Ayarlardan "disariya ac" ile acilir.
+let HTTP_ACIK = process.env.SAKAI_HTTP === "1";
 
 function apiJson(): Response {
   return json({ acik: HTTP_ACIK, anahtar: API_ANAHTAR });
+}
+
+/** Icerden gelen cagri mi (Electron ana sureci "x-sakai-internal" jetonunu tasir) */
+function icdenMi(req: Request): boolean {
+  const v = req.headers.get("x-sakai-internal") ?? "";
+  return v.length > 0 && v === IC_JETON;
+}
+
+/** Dis kapi kapaliyken /sakai/v1/* yalniz iceriden; acikken Bearer yeterli. */
+function kapiGecer(req: Request): boolean {
+  return HTTP_ACIK || icdenMi(req);
 }
 
 // anahtar her zaman zorunlu (localhost olsa bile); yalniz /health muaf
@@ -960,6 +986,11 @@ export async function handle(req: Request): Promise<Response> {
   if (!yetkili(req, yol)) {
     return json({ code: "unauthorized", message: "gecersiz api anahtari" }, 401);
   }
+  // kapili kapı: /api ve /health haric, dis kapi kapali iken yalniz iceriden
+  const kapiMuaf = yol === "/health" || yol === "/sakai/v1/api";
+  if (!kapiMuaf && !kapiGecer(req)) {
+    return json({ code: "closed", message: "dis kapi kapali (ayarlardan ac)" }, 403);
+  }
 
   // api durumu + anahtar (UI ayarlarda goster/kopyala) — her zaman erisilebilir
   if (yol === "/sakai/v1/api") {
@@ -975,11 +1006,6 @@ export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
   if (yol === "/health") return json({ ok: true });
-
-  // dis kapi kapali: yalniz yonetim/health cevap verir, cagri uclari kapali
-  if (!HTTP_ACIK) {
-    return json({ code: "disabled", message: "dis kapi kapali (ayarlardan ac)" }, 403);
-  }
 
   // tek cagri yolu
   if (yol === "/sakai/v1/calls" && req.method === "POST") return cagri(req);

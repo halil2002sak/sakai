@@ -582,11 +582,20 @@ function gwAnahtar() {
   } catch { return ""; }
 }
 
+function gwIcJeton() {
+  try {
+    const kk = process.env.SAKAI_POOLS || path.join(KAYNAK, "pools");
+    return JSON.parse(fs.readFileSync(path.join(kk, "internal-token.json"), "utf8")).jeton || "";
+  } catch { return ""; }
+}
+
 ipcMain.handle("gw:istek", async (event, istek) => {
   const anahtar = gwAnahtar();
   const hedef = new URL(`${GATEWAY_URL}${istek.yol}`);
   const basliklar = { ...(istek.headers || {}) };
   if (anahtar) basliklar.authorization = `Bearer ${anahtar}`;
+  const ic = gwIcJeton();
+  if (ic) basliklar["x-sakai-internal"] = ic;
   if (istek.body) basliklar["content-length"] = Buffer.byteLength(istek.body);
   const mod = require("node:http");
   return await new Promise((resolve) => {

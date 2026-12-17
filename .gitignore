@@ -2,6 +2,7 @@ node_modules/
 .env
 pools/keys.json
 pools/api-key.json
+pools/internal-token.json
 data/
 *.log
 .DS_Store
