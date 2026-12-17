@@ -80,6 +80,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     setCursorWorld: (p) => setCursorWorld(p),
     setSnapPoint: (p) => setSnapPoint(p),
     setPoint: (pid, x, y, undo = true) => D.setPoint(pid, x, y, undo),
+    setWallCtrl: (wid, ctrl) => D.setWallCtrl(wid, ctrl),
     movePoints: (ids, dx, dy, walls) => D.movePoints(ids, dx, dy, walls),
     pushUndo: () => D.pushUndo(),
     panTo: (ox, oy) => { V.camRef.current = { ...V.camRef.current, ox, oy }; V.redraw(); },

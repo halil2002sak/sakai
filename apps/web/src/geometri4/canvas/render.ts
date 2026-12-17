@@ -141,6 +141,27 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
       }
     }
   }
+  // duvar ORTA TUTAMAĞI: seçili her duvarın ortasında küçük kare — tutup sürükleyince duvar yay olur (hamur)
+  if (ov.selected?.size) {
+    for (const w of page.walls) {
+      if (!ov.selected.has(w.id)) continue;
+      const pp = wallEnds(page, w); if (!pp) continue;
+      if (w.fill) {
+        // dolgulu şekil: sadece ctrl varsa (yay) tutamağı göster
+      }
+      const m: [number, number] = w.ctrl ? [w.ctrl[0], w.ctrl[1]] : [ (pp.a.x + pp.b.x) / 2, (pp.a.y + pp.b.y) / 2 ];
+      if (w.ctrl) {
+        // kontrol çizgisi (noktalardan ctrl'e ince çizgi) + noktalar
+        c.save(); c.strokeStyle = COL.sel; c.globalAlpha = 0.45; c.lineWidth = lw(1);
+        c.beginPath(); c.moveTo(pp.a.x, pp.a.y); c.lineTo(w.ctrl[0], w.ctrl[1]); c.lineTo(pp.b.x, pp.b.y); c.stroke(); c.restore();
+      }
+      c.save();
+      c.fillStyle = w.ctrl ? COL.sel : "#0e1116";
+      c.strokeStyle = "#ffffff"; c.lineWidth = lw(1.4);
+      c.beginPath(); c.rect(m[0] - lw(4), m[1] - lw(4), lw(8), lw(8)); c.fill(); c.stroke();
+      c.restore();
+    }
+  }
   // snap vurgusu (yapıştığı hedef)
   if (ov.snapPoint) {
     c.beginPath(); c.arc(ov.snapPoint.x, ov.snapPoint.y, lw(9), 0, 6.2832); c.lineWidth = lw(1.6); c.strokeStyle = COL.snap; c.stroke();

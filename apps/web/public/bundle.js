@@ -41187,6 +41187,9 @@ function useDoc() {
       pushUndo();
     updateActive((pg) => ({ ...pg, points: pg.points.map((q) => q.id === pid ? { ...q, x, y } : q) }));
   }, [pushUndo, updateActive]);
+  const setWallCtrl = import_react21.useCallback((wid, ctrl) => {
+    updateActive((pg) => ({ ...pg, walls: pg.walls.map((w) => w.id === wid ? { ...w, ctrl } : w) }));
+  }, [updateActive]);
   const movePoints = import_react21.useCallback((ids, dx, dy, wallIds) => {
     if (!ids.length)
       return;
@@ -41328,6 +41331,7 @@ function useDoc() {
     addRect,
     addCircle,
     setPoint,
+    setWallCtrl,
     movePoints,
     fillWalls,
     combineSelection,
@@ -41442,11 +41446,25 @@ function createInput(ctx) {
         }
       }
     }
+    let mid = null;
+    if (ui.selected.size) {
+      for (const w of ui.page.walls) {
+        if (!ui.selected.has(w.id))
+          continue;
+        const a = findPoint(ui.page, w.a), b = findPoint(ui.page, w.b);
+        if (!a || !b)
+          continue;
+        const m = w.ctrl ? w.ctrl : curveAt(a, b, undefined, 0.5);
+        const d = Math.hypot(m[0] - x, m[1] - y);
+        if (d <= 8 / z && (!mid || d < Math.hypot(mid.x - x, mid.y - y)))
+          mid = { wid: w.id, x: m[0], y: m[1] };
+      }
+    }
     const wu = toWorld(ui.cam, 0, 0);
     const wx = ui.page.x + x, wy = ui.page.y + y;
     const et = 22 / ui.cam.zoom;
     const byLabel = [...ui.doc.pages].reverse().find((pg) => ui.page.x + x >= pg.x && ui.page.x + x <= pg.x + Math.max(pg.w, 90) && ui.page.y + y >= pg.y - et && ui.page.y + y <= pg.y);
-    return { np, nw, nwAll, handle, label: byLabel, wx: ui.page.x + x, wy: ui.page.y + y };
+    return { np, nw, nwAll, handle, mid, label: byLabel, wx: ui.page.x + x, wy: ui.page.y + y };
   };
   const local = (ui, sx, sy) => {
     const w = toWorld(ui.cam, sx, sy);
@@ -41532,6 +41550,10 @@ function createInput(ctx) {
     if (ui.tool === "select" || ui.tool === "shape") {
       if (ui.tool === "select" && h.handle) {
         drag = { kind: "handle", pid: h.handle.id, sx: q.x, sy: q.y };
+        return;
+      }
+      if (ui.tool === "select" && h.mid) {
+        drag = { kind: "ctrl", wid: h.mid.wid, sx: q.x, sy: q.y };
         return;
       }
       if (ui.tool === "select" && ui.selected.size) {
@@ -41702,6 +41724,16 @@ function createInput(ctx) {
       ctx.status("Nokta taşındı");
       return;
     }
+    if (d.kind === "ctrl") {
+      if (!d.moved) {
+        d.moved = true;
+        ctx.pushUndo();
+      }
+      const x = ctx.snapW(q.x, "x"), y = ctx.snapW(q.y, "y");
+      ctx.setWallCtrl(d.wid, [x, y]);
+      ctx.status("Duvar esnetildi");
+      return;
+    }
     if (d.kind === "erase") {
       const h2 = hits(ui, q.x, q.y);
       if (h2.nw) {
@@ -41781,6 +41813,10 @@ function createInput(ctx) {
     if (d.kind === "handle") {
       ctx.setSnapPoint(null);
       ctx.status("Nokta taşındı");
+      return;
+    }
+    if (d.kind === "ctrl") {
+      ctx.setSnapPoint(null);
       return;
     }
     if (d.kind === "erase") {
@@ -42064,6 +42100,38 @@ function render(cv, W, H, doc, cam, ov) {
         c.fillStyle = "#ffffff";
         c.fill();
       }
+    }
+  }
+  if (ov.selected?.size) {
+    for (const w of page.walls) {
+      if (!ov.selected.has(w.id))
+        continue;
+      const pp = wallEnds(page, w);
+      if (!pp)
+        continue;
+      if (w.fill) {}
+      const m = w.ctrl ? [w.ctrl[0], w.ctrl[1]] : [(pp.a.x + pp.b.x) / 2, (pp.a.y + pp.b.y) / 2];
+      if (w.ctrl) {
+        c.save();
+        c.strokeStyle = COL.sel;
+        c.globalAlpha = 0.45;
+        c.lineWidth = lw(1);
+        c.beginPath();
+        c.moveTo(pp.a.x, pp.a.y);
+        c.lineTo(w.ctrl[0], w.ctrl[1]);
+        c.lineTo(pp.b.x, pp.b.y);
+        c.stroke();
+        c.restore();
+      }
+      c.save();
+      c.fillStyle = w.ctrl ? COL.sel : "#0e1116";
+      c.strokeStyle = "#ffffff";
+      c.lineWidth = lw(1.4);
+      c.beginPath();
+      c.rect(m[0] - lw(4), m[1] - lw(4), lw(8), lw(8));
+      c.fill();
+      c.stroke();
+      c.restore();
     }
   }
   if (ov.snapPoint) {
@@ -42989,6 +43057,7 @@ function Editor(_props) {
     setCursorWorld: (p) => setCursorWorld(p),
     setSnapPoint: (p) => setSnapPoint(p),
     setPoint: (pid, x, y, undo = true) => D.setPoint(pid, x, y, undo),
+    setWallCtrl: (wid, ctrl) => D.setWallCtrl(wid, ctrl),
     movePoints: (ids, dx, dy, walls) => D.movePoints(ids, dx, dy, walls),
     pushUndo: () => D.pushUndo(),
     panTo: (ox, oy) => {

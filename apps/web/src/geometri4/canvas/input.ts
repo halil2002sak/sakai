@@ -4,6 +4,7 @@ import { activePage, findPoint } from "../core/model";
 import { type Camera, toWorld } from "../core/view";
 import { gridStep, lockAngle } from "../core/grid";
 import { componentOf, loopsAtPoint, loopWalls, shapeAt } from "../core/loops";
+import { curveAt } from "../core/model";
 import { curveClosest } from "../core/model";
 
 export type Tool = "select" | "shape" | "draw" | "rect" | "circle" | "eraser" | "page" | "pan";
@@ -33,6 +34,7 @@ type Ctx = {
   setCursorWorld: (p: { x: number; y: number }) => void;
   setSnapPoint: (p: { x: number; y: number } | null) => void;
   setPoint: (pid: string, x: number, y: number, undo?: boolean) => void;
+  setWallCtrl: (wid: string, ctrl: [number, number] | undefined) => void;
   movePoints: (ids: string[], dx: number, dy: number, walls?: string[]) => void;
   pushUndo: () => void;
   panTo: (ox: number, oy: number) => void;
@@ -56,6 +58,7 @@ type Drag =
   | { kind: "page"; x0: number; y0: number }                     // dünya
   | { kind: "movePage" | "sizePage"; pid: string; wx: number; wy: number; px: number; py: number; w: number; h: number }
   | { kind: "handle"; pid: string; sx: number; sy: number; u?: boolean }  // nokta tutamağı (sayfa-yerel)
+  | { kind: "ctrl"; wid: string; sx: number; sy: number; moved?: boolean }  // duvar orta tutamağı → yay (bezier ctrl)
   | { kind: "erase"; lastX: number; lastY: number }                        // silgi fırçası
   | { kind: "move"; sx: number; sy: number; ids: string[]; walls: string[]; orig: Record<string, number[]>; u?: boolean; pick?: { x: number; y: number; alt: boolean; cands: string[][]; idx: number } } // seçim taşıma (+ tıklama seçim döngüsü)
 
@@ -88,13 +91,24 @@ export function createInput(ctx: Ctx) {
         }
       }
     }
+    // seçili duvarın ORTA TUTAMAĞI — duvarı hamur gibi esnetmek için (ctrl varsa kontrol noktası, yoksa orta)
+    let mid: { wid: string; x: number; y: number } | null = null;
+    if (ui.selected.size) {
+      for (const w of ui.page.walls) {
+        if (!ui.selected.has(w.id)) continue;
+        const a = findPoint(ui.page, w.a), b = findPoint(ui.page, w.b); if (!a || !b) continue;
+        const m = w.ctrl ? (w.ctrl as [number, number]) : curveAt(a, b, undefined, 0.5);
+        const d = Math.hypot(m[0] - x, m[1] - y);
+        if (d <= 8 / z && (!mid || d < Math.hypot(mid.x - x, mid.y - y))) mid = { wid: w.id, x: m[0], y: m[1] };
+      }
+    }
     // sayfa etiketi (dünya): sayfa.y - 22/zoom .. sayfa.y, sayfa.x .. +max(w, 90)
     const wu = toWorld(ui.cam, 0, 0); void wu;
     const wx = ui.page.x + (x), wy = ui.page.y + (y);
     const et = 22 / ui.cam.zoom;
     const byLabel = [...ui.doc.pages].reverse().find((pg) => ui.page.x + x >= pg.x && ui.page.x + x <= pg.x + Math.max(pg.w, 90) && ui.page.y + y >= pg.y - et && ui.page.y + y <= pg.y);
     void wx; void wy;
-    return { np, nw, nwAll, handle, label: byLabel, wx: ui.page.x + x, wy: ui.page.y + y };
+    return { np, nw, nwAll, handle, mid, label: byLabel, wx: ui.page.x + x, wy: ui.page.y + y };
   };
 
   const local = (ui: Ui, sx: number, sy: number) => { const w = toWorld(ui.cam, sx, sy); return { x: w.x - ui.page.x, y: w.y - ui.page.y, wx: w.x, wy: w.y }; };
@@ -159,6 +173,7 @@ export function createInput(ctx: Ctx) {
 
     if (ui.tool === "select" || ui.tool === "shape") {
       if (ui.tool === "select" && h.handle) { drag = { kind: "handle", pid: h.handle.id, sx: q.x, sy: q.y }; return; }
+      if (ui.tool === "select" && h.mid) { drag = { kind: "ctrl", wid: h.mid.wid, sx: q.x, sy: q.y }; return; }
       // seçili şeyin üzerinde (veya içinde) bas → seçimi TAŞI
       if (ui.tool === "select" && ui.selected.size) {
         const under = h.nw && ui.selected.has(h.nw.id);
@@ -291,6 +306,12 @@ export function createInput(ctx: Ctx) {
       const x = ctx.snapW(q.x, "x"), y = ctx.snapW(q.y, "y");
       ctx.setPoint(d.pid, x, y, false); ctx.status("Nokta taşındı"); return;
     }
+    if (d.kind === "ctrl") {
+      if (!d.moved) { d.moved = true; ctx.pushUndo(); }
+      // duvarın ortasından çek → yay (quadratic bezier kontrol noktası) — hamur gibi esner
+      const x = ctx.snapW(q.x, "x"), y = ctx.snapW(q.y, "y");
+      ctx.setWallCtrl(d.wid, [x, y]); ctx.status("Duvar esnetildi"); return;
+    }
     if (d.kind === "erase") {
       // fırça: son konumdan bu noktaya kadar değdiği çizgilere sil
       const h2 = hits(ui, q.x, q.y);
@@ -350,6 +371,7 @@ export function createInput(ctx: Ctx) {
       return;
     }
     if (d.kind === "handle") { ctx.setSnapPoint(null); ctx.status("Nokta taşındı"); return; }
+    if (d.kind === "ctrl") { ctx.setSnapPoint(null); return; }
     if (d.kind === "erase") { ctx.status("Silindi"); return; }
     if (d.kind === "movePage") { ctx.status("Sayfa taşındı"); return; }
     if (d.kind === "sizePage") { ctx.status("Sayfa boyutu değişti"); return; }
