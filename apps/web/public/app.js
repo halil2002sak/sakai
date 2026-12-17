@@ -12493,7 +12493,7 @@ var APP_DESCRIPTION = `${APP_NAME} - local model gateway`;
 var APP_DATA_FILE = brand_default.dbFile;
 
 // apps/web/src/app.tsx
-var import_react27 = __toESM(require_react(), 1);
+var import_react28 = __toESM(require_react(), 1);
 var import_client = __toESM(require_client(), 1);
 
 // apps/web/src/win.ts
@@ -13614,8 +13614,28 @@ var __iconData2 = {
 };
 __iconData2.node;
 var Ellipsis = createLucideIcon(__iconData2);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/pen-line.mjs
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/file-plus-corner.mjs
 var __iconData3 = {
+  name: "file-plus-corner",
+  size: 24,
+  node: [
+    [
+      "path",
+      {
+        d: "M11.35 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v5.35",
+        key: "17jvcc"
+      }
+    ],
+    ["path", { d: "M14 2v5a1 1 0 0 0 1 1h5", key: "wfsgrz" }],
+    ["path", { d: "M14 19h6", key: "bvotb8" }],
+    ["path", { d: "M17 16v6", key: "18yu1i" }]
+  ],
+  aliases: ["file-plus-2"]
+};
+__iconData3.node;
+var FilePlusCorner = createLucideIcon(__iconData3);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/pen-line.mjs
+var __iconData4 = {
   name: "pen-line",
   size: 24,
   node: [
@@ -13630,10 +13650,10 @@ var __iconData3 = {
   ],
   aliases: ["edit-3"]
 };
-__iconData3.node;
-var PenLine = createLucideIcon(__iconData3);
+__iconData4.node;
+var PenLine = createLucideIcon(__iconData4);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/trash.mjs
-var __iconData4 = {
+var __iconData5 = {
   name: "trash",
   size: 24,
   node: [
@@ -13645,10 +13665,10 @@ var __iconData4 = {
   ],
   aliases: ["trash-2"]
 };
-__iconData4.node;
-var Trash = createLucideIcon(__iconData4);
+__iconData5.node;
+var Trash = createLucideIcon(__iconData5);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/archive.mjs
-var __iconData5 = {
+var __iconData6 = {
   name: "archive",
   size: 24,
   node: [
@@ -13657,10 +13677,10 @@ var __iconData5 = {
     ["path", { d: "M10 12h4", key: "a56b0p" }]
   ]
 };
-__iconData5.node;
-var Archive = createLucideIcon(__iconData5);
+__iconData6.node;
+var Archive = createLucideIcon(__iconData6);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/arrow-left.mjs
-var __iconData6 = {
+var __iconData7 = {
   name: "arrow-left",
   size: 24,
   node: [
@@ -13668,10 +13688,10 @@ var __iconData6 = {
     ["path", { d: "M19 12H5", key: "x3x0zl" }]
   ]
 };
-__iconData6.node;
-var ArrowLeft = createLucideIcon(__iconData6);
+__iconData7.node;
+var ArrowLeft = createLucideIcon(__iconData7);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/arrow-right.mjs
-var __iconData7 = {
+var __iconData8 = {
   name: "arrow-right",
   size: 24,
   node: [
@@ -13679,10 +13699,10 @@ var __iconData7 = {
     ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
   ]
 };
-__iconData7.node;
-var ArrowRight = createLucideIcon(__iconData7);
+__iconData8.node;
+var ArrowRight = createLucideIcon(__iconData8);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
-var __iconData8 = {
+var __iconData9 = {
   name: "arrow-up",
   size: 24,
   node: [
@@ -13690,10 +13710,10 @@ var __iconData8 = {
     ["path", { d: "M12 19V5", key: "x0mq9r" }]
   ]
 };
-__iconData8.node;
-var ArrowUp = createLucideIcon(__iconData8);
+__iconData9.node;
+var ArrowUp = createLucideIcon(__iconData9);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/audio-lines.mjs
-var __iconData9 = {
+var __iconData10 = {
   name: "audio-lines",
   size: 24,
   node: [
@@ -13705,34 +13725,34 @@ var __iconData9 = {
     ["path", { d: "M22 10v3", key: "154ddg" }]
   ]
 };
-__iconData9.node;
-var AudioLines = createLucideIcon(__iconData9);
+__iconData10.node;
+var AudioLines = createLucideIcon(__iconData10);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/check.mjs
-var __iconData10 = {
+var __iconData11 = {
   name: "check",
   size: 24,
   node: [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]]
 };
-__iconData10.node;
-var Check = createLucideIcon(__iconData10);
+__iconData11.node;
+var Check = createLucideIcon(__iconData11);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
-var __iconData11 = {
+var __iconData12 = {
   name: "chevron-down",
   size: 24,
   node: [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]]
 };
-__iconData11.node;
-var ChevronDown = createLucideIcon(__iconData11);
+__iconData12.node;
+var ChevronDown = createLucideIcon(__iconData12);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/circle.mjs
-var __iconData12 = {
+var __iconData13 = {
   name: "circle",
   size: 24,
   node: [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]]
 };
-__iconData12.node;
-var Circle = createLucideIcon(__iconData12);
+__iconData13.node;
+var Circle = createLucideIcon(__iconData13);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/copy.mjs
-var __iconData13 = {
+var __iconData14 = {
   name: "copy",
   size: 24,
   node: [
@@ -13740,10 +13760,10 @@ var __iconData13 = {
     ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
   ]
 };
-__iconData13.node;
-var Copy = createLucideIcon(__iconData13);
+__iconData14.node;
+var Copy = createLucideIcon(__iconData14);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/download.mjs
-var __iconData14 = {
+var __iconData15 = {
   name: "download",
   size: 24,
   node: [
@@ -13752,10 +13772,10 @@ var __iconData14 = {
     ["path", { d: "m7 10 5 5 5-5", key: "brsn70" }]
   ]
 };
-__iconData14.node;
-var Download = createLucideIcon(__iconData14);
+__iconData15.node;
+var Download = createLucideIcon(__iconData15);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/eraser.mjs
-var __iconData15 = {
+var __iconData16 = {
   name: "eraser",
   size: 24,
   node: [
@@ -13769,10 +13789,10 @@ var __iconData15 = {
     ["path", { d: "m5.082 11.09 8.828 8.828", key: "1wx5vj" }]
   ]
 };
-__iconData15.node;
-var Eraser = createLucideIcon(__iconData15);
+__iconData16.node;
+var Eraser = createLucideIcon(__iconData16);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/external-link.mjs
-var __iconData16 = {
+var __iconData17 = {
   name: "external-link",
   size: 24,
   node: [
@@ -13781,10 +13801,10 @@ var __iconData16 = {
     ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
   ]
 };
-__iconData16.node;
-var ExternalLink = createLucideIcon(__iconData16);
+__iconData17.node;
+var ExternalLink = createLucideIcon(__iconData17);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/file.mjs
-var __iconData17 = {
+var __iconData18 = {
   name: "file",
   size: 24,
   node: [
@@ -13798,10 +13818,10 @@ var __iconData17 = {
     ["path", { d: "M14 2v5a1 1 0 0 0 1 1h5", key: "wfsgrz" }]
   ]
 };
-__iconData17.node;
-var File = createLucideIcon(__iconData17);
+__iconData18.node;
+var File = createLucideIcon(__iconData18);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/folder-open.mjs
-var __iconData18 = {
+var __iconData19 = {
   name: "folder-open",
   size: 24,
   node: [
@@ -13814,10 +13834,10 @@ var __iconData18 = {
     ]
   ]
 };
-__iconData18.node;
-var FolderOpen = createLucideIcon(__iconData18);
+__iconData19.node;
+var FolderOpen = createLucideIcon(__iconData19);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/folder.mjs
-var __iconData19 = {
+var __iconData20 = {
   name: "folder",
   size: 24,
   node: [
@@ -13830,10 +13850,10 @@ var __iconData19 = {
     ]
   ]
 };
-__iconData19.node;
-var Folder = createLucideIcon(__iconData19);
+__iconData20.node;
+var Folder = createLucideIcon(__iconData20);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/globe.mjs
-var __iconData20 = {
+var __iconData21 = {
   name: "globe",
   size: 24,
   node: [
@@ -13842,10 +13862,10 @@ var __iconData20 = {
     ["path", { d: "M2 12h20", key: "9i4pu4" }]
   ]
 };
-__iconData20.node;
-var Globe = createLucideIcon(__iconData20);
+__iconData21.node;
+var Globe = createLucideIcon(__iconData21);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/image.mjs
-var __iconData21 = {
+var __iconData22 = {
   name: "image",
   size: 24,
   node: [
@@ -13854,10 +13874,10 @@ var __iconData21 = {
     ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
   ]
 };
-__iconData21.node;
-var Image2 = createLucideIcon(__iconData21);
+__iconData22.node;
+var Image2 = createLucideIcon(__iconData22);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/info.mjs
-var __iconData22 = {
+var __iconData23 = {
   name: "info",
   size: 24,
   node: [
@@ -13866,10 +13886,10 @@ var __iconData22 = {
     ["path", { d: "M12 8h.01", key: "e9boi3" }]
   ]
 };
-__iconData22.node;
-var Info = createLucideIcon(__iconData22);
+__iconData23.node;
+var Info = createLucideIcon(__iconData23);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/lock.mjs
-var __iconData23 = {
+var __iconData24 = {
   name: "lock",
   size: 24,
   node: [
@@ -13877,10 +13897,10 @@ var __iconData23 = {
     ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
   ]
 };
-__iconData23.node;
-var Lock = createLucideIcon(__iconData23);
+__iconData24.node;
+var Lock = createLucideIcon(__iconData24);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/magnet.mjs
-var __iconData24 = {
+var __iconData25 = {
   name: "magnet",
   size: 24,
   node: [
@@ -13895,10 +13915,10 @@ var __iconData24 = {
     ["path", { d: "m5 8 4 4", key: "j6kj7e" }]
   ]
 };
-__iconData24.node;
-var Magnet = createLucideIcon(__iconData24);
+__iconData25.node;
+var Magnet = createLucideIcon(__iconData25);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/message-square.mjs
-var __iconData25 = {
+var __iconData26 = {
   name: "message-square",
   size: 24,
   node: [
@@ -13911,18 +13931,18 @@ var __iconData25 = {
     ]
   ]
 };
-__iconData25.node;
-var MessageSquare = createLucideIcon(__iconData25);
+__iconData26.node;
+var MessageSquare = createLucideIcon(__iconData26);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/minus.mjs
-var __iconData26 = {
+var __iconData27 = {
   name: "minus",
   size: 24,
   node: [["path", { d: "M5 12h14", key: "1ays0h" }]]
 };
-__iconData26.node;
-var Minus = createLucideIcon(__iconData26);
+__iconData27.node;
+var Minus = createLucideIcon(__iconData27);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/mouse-pointer-2.mjs
-var __iconData27 = {
+var __iconData28 = {
   name: "mouse-pointer-2",
   size: 24,
   node: [
@@ -13935,10 +13955,10 @@ var __iconData27 = {
     ]
   ]
 };
-__iconData27.node;
-var MousePointer2 = createLucideIcon(__iconData27);
+__iconData28.node;
+var MousePointer2 = createLucideIcon(__iconData28);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData28 = {
+var __iconData29 = {
   name: "plus",
   size: 24,
   node: [
@@ -13946,10 +13966,10 @@ var __iconData28 = {
     ["path", { d: "M12 5v14", key: "s699le" }]
   ]
 };
-__iconData28.node;
-var Plus = createLucideIcon(__iconData28);
+__iconData29.node;
+var Plus = createLucideIcon(__iconData29);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/redo-2.mjs
-var __iconData29 = {
+var __iconData30 = {
   name: "redo-2",
   size: 24,
   node: [
@@ -13957,10 +13977,10 @@ var __iconData29 = {
     ["path", { d: "M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13", key: "130331" }]
   ]
 };
-__iconData29.node;
-var Redo2 = createLucideIcon(__iconData29);
+__iconData30.node;
+var Redo2 = createLucideIcon(__iconData30);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
-var __iconData30 = {
+var __iconData31 = {
   name: "rotate-cw",
   size: 24,
   node: [
@@ -13968,10 +13988,10 @@ var __iconData30 = {
     ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
   ]
 };
-__iconData30.node;
-var RotateCw = createLucideIcon(__iconData30);
+__iconData31.node;
+var RotateCw = createLucideIcon(__iconData31);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/save.mjs
-var __iconData31 = {
+var __iconData32 = {
   name: "save",
   size: 24,
   node: [
@@ -13986,10 +14006,10 @@ var __iconData31 = {
     ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7", key: "t51u73" }]
   ]
 };
-__iconData31.node;
-var Save = createLucideIcon(__iconData31);
+__iconData32.node;
+var Save = createLucideIcon(__iconData32);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/scroll-text.mjs
-var __iconData32 = {
+var __iconData33 = {
   name: "scroll-text",
   size: 24,
   node: [
@@ -14005,10 +14025,10 @@ var __iconData32 = {
     ]
   ]
 };
-__iconData32.node;
-var ScrollText = createLucideIcon(__iconData32);
+__iconData33.node;
+var ScrollText = createLucideIcon(__iconData33);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData33 = {
+var __iconData34 = {
   name: "search",
   size: 24,
   node: [
@@ -14016,10 +14036,10 @@ var __iconData33 = {
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
   ]
 };
-__iconData33.node;
-var Search = createLucideIcon(__iconData33);
+__iconData34.node;
+var Search = createLucideIcon(__iconData34);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/settings-2.mjs
-var __iconData34 = {
+var __iconData35 = {
   name: "settings-2",
   size: 24,
   node: [
@@ -14029,18 +14049,18 @@ var __iconData34 = {
     ["circle", { cx: "7", cy: "7", r: "3", key: "dfmy0x" }]
   ]
 };
-__iconData34.node;
-var Settings2 = createLucideIcon(__iconData34);
+__iconData35.node;
+var Settings2 = createLucideIcon(__iconData35);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/square.mjs
-var __iconData35 = {
+var __iconData36 = {
   name: "square",
   size: 24,
   node: [["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]]
 };
-__iconData35.node;
-var Square = createLucideIcon(__iconData35);
+__iconData36.node;
+var Square = createLucideIcon(__iconData36);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/terminal.mjs
-var __iconData36 = {
+var __iconData37 = {
   name: "terminal",
   size: 24,
   node: [
@@ -14048,10 +14068,10 @@ var __iconData36 = {
     ["path", { d: "m4 17 6-6-6-6", key: "1yngyt" }]
   ]
 };
-__iconData36.node;
-var Terminal = createLucideIcon(__iconData36);
+__iconData37.node;
+var Terminal = createLucideIcon(__iconData37);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/type.mjs
-var __iconData37 = {
+var __iconData38 = {
   name: "type",
   size: 24,
   node: [
@@ -14060,10 +14080,10 @@ var __iconData37 = {
     ["path", { d: "M9 20h6", key: "s66wpe" }]
   ]
 };
-__iconData37.node;
-var Type = createLucideIcon(__iconData37);
+__iconData38.node;
+var Type = createLucideIcon(__iconData38);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/undo-2.mjs
-var __iconData38 = {
+var __iconData39 = {
   name: "undo-2",
   size: 24,
   node: [
@@ -14071,10 +14091,10 @@ var __iconData38 = {
     ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11", key: "1hiwst" }]
   ]
 };
-__iconData38.node;
-var Undo2 = createLucideIcon(__iconData38);
+__iconData39.node;
+var Undo2 = createLucideIcon(__iconData39);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/video.mjs
-var __iconData39 = {
+var __iconData40 = {
   name: "video",
   size: 24,
   node: [
@@ -14088,10 +14108,10 @@ var __iconData39 = {
     ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2", key: "158x01" }]
   ]
 };
-__iconData39.node;
-var Video = createLucideIcon(__iconData39);
+__iconData40.node;
+var Video = createLucideIcon(__iconData40);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData40 = {
+var __iconData41 = {
   name: "x",
   size: 24,
   node: [
@@ -14099,10 +14119,10 @@ var __iconData40 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData40.node;
-var X = createLucideIcon(__iconData40);
+__iconData41.node;
+var X = createLucideIcon(__iconData41);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/zoom-in.mjs
-var __iconData41 = {
+var __iconData42 = {
   name: "zoom-in",
   size: 24,
   node: [
@@ -14112,10 +14132,10 @@ var __iconData41 = {
     ["line", { x1: "8", x2: "14", y1: "11", y2: "11", key: "durymu" }]
   ]
 };
-__iconData41.node;
-var ZoomIn = createLucideIcon(__iconData41);
+__iconData42.node;
+var ZoomIn = createLucideIcon(__iconData42);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/zoom-out.mjs
-var __iconData42 = {
+var __iconData43 = {
   name: "zoom-out",
   size: 24,
   node: [
@@ -14124,8 +14144,8 @@ var __iconData42 = {
     ["line", { x1: "8", x2: "14", y1: "11", y2: "11", key: "durymu" }]
   ]
 };
-__iconData42.node;
-var ZoomOut = createLucideIcon(__iconData42);
+__iconData43.node;
+var ZoomOut = createLucideIcon(__iconData43);
 // apps/web/src/icons.tsx
 var jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var s = 1.7;
@@ -32564,7 +32584,7 @@ function FilesView({ t }) {
 }
 
 // apps/web/src/geometri4/Editor.tsx
-var import_react19 = __toESM(require_react(), 1);
+var import_react20 = __toESM(require_react(), 1);
 
 // node_modules/.bun/@svgedit+svgcanvas@7.5.0/node_modules/@svgedit/svgcanvas/dist/svgcanvas.js
 var e = Object.create;
@@ -77286,11 +77306,101 @@ var wb = class e {
 };
 wb.$id = Ze3, wb.$qq = Qe2, wb.$qa = $e3, wb.$click = et2, wb.encode64 = he3, wb.decode64 = ge3, wb.mergeDeep = se3, wb.getClosest = ce3, wb.getParents = H3, wb.blankPageObjectURL = be3, wb.Paint = d, wb.getTypeMap = w, wb.convertToNum = O2, wb.isValidUnit = k, wb.convertUnit = E2;
 
+// apps/web/src/geometri4/state/useBelgeler.ts
+var import_react19 = __toESM(require_react(), 1);
+var LS = "sakai_belgeler";
+var BOS_SVG = '<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"></svg>';
+function yeniId() {
+  return `b-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+function oku() {
+  try {
+    const j = JSON.parse(localStorage.getItem(LS) || "null");
+    if (j && Array.isArray(j.belgeler) && j.belgeler.length) {
+      const aktifId = j.belgeler.some((b) => b.id === j.aktifId) ? j.aktifId : j.belgeler[0].id;
+      return { belgeler: j.belgeler, aktifId };
+    }
+  } catch {}
+  return null;
+}
+function useBelgeler() {
+  const [durum, setDurum] = import_react19.useState(() => oku() ?? { belgeler: [], aktifId: "" });
+  import_react19.useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        localStorage.setItem(LS, JSON.stringify(durum));
+      } catch {}
+    }, 250);
+    return () => window.clearTimeout(t);
+  }, [durum]);
+  const belgeEkle = import_react19.useCallback((svg, ad) => {
+    const b = { id: yeniId(), ad: ad ?? `Sayfa ${durum.belgeler.length + 1}`, svg: svg ?? BOS_SVG };
+    setDurum((d) => ({ belgeler: [...d.belgeler, b], aktifId: b.id }));
+    return b.id;
+  }, [durum.belgeler.length]);
+  const belgeKapat = import_react19.useCallback((id) => {
+    setDurum((d) => {
+      const kalan = d.belgeler.filter((b) => b.id !== id);
+      const aktifId = d.aktifId === id ? kalan[kalan.length - 1]?.id ?? "" : d.aktifId;
+      return { belgeler: kalan, aktifId };
+    });
+  }, []);
+  const belgeSec = import_react19.useCallback((id) => {
+    setDurum((d) => d.belgeler.some((b) => b.id === id) ? { ...d, aktifId: id } : d);
+  }, []);
+  const belgeYaz = import_react19.useCallback((id, svg, ad) => {
+    setDurum((d) => ({ ...d, belgeler: d.belgeler.map((b) => b.id === id ? { ...b, svg, ...ad !== undefined ? { ad } : {} } : b) }));
+  }, []);
+  const belgeAd = import_react19.useCallback((id, ad) => {
+    setDurum((d) => ({ ...d, belgeler: d.belgeler.map((b) => b.id === id ? { ...b, ad } : b) }));
+  }, []);
+  const aktif = durum.belgeler.find((b) => b.id === durum.aktifId) ?? null;
+  return { belgeler: durum.belgeler, aktifId: durum.aktifId, aktif, belgeEkle, belgeKapat, belgeSec, belgeYaz, belgeAd };
+}
+
 // apps/web/src/geometri4/Editor.tsx
 var jsx_runtime20 = __toESM(require_jsx_runtime(), 1);
-var LS_SVG = "sakai_svg";
 var BOYUT = 1024;
 var PALETTE = ["#4a7fc0", "#e05a5a", "#4caf50", "#f0a030", "#9b59b6", "#22b8cf", "#1b1b19", "#ffffff"];
+var GRUPLAR = [
+  {
+    ad: "Seçim",
+    araclar: [{ id: "select", mod: "select", ad: "Seç", tus: "V", ikon: /* @__PURE__ */ jsx_runtime20.jsx(MousePointer2, {
+      size: 16
+    }) }]
+  },
+  {
+    ad: "Çizim",
+    araclar: [
+      { id: "path", mod: "path", ad: "Kalem (bezier)", tus: "B", ikon: /* @__PURE__ */ jsx_runtime20.jsx(PenLine, {
+        size: 16
+      }) },
+      { id: "line", mod: "line", ad: "Çizgi", tus: "L", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Minus, {
+        size: 16
+      }) },
+      { id: "text", mod: "text", ad: "Metin", tus: "T", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Type, {
+        size: 16
+      }) }
+    ]
+  },
+  {
+    ad: "Şekiller",
+    araclar: [
+      { id: "rect", mod: "rect", ad: "Dikdörtgen", tus: "R", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Square, {
+        size: 16
+      }) },
+      { id: "ellipse", mod: "ellipse", ad: "Elips", tus: "E", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Circle, {
+        size: 16
+      }) }
+    ]
+  },
+  {
+    ad: "Sil",
+    araclar: [{ id: "eraser", mod: "eraser", ad: "Silgi", tus: "X", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Eraser, {
+      size: 16
+    }) }]
+  }
+];
 function secimOzeti(cv) {
   if (!cv)
     return null;
@@ -77299,45 +77409,31 @@ function secimOzeti(cv) {
     if (!els.length)
       return null;
     const e = els[0];
-    const fill = e.getAttribute("fill") ?? "";
-    const stroke = e.getAttribute("stroke") ?? "";
-    const sw = Number(e.getAttribute("stroke-width") ?? 0) || 0;
-    return { adet: els.length, fill, stroke, sw };
+    return {
+      adet: els.length,
+      fill: e.getAttribute("fill") ?? "",
+      stroke: e.getAttribute("stroke") ?? "",
+      sw: Number(e.getAttribute("stroke-width") ?? 0) || 0
+    };
   } catch {
     return null;
   }
 }
-var ARACLAR = [
-  { id: "select", mod: "select", ad: "Seç", tus: "V", ikon: /* @__PURE__ */ jsx_runtime20.jsx(MousePointer2, {
-    size: 15
-  }) },
-  { id: "path", mod: "path", ad: "Kalem (bezier)", tus: "B", ikon: /* @__PURE__ */ jsx_runtime20.jsx(PenLine, {
-    size: 15
-  }) },
-  { id: "rect", mod: "rect", ad: "Dikdörtgen", tus: "R", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Square, {
-    size: 15
-  }) },
-  { id: "ellipse", mod: "ellipse", ad: "Elips", tus: "E", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Circle, {
-    size: 15
-  }) },
-  { id: "line", mod: "line", ad: "Çizgi", tus: "L", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Minus, {
-    size: 15
-  }) },
-  { id: "text", mod: "text", ad: "Metin", tus: "T", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Type, {
-    size: 15
-  }) },
-  { id: "eraser", mod: "eraser", ad: "Silgi", tus: "X", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Eraser, {
-    size: 15
-  }) }
-];
 function Editor(_props) {
-  const kapRef = import_react19.useRef(null);
-  const cvRef = import_react19.useRef(null);
-  const [arac, setArac] = import_react19.useState("select");
-  const [zoom, setZoom] = import_react19.useState(100);
-  const [snap, setSnap] = import_react19.useState(true);
-  const [secim, setSecim] = import_react19.useState(null);
-  import_react19.useEffect(() => {
+  const B = useBelgeler();
+  const kapRef = import_react20.useRef(null);
+  const cvRef = import_react20.useRef(null);
+  const [arac, setArac] = import_react20.useState("select");
+  const [zoom, setZoom] = import_react20.useState(100);
+  const [snap, setSnap] = import_react20.useState(true);
+  const [secim, setSecim] = import_react20.useState(null);
+  const [yukleniyor, setYukleniyor] = import_react20.useState(false);
+  const [acikGruplar, setAcikGruplar] = import_react20.useState({ Seçim: true, Çizim: true, Şekiller: true, Düzenleme: true });
+  const aktifIdRef = import_react20.useRef("");
+  const cvHazirRef = import_react20.useRef(false);
+  import_react20.useEffect(() => {
+    if (!B.aktif || cvRef.current)
+      return;
     const kap = kapRef.current;
     if (!kap)
       return;
@@ -77355,30 +77451,10 @@ function Editor(_props) {
       gridSnapping: true,
       snappingStep: 10
     });
-    try {
-      const t = kap.closest(".geo-svgtuval");
-      if (t) {
-        t.scrollLeft = 0;
-        t.scrollTop = 0;
-      }
-    } catch {}
     cvRef.current = cv;
-    try {
-      const kayit = localStorage.getItem(LS_SVG);
-      if (kayit && kayit.includes("<svg")) {
-        const norm = kayit.replace(/<svg\b[^>]*>/, (m) => m.replace(/\swidth="[^"]*"/, ' width="1024"').replace(/\sheight="[^"]*"/, ' height="1024"').replace(/\sviewBox="[^"]*"/, ' viewBox="0 0 1024 1024"'));
-        const imp = cv.importSvgString;
-        cv.setSvgString(norm, true);
-        setTimeout(() => {
-          try {
-            cv.setZoom(1);
-            setZoom(Math.round((cv.getZoom() || 1) * 100));
-          } catch {}
-        }, 30);
-      }
-    } catch {}
+    cvHazirRef.current = true;
+    aktifIdRef.current = B.aktif.id;
     let zaman = null;
-    let son = "";
     const degisti = () => {
       if (zaman != null)
         return;
@@ -77386,23 +77462,60 @@ function Editor(_props) {
         zaman = null;
         try {
           const s = cv.getSvgString();
-          if (s && s !== son) {
-            son = s;
-            localStorage.setItem(LS_SVG, s);
-          }
+          if (s && aktifIdRef.current)
+            B.belgeYaz(aktifIdRef.current, s);
         } catch {}
-      }, 500);
+      }, 400);
     };
     const secimGuncelle = () => setSecim(secimOzeti(cv));
     try {
       cv.bind("changed", degisti);
       cv.bind("selected", degisti);
       cv.bind("selected", secimGuncelle);
-      cv.bind("zoom", () => zoomTazele());
+      cv.bind("zoom", () => {
+        try {
+          setZoom(Math.round((cv.getZoom() ?? 1) * 100));
+        } catch {}
+      });
     } catch {}
+    return () => {
+      try {
+        cv.unbind("changed", degisti);
+        cv.unbind("selected", degisti);
+        cv.unbind("selected", secimGuncelle);
+      } catch {}
+      try {
+        cv.destroy?.();
+      } catch {}
+      cvRef.current = null;
+      cvHazirRef.current = false;
+    };
+  }, [B.aktif?.id]);
+  import_react20.useEffect(() => {
+    const cv = cvRef.current;
+    if (!cv || !B.aktif)
+      return;
+    if (aktifIdRef.current === B.aktif.id)
+      return;
+    aktifIdRef.current = B.aktif.id;
+    setYukleniyor(true);
+    const t = window.setTimeout(() => {
+      try {
+        const xml = B.aktif.svg && B.aktif.svg.includes("<svg") ? B.aktif.svg : '<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"></svg>';
+        cv.setSvgString(xml, true);
+      } catch {}
+      setSecim(null);
+      setYukleniyor(false);
+    }, 160);
+    return () => window.clearTimeout(t);
+  }, [B.aktif, B.aktifId]);
+  import_react20.useEffect(() => {
     const tus = (e) => {
       const t = e.target?.tagName ?? "";
       if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT")
+        return;
+      const cv = cvRef.current;
+      if (!cv)
         return;
       const k = e.key.toLowerCase();
       const mod = e.ctrlKey || e.metaKey;
@@ -77424,33 +77537,22 @@ function Editor(_props) {
         cv.deleteSelectedElements();
         return;
       }
-      const a = ARACLAR.find((x) => x.tus.toLowerCase() === k);
-      if (a && !mod) {
-        setArac(a.id);
-        cv.setMode(a.mod);
-      }
+      for (const g of GRUPLAR)
+        for (const a of g.araclar)
+          if (a.tus.toLowerCase() === k && !mod) {
+            setArac(a.id);
+            cv.setMode(a.mod);
+            return;
+          }
     };
     window.addEventListener("keydown", tus);
-    return () => {
-      window.removeEventListener("keydown", tus);
-      try {
-        cv.unbind("changed", degisti);
-        cv.unbind("selected", degisti);
-      } catch {}
-      try {
-        cv.destroy?.();
-      } catch {}
-      cvRef.current = null;
-    };
+    return () => window.removeEventListener("keydown", tus);
   }, []);
   function aracSec(a) {
+    if (!cvRef.current)
+      return;
     setArac(a.id);
-    cvRef.current?.setMode(a.mod);
-  }
-  function zoomTazele() {
-    try {
-      setZoom(Math.round((cvRef.current?.getZoom() ?? 1) * 100));
-    } catch {}
+    cvRef.current.setMode(a.mod);
   }
   function yakinlastir(d) {
     const cv = cvRef.current;
@@ -77459,33 +77561,6 @@ function Editor(_props) {
     const z = Math.max(0.1, Math.min(8, cv.getZoom() * Math.pow(1.06, d)));
     cv.setZoom(z);
     setZoom(Math.round(z * 100));
-  }
-  function yeni() {
-    const cv = cvRef.current;
-    if (!cv)
-      return;
-    cv.setSvgString('<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"></svg>', true);
-    try {
-      localStorage.removeItem(LS_SVG);
-    } catch {}
-    setSecim(null);
-  }
-  function svgAc() {
-    const inp = document.createElement("input");
-    inp.type = "file";
-    inp.accept = ".svg,image/svg+xml";
-    inp.onchange = () => {
-      const f = inp.files?.[0];
-      if (!f)
-        return;
-      f.text().then((xml) => {
-        try {
-          cvRef.current?.setSvgString(xml);
-          setSecim(null);
-        } catch {}
-      });
-    };
-    inp.click();
   }
   function pngIndir() {
     const cv = cvRef.current;
@@ -77497,14 +77572,13 @@ function Editor(_props) {
     const img = new Image;
     const url = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" }));
     img.onload = () => {
-      const k = 1024;
       const c = document.createElement("canvas");
-      c.width = k;
-      c.height = k;
+      c.width = BOYUT;
+      c.height = BOYUT;
       const g = c.getContext("2d");
       if (!g)
         return;
-      g.drawImage(img, 0, 0, k, k);
+      g.drawImage(img, 0, 0, BOYUT, BOYUT);
       URL.revokeObjectURL(url);
       c.toBlob((b) => {
         if (!b)
@@ -77519,169 +77593,254 @@ function Editor(_props) {
     img.src = url;
   }
   function svgIndir() {
-    const s = cvRef.current?.getSvgString();
+    const cv = cvRef.current;
+    if (!cv)
+      return;
+    const s = cv.getSvgString();
     if (!s)
       return;
-    const b = new Blob([s], { type: "image/svg+xml" });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(b);
+    a.href = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" }));
     a.download = "sakai.svg";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
+  function svgAc() {
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = ".svg,image/svg+xml";
+    inp.onchange = () => {
+      const f = inp.files?.[0];
+      if (!f)
+        return;
+      f.text().then((xml) => {
+        if (xml.includes("<svg"))
+          B.belgeEkle(xml, f.name.replace(/\.svg$/i, ""));
+      });
+    };
+    inp.click();
+  }
+  const { aktif, belgeler } = B;
   return /* @__PURE__ */ jsx_runtime20.jsxs("div", {
     className: "geo-edit geo-svgedit",
     children: [
-      /* @__PURE__ */ jsx_runtime20.jsx("div", {
-        className: "geo-bar2",
-        children: /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-          className: "geo-bar2-r",
-          children: [
-            /* @__PURE__ */ jsx_runtime20.jsx("div", {
-              className: "geo-pill",
-              children: ARACLAR.map((a) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
+      /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+        className: "geo-sekmeler",
+        children: [
+          belgeler.map((b) => /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+            className: `geo-sekme ${b.id === aktif?.id ? "aktif" : ""}`,
+            onClick: () => B.belgeSec(b.id),
+            title: b.ad,
+            children: [
+              /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                className: "geo-sekme-ad",
+                onDoubleClick: () => {
+                  const y = prompt("Belge adı", b.ad);
+                  if (y != null && y.trim())
+                    B.belgeAd(b.id, y.trim());
+                },
+                children: b.ad
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsx("button", {
                 type: "button",
-                className: "geo-tool",
-                "data-on": arac === a.id ? 1 : 0,
-                title: `${a.ad} (${a.tus})`,
-                "aria-label": a.ad,
-                onClick: () => aracSec(a),
-                children: a.ikon
-              }, a.id))
-            }),
-            /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-              className: "geo-pill",
-              children: [
-                /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                  type: "button",
-                  className: "geo-tool",
-                  title: "Geri al (Ctrl+Z)",
-                  "aria-label": "Geri al",
-                  onClick: () => cvRef.current?.undo(),
-                  children: /* @__PURE__ */ jsx_runtime20.jsx(Undo2, {
-                    size: 15
-                  })
-                }),
-                /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                  type: "button",
-                  className: "geo-tool",
-                  title: "Yinele (Ctrl+Y)",
-                  "aria-label": "Yinele",
-                  onClick: () => cvRef.current?.redo(),
-                  children: /* @__PURE__ */ jsx_runtime20.jsx(Redo2, {
-                    size: 15
-                  })
+                className: "geo-sekme-x",
+                title: "Kapat",
+                "aria-label": "Kapat",
+                onClick: (e) => {
+                  e.stopPropagation();
+                  B.belgeKapat(b.id);
+                },
+                children: /* @__PURE__ */ jsx_runtime20.jsx(X, {
+                  size: 10
                 })
-              ]
-            }),
-            /* @__PURE__ */ jsx_runtime20.jsx("span", {
-              className: "flex-1"
-            }),
-            /* @__PURE__ */ jsx_runtime20.jsx("button", {
-              type: "button",
-              className: "geo-tool",
-              title: "Izgara yapıştırma (10px)",
-              "aria-label": "Yapıştır",
-              "data-on": snap ? 1 : 0,
-              onClick: () => {
-                const y = !snap;
-                setSnap(y);
-                cvRef.current?.setConfig?.({ gridSnapping: y });
-              },
-              children: /* @__PURE__ */ jsx_runtime20.jsx(Magnet, {
-                size: 15
               })
+            ]
+          }, b.id)),
+          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+            type: "button",
+            className: "geo-sekme-ekle",
+            title: "Yeni belge",
+            "aria-label": "Yeni belge",
+            onClick: () => B.belgeEkle(),
+            children: /* @__PURE__ */ jsx_runtime20.jsx(Plus, {
+              size: 13
+            })
+          }),
+          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+            type: "button",
+            className: "geo-sekme-ekle",
+            title: "SVG dosyası aç",
+            "aria-label": "SVG aç",
+            onClick: svgAc,
+            children: /* @__PURE__ */ jsx_runtime20.jsx(FolderOpen, {
+              size: 13
+            })
+          })
+        ]
+      }),
+      !aktif ? /* @__PURE__ */ jsx_runtime20.jsx("div", {
+        className: "geo-svg-bos",
+        children: /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+          className: "geo-svg-bos-kutu",
+          children: [
+            /* @__PURE__ */ jsx_runtime20.jsx(Image2, {
+              size: 30
+            }),
+            /* @__PURE__ */ jsx_runtime20.jsx("div", {
+              className: "geo-svg-bos-ad",
+              children: "Boş"
+            }),
+            /* @__PURE__ */ jsx_runtime20.jsx("p", {
+              children: "Açık bir belge yok. Yeni bir belge oluştur ya da bir SVG dosyası aç."
             }),
             /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-              className: "geo-pill geo-pill-pad",
+              className: "geo-svg-bos-btn",
               children: [
-                /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                /* @__PURE__ */ jsx_runtime20.jsxs("button", {
                   type: "button",
-                  className: "geo-tool",
-                  title: "Uzaklaş",
-                  "aria-label": "Uzaklaş",
-                  onClick: () => yakinlastir(-1),
-                  children: /* @__PURE__ */ jsx_runtime20.jsx(ZoomOut, {
-                    size: 15
-                  })
-                }),
-                /* @__PURE__ */ jsx_runtime20.jsxs("span", {
-                  className: "geo-zoom-yazi",
+                  className: "geo-btn-prim",
+                  onClick: () => B.belgeEkle(),
                   children: [
-                    zoom,
-                    "%"
+                    /* @__PURE__ */ jsx_runtime20.jsx(FilePlusCorner, {
+                      size: 14
+                    }),
+                    " Yeni belge"
                   ]
                 }),
-                /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                /* @__PURE__ */ jsx_runtime20.jsxs("button", {
                   type: "button",
-                  className: "geo-tool",
-                  title: "Yakınlaş",
-                  "aria-label": "Yakınlaş",
-                  onClick: () => yakinlastir(1),
-                  children: /* @__PURE__ */ jsx_runtime20.jsx(ZoomIn, {
-                    size: 15
-                  })
+                  className: "geo-btn-prim",
+                  onClick: svgAc,
+                  children: [
+                    /* @__PURE__ */ jsx_runtime20.jsx(FolderOpen, {
+                      size: 14
+                    }),
+                    " SVG aç"
+                  ]
                 })
-              ]
-            }),
-            /* @__PURE__ */ jsx_runtime20.jsx("button", {
-              type: "button",
-              className: "geo-tool",
-              title: "Yeni (temizle)",
-              "aria-label": "Temizle",
-              onClick: yeni,
-              children: /* @__PURE__ */ jsx_runtime20.jsx(Trash, {
-                size: 15
-              })
-            }),
-            /* @__PURE__ */ jsx_runtime20.jsx("button", {
-              type: "button",
-              className: "geo-tool",
-              title: "SVG dosyası aç",
-              "aria-label": "SVG aç",
-              onClick: svgAc,
-              children: /* @__PURE__ */ jsx_runtime20.jsx(FolderOpen, {
-                size: 15
-              })
-            }),
-            /* @__PURE__ */ jsx_runtime20.jsxs("button", {
-              type: "button",
-              className: "geo-btn-prim",
-              title: "SVG indir",
-              "aria-label": "SVG indir",
-              onClick: svgIndir,
-              children: [
-                /* @__PURE__ */ jsx_runtime20.jsx(Download, {
-                  size: 14
-                }),
-                " SVG"
-              ]
-            }),
-            /* @__PURE__ */ jsx_runtime20.jsxs("button", {
-              type: "button",
-              className: "geo-btn-prim",
-              title: "PNG indir",
-              "aria-label": "PNG indir",
-              onClick: pngIndir,
-              children: [
-                /* @__PURE__ */ jsx_runtime20.jsx(Download, {
-                  size: 14
-                }),
-                " PNG"
               ]
             })
           ]
         })
-      }),
-      /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+      }) : /* @__PURE__ */ jsx_runtime20.jsxs("div", {
         className: "geo-svgedit-govde",
         children: [
-          /* @__PURE__ */ jsx_runtime20.jsx("div", {
+          /* @__PURE__ */ jsx_runtime20.jsxs("aside", {
+            className: "geo-svg-tools",
+            children: [
+              GRUPLAR.map((g) => /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                className: "geo-svg-grup",
+                children: [
+                  /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                    type: "button",
+                    className: "geo-svg-grup-ad",
+                    onClick: () => setAcikGruplar((s) => ({ ...s, [g.ad]: !s[g.ad] })),
+                    children: g.ad
+                  }),
+                  acikGruplar[g.ad] !== false && /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                    className: "geo-svg-grup-btn",
+                    children: g.araclar.map((a) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                      type: "button",
+                      className: "geo-tool",
+                      "data-on": arac === a.id ? 1 : 0,
+                      title: `${a.ad} (${a.tus})`,
+                      "aria-label": a.ad,
+                      onClick: () => aracSec(a),
+                      children: a.ikon
+                    }, a.id))
+                  })
+                ]
+              }, g.ad)),
+              /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                className: "geo-svg-grup",
+                children: /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                  className: "geo-svg-grup-btn",
+                  children: [
+                    /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                      type: "button",
+                      className: "geo-tool",
+                      title: "Geri al (Ctrl+Z)",
+                      "aria-label": "Geri al",
+                      onClick: () => cvRef.current?.undo(),
+                      children: /* @__PURE__ */ jsx_runtime20.jsx(Undo2, {
+                        size: 16
+                      })
+                    }),
+                    /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                      type: "button",
+                      className: "geo-tool",
+                      title: "Yinele (Ctrl+Y)",
+                      "aria-label": "Yinele",
+                      onClick: () => cvRef.current?.redo(),
+                      children: /* @__PURE__ */ jsx_runtime20.jsx(Redo2, {
+                        size: 16
+                      })
+                    })
+                  ]
+                })
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                className: "geo-svg-grup geo-svg-grup-alt",
+                children: [
+                  /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                    type: "button",
+                    className: "geo-tool",
+                    title: "Izgara yapıştırma (10px)",
+                    "aria-label": "Yapıştır",
+                    "data-on": snap ? 1 : 0,
+                    onClick: () => {
+                      const y = !snap;
+                      setSnap(y);
+                      cvRef.current?.setConfig?.({ gridSnapping: y });
+                    },
+                    children: /* @__PURE__ */ jsx_runtime20.jsx(Magnet, {
+                      size: 16
+                    })
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                    type: "button",
+                    className: "geo-tool",
+                    title: "Uzaklaş",
+                    "aria-label": "Uzaklaş",
+                    onClick: () => yakinlastir(-1),
+                    children: /* @__PURE__ */ jsx_runtime20.jsx(ZoomOut, {
+                      size: 15
+                    })
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsxs("span", {
+                    className: "geo-zoom-yazi",
+                    children: [
+                      zoom,
+                      "%"
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                    type: "button",
+                    className: "geo-tool",
+                    title: "Yakınlaş",
+                    "aria-label": "Yakınlaş",
+                    onClick: () => yakinlastir(1),
+                    children: /* @__PURE__ */ jsx_runtime20.jsx(ZoomIn, {
+                      size: 15
+                    })
+                  })
+                ]
+              })
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime20.jsxs("div", {
             className: "geo-svgtuval",
-            children: /* @__PURE__ */ jsx_runtime20.jsx("div", {
-              ref: kapRef,
-              className: "geo-svgtuval-iç"
-            })
+            children: [
+              /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                ref: kapRef,
+                className: "geo-svgtuval-iç",
+                style: { opacity: yukleniyor ? 0 : 1 }
+              }),
+              yukleniyor && /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                className: "geo-svg-yukleniyor",
+                children: "Yükleniyor…"
+              })
+            ]
           }),
           /* @__PURE__ */ jsx_runtime20.jsxs("aside", {
             className: "geo-svgpanel",
@@ -77789,6 +77948,33 @@ function Editor(_props) {
               }) : /* @__PURE__ */ jsx_runtime20.jsx("p", {
                 className: "geo-note",
                 children: "Bir öğe seçince dolgu, çizgi, kalınlık ve hizalama burada görünür."
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                className: "geo-svgpanel-indir",
+                children: [
+                  /* @__PURE__ */ jsx_runtime20.jsxs("button", {
+                    type: "button",
+                    className: "geo-btn-prim",
+                    onClick: svgIndir,
+                    children: [
+                      /* @__PURE__ */ jsx_runtime20.jsx(Download, {
+                        size: 14
+                      }),
+                      " SVG"
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsxs("button", {
+                    type: "button",
+                    className: "geo-btn-prim",
+                    onClick: pngIndir,
+                    children: [
+                      /* @__PURE__ */ jsx_runtime20.jsx(Download, {
+                        size: 14
+                      }),
+                      " PNG"
+                    ]
+                  })
+                ]
               })
             ]
           })
@@ -77910,7 +78096,7 @@ AI can be turned off in Settings > General: Home, Browser, Terminal and Files st
 Limits: localhost only and no auth; no installer or auto-update; agents/workflows/swarms are definitions without a runner; no artifact preview; no cost tracking; the whole message list is sent as context; terminal is a real PTY but the app has no PTY session restore.`;
 
 // apps/web/src/info.tsx
-var import_react20 = __toESM(require_react(), 1);
+var import_react21 = __toESM(require_react(), 1);
 var jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
 function Kapat({ onClose }) {
   return /* @__PURE__ */ jsx_runtime22.jsx("button", {
@@ -77925,7 +78111,7 @@ function Kapat({ onClose }) {
 }
 function InfoDialog(props) {
   const { t, open: open2 } = props;
-  import_react20.useEffect(() => {
+  import_react21.useEffect(() => {
     if (!open2)
       return;
     const esc = (e) => {
@@ -78082,7 +78268,7 @@ function InfoDialog(props) {
 }
 function ConfirmDialog(props) {
   const { onay, t } = props;
-  import_react20.useEffect(() => {
+  import_react21.useEffect(() => {
     if (!onay)
       return;
     const esc = (e) => {
@@ -78132,7 +78318,7 @@ function ConfirmDialog(props) {
 }
 
 // apps/web/src/shell/storage.ts
-function oku(anahtar, ilk) {
+function oku2(anahtar, ilk) {
   try {
     const v = localStorage.getItem(anahtar);
     return v ? JSON.parse(v) : ilk;
@@ -78163,7 +78349,7 @@ function adOf(mesajlar) {
 }
 
 // apps/web/src/shell/useSekmeler.ts
-var import_react21 = __toESM(require_react(), 1);
+var import_react22 = __toESM(require_react(), 1);
 
 // apps/web/src/shell/types.ts
 var SEKME_TURLERI = ["chat", "settings", "browser", "logs", "terminal", "files", "svg"];
@@ -78186,29 +78372,29 @@ function sekmeGecerli(x) {
 
 // apps/web/src/shell/useSekmeler.ts
 function useSekmeler(ai) {
-  const [sekmeler, setSekmeler] = import_react21.useState(() => {
-    const kayit = oku("sakai_sekmeler", []);
+  const [sekmeler, setSekmeler] = import_react22.useState(() => {
+    const kayit = oku2("sakai_sekmeler", []);
     const liste = Array.isArray(kayit) ? kayit.filter(sekmeGecerli) : [];
-    const aiAcik = oku("sakai_ai", true);
+    const aiAcik = oku2("sakai_ai", true);
     const temiz = aiAcik ? liste : liste.filter((s) => s.kind !== "chat" && s.kind !== "logs");
     if (temiz.length)
       return temiz;
     return [{ id: "home", kind: "chat", threadId: "" }];
   });
-  const [aktifSekme, setAktifSekme] = import_react21.useState(() => localStorage.getItem("sakai_aktif") ?? "chat-0");
-  import_react21.useEffect(() => {
+  const [aktifSekme, setAktifSekme] = import_react22.useState(() => localStorage.getItem("sakai_aktif") ?? "chat-0");
+  import_react22.useEffect(() => {
     yaz2("sakai_sekmeler", sekmeler);
     localStorage.setItem("sakai_aktif", aktifSekme);
   }, [sekmeler, aktifSekme]);
-  import_react21.useEffect(() => {
+  import_react22.useEffect(() => {
     if (!sekmeler.some((s) => s.id === aktifSekme))
       setAktifSekme(sekmeler[0].id);
   }, []);
-  const acTekil = import_react21.useCallback((kind) => {
+  const acTekil = import_react22.useCallback((kind) => {
     setSekmeler((l) => l.some((s) => s.kind === kind) ? l : [...l, { id: kind, kind }]);
     setAktifSekme(kind);
   }, []);
-  const sekmeAc = import_react21.useCallback((kind, ek = "") => {
+  const sekmeAc = import_react22.useCallback((kind, ek = "") => {
     if (!ai && (kind === "chat" || kind === "logs"))
       return;
     if (kind === "chat") {
@@ -78231,7 +78417,7 @@ function useSekmeler(ai) {
     }
     acTekil(kind);
   }, [ai, acTekil]);
-  const sekmeKapat = import_react21.useCallback((id) => {
+  const sekmeKapat = import_react22.useCallback((id) => {
     const i = sekmeler.findIndex((s) => s.id === id);
     const kalan = sekmeler.filter((s) => s.id !== id);
     if (!kalan.length) {
@@ -78249,7 +78435,7 @@ function useSekmeler(ai) {
       document.querySelector(".panel:not(.gizli) .xterm-helper-textarea")?.focus();
     }, 80);
   }, [ai, sekmeler, aktifSekme]);
-  const sohbetAc = import_react21.useCallback((threadId) => {
+  const sohbetAc = import_react22.useCallback((threadId) => {
     if (!ai)
       return;
     if (!threadId) {
@@ -78301,9 +78487,9 @@ function buildCommands(c) {
 }
 
 // apps/web/src/shell/useHotkeys.ts
-var import_react22 = __toESM(require_react(), 1);
+var import_react23 = __toESM(require_react(), 1);
 function useHotkeys(c) {
-  import_react22.useEffect(() => {
+  import_react23.useEffect(() => {
     const dinle = (e) => {
       const k = e.key.toLowerCase();
       const mod = e.ctrlKey || e.metaKey;
@@ -78348,18 +78534,18 @@ function useHotkeys(c) {
 }
 
 // apps/web/src/shell/useThreads.ts
-var import_react23 = __toESM(require_react(), 1);
+var import_react24 = __toESM(require_react(), 1);
 function useThreads(gateway, arsiv, olay) {
-  const [threads, setThreads] = import_react23.useState([]);
-  const olayRef = import_react23.useRef(olay);
+  const [threads, setThreads] = import_react24.useState([]);
+  const olayRef = import_react24.useRef(olay);
   olayRef.current = olay;
-  const yukle = import_react23.useCallback(async (iceAktar = false) => {
+  const yukle = import_react24.useCallback(async (iceAktar = false) => {
     try {
       const r = await threadApi.liste(gateway, arsiv);
       let liste = r.items ?? [];
       if (iceAktar && !liste.length) {
-        const eski = oku("sakai_oturumlar", []);
-        const eskiMesaj = oku("sakai_history", []);
+        const eski = oku2("sakai_oturumlar", []);
+        const eskiMesaj = oku2("sakai_history", []);
         const items = [];
         for (const o of eski)
           if (o.mesajlar?.length)
@@ -78381,10 +78567,10 @@ function useThreads(gateway, arsiv, olay) {
       return [];
     }
   }, [gateway, arsiv]);
-  import_react23.useEffect(() => {
+  import_react24.useEffect(() => {
     yukle(false);
   }, [yukle]);
-  const sil = import_react23.useCallback(async (id) => {
+  const sil = import_react24.useCallback(async (id) => {
     try {
       await threadApi.sil(gateway, id, arsiv);
       setThreads((l) => l.filter((x) => x.id !== id));
@@ -78395,7 +78581,7 @@ function useThreads(gateway, arsiv, olay) {
       return false;
     }
   }, [gateway, arsiv]);
-  const geriAl = import_react23.useCallback(async (id) => {
+  const geriAl = import_react24.useCallback(async (id) => {
     try {
       await threadApi.geriAl(gateway, id);
       setThreads((l) => l.filter((x) => x.id !== id));
@@ -78410,25 +78596,25 @@ function useThreads(gateway, arsiv, olay) {
 }
 
 // apps/web/src/shell/useAyarlar.ts
-var import_react24 = __toESM(require_react(), 1);
+var import_react25 = __toESM(require_react(), 1);
 function useAyarlar() {
-  const [dil, setDil] = import_react24.useState(() => oku("sakai_lang", "en"));
-  const [ozelTemalar, setOzelTemalar] = import_react24.useState(() => temalariOku(oku("sakai_temalar", [])));
-  const [temaId, setTemaId] = import_react24.useState(() => localStorage.getItem("sakai_tema") ?? (osAcikTema() ? "paper" : "graphite"));
-  const [tier, setTier] = import_react24.useState(() => oku("sakai_tier", "auto"));
-  const [effort, setEffort] = import_react24.useState(() => oku("sakai_effort", "low"));
-  const [rounds, setRounds] = import_react24.useState(() => oku("sakai_rounds", "low"));
-  const [medya, setMedya] = import_react24.useState(() => oku("sakai_medya", true));
-  const [boltSec, setBoltSec] = import_react24.useState(() => oku("sakai_bolts", true));
-  const [kapali, setKapali] = import_react24.useState(() => oku("sakai_kapali", {}));
-  const [perModel, setPerModel] = import_react24.useState(() => oku("sakai_perModel", {}));
-  const [ai, setAi] = import_react24.useState(() => oku("sakai_ai", true));
-  const temalar = import_react24.useMemo(() => [...HAZIR_TEMALAR, ...ozelTemalar], [ozelTemalar]);
+  const [dil, setDil] = import_react25.useState(() => oku2("sakai_lang", "en"));
+  const [ozelTemalar, setOzelTemalar] = import_react25.useState(() => temalariOku(oku2("sakai_temalar", [])));
+  const [temaId, setTemaId] = import_react25.useState(() => localStorage.getItem("sakai_tema") ?? (osAcikTema() ? "paper" : "graphite"));
+  const [tier, setTier] = import_react25.useState(() => oku2("sakai_tier", "auto"));
+  const [effort, setEffort] = import_react25.useState(() => oku2("sakai_effort", "low"));
+  const [rounds, setRounds] = import_react25.useState(() => oku2("sakai_rounds", "low"));
+  const [medya, setMedya] = import_react25.useState(() => oku2("sakai_medya", true));
+  const [boltSec, setBoltSec] = import_react25.useState(() => oku2("sakai_bolts", true));
+  const [kapali, setKapali] = import_react25.useState(() => oku2("sakai_kapali", {}));
+  const [perModel, setPerModel] = import_react25.useState(() => oku2("sakai_perModel", {}));
+  const [ai, setAi] = import_react25.useState(() => oku2("sakai_ai", true));
+  const temalar = import_react25.useMemo(() => [...HAZIR_TEMALAR, ...ozelTemalar], [ozelTemalar]);
   const aktifTema = temalar.find((x) => x.id === temaId) ?? temalar[0];
-  import_react24.useEffect(() => {
+  import_react25.useEffect(() => {
     temaUygula(aktifTema);
   }, [aktifTema]);
-  import_react24.useEffect(() => {
+  import_react25.useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia)
       return;
     const mq = window.matchMedia("(prefers-color-scheme: light)");
@@ -78472,15 +78658,15 @@ function useAyarlar() {
 }
 
 // apps/web/src/shell/PencereKontrol.tsx
-var import_react25 = __toESM(require_react(), 1);
+var import_react26 = __toESM(require_react(), 1);
 var jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
 function PencereKontrol({ t }) {
   const api = winApi();
-  const [acik, setAcik] = import_react25.useState(false);
-  const [max, setMax] = import_react25.useState(false);
-  const [dev, setDev] = import_react25.useState(false);
-  const [yapiyor, setYapiyor] = import_react25.useState(false);
-  import_react25.useEffect(() => {
+  const [acik, setAcik] = import_react26.useState(false);
+  const [max, setMax] = import_react26.useState(false);
+  const [dev, setDev] = import_react26.useState(false);
+  const [yapiyor, setYapiyor] = import_react26.useState(false);
+  import_react26.useEffect(() => {
     let iptal = false;
     fetch("/__dev").then((r) => r.ok ? r.json() : { dev: false }).then((j) => {
       if (!iptal)
@@ -78499,13 +78685,13 @@ function PencereKontrol({ t }) {
     } catch {}
     location.reload();
   }
-  import_react25.useEffect(() => {
+  import_react26.useEffect(() => {
     if (!api)
       return;
     api.isMax().then(setMax).catch(() => {});
     return api.onState(setMax);
   }, [api]);
-  import_react25.useEffect(() => {
+  import_react26.useEffect(() => {
     if (!acik)
       return;
     const esc = (e) => {
@@ -78578,12 +78764,12 @@ function PencereKontrol({ t }) {
 }
 
 // apps/web/src/shell/PersonaMenu.tsx
-var import_react26 = __toESM(require_react(), 1);
+var import_react27 = __toESM(require_react(), 1);
 var jsx_runtime24 = __toESM(require_jsx_runtime(), 1);
 function PersonaMenu(props) {
-  const [acik, setAcik] = import_react26.useState(false);
-  const ref = import_react26.useRef(null);
-  import_react26.useEffect(() => {
+  const [acik, setAcik] = import_react27.useState(false);
+  const ref = import_react27.useRef(null);
+  import_react27.useEffect(() => {
     if (!acik)
       return;
     const kapat = (e) => {
@@ -78734,7 +78920,7 @@ function CommandCenter({ onOpen, label, hint }) {
 var jsx_runtime27 = __toESM(require_jsx_runtime(), 1);
 var SURUM = "v1.0";
 function MasaustuEkrani() {
-  const dil = oku("sakai_lang", "tr");
+  const dil = oku2("sakai_lang", "tr");
   const t = ceviri(dil);
   return /* @__PURE__ */ jsx_runtime27.jsx("div", {
     className: "masaustu-ekran",
@@ -78759,14 +78945,14 @@ function MasaustuEkrani() {
 function App() {
   const A = useAyarlar();
   const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, tier, setTier, effort, setEffort, rounds, setRounds, medya, setMedya, boltSec, setBoltSec, kapali, setKapali, perModel, setPerModel } = A;
-  const [gateway, setGateway] = import_react27.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
-  const [acik, setAcik] = import_react27.useState(false);
-  const [modeller, setModeller] = import_react27.useState([]);
-  const [oturumAcik, setOturumAcik] = import_react27.useState(false);
-  const [logSekme, setLogSekme] = import_react27.useState("etkinlik");
-  const [tipler, setTipler] = import_react27.useState(null);
-  const [sayilar, setSayilar] = import_react27.useState({});
-  import_react27.useEffect(() => {
+  const [gateway, setGateway] = import_react28.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
+  const [acik, setAcik] = import_react28.useState(false);
+  const [modeller, setModeller] = import_react28.useState([]);
+  const [oturumAcik, setOturumAcik] = import_react28.useState(false);
+  const [logSekme, setLogSekme] = import_react28.useState("etkinlik");
+  const [tipler, setTipler] = import_react28.useState(null);
+  const [sayilar, setSayilar] = import_react28.useState({});
+  import_react28.useEffect(() => {
     document.title = APP_NAME;
     devYakala();
     wasmHazirla();
@@ -78775,32 +78961,32 @@ function App() {
         anahtarAyarla(k);
     }).catch(() => {});
   }, []);
-  const [isim, setIsim] = import_react27.useState(() => localStorage.getItem("sakai_isim") ?? "");
-  const [profiller, setProfiller] = import_react27.useState(() => oku("sakai_profiller", ilkProfiller()));
-  const [profilId, setProfilId] = import_react27.useState(() => localStorage.getItem("sakai_profil") ?? "default");
-  const [olaylar, setOlaylar] = import_react27.useState(() => {
-    const kayit = oku("sakai_olaylar", []);
+  const [isim, setIsim] = import_react28.useState(() => localStorage.getItem("sakai_isim") ?? "");
+  const [profiller, setProfiller] = import_react28.useState(() => oku2("sakai_profiller", ilkProfiller()));
+  const [profilId, setProfilId] = import_react28.useState(() => localStorage.getItem("sakai_profil") ?? "default");
+  const [olaylar, setOlaylar] = import_react28.useState(() => {
+    const kayit = oku2("sakai_olaylar", []);
     return Array.isArray(kayit) ? kayit.filter((x) => typeof x === "string").slice(0, 200) : [];
   });
-  const [bilgi, setBilgi] = import_react27.useState("");
-  const [secilenModel, setSecilenModel] = import_react27.useState("");
-  const [why, setWhy] = import_react27.useState(null);
-  const [shell, setShell] = import_react27.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
-  const [shells, setShells] = import_react27.useState([]);
-  const [arsiv, setArsiv] = import_react27.useState(false);
-  const [infoAcik, setInfoAcik] = import_react27.useState(false);
-  const [onay, setOnay] = import_react27.useState(null);
-  const [gezinti, setGezinti] = import_react27.useState(() => oku("sakai_gezinti", []));
-  const [paletAcik, setPaletAcik] = import_react27.useState(false);
-  const [menuAcik, setMenuAcik] = import_react27.useState(false);
-  const [ayarHedef, setAyarHedef] = import_react27.useState(null);
-  const [ayarMod, setAyarMod] = import_react27.useState(() => oku("sakai_ayar_duzen", "edit"));
-  const [yenile, setYenile] = import_react27.useState(0);
+  const [bilgi, setBilgi] = import_react28.useState("");
+  const [secilenModel, setSecilenModel] = import_react28.useState("");
+  const [why, setWhy] = import_react28.useState(null);
+  const [shell, setShell] = import_react28.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
+  const [shells, setShells] = import_react28.useState([]);
+  const [arsiv, setArsiv] = import_react28.useState(false);
+  const [infoAcik, setInfoAcik] = import_react28.useState(false);
+  const [onay, setOnay] = import_react28.useState(null);
+  const [gezinti, setGezinti] = import_react28.useState(() => oku2("sakai_gezinti", []));
+  const [paletAcik, setPaletAcik] = import_react28.useState(false);
+  const [menuAcik, setMenuAcik] = import_react28.useState(false);
+  const [ayarHedef, setAyarHedef] = import_react28.useState(null);
+  const [ayarMod, setAyarMod] = import_react28.useState(() => oku2("sakai_ayar_duzen", "edit"));
+  const [yenile, setYenile] = import_react28.useState(0);
   const { sekmeler, setSekmeler, aktifSekme, setAktifSekme, sekmeAc, sekmeKapat, sohbetAc } = useSekmeler(ai);
-  const menuRef = import_react27.useRef(null);
-  const dragRef = import_react27.useRef(null);
-  const t = import_react27.useMemo(() => ceviri(dil), [dil]);
-  import_react27.useEffect(() => {
+  const menuRef = import_react28.useRef(null);
+  const dragRef = import_react28.useRef(null);
+  const t = import_react28.useMemo(() => ceviri(dil), [dil]);
+  import_react28.useEffect(() => {
     let iptal = false;
     winApi()?.term.shells().then((l) => {
       if (!iptal)
@@ -78810,7 +78996,7 @@ function App() {
       iptal = true;
     };
   }, []);
-  import_react27.useEffect(() => {
+  import_react28.useEffect(() => {
     if (!shells.length)
       return;
     if (!shells.some((s) => s.id === shell)) {
@@ -78819,7 +79005,7 @@ function App() {
       localStorage.setItem("sakai_shell", ilk);
     }
   }, [shells, shell]);
-  import_react27.useEffect(() => {
+  import_react28.useEffect(() => {
     yaz2("sakai_olaylar", olaylar);
   }, [olaylar]);
   function olay(yazi) {
@@ -78828,7 +79014,7 @@ function App() {
   const T = useThreads(gateway, arsiv, olay);
   const threads = T.threads;
   const threadlerYukle = T.yukle;
-  import_react27.useEffect(() => {
+  import_react28.useEffect(() => {
     let iptal = false;
     async function dene() {
       const ok = await saglik(gateway);
@@ -78842,7 +79028,7 @@ function App() {
       clearInterval(z);
     };
   }, [gateway]);
-  import_react27.useEffect(() => {
+  import_react28.useEffect(() => {
     let iptal = false;
     async function yukle() {
       try {
@@ -78854,7 +79040,7 @@ function App() {
         const liste = T.threads;
         let plist = (await profilApi.liste(gateway).catch(() => ({ items: [] }))).items ?? [];
         if (!plist.length) {
-          const eski = oku("sakai_profiller", []).filter((p) => p.id !== "default" && p.not.trim());
+          const eski = oku2("sakai_profiller", []).filter((p) => p.id !== "default" && p.not.trim());
           for (const p of eski) {
             await profilApi.kaydet(gateway, { id: p.id, ad: p.ad, not: p.not }).catch(() => {});
           }
@@ -78886,7 +79072,7 @@ function App() {
       iptal = true;
     };
   }, [gateway, yenile]);
-  import_react27.useEffect(() => {
+  import_react28.useEffect(() => {
     if (!menuAcik)
       return;
     const kapat = (e) => {
@@ -78905,7 +79091,7 @@ function App() {
     openLogs: () => sekmeAc("logs"),
     openApi: () => ayarAc("api")
   });
-  const acikModeller = import_react27.useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
+  const acikModeller = import_react28.useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
   const aktifProfil = profiller.find((p) => p.id === profilId) ?? profiller[0];
   const aktifSekmeKind = sekmeler.find((x) => x.id === aktifSekme)?.kind;
   function ayarYaz(anahtar, deger) {
@@ -79077,8 +79263,8 @@ function App() {
     setGateway(temiz);
     olay(`gateway: ${temiz}`);
   }
-  const [geoKomutlar, setGeoKomutlar] = import_react27.useState([]);
-  import_react27.useEffect(() => {
+  const [geoKomutlar, setGeoKomutlar] = import_react28.useState([]);
+  import_react28.useEffect(() => {
     const al = () => {
       const list = window.__geoCommands ?? [];
       setGeoKomutlar(list.map((c) => ({ id: `geo-${c.id}`, label: c.label, hint: c.hint, run: c.run })));
@@ -79087,13 +79273,13 @@ function App() {
     const t1 = setInterval(al, 500);
     return () => clearInterval(t1);
   }, []);
-  import_react27.useEffect(() => {
+  import_react28.useEffect(() => {
     window.__geoOpenPalette = () => setPaletAcik(true);
     return () => {
       delete window.__geoOpenPalette;
     };
   }, []);
-  const komutlar = import_react27.useMemo(() => {
+  const komutlar = import_react28.useMemo(() => {
     const liste = buildCommands({
       t,
       dil,
@@ -79741,7 +79927,7 @@ ${SAKAI_BILGI}`,
 }
 var kok = document.getElementById("kok");
 if (kok) {
-  const baslangic = [...HAZIR_TEMALAR, ...temalariOku(oku("sakai_temalar", []))];
+  const baslangic = [...HAZIR_TEMALAR, ...temalariOku(oku2("sakai_temalar", []))];
   const secili = localStorage.getItem("sakai_tema") ?? "graphite";
   temaUygula(baslangic.find((x) => x.id === secili) ?? HAZIR_TEMALAR[0]);
   import_client.createRoot(kok).render(winApi() ? /* @__PURE__ */ jsx_runtime27.jsx(App, {}) : /* @__PURE__ */ jsx_runtime27.jsx(MasaustuEkrani, {}));
