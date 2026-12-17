@@ -51577,6 +51577,12 @@ function Editor(_props) {
     kaydetGecmis();
     let cerceve = null;
     const tutam = new Map;
+    const topluBounds = (sel) => {
+      let b = sel[0].bounds.clone();
+      for (const it of sel.slice(1))
+        b = b.unite(it.bounds);
+      return b;
+    };
     const cerceveCiz = () => {
       cerceve?.remove();
       cerceve = null;
@@ -51585,7 +51591,7 @@ function Editor(_props) {
       const sel = seciliRef.current.filter((x) => Boolean(x.parent));
       if (!sel.length)
         return;
-      const b = new import_paper.default.Group(sel).bounds;
+      const b = topluBounds(sel);
       cerceve = new import_paper.default.Path.Rectangle({
         rectangle: b,
         strokeColor: "#4a7fc0",
@@ -51599,6 +51605,15 @@ function Editor(_props) {
         const t = new import_paper.default.Path.Rectangle({ rectangle: new import_paper.default.Rectangle(pt.x - s / 2, pt.y - s / 2, s, s), fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 1.5 / import_paper.default.view.zoom });
         t.data = { tutam: ad, gecici: true };
         tutam.set(ad, t);
+      }
+      for (const it of sel) {
+        if (!(it instanceof import_paper.default.Path))
+          continue;
+        it.segments.forEach((seg, si) => {
+          const h = new import_paper.default.Path.Circle({ center: seg.point, radius: 5 / import_paper.default.view.zoom, fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 1.5 / import_paper.default.view.zoom });
+          h.data = { tutam: "kolon", gecici: true, segId: si, itemIdx: sel.indexOf(it) };
+          tutam.set(`k${sel.indexOf(it)}_${si}`, h);
+        });
       }
     };
     const secimYenile = () => {
@@ -51655,9 +51670,13 @@ function Editor(_props) {
       if (a === "select") {
         const hit = import_paper.default.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / view.zoom });
         const tat = hit?.item && hit.item.data;
+        if (tat?.tutam === "kolon") {
+          tutamDrag.current = { tutam: "kolon", itemIdx: tat.itemIdx, segId: tat.segId };
+          return;
+        }
         if (tat?.tutam) {
           tutamDrag.current = tat.tutam;
-          tutamBas.current = { p, b: new import_paper.default.Group(seciliRef.current).bounds.clone() };
+          tutamBas.current = { p, b: topluBounds(seciliRef.current) };
           return;
         }
         if (tat?.gecici)
@@ -51720,6 +51739,21 @@ function Editor(_props) {
         return;
       }
       if (a === "select") {
+        const td = tutamDrag.current;
+        if (td && typeof td === "object" && td.tutam === "kolon") {
+          const { itemIdx, segId } = td;
+          const it = seciliRef.current[itemIdx];
+          if (it instanceof import_paper.default.Path) {
+            const seg = it.segments[segId];
+            if (seg) {
+              seg.point = e.point;
+              it._changed?.();
+              cerceveCiz();
+              kaydetBelge();
+            }
+          }
+          return;
+        }
         if (tutamDrag.current && tutamBas.current) {
           const { p: p0, b } = tutamBas.current;
           const dx = e.point.x - p0.x, dy = e.point.y - p0.y;
@@ -51756,8 +51790,14 @@ function Editor(_props) {
     };
     ta.onMouseUp = () => {
       if (tutamDrag.current) {
+        const td = tutamDrag.current;
         tutamDrag.current = null;
         tutamBas.current = null;
+        if (td === "kolon" || td && typeof td === "object" && td.tutam === "kolon") {
+          kaydetGecmis();
+          kaydetBelge();
+          return;
+        }
         kaydetGecmis();
         kaydetBelge();
         return;

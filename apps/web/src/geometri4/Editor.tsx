@@ -86,12 +86,17 @@ export function Editor(_props: { t?: (k: string) => string }) {
     kaydetGecmis();
     let cerceve: paper.Path.Rectangle | null = null;
     const tutam = new Map<string, paper.Path.Rectangle>();
+    const topluBounds = (sel: paper.Item[]): paper.Rectangle => {
+      let b = sel[0]!.bounds.clone();
+      for (const it of sel.slice(1)) b = b.unite(it.bounds);
+      return b;
+    };
     const cerceveCiz = () => {
       cerceve?.remove(); cerceve = null;
       tutam.forEach((t) => t.remove()); tutam.clear();
       const sel = seciliRef.current.filter((x) => Boolean((x as { parent?: unknown }).parent));
       if (!sel.length) return;
-      const b = new paper.Group(sel).bounds;
+      const b = topluBounds(sel);
       cerceve = new paper.Path.Rectangle({
         rectangle: b, strokeColor: "#4a7fc0", strokeWidth: 1 / paper.view.zoom, dashArray: [4 / paper.view.zoom, 3 / paper.view.zoom], fillColor: null,
       });
@@ -101,6 +106,15 @@ export function Editor(_props: { t?: (k: string) => string }) {
         const t = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(pt.x - s / 2, pt.y - s / 2, s, s), fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 1.5 / paper.view.zoom });
         (t as unknown as { data: { tutam: string; gecici: boolean } }).data = { tutam: ad, gecici: true };
         tutam.set(ad, t);
+      }
+      // secili duvarlarin kolonlari (segment noktalari) — halka; surukle = kolon tasima
+      for (const it of sel) {
+        if (!(it instanceof paper.Path)) continue;
+        it.segments.forEach((seg, si) => {
+          const h = new paper.Path.Circle({ center: seg.point, radius: 5 / paper.view.zoom, fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 1.5 / paper.view.zoom });
+          (h as unknown as { data: { tutam: string; gecici: boolean; segId: number; itemIdx: number } }).data = { tutam: "kolon", gecici: true, segId: si, itemIdx: sel.indexOf(it) };
+          tutam.set(`k${sel.indexOf(it)}_${si}`, h as unknown as paper.Path.Rectangle);
+        });
       }
     };
     const secimYenile = () => {
@@ -142,9 +156,13 @@ export function Editor(_props: { t?: (k: string) => string }) {
       if (a === "select") {
         const hit = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / view.zoom });
         const tat = hit?.item && (hit.item as unknown as { data?: { tutam?: string; gecici?: boolean } }).data;
+        if (tat?.tutam === "kolon") {
+          (tutamDrag as { current: unknown }).current = { tutam: "kolon", itemIdx: (tat as { itemIdx: number }).itemIdx, segId: (tat as { segId: number }).segId };
+          return;
+        }
         if (tat?.tutam) {
-          tutamDrag.current = tat.tutam;
-          tutamBas.current = { p, b: new paper.Group(seciliRef.current).bounds.clone() };
+          (tutamDrag as { current: unknown }).current = tat.tutam;
+          tutamBas.current = { p, b: topluBounds(seciliRef.current) };
           return;
         }
         if (tat?.gecici) return;
@@ -200,6 +218,16 @@ export function Editor(_props: { t?: (k: string) => string }) {
         return;
       }
       if (a === "select") {
+        const td = tutamDrag.current as unknown;
+        if (td && typeof td === "object" && (td as { tutam?: string }).tutam === "kolon") {
+          const { itemIdx, segId } = td as { itemIdx: number; segId: number };
+          const it = seciliRef.current[itemIdx];
+          if (it instanceof paper.Path) {
+            const seg = it.segments[segId];
+            if (seg) { seg.point = e.point; (it as unknown as { _changed?: () => void })._changed?.(); cerceveCiz(); kaydetBelge(); }
+          }
+          return;
+        }
         if (tutamDrag.current && tutamBas.current) {
           const { p: p0, b } = tutamBas.current;
           const dx = e.point.x - p0.x, dy = e.point.y - p0.y;
@@ -233,7 +261,12 @@ export function Editor(_props: { t?: (k: string) => string }) {
       }
     };
     ta.onMouseUp = () => {
-      if (tutamDrag.current) { tutamDrag.current = null; tutamBas.current = null; kaydetGecmis(); kaydetBelge(); return; }
+      if (tutamDrag.current) {
+        const td = tutamDrag.current as unknown as { tutam?: string } | string | null;
+        (tutamDrag as { current: unknown }).current = null; tutamBas.current = null;
+        if (td === "kolon" || (td && typeof td === "object" && td.tutam === "kolon")) { kaydetGecmis(); kaydetBelge(); return; }
+        kaydetGecmis(); kaydetBelge(); return;
+      }
       if (aracRef.current === "select") { kaydetGecmis(); return; }
       if (!cizenRef.current) return;
       cizenRef.current = null; basRef.current = null;
