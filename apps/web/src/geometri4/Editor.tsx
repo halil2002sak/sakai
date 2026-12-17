@@ -14,6 +14,7 @@ import {
   ZoomIn,
   ZoomOut,
   Download,
+  Magnet,
   Trash2,
   FolderOpen,
 } from "lucide-react";
@@ -29,6 +30,7 @@ type Cv = {
   unbind: (ev: string, cb: () => void) => void;
   setZoom: (z: number) => void;
   getZoom: () => number;
+  setConfig?: (c: Record<string, unknown>) => void;
   undo: () => void;
   redo: () => void;
   getSelectedElements: () => Element[];
@@ -71,6 +73,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const cvRef = useRef<Cv | null>(null);
   const [arac, setArac] = useState("select");
   const [zoom, setZoom] = useState(100);
+  const [snap, setSnap] = useState(true);
   const [secim, setSecim] = useState<ReturnType<typeof secimOzeti>>(null);
 
   useEffect(() => {
@@ -86,7 +89,11 @@ export function Editor(_props: { t?: (k: string) => string }) {
       baseUnit: "px",
       initTool: "select",
       selectNew: true,
+      show_outside_canvas: false,
+      gridSnapping: true,
+      snappingStep: 10,
     } as never) as unknown as Cv;
+    try { const t = kap.closest(".geo-svgtuval") as HTMLElement | null; if (t) { t.scrollLeft = 0; t.scrollTop = 0; } } catch { /* */ }
     cvRef.current = cv;
 
     try {
@@ -220,6 +227,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
             <button type="button" className="geo-tool" title="Yinele (Ctrl+Y)" aria-label="Yinele" onClick={() => cvRef.current?.redo()}><Redo2 size={15} /></button>
           </div>
           <span className="flex-1" />
+          <button type="button" className="geo-tool" title="Izgara yapıştırma (10px)" aria-label="Yapıştır" data-on={snap ? 1 : 0}
+            onClick={() => { const y = !snap; setSnap(y); cvRef.current?.setConfig?.({ gridSnapping: y }); }}>
+            <Magnet size={15} />
+          </button>
           <div className="geo-pill geo-pill-pad">
             <button type="button" className="geo-tool" title="Uzaklaş" aria-label="Uzaklaş" onClick={() => yakinlastir(-1)}><ZoomOut size={15} /></button>
             <span className="geo-zoom-yazi">{zoom}%</span>

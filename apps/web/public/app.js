@@ -13879,8 +13879,26 @@ var __iconData23 = {
 };
 __iconData23.node;
 var Lock = createLucideIcon(__iconData23);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/message-square.mjs
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/magnet.mjs
 var __iconData24 = {
+  name: "magnet",
+  size: 24,
+  node: [
+    ["path", { d: "m12 15 4 4", key: "lnac28" }],
+    [
+      "path",
+      {
+        d: "M2.352 10.648a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l6.029-6.029a1 1 0 1 1 3 3l-6.029 6.029a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l6.365-6.367A1 1 0 0 0 8.716 4.282z",
+        key: "nlhkjb"
+      }
+    ],
+    ["path", { d: "m5 8 4 4", key: "j6kj7e" }]
+  ]
+};
+__iconData24.node;
+var Magnet = createLucideIcon(__iconData24);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/message-square.mjs
+var __iconData25 = {
   name: "message-square",
   size: 24,
   node: [
@@ -13893,18 +13911,18 @@ var __iconData24 = {
     ]
   ]
 };
-__iconData24.node;
-var MessageSquare = createLucideIcon(__iconData24);
+__iconData25.node;
+var MessageSquare = createLucideIcon(__iconData25);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/minus.mjs
-var __iconData25 = {
+var __iconData26 = {
   name: "minus",
   size: 24,
   node: [["path", { d: "M5 12h14", key: "1ays0h" }]]
 };
-__iconData25.node;
-var Minus = createLucideIcon(__iconData25);
+__iconData26.node;
+var Minus = createLucideIcon(__iconData26);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/mouse-pointer-2.mjs
-var __iconData26 = {
+var __iconData27 = {
   name: "mouse-pointer-2",
   size: 24,
   node: [
@@ -13917,10 +13935,10 @@ var __iconData26 = {
     ]
   ]
 };
-__iconData26.node;
-var MousePointer2 = createLucideIcon(__iconData26);
+__iconData27.node;
+var MousePointer2 = createLucideIcon(__iconData27);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData27 = {
+var __iconData28 = {
   name: "plus",
   size: 24,
   node: [
@@ -13928,10 +13946,10 @@ var __iconData27 = {
     ["path", { d: "M12 5v14", key: "s699le" }]
   ]
 };
-__iconData27.node;
-var Plus = createLucideIcon(__iconData27);
+__iconData28.node;
+var Plus = createLucideIcon(__iconData28);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/redo-2.mjs
-var __iconData28 = {
+var __iconData29 = {
   name: "redo-2",
   size: 24,
   node: [
@@ -13939,10 +13957,10 @@ var __iconData28 = {
     ["path", { d: "M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13", key: "130331" }]
   ]
 };
-__iconData28.node;
-var Redo2 = createLucideIcon(__iconData28);
+__iconData29.node;
+var Redo2 = createLucideIcon(__iconData29);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
-var __iconData29 = {
+var __iconData30 = {
   name: "rotate-cw",
   size: 24,
   node: [
@@ -13950,10 +13968,10 @@ var __iconData29 = {
     ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
   ]
 };
-__iconData29.node;
-var RotateCw = createLucideIcon(__iconData29);
+__iconData30.node;
+var RotateCw = createLucideIcon(__iconData30);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/save.mjs
-var __iconData30 = {
+var __iconData31 = {
   name: "save",
   size: 24,
   node: [
@@ -13968,10 +13986,10 @@ var __iconData30 = {
     ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7", key: "t51u73" }]
   ]
 };
-__iconData30.node;
-var Save = createLucideIcon(__iconData30);
+__iconData31.node;
+var Save = createLucideIcon(__iconData31);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/scroll-text.mjs
-var __iconData31 = {
+var __iconData32 = {
   name: "scroll-text",
   size: 24,
   node: [
@@ -13987,10 +14005,10 @@ var __iconData31 = {
     ]
   ]
 };
-__iconData31.node;
-var ScrollText = createLucideIcon(__iconData31);
+__iconData32.node;
+var ScrollText = createLucideIcon(__iconData32);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData32 = {
+var __iconData33 = {
   name: "search",
   size: 24,
   node: [
@@ -13998,10 +14016,10 @@ var __iconData32 = {
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
   ]
 };
-__iconData32.node;
-var Search = createLucideIcon(__iconData32);
+__iconData33.node;
+var Search = createLucideIcon(__iconData33);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/settings-2.mjs
-var __iconData33 = {
+var __iconData34 = {
   name: "settings-2",
   size: 24,
   node: [
@@ -14011,18 +14029,18 @@ var __iconData33 = {
     ["circle", { cx: "7", cy: "7", r: "3", key: "dfmy0x" }]
   ]
 };
-__iconData33.node;
-var Settings2 = createLucideIcon(__iconData33);
+__iconData34.node;
+var Settings2 = createLucideIcon(__iconData34);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/square.mjs
-var __iconData34 = {
+var __iconData35 = {
   name: "square",
   size: 24,
   node: [["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]]
 };
-__iconData34.node;
-var Square = createLucideIcon(__iconData34);
+__iconData35.node;
+var Square = createLucideIcon(__iconData35);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/terminal.mjs
-var __iconData35 = {
+var __iconData36 = {
   name: "terminal",
   size: 24,
   node: [
@@ -14030,10 +14048,10 @@ var __iconData35 = {
     ["path", { d: "m4 17 6-6-6-6", key: "1yngyt" }]
   ]
 };
-__iconData35.node;
-var Terminal = createLucideIcon(__iconData35);
+__iconData36.node;
+var Terminal = createLucideIcon(__iconData36);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/type.mjs
-var __iconData36 = {
+var __iconData37 = {
   name: "type",
   size: 24,
   node: [
@@ -14042,10 +14060,10 @@ var __iconData36 = {
     ["path", { d: "M9 20h6", key: "s66wpe" }]
   ]
 };
-__iconData36.node;
-var Type = createLucideIcon(__iconData36);
+__iconData37.node;
+var Type = createLucideIcon(__iconData37);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/undo-2.mjs
-var __iconData37 = {
+var __iconData38 = {
   name: "undo-2",
   size: 24,
   node: [
@@ -14053,10 +14071,10 @@ var __iconData37 = {
     ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11", key: "1hiwst" }]
   ]
 };
-__iconData37.node;
-var Undo2 = createLucideIcon(__iconData37);
+__iconData38.node;
+var Undo2 = createLucideIcon(__iconData38);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/video.mjs
-var __iconData38 = {
+var __iconData39 = {
   name: "video",
   size: 24,
   node: [
@@ -14070,10 +14088,10 @@ var __iconData38 = {
     ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2", key: "158x01" }]
   ]
 };
-__iconData38.node;
-var Video = createLucideIcon(__iconData38);
+__iconData39.node;
+var Video = createLucideIcon(__iconData39);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData39 = {
+var __iconData40 = {
   name: "x",
   size: 24,
   node: [
@@ -14081,10 +14099,10 @@ var __iconData39 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData39.node;
-var X = createLucideIcon(__iconData39);
+__iconData40.node;
+var X = createLucideIcon(__iconData40);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/zoom-in.mjs
-var __iconData40 = {
+var __iconData41 = {
   name: "zoom-in",
   size: 24,
   node: [
@@ -14094,10 +14112,10 @@ var __iconData40 = {
     ["line", { x1: "8", x2: "14", y1: "11", y2: "11", key: "durymu" }]
   ]
 };
-__iconData40.node;
-var ZoomIn = createLucideIcon(__iconData40);
+__iconData41.node;
+var ZoomIn = createLucideIcon(__iconData41);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/zoom-out.mjs
-var __iconData41 = {
+var __iconData42 = {
   name: "zoom-out",
   size: 24,
   node: [
@@ -14106,8 +14124,8 @@ var __iconData41 = {
     ["line", { x1: "8", x2: "14", y1: "11", y2: "11", key: "durymu" }]
   ]
 };
-__iconData41.node;
-var ZoomOut = createLucideIcon(__iconData41);
+__iconData42.node;
+var ZoomOut = createLucideIcon(__iconData42);
 // apps/web/src/icons.tsx
 var jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var s = 1.7;
@@ -77317,6 +77335,7 @@ function Editor(_props) {
   const cvRef = import_react19.useRef(null);
   const [arac, setArac] = import_react19.useState("select");
   const [zoom, setZoom] = import_react19.useState(100);
+  const [snap, setSnap] = import_react19.useState(true);
   const [secim, setSecim] = import_react19.useState(null);
   import_react19.useEffect(() => {
     const kap = kapRef.current;
@@ -77331,8 +77350,18 @@ function Editor(_props) {
       dimensions: [BOYUT, BOYUT],
       baseUnit: "px",
       initTool: "select",
-      selectNew: true
+      selectNew: true,
+      show_outside_canvas: false,
+      gridSnapping: true,
+      snappingStep: 10
     });
+    try {
+      const t = kap.closest(".geo-svgtuval");
+      if (t) {
+        t.scrollLeft = 0;
+        t.scrollTop = 0;
+      }
+    } catch {}
     cvRef.current = cv;
     try {
       const kayit = localStorage.getItem(LS_SVG);
@@ -77547,6 +77576,21 @@ function Editor(_props) {
             }),
             /* @__PURE__ */ jsx_runtime20.jsx("span", {
               className: "flex-1"
+            }),
+            /* @__PURE__ */ jsx_runtime20.jsx("button", {
+              type: "button",
+              className: "geo-tool",
+              title: "Izgara yapıştırma (10px)",
+              "aria-label": "Yapıştır",
+              "data-on": snap ? 1 : 0,
+              onClick: () => {
+                const y = !snap;
+                setSnap(y);
+                cvRef.current?.setConfig?.({ gridSnapping: y });
+              },
+              children: /* @__PURE__ */ jsx_runtime20.jsx(Magnet, {
+                size: 15
+              })
             }),
             /* @__PURE__ */ jsx_runtime20.jsxs("div", {
               className: "geo-pill geo-pill-pad",
