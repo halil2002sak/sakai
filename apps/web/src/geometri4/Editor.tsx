@@ -237,15 +237,16 @@ export function Editor(_props: { t?: (k: string) => string }) {
           {toast && <div key={toast.id} className="geo-toast"><b>{toast.title}</b><span>{toast.hint}</span></div>}
           {/* SAYFA BAŞLIĞI + AYARLAR: sayfanın hemen üstünde */}
           {(() => {
-            const sp = toScreen(V.camRef.current, page.x, page.y);
-            // başlık SAYFAYA bağlı: sayfa köşesinden 34px yukarıda (ekran px, zoom'dan bağımsız sabit) — sayfa ekrandan çıkınca o da çıkar/görünmez
-            const left = sp.x;
-            const top = sp.y - 34;
-            // sayfa görünürlüğü: başlık alanı stage dışına tamamen çıktıysa gizle
-            const visible = left + 330 > 0 && left < size.W && top + 26 > 0 && top < size.H;
+            const cam = V.camRef.current;
+            const sp = toScreen(cam, page.x, page.y);
+            const z = cam.zoom; // dünya px → ekran px (sayfayla aynı ölçek)
+            // başlık SAYFANIN PARÇASI: sayfa köşesine bağlı + sayfayla aynı ölçekte (zoom'la büyür/küçülür)
+            const H0 = 26, W0 = 330; // taban (1:1) boyut
+            const left = sp.x, topY = sp.y;
+            const visible = left + W0 * z > 0 && left < size.W && topY > -H0 * z && topY - H0 * z < size.H;
             if (!visible) return null;
             return (
-              <div className="geo-phead" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()}>
+              <div className="geo-phead" style={{ left, top: topY, transform: `translateY(-100%) scale(${Math.max(0.35, Math.min(2.5, z))})`, transformOrigin: "left bottom" }} onPointerDown={(e) => e.stopPropagation()}>
                 <input className="geo-phead-ad" value={page.name} title="Sayfa adı" aria-label="Sayfa adı"
                   onChange={(e) => { e.stopPropagation(); D.patchPage(page.id, { name: e.target.value }); }} />
                 <input className="geo-phead-sz" type="number" value={page.w} min={60} title="Sayfa genişliği (px)" aria-label="Sayfa genişliği"

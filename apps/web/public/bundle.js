@@ -43343,15 +43343,17 @@ function Editor(_props) {
                 ]
               }, toast.id),
               (() => {
-                const sp = toScreen(V.camRef.current, page.x, page.y);
-                const left = sp.x;
-                const top = sp.y - 34;
-                const visible = left + 330 > 0 && left < size.W && top + 26 > 0 && top < size.H;
+                const cam = V.camRef.current;
+                const sp = toScreen(cam, page.x, page.y);
+                const z = cam.zoom;
+                const H0 = 26, W0 = 330;
+                const { x: left, y: topY } = sp;
+                const visible = left + W0 * z > 0 && left < size.W && topY > -H0 * z && topY - H0 * z < size.H;
                 if (!visible)
                   return null;
                 return /* @__PURE__ */ jsx_runtime21.jsxs("div", {
                   className: "geo-phead",
-                  style: { left, top },
+                  style: { left, top: topY, transform: `translateY(-100%) scale(${Math.max(0.35, Math.min(2.5, z))})`, transformOrigin: "left bottom" },
                   onPointerDown: (e) => e.stopPropagation(),
                   children: [
                     /* @__PURE__ */ jsx_runtime21.jsx("input", {
