@@ -158,13 +158,14 @@ export function Editor(_props: { t?: (k: string) => string }) {
     return () => window.clearTimeout(t);
   }, [B.aktif, B.aktifId]);
 
-  // --- pencere boyutu / belge yuklenince kagidi ekrana sigdir
+  // --- belge yuklenince / pencere degisince kagidi ekrana kapla (cover zoom)
   useEffect(() => {
-    const t = tuvalRef.current; if (!t) return;
-    const ro = new ResizeObserver(() => { try { sigdir(); } catch { /* */ } });
-    ro.observe(t);
-    const id = window.setTimeout(() => { try { sigdir(); } catch { /* */ } }, 200);
-    return () => { ro.disconnect(); window.clearTimeout(id); };
+    if (!B.aktif) return;
+    const id = window.setTimeout(() => { try { sigdir(); } catch { /* */ } }, 250);
+    const t = tuvalRef.current;
+    const ro = t ? new ResizeObserver(() => { try { sigdir(); } catch { /* */ } }) : null;
+    if (t) ro?.observe(t);
+    return () => { window.clearTimeout(id); ro?.disconnect(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [B.aktif?.id]);
 
@@ -191,12 +192,11 @@ export function Editor(_props: { t?: (k: string) => string }) {
     cvRef.current.setMode(a.mod);
   }
   function sigdir() {
+    // kagit (1024) ekrani KAPLASIN diye zoom cover: max(W,H)/1024
     const cv = cvRef.current; const t = tuvalRef.current; if (!cv || !t) return;
-    const r = t.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    // cover: kagit ekrani KAPLAR (tasarsa ekran disinda kalir) → kutu/sinir gorunmez, tam ekran hissi
+    const r = t.getBoundingClientRect(); if (!r.width || !r.height) return;
     const z = Math.max(0.1, Math.min(8, Math.max(r.width / BOYUT, r.height / BOYUT)));
-    cv.setZoom(z);
+    try { cv.setZoom(z); } catch { /* */ }
     setZoom(Math.round(z * 100));
   }
   function yakinlastir(d: number) {
@@ -256,6 +256,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
           <FolderOpen size={13} />
         </button>
         <span style={{ flex: 1 }} />
+        {aktif && (<>
+          <button type="button" className="geo-sekme-ekle" title="SVG indir" aria-label="SVG indir" onClick={svgIndir}><Download size={13} /></button>
+          <button type="button" className="geo-sekme-ekle" title="PNG indir" aria-label="PNG indir" onClick={pngIndir}><ImageIcon size={13} /></button>
+        </>)}
         <button type="button" className="geo-sekme-ekle" data-on={solAcik ? 1 : 0} title="Araç paneli" aria-label="Araç paneli" onClick={() => setSolAcik((v) => !v)}>
           <PanelLeft size={13} />
         </button>

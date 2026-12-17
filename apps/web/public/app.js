@@ -77549,23 +77549,24 @@ function Editor(_props) {
     return () => window.clearTimeout(t);
   }, [B.aktif, B.aktifId]);
   import_react20.useEffect(() => {
-    const t = tuvalRef.current;
-    if (!t)
+    if (!B.aktif)
       return;
-    const ro = new ResizeObserver(() => {
-      try {
-        sigdir();
-      } catch {}
-    });
-    ro.observe(t);
     const id = window.setTimeout(() => {
       try {
         sigdir();
       } catch {}
-    }, 200);
+    }, 250);
+    const t = tuvalRef.current;
+    const ro = t ? new ResizeObserver(() => {
+      try {
+        sigdir();
+      } catch {}
+    }) : null;
+    if (t)
+      ro?.observe(t);
     return () => {
-      ro.disconnect();
       window.clearTimeout(id);
+      ro?.disconnect();
     };
   }, [B.aktif?.id]);
   import_react20.useEffect(() => {
@@ -77622,7 +77623,9 @@ function Editor(_props) {
     if (!r.width || !r.height)
       return;
     const z = Math.max(0.1, Math.min(8, Math.max(r.width / BOYUT, r.height / BOYUT)));
-    cv.setZoom(z);
+    try {
+      cv.setZoom(z);
+    } catch {}
     setZoom(Math.round(z * 100));
   }
   function yakinlastir(d) {
@@ -77749,6 +77752,30 @@ function Editor(_props) {
           }),
           /* @__PURE__ */ jsx_runtime20.jsx("span", {
             style: { flex: 1 }
+          }),
+          aktif && /* @__PURE__ */ jsx_runtime20.jsxs(jsx_runtime20.Fragment, {
+            children: [
+              /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                type: "button",
+                className: "geo-sekme-ekle",
+                title: "SVG indir",
+                "aria-label": "SVG indir",
+                onClick: svgIndir,
+                children: /* @__PURE__ */ jsx_runtime20.jsx(Download, {
+                  size: 13
+                })
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                type: "button",
+                className: "geo-sekme-ekle",
+                title: "PNG indir",
+                "aria-label": "PNG indir",
+                onClick: pngIndir,
+                children: /* @__PURE__ */ jsx_runtime20.jsx(Image2, {
+                  size: 13
+                })
+              })
+            ]
           }),
           /* @__PURE__ */ jsx_runtime20.jsx("button", {
             type: "button",

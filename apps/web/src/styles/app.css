@@ -380,13 +380,6 @@
   padding: 24px;
 }
 .geo-svgtuval-iç { position: relative; flex: none; }
-.geo-svgtuval-iç #svgcontent {
-  display: block;
-  background: #ffffff;
-  border: 1px solid var(--line-2);
-  border-radius: 10px;
-  box-shadow: none;
-}
 .geo-zoom-yazi { font-size: 11.5px; color: var(--muted); min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
 .geo-btn-prim {
   display: inline-flex; align-items: center; gap: 5px;
@@ -422,7 +415,6 @@
 .geo-svgpanel .geo-btn { height: 24px; font-size: 11px; padding: 0 8px; }
 
 /* Tailwind preflight svg'yi max-width:100% + height:auto yapar -> SVG-Edit tuvalleri sikisiyordu */
-.geo-svgtuval-iç #svgcontent { max-width: none; width: 1024px; height: 1024px; }
 
 /* --- SVG editör: sekmeli belgeler + sol araç paneli + boş durum --- */
 .geo-sekmeler { display: flex; align-items: center; gap: 2px; padding: 4px 8px; border-bottom: 1px solid var(--line); background: var(--panel); overflow-x: auto; }
@@ -472,7 +464,6 @@
 .geo-svg-tools .geo-zoom-yazi { font-size: 10.5px; }
 
 .geo-svgtuval { padding: 20px; background: var(--bg-2); }
-.geo-svgtuval-iç #svgcontent { border: 1px solid var(--line-2); border-radius: 6px; background: #fff; }
 
 .geo-svgpanel { width: 248px; padding: 12px; gap: 8px; }
 .geo-svgpanel-bas { font-size: 10.5px; letter-spacing: 0.1em; color: var(--muted); }
@@ -499,7 +490,6 @@
 /* --- SVG editör: tam kâğıt + yüzen zoom + panel toggllari --- */
 .geo-svgedit-govde { position: relative; }
 .geo-svgtuval { padding: 0; }
-.geo-svgtuval-iç #svgcontent { border: none; border-radius: 0; }
 .geo-sekme-ekle[data-on="1"] { color: var(--text); background: var(--panel-2); }
 .geo-zoom-float {
   position: absolute; right: 14px; bottom: 14px; z-index: 30;
@@ -515,4 +505,6 @@
 .geo-svgtuval { display: block; padding: 0; }
 
 /* tam ekran kagit: sinir cizgisi yok (cover sigdirma ile kutu görünmez olur) */
-.geo-svgtuval-iç #svgcontent { border: none; }
+
+/* SVG-Edit svgcontent: attr boyutunu kullan, Tailwind preflight'i ez */
+.geo-svgtuval-iç #svgcontent { max-width: none !important; }
