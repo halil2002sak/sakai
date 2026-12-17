@@ -31,6 +31,7 @@ const GRUPLAR: { ad: string; araclar: { id: Arac; ad: string; tus: string; ikon:
 ];
 
 const BOYUT = 1024;
+const PALETTE = ["#4a7fc0", "#e05a5a", "#4caf50", "#f0a030", "#9b59b6", "#22b8cf", "#1b1b19", "#ffffff"];
 
 export function Editor(_props: { t?: (k: string) => string }) {
   const B = useBelgeler();
@@ -39,7 +40,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const aracRef = useRef<Arac>("select");
   const [arac, setArac] = useState<Arac>("select");
   const [zoom, setZoom] = useState(100);
-  const [secim, setSecim] = useState<number>(0);
+  const [secim, setSecim] = useState<{ adet: number; fill: string; stroke: string; sw: number } | null>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
   const [solAcik, setSolAcik] = useState(true);
   const [sagAcik, setSagAcik] = useState(true);
@@ -52,6 +53,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const sonRef = useRef<paper.Point | null>(null);
   const gecmisRef = useRef<string[]>([]);
   const gecmisIdx = useRef(-1);
+  const yeniRef = useRef<() => void>(() => {});
 
   // --- Paper.js kurulumu (tek sefer)
   useEffect(() => {
@@ -70,6 +72,18 @@ export function Editor(_props: { t?: (k: string) => string }) {
       } catch { /* */ }
     };
     kaydetGecmis();
+    const secimYenile = () => {
+      const sel = seciliRef.current.filter((x) => Boolean((x as { parent?: unknown }).parent));
+      const it = sel[0] as unknown as { fillColor?: paper.Color | null; strokeColor?: paper.Color | null; strokeWidth?: number } | undefined;
+      setSecim(sel.length ? {
+        adet: sel.length,
+        fill: it?.fillColor ? String((it.fillColor as paper.Color).toCSS(true)) : "",
+        stroke: it?.strokeColor ? String((it.strokeColor as paper.Color).toCSS(true)) : "",
+        sw: Number(it?.strokeWidth ?? 0) || 0,
+      } : null);
+    };
+    (view as unknown as { __secimYenile: () => void }).__secimYenile = secimYenile;
+    yeniRef.current = secimYenile;
     (view as unknown as { __kaydet: () => void }).__kaydet = kaydetGecmis;
 
     const kaydetBelge = () => {
@@ -85,10 +99,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
       if (a === "select") {
         const hit = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / view.zoom });
         seciliRef.current = hit ? [hit.item] : [];
-        setSecim(seciliRef.current.length);
+        secimYenile();
       } else if (a === "eraser") {
         const hit = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 8 / view.zoom });
-        if (hit) { hit.item.remove(); setSecim(seciliRef.current.filter((x) => x !== hit.item).length); seciliRef.current = []; }
+        if (hit) { hit.item.remove(); seciliRef.current = []; secimYenile(); }
       } else if (a === "text") {
         const y = window.prompt("Metin");
         if (y) {
@@ -118,7 +132,13 @@ export function Editor(_props: { t?: (k: string) => string }) {
         const v = paper.view; v.center = v.center.subtract(e.delta.divide(v.zoom));
         return;
       }
-      if (a === "select") { return; }
+      if (a === "select") {
+        if (seciliRef.current.length) {
+          seciliRef.current.forEach((it) => it.translate(e.delta));
+          kaydetBelge();
+        }
+        return;
+      }
       const it = cizenRef.current; const b = basRef.current;
       if (!it || !b) return;
       if (a === "path") { it.add(e.point); return; }
@@ -137,6 +157,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
       }
     };
     ta.onMouseUp = () => {
+      if (aracRef.current === "select") { kaydetGecmis(); return; }
       if (!cizenRef.current) return;
       if (aracRef.current === "path") (cizenRef.current as paper.Path).smooth?.();
       cizenRef.current = null; basRef.current = null;
@@ -158,7 +179,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
         return;
       }
       if (k === "delete" || k === "backspace") {
-        seciliRef.current.forEach((s) => s.remove()); seciliRef.current = []; setSecim(0);
+        seciliRef.current.forEach((s) => s.remove()); seciliRef.current = []; secimYenile();
         kaydetGecmis(); kaydetBelge(); return;
       }
       const a = GRUPLAR.flatMap((g) => g.araclar).find((x) => x.tus.toLowerCase() === k);
@@ -208,12 +229,15 @@ export function Editor(_props: { t?: (k: string) => string }) {
         paper.project.clear();
         const veri = B.aktif!.svg;
         if (veri && veri.trim().startsWith("{")) paper.project.importJSON(veri);
-        paper.view.zoom = 1;
+        // kagidi ekrana sigdir
+        const vs = paper.view.viewSize;
+        const z = vs.width && vs.height ? Math.max(0.05, Math.min(8, Math.min(vs.width / BOYUT, vs.height / BOYUT))) : 1;
+        paper.view.zoom = z;
         paper.view.center = new paper.Point(BOYUT / 2, BOYUT / 2);
         paper.view.update();
-        setZoom(100);
+        setZoom(Math.round(z * 100));
       } catch { /* */ }
-      seciliRef.current = []; setSecim(0);
+      seciliRef.current = [];
       setYukleniyor(false);
     }, 120);
     return () => window.clearTimeout(tm);
@@ -326,8 +350,36 @@ export function Editor(_props: { t?: (k: string) => string }) {
 
           {sagAcik && (
             <aside className="geo-svgpanel">
-              <div className="geo-svgpanel-bas">{secim ? `Seçili: ${secim}` : "Özellikler"}</div>
-              <p className="geo-note">Paper.js — JSON native belge (JSON indir). SVG/PNG dışa.</p>
+              <div className="geo-svgpanel-bas">{secim ? `Seçili: ${secim.adet}` : "Özellikler"}</div>
+              {secim ? (
+                <>
+                  <div className="geo-h">Dolgu</div>
+                  <div className="geo-swlari">
+                    {PALETTE.map((c) => (
+                      <button key={c} type="button" className="geo-sw" title={c} style={{ background: c }}
+                        onClick={() => { seciliRef.current.forEach((it) => { try { (it as unknown as { fillColor: string }).fillColor = c; } catch { /* */ } }); yeniRef.current(); }} />
+                    ))}
+                    <button type="button" className="geo-sw geo-sw-yok" title="Dolgu yok"
+                      onClick={() => { seciliRef.current.forEach((it) => { try { (it as unknown as { fillColor: unknown }).fillColor = null; } catch { /* */ } }); yeniRef.current(); }}>∅</button>
+                  </div>
+                  <div className="geo-h">Çizgi</div>
+                  <div className="geo-swlari">
+                    {PALETTE.map((c) => (
+                      <button key={c} type="button" className="geo-sw" title={c} style={{ background: c }}
+                        onClick={() => { seciliRef.current.forEach((it) => { try { (it as unknown as { strokeColor: string }).strokeColor = c; } catch { /* */ } }); yeniRef.current(); }} />
+                    ))}
+                    <button type="button" className="geo-sw geo-sw-yok" title="Çizgi yok"
+                      onClick={() => { seciliRef.current.forEach((it) => { try { (it as unknown as { strokeColor: unknown }).strokeColor = null; } catch { /* */ } }); yeniRef.current(); }}>∅</button>
+                  </div>
+                  <div className="geo-row">
+                    <span className="geo-lbl">Kalınlık</span>
+                    <input className="geo-input" style={{ width: 56 }} type="number" min={0} max={64} step={0.5} value={Math.round(secim.sw * 10) / 10}
+                      onChange={(e) => { const w = Math.max(0, Number(e.target.value) || 0); seciliRef.current.forEach((it) => { try { (it as unknown as { strokeWidth: number }).strokeWidth = w; } catch { /* */ } }); yeniRef.current(); }} />
+                  </div>
+                </>
+              ) : (
+                <p className="geo-note">Bir öğe seçince dolgu, çizgi ve kalınlık burada görünür.</p>
+              )}
             </aside>
           )}
 

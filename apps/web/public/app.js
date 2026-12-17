@@ -51504,6 +51504,7 @@ var GRUPLAR = [
   }) }] }
 ];
 var BOYUT = 1024;
+var PALETTE = ["#4a7fc0", "#e05a5a", "#4caf50", "#f0a030", "#9b59b6", "#22b8cf", "#1b1b19", "#ffffff"];
 function Editor(_props) {
   const B = useBelgeler();
   const kapRef = import_react20.useRef(null);
@@ -51511,7 +51512,7 @@ function Editor(_props) {
   const aracRef = import_react20.useRef("select");
   const [arac, setArac] = import_react20.useState("select");
   const [zoom, setZoom] = import_react20.useState(100);
-  const [secim, setSecim] = import_react20.useState(0);
+  const [secim, setSecim] = import_react20.useState(null);
   const [yukleniyor, setYukleniyor] = import_react20.useState(false);
   const [solAcik, setSolAcik] = import_react20.useState(true);
   const [sagAcik, setSagAcik] = import_react20.useState(true);
@@ -51524,6 +51525,7 @@ function Editor(_props) {
   const sonRef = import_react20.useRef(null);
   const gecmisRef = import_react20.useRef([]);
   const gecmisIdx = import_react20.useRef(-1);
+  const yeniRef = import_react20.useRef(() => {});
   import_react20.useEffect(() => {
     const cv = cvRef.current;
     if (!cv)
@@ -51543,6 +51545,18 @@ function Editor(_props) {
       } catch {}
     };
     kaydetGecmis();
+    const secimYenile = () => {
+      const sel = seciliRef.current.filter((x) => Boolean(x.parent));
+      const it = sel[0];
+      setSecim(sel.length ? {
+        adet: sel.length,
+        fill: it?.fillColor ? String(it.fillColor.toCSS(true)) : "",
+        stroke: it?.strokeColor ? String(it.strokeColor.toCSS(true)) : "",
+        sw: Number(it?.strokeWidth ?? 0) || 0
+      } : null);
+    };
+    view.__secimYenile = secimYenile;
+    yeniRef.current = secimYenile;
     view.__kaydet = kaydetGecmis;
     const kaydetBelge = () => {
       try {
@@ -51562,13 +51576,13 @@ function Editor(_props) {
       if (a === "select") {
         const hit = import_paper.default.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / view.zoom });
         seciliRef.current = hit ? [hit.item] : [];
-        setSecim(seciliRef.current.length);
+        secimYenile();
       } else if (a === "eraser") {
         const hit = import_paper.default.project.hitTest(p, { fill: true, stroke: true, tolerance: 8 / view.zoom });
         if (hit) {
           hit.item.remove();
-          setSecim(seciliRef.current.filter((x) => x !== hit.item).length);
           seciliRef.current = [];
+          secimYenile();
         }
       } else if (a === "text") {
         const y = window.prompt("Metin");
@@ -51601,6 +51615,10 @@ function Editor(_props) {
         return;
       }
       if (a === "select") {
+        if (seciliRef.current.length) {
+          seciliRef.current.forEach((it) => it.translate(e.delta));
+          kaydetBelge();
+        }
         return;
       }
       const it = cizenRef.current;
@@ -51623,6 +51641,10 @@ function Editor(_props) {
       }
     };
     ta.onMouseUp = () => {
+      if (aracRef.current === "select") {
+        kaydetGecmis();
+        return;
+      }
       if (!cizenRef.current)
         return;
       if (aracRef.current === "path")
@@ -51656,7 +51678,7 @@ function Editor(_props) {
       if (k === "delete" || k === "backspace") {
         seciliRef.current.forEach((s) => s.remove());
         seciliRef.current = [];
-        setSecim(0);
+        secimYenile();
         kaydetGecmis();
         kaydetBelge();
         return;
@@ -51720,13 +51742,14 @@ function Editor(_props) {
         const veri = B.aktif.svg;
         if (veri && veri.trim().startsWith("{"))
           import_paper.default.project.importJSON(veri);
-        import_paper.default.view.zoom = 1;
+        const vs = import_paper.default.view.viewSize;
+        const z = vs.width && vs.height ? Math.max(0.05, Math.min(8, Math.min(vs.width / BOYUT, vs.height / BOYUT))) : 1;
+        import_paper.default.view.zoom = z;
         import_paper.default.view.center = new import_paper.default.Point(BOYUT / 2, BOYUT / 2);
         import_paper.default.view.update();
-        setZoom(100);
+        setZoom(Math.round(z * 100));
       } catch {}
       seciliRef.current = [];
-      setSecim(0);
       setYukleniyor(false);
     }, 120);
     return () => window.clearTimeout(tm);
@@ -52016,11 +52039,115 @@ function Editor(_props) {
             children: [
               /* @__PURE__ */ jsx_runtime20.jsx("div", {
                 className: "geo-svgpanel-bas",
-                children: secim ? `Seçili: ${secim}` : "Özellikler"
+                children: secim ? `Seçili: ${secim.adet}` : "Özellikler"
               }),
-              /* @__PURE__ */ jsx_runtime20.jsx("p", {
+              secim ? /* @__PURE__ */ jsx_runtime20.jsxs(jsx_runtime20.Fragment, {
+                children: [
+                  /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                    className: "geo-h",
+                    children: "Dolgu"
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                    className: "geo-swlari",
+                    children: [
+                      PALETTE.map((c) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                        type: "button",
+                        className: "geo-sw",
+                        title: c,
+                        style: { background: c },
+                        onClick: () => {
+                          seciliRef.current.forEach((it) => {
+                            try {
+                              it.fillColor = c;
+                            } catch {}
+                          });
+                          yeniRef.current();
+                        }
+                      }, c)),
+                      /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                        type: "button",
+                        className: "geo-sw geo-sw-yok",
+                        title: "Dolgu yok",
+                        onClick: () => {
+                          seciliRef.current.forEach((it) => {
+                            try {
+                              it.fillColor = null;
+                            } catch {}
+                          });
+                          yeniRef.current();
+                        },
+                        children: "∅"
+                      })
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                    className: "geo-h",
+                    children: "Çizgi"
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                    className: "geo-swlari",
+                    children: [
+                      PALETTE.map((c) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                        type: "button",
+                        className: "geo-sw",
+                        title: c,
+                        style: { background: c },
+                        onClick: () => {
+                          seciliRef.current.forEach((it) => {
+                            try {
+                              it.strokeColor = c;
+                            } catch {}
+                          });
+                          yeniRef.current();
+                        }
+                      }, c)),
+                      /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                        type: "button",
+                        className: "geo-sw geo-sw-yok",
+                        title: "Çizgi yok",
+                        onClick: () => {
+                          seciliRef.current.forEach((it) => {
+                            try {
+                              it.strokeColor = null;
+                            } catch {}
+                          });
+                          yeniRef.current();
+                        },
+                        children: "∅"
+                      })
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                    className: "geo-row",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                        className: "geo-lbl",
+                        children: "Kalınlık"
+                      }),
+                      /* @__PURE__ */ jsx_runtime20.jsx("input", {
+                        className: "geo-input",
+                        style: { width: 56 },
+                        type: "number",
+                        min: 0,
+                        max: 64,
+                        step: 0.5,
+                        value: Math.round(secim.sw * 10) / 10,
+                        onChange: (e) => {
+                          const w = Math.max(0, Number(e.target.value) || 0);
+                          seciliRef.current.forEach((it) => {
+                            try {
+                              it.strokeWidth = w;
+                            } catch {}
+                          });
+                          yeniRef.current();
+                        }
+                      })
+                    ]
+                  })
+                ]
+              }) : /* @__PURE__ */ jsx_runtime20.jsx("p", {
                 className: "geo-note",
-                children: "Paper.js — JSON native belge (JSON indir). SVG/PNG dışa."
+                children: "Bir öğe seçince dolgu, çizgi ve kalınlık burada görünür."
               })
             ]
           }),
