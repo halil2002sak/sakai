@@ -194,7 +194,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
     const cv = cvRef.current; const t = tuvalRef.current; if (!cv || !t) return;
     const r = t.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const z = Math.max(0.1, Math.min(8, Math.min(r.width / BOYUT, r.height / BOYUT)));
+    // cover: kagit ekrani KAPLAR (tasarsa ekran disinda kalir) → kutu/sinir gorunmez, tam ekran hissi
+    const z = Math.max(0.1, Math.min(8, Math.max(r.width / BOYUT, r.height / BOYUT)));
     cv.setZoom(z);
     setZoom(Math.round(z * 100));
   }

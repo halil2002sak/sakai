@@ -513,3 +513,6 @@
 /* tuval: arka plan yok — çalışma alanı tamamen kâğıt */
 .geo-svgtuval { background: #fff; }
 .geo-svgtuval { display: block; padding: 0; }
+
+/* tam ekran kagit: sinir cizgisi yok (cover sigdirma ile kutu görünmez olur) */
+.geo-svgtuval-iç #svgcontent { border: none; }

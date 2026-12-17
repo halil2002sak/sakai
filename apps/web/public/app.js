@@ -77621,7 +77621,7 @@ function Editor(_props) {
     const r = t.getBoundingClientRect();
     if (!r.width || !r.height)
       return;
-    const z = Math.max(0.1, Math.min(8, Math.min(r.width / BOYUT, r.height / BOYUT)));
+    const z = Math.max(0.1, Math.min(8, Math.max(r.width / BOYUT, r.height / BOYUT)));
     cv.setZoom(z);
     setZoom(Math.round(z * 100));
   }
