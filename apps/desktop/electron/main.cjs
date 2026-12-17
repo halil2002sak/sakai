@@ -1,6 +1,17 @@
 // sakai desktop shell (Electron)
 // Marka (isim degisince SADECE burasi + apps/web/src/brand.ts)
-const BRAND = { name: "sakai", appId: "com.halilsak.sakai", dbFile: "sakai.db" };
+function brandOku() {
+  const adaylar = [
+    path.join(process.resourcesPath || "", "brand.json"),
+    path.join(__dirname, "..", "..", "..", "apps", "web", "src", "brand.json"),
+  ];
+  for (const f of adaylar) {
+    try {
+      return JSON.parse(fs.readFileSync(f, "utf8"));
+    } catch {}
+  }
+  return { name: "sakai", slug: "sakai", appId: "com.halilsak.sakai", dbFile: "sakai.db" };
+}
 // Starts the local gateway and web server if they are not running,
 // then shows the app in a native window.
 
@@ -9,6 +20,7 @@ const { spawn, spawnSync } = require("node:child_process");
 const net = require("node:net");
 const fs = require("node:fs");
 const path = require("node:path");
+const BRAND = brandOku();
 
 const PAKET = app.isPackaged;
 const KAYNAK = PAKET ? process.resourcesPath : path.resolve(__dirname, "..", "..", "..");
@@ -337,7 +349,7 @@ function createWindow() {
     if (!tray || SMOKE) app.quit();
   });
 
-  win.loadURL("app://sakai/");
+  win.loadURL(`app://${BRAND.slug}/`);
   return win;
 }
 

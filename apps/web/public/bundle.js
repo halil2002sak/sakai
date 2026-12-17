@@ -14656,11 +14656,20 @@ var require_polygon_clipping_umd = __commonJS(function(exports, module) {
     return index;
   });
 });
+// apps/web/src/brand.json
+var brand_default = {
+  name: "sakai",
+  slug: "sakai",
+  appId: "com.halilsak.sakai",
+  dbFile: "sakai.db"
+};
 
 // apps/web/src/brand.ts
-var APP_NAME = "sakai";
+var APP_NAME = brand_default.name;
+var APP_SLUG = brand_default.slug;
+var APP_ID = brand_default.appId;
 var APP_DESCRIPTION = `${APP_NAME} - local model gateway`;
-var APP_DATA_FILE = "sakai.db";
+var APP_DATA_FILE = brand_default.dbFile;
 
 // apps/web/src/app.tsx
 var import_react33 = __toESM(require_react(), 1);
