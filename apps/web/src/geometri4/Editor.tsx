@@ -4,7 +4,7 @@ import SvgCanvas from "@svgedit/svgcanvas";
 import {
   MousePointer2, PenLine, Square, Circle, Minus, Type, Eraser,
   Undo2, Redo2, ZoomIn, ZoomOut, Download, Trash2, FolderOpen, Magnet,
-  Plus, X, FilePlus2, Image as ImageIcon,
+  Plus, X, FilePlus2, Image as ImageIcon, PanelLeft, PanelRight,
 } from "lucide-react";
 import { useBelgeler } from "./state/useBelgeler";
 
@@ -82,6 +82,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [snap, setSnap] = useState(true);
   const [secim, setSecim] = useState<ReturnType<typeof secimOzeti>>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
+  const [solAcik, setSolAcik] = useState(true);
+  const [sagAcik, setSagAcik] = useState(true);
   const [acikGruplar, setAcikGruplar] = useState<Record<string, boolean>>({ Seçim: true, Çizim: true, Şekiller: true, Düzenleme: true });
   const aktifIdRef = useRef("");
   const cvHazirRef = useRef(false);
@@ -233,6 +235,13 @@ export function Editor(_props: { t?: (k: string) => string }) {
         <button type="button" className="geo-sekme-ekle" title="SVG dosyası aç" aria-label="SVG aç" onClick={svgAc}>
           <FolderOpen size={13} />
         </button>
+        <span style={{ flex: 1 }} />
+        <button type="button" className="geo-sekme-ekle" data-on={solAcik ? 1 : 0} title="Araç paneli" aria-label="Araç paneli" onClick={() => setSolAcik((v) => !v)}>
+          <PanelLeft size={13} />
+        </button>
+        <button type="button" className="geo-sekme-ekle" data-on={sagAcik ? 1 : 0} title="Özellikler paneli" aria-label="Özellikler paneli" onClick={() => setSagAcik((v) => !v)}>
+          <PanelRight size={13} />
+        </button>
       </div>
 
       {!aktif ? (
@@ -255,7 +264,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
       ) : (
         <div className="geo-svgedit-govde">
           {/* SOL ARAÇ PANELİ (gruplu) */}
-          <aside className="geo-svg-tools">
+          {solAcik && <aside className="geo-svg-tools">
             {GRUPLAR.map((g) => (
               <div key={g.ad} className="geo-svg-grup">
                 <button type="button" className="geo-svg-grup-ad" title={g.ad + " (katla/ac)"} onClick={() => setAcikGruplar((s) => ({ ...s, [g.ad]: !s[g.ad] }))}>
@@ -280,11 +289,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
                 onClick={() => { const y = !snap; setSnap(y); cvRef.current?.setConfig?.({ gridSnapping: y }); }}>
                 <Magnet size={16} />
               </button>
-              <button type="button" className="geo-tool" title="Uzaklaş" aria-label="Uzaklaş" onClick={() => yakinlastir(-1)}><ZoomOut size={15} /></button>
-              <span className="geo-zoom-yazi" title="Zoom">{zoom}%</span>
-              <button type="button" className="geo-tool" title="Yakınlaş" aria-label="Yakınlaş" onClick={() => yakinlastir(1)}><ZoomIn size={15} /></button>
             </div>
-          </aside>
+          </aside>}
 
           {/* TUVAL: beyaz alan tam ekran */}
           <div className="geo-svgtuval">
@@ -293,7 +299,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
           </div>
 
           {/* SAĞ ÖZELLİK PANELİ */}
-          <aside className="geo-svgpanel">
+          {sagAcik && <aside className="geo-svgpanel">
             <div className="geo-svgpanel-bas">{secim ? `Seçili: ${secim.adet}` : "Özellikler"}</div>
             {secim ? (
               <>
@@ -332,7 +338,14 @@ export function Editor(_props: { t?: (k: string) => string }) {
               <button type="button" className="geo-btn-prim" onClick={svgIndir}><Download size={14} /> SVG</button>
               <button type="button" className="geo-btn-prim" onClick={pngIndir}><Download size={14} /> PNG</button>
             </div>
-          </aside>
+          </aside>}
+
+          {/* ZOOM kapsülü (sağ alt yüzer) */}
+          <div className="geo-zoom-float">
+            <button type="button" className="geo-tool" title="Uzaklaş" aria-label="Uzaklaş" onClick={() => yakinlastir(-1)}><ZoomOut size={15} /></button>
+            <span className="geo-zoom-yazi">{zoom}%</span>
+            <button type="button" className="geo-tool" title="Yakınlaş" aria-label="Yakınlaş" onClick={() => yakinlastir(1)}><ZoomIn size={15} /></button>
+          </div>
         </div>
       )}
     </div>

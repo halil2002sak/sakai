@@ -495,3 +495,21 @@
 /* alt kontrol: 2 sutun (geri/yinele, snap/zoom) — zoom satiri 3'lu */
 .geo-svg-alt { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
 .geo-svg-alt .geo-zoom-yazi { grid-column: auto; font-size: 9.5px; text-align: center; align-self: center; }
+
+/* --- SVG editör: tam kâğıt + yüzen zoom + panel toggllari --- */
+.geo-svgedit-govde { position: relative; }
+.geo-svgtuval { padding: 0; }
+.geo-svgtuval-iç #svgcontent { border: none; border-radius: 0; }
+.geo-sekme-ekle[data-on="1"] { color: var(--text); background: var(--panel-2); }
+.geo-zoom-float {
+  position: absolute; right: 14px; bottom: 14px; z-index: 30;
+  display: flex; align-items: center; gap: 2px;
+  padding: 3px; border-radius: 10px; background: var(--panel);
+  border: 1px solid var(--line-2);
+}
+.geo-zoom-float .geo-tool { width: 26px; height: 26px; }
+.geo-zoom-float .geo-zoom-yazi { min-width: 40px; }
+
+/* tuval: arka plan yok — çalışma alanı tamamen kâğıt */
+.geo-svgtuval { background: #fff; }
+.geo-svgtuval { display: block; padding: 0; }
