@@ -1,375 +1,341 @@
-// geometri4/Editor.tsx - coklu belge (sekmeler) + SVG-Edit cekirdegi (tek canvas, belge load/unload)
+// geometri4/Editor.tsx - vektor editor: Paper.js (MIT) — JSON native belge, SVG/PNG disa
 import { useEffect, useRef, useState } from "react";
-import SvgCanvas from "@svgedit/svgcanvas";
+import paper from "paper";
 import {
   MousePointer2, PenLine, Square, Circle, Minus, Type, Eraser,
-  Undo2, Redo2, ZoomIn, ZoomOut, Download, Trash2, FolderOpen, Magnet,
-  Plus, X, FilePlus2, Image as ImageIcon, PanelLeft, PanelRight, Maximize2,
+  Undo2, Redo2, ZoomIn, ZoomOut, Download, PanelLeft, PanelRight, Maximize2,
+  Plus, X, FilePlus2, Image as ImageIcon,
 } from "lucide-react";
 import { useBelgeler } from "./state/useBelgeler";
 
-const BOYUT = 1024;
+type Arac = "select" | "path" | "rect" | "ellipse" | "line" | "text" | "eraser";
 
-type Cv = {
-  setMode: (m: string) => void;
-  getSvgString: () => string;
-  setSvgString: (s: string, preventUndo?: boolean) => boolean;
-  bind: (ev: string, cb: () => void) => void;
-  unbind: (ev: string, cb: () => void) => void;
-  setZoom: (z: number) => void;
-  getZoom: () => number;
-  undo: () => void;
-  redo: () => void;
-  getSelectedElements: () => Element[];
-  deleteSelectedElements: () => void;
-  setFillColor?: (c: string) => void;
-  setStrokeColor?: (c: string) => void;
-  setStrokeWidth?: (w: number) => void;
-  alignSelectedElements?: (t: string) => void;
-  setConfig?: (c: Record<string, unknown>) => void;
-  destroy?: () => void;
-};
-
-const PALETTE = ["#4a7fc0", "#e05a5a", "#4caf50", "#f0a030", "#9b59b6", "#22b8cf", "#1b1b19", "#ffffff"];
-
-const GRUPLAR: { ad: string; araclar: { id: string; mod: string; ad: string; tus: string; ikon: React.ReactNode }[] }[] = [
-  {
-    ad: "Seçim",
-    araclar: [{ id: "select", mod: "select", ad: "Seç", tus: "V", ikon: <MousePointer2 size={16} /> }],
-  },
+const GRUPLAR: { ad: string; araclar: { id: Arac; ad: string; tus: string; ikon: React.ReactNode }[] }[] = [
+  { ad: "Seçim", araclar: [{ id: "select", ad: "Seç", tus: "V", ikon: <MousePointer2 size={16} /> }] },
   {
     ad: "Çizim",
     araclar: [
-      { id: "path", mod: "path", ad: "Kalem (bezier)", tus: "B", ikon: <PenLine size={16} /> },
-      { id: "line", mod: "line", ad: "Çizgi", tus: "L", ikon: <Minus size={16} /> },
-      { id: "text", mod: "text", ad: "Metin", tus: "T", ikon: <Type size={16} /> },
+      { id: "path", ad: "Kalem", tus: "B", ikon: <PenLine size={16} /> },
+      { id: "line", ad: "Çizgi", tus: "L", ikon: <Minus size={16} /> },
+      { id: "text", ad: "Metin", tus: "T", ikon: <Type size={16} /> },
     ],
   },
   {
     ad: "Şekiller",
     araclar: [
-      { id: "rect", mod: "rect", ad: "Dikdörtgen", tus: "R", ikon: <Square size={16} /> },
-      { id: "ellipse", mod: "ellipse", ad: "Elips", tus: "E", ikon: <Circle size={16} /> },
+      { id: "rect", ad: "Dikdörtgen", tus: "R", ikon: <Square size={16} /> },
+      { id: "ellipse", ad: "Elips", tus: "E", ikon: <Circle size={16} /> },
     ],
   },
-  {
-    ad: "Sil",
-    araclar: [{ id: "eraser", mod: "eraser", ad: "Silgi", tus: "X", ikon: <Eraser size={16} /> }],
-  },
+  { ad: "Sil", araclar: [{ id: "eraser", ad: "Silgi", tus: "X", ikon: <Eraser size={16} /> }] },
 ];
 
-function secimOzeti(cv: Cv | null) {
-  if (!cv) return null;
-  try {
-    const els = cv.getSelectedElements();
-    if (!els.length) return null;
-    const e = els[0]!;
-    return {
-      adet: els.length,
-      fill: e.getAttribute("fill") ?? "",
-      stroke: e.getAttribute("stroke") ?? "",
-      sw: Number(e.getAttribute("stroke-width") ?? 0) || 0,
-    };
-  } catch { return null; }
-}
+const BOYUT = 1024;
 
 export function Editor(_props: { t?: (k: string) => string }) {
   const B = useBelgeler();
   const kapRef = useRef<HTMLDivElement | null>(null);
-  const tuvalRef = useRef<HTMLDivElement | null>(null);
-  const cvRef = useRef<Cv | null>(null);
-  const [arac, setArac] = useState("select");
+  const cvRef = useRef<HTMLCanvasElement | null>(null);
+  const aracRef = useRef<Arac>("select");
+  const [arac, setArac] = useState<Arac>("select");
   const [zoom, setZoom] = useState(100);
-  const [snap, setSnap] = useState(true);
-  const [secim, setSecim] = useState<ReturnType<typeof secimOzeti>>(null);
+  const [secim, setSecim] = useState<number>(0);
   const [yukleniyor, setYukleniyor] = useState(false);
   const [solAcik, setSolAcik] = useState(true);
   const [sagAcik, setSagAcik] = useState(true);
-  const [acikGruplar, setAcikGruplar] = useState<Record<string, boolean>>({ Seçim: true, Çizim: true, Şekiller: true, Düzenleme: true });
   const aktifIdRef = useRef("");
-  const cvHazirRef = useRef(false);
+  const hazirRef = useRef(false);
+  const seciliRef = useRef<paper.Item[]>([]);
+  const cizenRef = useRef<paper.Path | null>(null);
+  const basRef = useRef<paper.Point | null>(null);
+  const boslukRef = useRef(false);
+  const sonRef = useRef<paper.Point | null>(null);
+  const gecmisRef = useRef<string[]>([]);
+  const gecmisIdx = useRef(-1);
 
-  // --- SvgCanvas örneği (tek): belge yokken oluşturmayız
-  useEffect(() => {
-    if (!B.aktif || cvRef.current) return;
-    const kap = kapRef.current;
-    if (!kap) return;
-    kap.innerHTML = "";
-    const cv = new SvgCanvas(kap, {
-      initFill: { color: "4a7fc0", opacity: 1 },
-      initStroke: { color: "1b1b19", opacity: 1, width: 2 },
-      text: { stroke_width: 0, font_size: 24, font_family: "sans-serif" },
-      initOpacity: 1,
-      dimensions: [BOYUT, BOYUT],
-      baseUnit: "px",
-      initTool: "select",
-      selectNew: true,
-      show_outside_canvas: false,
-      gridSnapping: true,
-      snappingStep: 10,
-    } as never) as unknown as Cv;
-    cvRef.current = cv;
-    cvHazirRef.current = true;
-    aktifIdRef.current = B.aktif.id;
-
-    let zaman: number | null = null;
-    const degisti = () => {
-      if (zaman != null) return;
-      zaman = window.setTimeout(() => {
-        zaman = null;
-        try {
-          const s = cv.getSvgString();
-          if (s && aktifIdRef.current) B.belgeYaz(aktifIdRef.current, s);
-        } catch { /* */ }
-      }, 400);
-    };
-    const secimGuncelle = () => setSecim(secimOzeti(cv));
-    try {
-      cv.bind("changed", degisti);
-      cv.bind("selected", degisti);
-      cv.bind("selected", secimGuncelle);
-      cv.bind("zoom", () => { try { setZoom(Math.round((cv.getZoom() ?? 1) * 100)); } catch { /* */ } });
-    } catch { /* */ }
-
-    return () => {
-      try { cv.unbind("changed", degisti); cv.unbind("selected", degisti); cv.unbind("selected", secimGuncelle); } catch { /* */ }
-      try { cv.destroy?.(); } catch { /* */ }
-      cvRef.current = null;
-      cvHazirRef.current = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [B.aktif?.id]);
-
-  // --- aktif belge değişince icerigi yukle (kucuk "yukleniyor" gecisi ile)
+  // --- Paper.js kurulumu (tek sefer)
   useEffect(() => {
     const cv = cvRef.current;
-    if (!cv || !B.aktif) return;
+    if (!cv) return;
+    paper.setup(cv);
+    hazirRef.current = true;
+    const view = paper.view;
+
+    const kaydetGecmis = () => {
+      try {
+        const s = JSON.stringify(paper.project.exportJSON());
+        const g = gecmisRef.current.slice(0, gecmisIdx.current + 1);
+        g.push(s); if (g.length > 60) g.shift();
+        gecmisRef.current = g; gecmisIdx.current = g.length - 1;
+      } catch { /* */ }
+    };
+    kaydetGecmis();
+    (view as unknown as { __kaydet: () => void }).__kaydet = kaydetGecmis;
+
+    const kaydetBelge = () => {
+      try { if (aktifIdRef.current) B.belgeYaz(aktifIdRef.current, JSON.stringify(paper.project.exportJSON())); } catch { /* */ }
+    };
+    (view as unknown as { __kaydetBelge: () => void }).__kaydetBelge = kaydetBelge;
+
+    const ta = new paper.Tool();
+    ta.onMouseDown = (e: paper.ToolEvent) => {
+      const p = e.point;
+      const a = aracRef.current;
+      if (boslukRef.current) { sonRef.current = p; return; }
+      if (a === "select") {
+        const hit = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / view.zoom });
+        seciliRef.current = hit ? [hit.item] : [];
+        setSecim(seciliRef.current.length);
+      } else if (a === "eraser") {
+        const hit = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 8 / view.zoom });
+        if (hit) { hit.item.remove(); setSecim(seciliRef.current.filter((x) => x !== hit.item).length); seciliRef.current = []; }
+      } else if (a === "text") {
+        const y = window.prompt("Metin");
+        if (y) {
+          new paper.PointText({ point: p, content: y, fillColor: "#1b1b19", fontSize: 28 / view.zoom, fontFamily: "sans-serif" });
+          kaydetGecmis(); kaydetBelge();
+        }
+      } else {
+        // cizim araclari
+        let it: paper.Path;
+        if (a === "path") {
+          it = new paper.Path({ strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, strokeCap: "round", strokeJoin: "round" });
+          it.add(p);
+        } else if (a === "rect") {
+          it = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(p.x, p.y, 0, 0), strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, fillColor: "#4a7fc0" });
+        } else if (a === "ellipse") {
+          it = new paper.Path.Ellipse({ rectangle: new paper.Rectangle(p.x, p.y, 0, 0), strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, fillColor: "#4a7fc0" });
+        } else {
+          it = new paper.Path.Line({ from: p, to: p, strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom });
+        }
+        cizenRef.current = it;
+        basRef.current = p;
+      }
+    };
+    ta.onMouseDrag = (e: paper.ToolEvent) => {
+      const a = aracRef.current;
+      if (boslukRef.current) {
+        const v = paper.view; v.center = v.center.subtract(e.delta.divide(v.zoom));
+        return;
+      }
+      if (a === "select") { return; }
+      const it = cizenRef.current; const b = basRef.current;
+      if (!it || !b) return;
+      if (a === "path") { it.add(e.point); return; }
+      const x = Math.min(b.x, e.point.x), y = Math.min(b.y, e.point.y);
+      const w = Math.abs(e.point.x - b.x), h = Math.abs(e.point.y - b.y);
+      if (a === "rect" || a === "ellipse") {
+        // yeni geometri: eski item'i yeniden olustur (paper'da resize yok)
+        const oz = { strokeColor: it.strokeColor, strokeWidth: it.strokeWidth, fillColor: it.fillColor };
+        it.remove();
+        const yeni = a === "rect"
+          ? new paper.Path.Rectangle({ rectangle: new paper.Rectangle(x, y, w, h), ...oz })
+          : new paper.Path.Ellipse({ rectangle: new paper.Rectangle(x, y, w, h), ...oz });
+        cizenRef.current = yeni;
+      } else if (a === "line") {
+        (it as paper.Path).lastSegment.point = e.point;
+      }
+    };
+    ta.onMouseUp = () => {
+      if (!cizenRef.current) return;
+      if (aracRef.current === "path") (cizenRef.current as paper.Path).smooth?.();
+      cizenRef.current = null; basRef.current = null;
+      kaydetGecmis(); kaydetBelge();
+    };
+
+    const kd = (e: KeyboardEvent) => {
+      const tg = (e.target as HTMLElement | null)?.tagName ?? "";
+      if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT") return;
+      if (e.key === " ") { boslukRef.current = true; return; }
+      const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+      if (mod && k === "z") {
+        e.preventDefault();
+        const idx = mod && e.shiftKey ? gecmisIdx.current + 1 : gecmisIdx.current - 1;
+        if (idx >= 0 && idx < gecmisRef.current.length) {
+          gecmisIdx.current = idx;
+          try { paper.project.clear(); paper.project.importJSON(gecmisRef.current[idx]!); } catch { /* */ }
+        }
+        return;
+      }
+      if (k === "delete" || k === "backspace") {
+        seciliRef.current.forEach((s) => s.remove()); seciliRef.current = []; setSecim(0);
+        kaydetGecmis(); kaydetBelge(); return;
+      }
+      const a = GRUPLAR.flatMap((g) => g.araclar).find((x) => x.tus.toLowerCase() === k);
+      if (a && !mod) { setArac(a.id); aracRef.current = a.id; }
+    };
+    const ku = (e: KeyboardEvent) => { if (e.key === " ") boslukRef.current = false; };
+    window.addEventListener("keydown", kd);
+    window.addEventListener("keyup", ku);
+    const teker = (e: WheelEvent) => {
+      e.preventDefault();
+      const v = paper.view;
+      const f = e.deltaY < 0 ? 1.1 : 0.91;
+      v.zoom = Math.max(0.1, Math.min(8, v.zoom * f));
+      setZoom(Math.round(v.zoom * 100));
+    };
+    cv.addEventListener("wheel", teker, { passive: false });
+
+    return () => {
+      window.removeEventListener("keydown", kd);
+      window.removeEventListener("keyup", ku);
+      cv.removeEventListener("wheel", teker);
+      ta.remove();
+      hazirRef.current = false;
+      try { paper.project?.clear(); } catch { /* */ }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // --- pencere boyutu
+  useEffect(() => {
+    const t = kapRef.current; if (!t) return;
+    const ayarla = () => { try { if (hazirRef.current) paper.view.viewSize = new paper.Size(t.clientWidth, t.clientHeight); } catch { /* */ } };
+    ayarla();
+    const ro = new ResizeObserver(ayarla);
+    ro.observe(t);
+    return () => ro.disconnect();
+  }, []);
+
+  // --- belge yukleme
+  useEffect(() => {
+    if (!B.aktif || !hazirRef.current) return;
     if (aktifIdRef.current === B.aktif.id) return;
     aktifIdRef.current = B.aktif.id;
     setYukleniyor(true);
-    const t = window.setTimeout(() => {
+    const tm = window.setTimeout(() => {
       try {
-        const xml = B.aktif!.svg && B.aktif!.svg.includes("<svg") ? B.aktif!.svg : '<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"></svg>';
-        cv.setSvgString(xml, true);
+        paper.project.clear();
+        const veri = B.aktif!.svg;
+        if (veri && veri.trim().startsWith("{")) paper.project.importJSON(veri);
+        paper.view.zoom = 1;
+        paper.view.center = new paper.Point(BOYUT / 2, BOYUT / 2);
+        paper.view.update();
+        setZoom(100);
       } catch { /* */ }
-      setSecim(null);
+      seciliRef.current = []; setSecim(0);
       setYukleniyor(false);
-    }, 160);
-    return () => window.clearTimeout(t);
-  }, [B.aktif, B.aktifId]);
-
-  // --- belge yuklenince / pencere degisince kagidi ekrana kapla (cover zoom)
-  useEffect(() => {
-    if (!B.aktif) return;
-    const id = window.setTimeout(() => { try { sigdir(); } catch { /* */ } }, 250);
-    const t = tuvalRef.current;
-    const ro = t ? new ResizeObserver(() => { try { sigdir(); } catch { /* */ } }) : null;
-    if (t) ro?.observe(t);
-    return () => { window.clearTimeout(id); ro?.disconnect(); };
+    }, 120);
+    return () => window.clearTimeout(tm);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [B.aktif?.id]);
 
-  // --- klavye kisayollari
+  // --- gunluk kaydet (debounce 500ms)
   useEffect(() => {
-    const tus = (e: KeyboardEvent) => {
-      const t = (e.target as HTMLElement | null)?.tagName ?? "";
-      if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT") return;
-      const cv = cvRef.current; if (!cv) return;
-      const k = e.key.toLowerCase();
-      const mod = e.ctrlKey || e.metaKey;
-      if (mod && k === "z") { e.preventDefault(); if (e.shiftKey) cv.redo(); else cv.undo(); return; }
-      if (mod && k === "y") { e.preventDefault(); cv.redo(); return; }
-      if (k === "delete" || k === "backspace") { e.preventDefault(); cv.deleteSelectedElements(); return; }
-      for (const g of GRUPLAR) for (const a of g.araclar) if (a.tus.toLowerCase() === k && !mod) { setArac(a.id); cv.setMode(a.mod); return; }
-    };
-    window.addEventListener("keydown", tus);
-    return () => window.removeEventListener("keydown", tus);
-  }, []);
+    if (!B.aktif) return;
+    const id = window.setInterval(() => {
+      try {
+        if (aktifIdRef.current) B.belgeYaz(aktifIdRef.current, JSON.stringify(paper.project.exportJSON()));
+      } catch { /* */ }
+    }, 800);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [B.aktif?.id]);
 
-  function aracSec(a: { id: string; mod: string }) {
-    if (!cvRef.current) return;
-    setArac(a.id);
-    cvRef.current.setMode(a.mod);
+  function aracSec(a: Arac) { setArac(a); aracRef.current = a; }
+  function yakinlastir(d: number) {
+    const v = paper.view; if (!v) return;
+    v.zoom = Math.max(0.1, Math.min(8, v.zoom * Math.pow(1.15, d)));
+    setZoom(Math.round(v.zoom * 100));
   }
   function sigdir() {
-    // kagit (1024) ekrani KAPLASIN diye zoom cover: max(W,H)/1024
-    const cv = cvRef.current; const t = tuvalRef.current; if (!cv || !t) return;
-    const r = t.getBoundingClientRect(); if (!r.width || !r.height) return;
-    const z = Math.max(0.1, Math.min(8, Math.max(r.width / BOYUT, r.height / BOYUT)));
-    try { cv.setZoom(z); } catch { /* */ }
+    const v = paper.view; if (!v) return;
+    const z = Math.min(v.viewSize.width / BOYUT, v.viewSize.height / BOYUT);
+    v.zoom = z; v.center = new paper.Point(BOYUT / 2, BOYUT / 2);
     setZoom(Math.round(z * 100));
   }
-  function yakinlastir(d: number) {
-    const cv = cvRef.current; if (!cv) return;
-    const z = Math.max(0.1, Math.min(8, cv.getZoom() * Math.pow(1.06, d)));
-    cv.setZoom(z);
-    setZoom(Math.round(z * 100));
+  function svgIndir() {
+    const s = paper.project.exportSVG({ asString: true }) as string;
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" })); a.download = "sakai.svg"; a.click();
+  }
+  function jsonIndir() {
+    const s = JSON.stringify(paper.project.exportJSON(), null, 1);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([s], { type: "application/json" })); a.download = "sakai.json"; a.click();
   }
   function pngIndir() {
     const cv = cvRef.current; if (!cv) return;
-    const s = cv.getSvgString(); if (!s) return;
-    const img = new Image();
-    const url = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" }));
-    img.onload = () => {
-      const c = document.createElement("canvas"); c.width = BOYUT; c.height = BOYUT;
-      const g = c.getContext("2d"); if (!g) return;
-      g.drawImage(img, 0, 0, BOYUT, BOYUT);
-      URL.revokeObjectURL(url);
-      c.toBlob((b) => { if (!b) return; const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "sakai.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }, "image/png");
-    };
-    img.src = url;
+    cv.toBlob((b) => { if (!b) return; const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "sakai.png"; a.click(); }, "image/png");
   }
-  function svgIndir() {
-    const cv = cvRef.current; if (!cv) return;
-    const s = cv.getSvgString(); if (!s) return;
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" })); a.download = "sakai.svg"; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }
-  function svgAc() {
-    const inp = document.createElement("input");
-    inp.type = "file"; inp.accept = ".svg,image/svg+xml";
-    inp.onchange = () => {
-      const f = inp.files?.[0]; if (!f) return;
-      void f.text().then((xml) => { if (xml.includes("<svg")) B.belgeEkle(xml, f.name.replace(/\.svg$/i, "")); });
-    };
-    inp.click();
-  }
-
-  const { aktif, belgeler } = B;
 
   return (
     <div className="geo-edit geo-svgedit">
-      {/* SEKME SERIDI (belgeler) */}
       <div className="geo-sekmeler">
-        {belgeler.map((b) => (
-          <div key={b.id} className={`geo-sekme ${b.id === aktif?.id ? "aktif" : ""}`} onClick={() => B.belgeSec(b.id)} title={b.ad}>
-            <span className="geo-sekme-ad"
-              onDoubleClick={() => { const y = prompt("Belge adı", b.ad); if (y != null && y.trim()) B.belgeAd(b.id, y.trim()); }}>{b.ad}</span>
-            <button type="button" className="geo-sekme-x" title="Kapat" aria-label="Kapat"
-              onClick={(e) => { e.stopPropagation(); B.belgeKapat(b.id); }}><X size={10} /></button>
+        {B.belgeler.map((b) => (
+          <div key={b.id} className={`geo-sekme ${b.id === B.aktif?.id ? "aktif" : ""}`} onClick={() => B.belgeSec(b.id)} title={b.ad}>
+            <span className="geo-sekme-ad" onDoubleClick={() => { const y = prompt("Belge adı", b.ad); if (y?.trim()) B.belgeAd(b.id, y.trim()); }}>{b.ad}</span>
+            <button type="button" className="geo-sekme-x" aria-label="Kapat" onClick={(e) => { e.stopPropagation(); B.belgeKapat(b.id); }}><X size={10} /></button>
           </div>
         ))}
-        <button type="button" className="geo-sekme-ekle" title="Yeni belge" aria-label="Yeni belge" onClick={() => B.belgeEkle()}>
-          <Plus size={13} />
-        </button>
-        <button type="button" className="geo-sekme-ekle" title="SVG dosyası aç" aria-label="SVG aç" onClick={svgAc}>
-          <FolderOpen size={13} />
-        </button>
+        <button type="button" className="geo-sekme-ekle" title="Yeni belge" aria-label="Yeni belge" onClick={() => B.belgeEkle("{}")}><Plus size={13} /></button>
         <span style={{ flex: 1 }} />
-        {aktif && (<>
+        {B.aktif && (<>
           <button type="button" className="geo-sekme-ekle" title="SVG indir" aria-label="SVG indir" onClick={svgIndir}><Download size={13} /></button>
+          <button type="button" className="geo-sekme-ekle" title="JSON indir" aria-label="JSON indir" onClick={jsonIndir}><FilePlus2 size={13} /></button>
           <button type="button" className="geo-sekme-ekle" title="PNG indir" aria-label="PNG indir" onClick={pngIndir}><ImageIcon size={13} /></button>
         </>)}
-        <button type="button" className="geo-sekme-ekle" data-on={solAcik ? 1 : 0} title="Araç paneli" aria-label="Araç paneli" onClick={() => setSolAcik((v) => !v)}>
-          <PanelLeft size={13} />
-        </button>
-        <button type="button" className="geo-sekme-ekle" data-on={sagAcik ? 1 : 0} title="Özellikler paneli" aria-label="Özellikler paneli" onClick={() => setSagAcik((v) => !v)}>
-          <PanelRight size={13} />
-        </button>
+        <button type="button" className="geo-sekme-ekle" data-on={solAcik ? 1 : 0} title="Araç paneli" aria-label="Araç paneli" onClick={() => setSolAcik((v) => !v)}><PanelLeft size={13} /></button>
+        <button type="button" className="geo-sekme-ekle" data-on={sagAcik ? 1 : 0} title="Özellikler paneli" aria-label="Özellikler paneli" onClick={() => setSagAcik((v) => !v)}><PanelRight size={13} /></button>
       </div>
 
-      {!aktif ? (
-        /* BOS DURUM: belge yok -> canvas yok */
+      {!B.aktif ? (
         <div className="geo-svg-bos">
           <div className="geo-svg-bos-kutu">
             <ImageIcon size={30} />
             <div className="geo-svg-bos-ad">Boş</div>
-            <p>Açık bir belge yok. Yeni bir belge oluştur ya da bir SVG dosyası aç.</p>
+            <p>Açık bir belge yok.</p>
             <div className="geo-svg-bos-btn">
-              <button type="button" className="geo-btn-prim" onClick={() => B.belgeEkle()}>
-                <FilePlus2 size={14} /> Yeni belge
-              </button>
-              <button type="button" className="geo-btn-prim" onClick={svgAc}>
-                <FolderOpen size={14} /> SVG aç
-              </button>
+              <button type="button" className="geo-btn-prim" onClick={() => B.belgeEkle("{}")}><FilePlus2 size={14} /> Yeni belge</button>
             </div>
           </div>
         </div>
       ) : (
         <div className="geo-svgedit-govde">
-          {/* SOL ARAÇ PANELİ (gruplu) */}
-          {solAcik && <aside className="geo-svg-tools">
-            {GRUPLAR.map((g) => (
-              <div key={g.ad} className="geo-svg-grup">
-                <button type="button" className="geo-svg-grup-ad" title={g.ad + " (katla/ac)"} onClick={() => setAcikGruplar((s) => ({ ...s, [g.ad]: !s[g.ad] }))}>
-                  {g.ad}
-                </button>
-                {acikGruplar[g.ad] !== false && (
+          {solAcik && (
+            <aside className="geo-svg-tools">
+              {GRUPLAR.map((g) => (
+                <div key={g.ad} className="geo-svg-grup">
+                  <div className="geo-svg-grup-ad">{g.ad}</div>
                   <div className="geo-svg-izgara">
                     {g.araclar.map((a) => (
-                      <button key={a.id} type="button" className="geo-tool" data-on={arac === a.id ? 1 : 0}
-                        title={`${a.ad} (${a.tus})`} aria-label={a.ad} onClick={() => aracSec(a)}>
-                        {a.ikon}
-                      </button>
+                      <button key={a.id} type="button" className="geo-tool" data-on={arac === a.id ? 1 : 0} title={`${a.ad} (${a.tus})`} aria-label={a.ad} onClick={() => aracSec(a.id)}>{a.ikon}</button>
                     ))}
                   </div>
-                )}
+                </div>
+              ))}
+              <div className="geo-svg-izgara geo-svg-alt">
+                <button type="button" className="geo-tool" title="Geri al (Ctrl+Z)" aria-label="Geri al" onClick={() => {
+                  const idx = gecmisIdx.current - 1;
+                  if (idx < 0 || idx >= gecmisRef.current.length) return;
+                  gecmisIdx.current = idx;
+                  try { paper.project.clear(); paper.project.importJSON(gecmisRef.current[idx]!); } catch { /* */ }
+                }}><Undo2 size={16} /></button>
+                <button type="button" className="geo-tool" title="Yinele (Ctrl+Shift+Z)" aria-label="Yinele" onClick={() => {
+                  const idx = gecmisIdx.current + 1;
+                  if (idx >= gecmisRef.current.length) return;
+                  gecmisIdx.current = idx;
+                  try { paper.project.clear(); paper.project.importJSON(gecmisRef.current[idx]!); } catch { /* */ }
+                }}><Redo2 size={16} /></button>
               </div>
-            ))}
-            <div className="geo-svg-izgara geo-svg-alt">
-              <button type="button" className="geo-tool" title="Geri al (Ctrl+Z)" aria-label="Geri al" onClick={() => cvRef.current?.undo()}><Undo2 size={16} /></button>
-              <button type="button" className="geo-tool" title="Yinele (Ctrl+Y)" aria-label="Yinele" onClick={() => cvRef.current?.redo()}><Redo2 size={16} /></button>
-              <button type="button" className="geo-tool" title="Izgara yapıştırma (10px)" aria-label="Yapıştır" data-on={snap ? 1 : 0}
-                onClick={() => { const y = !snap; setSnap(y); cvRef.current?.setConfig?.({ gridSnapping: y }); }}>
-                <Magnet size={16} />
-              </button>
-            </div>
-          </aside>}
+            </aside>
+          )}
 
-          {/* TUVAL: beyaz alan tam ekran */}
-          <div className="geo-svgtuval" ref={tuvalRef}>
-            <div ref={kapRef} className="geo-svgtuval-iç" style={{ opacity: yukleniyor ? 0 : 1 }} />
+          <div className="geo-svgtuval" ref={kapRef}>
+            <canvas ref={cvRef} className="geo-paper-tuval" />
             {yukleniyor && <div className="geo-svg-yukleniyor">Yükleniyor…</div>}
           </div>
 
-          {/* SAĞ ÖZELLİK PANELİ */}
-          {sagAcik && <aside className="geo-svgpanel">
-            <div className="geo-svgpanel-bas">{secim ? `Seçili: ${secim.adet}` : "Özellikler"}</div>
-            {secim ? (
-              <>
-                <div className="geo-h">Dolgu</div>
-                <div className="geo-swlari">
-                  {PALETTE.map((c) => (
-                    <button key={c} type="button" className="geo-sw" title={c} style={{ background: c }}
-                      onClick={() => { cvRef.current?.setFillColor?.(c); setSecim(secimOzeti(cvRef.current)); }} />
-                  ))}
-                  <button type="button" className="geo-sw geo-sw-yok" title="Dolgu yok" onClick={() => { cvRef.current?.setFillColor?.("none"); setSecim(secimOzeti(cvRef.current)); }}>∅</button>
-                </div>
-                <div className="geo-h">Çizgi</div>
-                <div className="geo-swlari">
-                  {PALETTE.map((c) => (
-                    <button key={c} type="button" className="geo-sw" title={c} style={{ background: c }}
-                      onClick={() => { cvRef.current?.setStrokeColor?.(c); setSecim(secimOzeti(cvRef.current)); }} />
-                  ))}
-                  <button type="button" className="geo-sw geo-sw-yok" title="Çizgi yok" onClick={() => { cvRef.current?.setStrokeColor?.("none"); setSecim(secimOzeti(cvRef.current)); }}>∅</button>
-                </div>
-                <div className="geo-row">
-                  <span className="geo-lbl">Kalınlık</span>
-                  <input className="geo-input" style={{ width: 56 }} type="number" min={0} max={64} step={0.5} value={secim.sw}
-                    onChange={(e) => { const w = Math.max(0, Number(e.target.value) || 0); cvRef.current?.setStrokeWidth?.(w); }} />
-                </div>
-                <div className="geo-h">Hizala</div>
-                <div className="geo-swlari">
-                  {([["sol", "Sol"], ["orta", "Orta"], ["sağ", "Sağ"], ["üst", "Üst"], ["dikey", "Dikey"], ["alt", "Alt"]] as const).map(([k, ad]) => (
-                    <button key={k} type="button" className="geo-btn" onClick={() => cvRef.current?.alignSelectedElements?.(k)}>{ad}</button>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <p className="geo-note">Bir öğe seçince dolgu, çizgi, kalınlık ve hizalama burada görünür.</p>
-            )}
-            <div className="geo-svgpanel-indir">
-              <button type="button" className="geo-btn-prim" onClick={svgIndir}><Download size={14} /> SVG</button>
-              <button type="button" className="geo-btn-prim" onClick={pngIndir}><Download size={14} /> PNG</button>
-            </div>
-          </aside>}
+          {sagAcik && (
+            <aside className="geo-svgpanel">
+              <div className="geo-svgpanel-bas">{secim ? `Seçili: ${secim}` : "Özellikler"}</div>
+              <p className="geo-note">Paper.js — JSON native belge (JSON indir). SVG/PNG dışa.</p>
+            </aside>
+          )}
 
-          {/* ZOOM kapsülü (sağ alt yüzer) */}
           <div className="geo-zoom-float">
             <button type="button" className="geo-tool" title="Uzaklaş" aria-label="Uzaklaş" onClick={() => yakinlastir(-1)}><ZoomOut size={15} /></button>
             <span className="geo-zoom-yazi">{zoom}%</span>
             <button type="button" className="geo-tool" title="Yakınlaş" aria-label="Yakınlaş" onClick={() => yakinlastir(1)}><ZoomIn size={15} /></button>
-            <button type="button" className="geo-tool" title="Ekrana sığdır" aria-label="Sığdır" onClick={sigdir}><Maximize2 size={15} /></button>
+            <button type="button" className="geo-tool" title="Sığdır" aria-label="Sığdır" onClick={sigdir}><Maximize2 size={15} /></button>
           </div>
         </div>
       )}

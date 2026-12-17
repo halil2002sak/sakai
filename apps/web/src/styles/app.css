@@ -508,3 +508,7 @@
 
 /* SVG-Edit svgcontent: attr boyutunu kullan, Tailwind preflight'i ez */
 .geo-svgtuval-iç #svgcontent { max-width: none !important; }
+
+/* Paper.js tuvali: tam ekran beyaz kagit */
+.geo-paper-tuval { display: block; width: 100%; height: 100%; background: #fff; touch-action: none; }
+.geo-svgtuval { overflow: hidden; }
