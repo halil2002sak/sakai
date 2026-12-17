@@ -51475,6 +51475,17 @@ var GRUPLAR = [
     size: 16
   }) }] },
   {
+    ad: "Materyal",
+    araclar: [
+      { id: "kolon", ad: "Kolon", tus: "K", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Circle, {
+        size: 14
+      }) },
+      { id: "duvar", ad: "Duvar", tus: "D", ikon: /* @__PURE__ */ jsx_runtime20.jsx(PenLine, {
+        size: 16
+      }) }
+    ]
+  },
+  {
     ad: "Çizim",
     araclar: [
       { id: "path", ad: "Kalem", tus: "B", ikon: /* @__PURE__ */ jsx_runtime20.jsx(PenLine, {
@@ -51527,6 +51538,8 @@ function Editor(_props) {
   const gecmisIdx = import_react20.useRef(-1);
   const yeniRef = import_react20.useRef(() => {});
   const tutamDrag = import_react20.useRef(null);
+  const duvarBas = import_react20.useRef(null);
+  const duvarPath = import_react20.useRef(null);
   const tutamBas = import_react20.useRef(null);
   import_react20.useEffect(() => {
     const cv = cvRef.current;
@@ -51623,6 +51636,27 @@ function Editor(_props) {
           return;
         seciliRef.current = hit ? [hit.item] : [];
         secimYenile();
+      } else if (a === "kolon") {
+        new import_paper.default.Path({ segments: [p], strokeColor: null, fillColor: null, data: { kolon: true } });
+        kaydetGecmis();
+        kaydetBelge();
+      } else if (a === "duvar") {
+        const bas = duvarBas.current;
+        if (!bas) {
+          duvarBas.current = p;
+          const yeni = new import_paper.default.Path({ segments: [p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round" });
+          duvarPath.current = yeni;
+          return;
+        }
+        const path = duvarPath.current;
+        if (path) {
+          path.add(p);
+        } else {
+          duvarPath.current = new import_paper.default.Path({ segments: [bas, p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round" });
+        }
+        duvarBas.current = p;
+        kaydetGecmis();
+        kaydetBelge();
       } else if (a === "eraser") {
         const hit = import_paper.default.project.hitTest(p, { fill: true, stroke: true, tolerance: 8 / view.zoom });
         if (hit) {
@@ -51730,6 +51764,11 @@ function Editor(_props) {
         boslukRef.current = true;
         return;
       }
+      if (e.key === "Escape") {
+        duvarBas.current = null;
+        duvarPath.current = null;
+        return;
+      }
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
       if (mod && k === "z") {
         e.preventDefault();
@@ -51835,6 +51874,10 @@ function Editor(_props) {
     return () => window.clearInterval(id);
   }, [B.aktif?.id]);
   function aracSec(a) {
+    if (a !== aracRef.current) {
+      duvarBas.current = null;
+      duvarPath.current = null;
+    }
     setArac(a);
     aracRef.current = a;
   }
