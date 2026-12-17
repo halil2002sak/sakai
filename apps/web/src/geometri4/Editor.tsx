@@ -98,7 +98,17 @@ export function Editor(_props: { t?: (k: string) => string }) {
     removeWalls: (ids) => D.removeWalls(ids),
     movePage: (pid, x, y) => D.movePage(pid, x, y),
     sizePage: (pid, w, h) => D.sizePage(pid, w, h),
-    stepZoom: (dir) => { D.setDoc((dd) => ({ ...dd, zoom: stepZoomPct(dd.zoom, dir) })); },
+    stepZoom: (dir) => {
+      // zoom isteklerini rAF'de topla → her frame'de tek güncelleme (wheel burst'ünde React render biriktirmez, akıcı)
+      zoomAcc.current += dir;
+      if (zoomRaf.current != null) return;
+      zoomRaf.current = requestAnimationFrame(() => {
+        zoomRaf.current = null;
+        const n = zoomAcc.current; zoomAcc.current = 0;
+        if (!n) return;
+        D.setDoc((dd) => { let z = dd.zoom; for (let i = 0; i < Math.abs(n); i++) z = stepZoomPct(z, Math.sign(n)); return { ...dd, zoom: z }; });
+      });
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [V.camRef, doc.sw, doc.activePage]);
 
@@ -149,6 +159,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
 
   // ÖZEL İMLEÇ (DOM): pointermove doğrudan transform yazar (React render yok → akıcı, tam fare noktası)
   const curRef = useRef<HTMLDivElement | null>(null);
+  const zoomAcc = useRef(0);
+  const zoomRaf = useRef<number | null>(null);
   const moveCursor = useCallback((e: { clientX: number; clientY: number }) => {
     const d = curRef.current; if (!d) return;
     const st = stageRef.current; if (!st) return;

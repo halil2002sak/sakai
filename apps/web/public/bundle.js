@@ -41007,9 +41007,21 @@ function useDoc() {
   const [, force] = import_react21.useState(0);
   const redraw = import_react21.useCallback(() => force((n) => n + 1), []);
   import_react21.useEffect(() => {
-    try {
-      localStorage.setItem(LS_KEY, JSON.stringify(doc));
-    } catch {}
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(LS_KEY, JSON.stringify(doc));
+      } catch {}
+    }, 250);
+    return () => clearTimeout(t);
+  }, [doc]);
+  import_react21.useEffect(() => {
+    const flush = () => {
+      try {
+        localStorage.setItem(LS_KEY, JSON.stringify(doc));
+      } catch {}
+    };
+    window.addEventListener("beforeunload", flush);
+    return () => window.removeEventListener("beforeunload", flush);
   }, [doc]);
   const snap = () => JSON.stringify(doc);
   const pushUndo = import_react21.useCallback((s) => {
@@ -43079,7 +43091,22 @@ function Editor(_props) {
     movePage: (pid, x, y) => D.movePage(pid, x, y),
     sizePage: (pid, w, h) => D.sizePage(pid, w, h),
     stepZoom: (dir) => {
-      D.setDoc((dd) => ({ ...dd, zoom: stepZoomPct(dd.zoom, dir) }));
+      zoomAcc.current += dir;
+      if (zoomRaf.current != null)
+        return;
+      zoomRaf.current = requestAnimationFrame(() => {
+        zoomRaf.current = null;
+        const n = zoomAcc.current;
+        zoomAcc.current = 0;
+        if (!n)
+          return;
+        D.setDoc((dd) => {
+          let z = dd.zoom;
+          for (let i = 0;i < Math.abs(n); i++)
+            z = stepZoomPct(z, Math.sign(n));
+          return { ...dd, zoom: z };
+        });
+      });
     }
   }), [V.camRef, doc.sw, doc.activePage]);
   import_react24.useEffect(() => {
@@ -43162,6 +43189,8 @@ function Editor(_props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [D, selected]);
   const curRef = import_react24.useRef(null);
+  const zoomAcc = import_react24.useRef(0);
+  const zoomRaf = import_react24.useRef(null);
   const moveCursor = import_react24.useCallback((e) => {
     const d = curRef.current;
     if (!d)

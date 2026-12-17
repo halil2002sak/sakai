@@ -24,7 +24,16 @@ export function useDoc() {
   const [, force] = useState(0);
   const redraw = useCallback(() => force((n) => n + 1), []);
 
-  useEffect(() => { try { localStorage.setItem(LS_KEY, JSON.stringify(doc)); } catch { /* dolu */ } }, [doc]);
+  // localStorage yazımı debounce: her zoom/clic frame'inde senkron yazım yapma (perf); 250ms sonra ve kapanırken
+  useEffect(() => {
+    const t = setTimeout(() => { try { localStorage.setItem(LS_KEY, JSON.stringify(doc)); } catch { /* dolu */ } }, 250);
+    return () => clearTimeout(t);
+  }, [doc]);
+  useEffect(() => {
+    const flush = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(doc)); } catch { /* dolu */ } };
+    window.addEventListener("beforeunload", flush);
+    return () => window.removeEventListener("beforeunload", flush);
+  }, [doc]);
 
   const snap = () => JSON.stringify(doc);
   const pushUndo = useCallback((s?: string) => { past.current.push(s ?? JSON.stringify(doc)); if (past.current.length > 150) past.current.shift(); future.current = []; }, [doc]);
