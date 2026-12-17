@@ -1,6 +1,15 @@
 // geometri4/core/split.ts - KESİŞİM NOKTALARI: çizgiler birbirini kestiğinde duvarları orada böl (X → 4 parça)
 import type { Page, Point, Wall, Pt } from "./model";
-import { curveAt, findPoint, uid } from "./model";
+import { curveAt, curveClosest, findPoint, uid } from "./model";
+
+
+/** Quadratic bezier'i t∈(0,1) noktasında iki parçaya böl (de Casteljau):
+ *  dönüş: sol (a→q) kontrol noktası C1, sağ (q→b) kontrol noktası C2. */
+export function splitCtrl(a: Pt, ctrl: Pt, b: Pt, t: number): { c1: Pt; c2: Pt } {
+  const lerp = (p: Pt, q: Pt, u: number): Pt => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
+  const m1 = lerp(a, ctrl, t), m2 = lerp(ctrl, b, t);
+  return { c1: m1, c2: m2 };
+}
 
 /** İki doğru parçasının kesişimi (t,u ∈ [0,1]) — yalnız düz duvarlar için. */
 function segIntersect(p1: Point, p2: Point, p3: Point, p4: Point): { t: number; u: number; x: number; y: number } | null {
@@ -19,7 +28,7 @@ type Split = { t: number; x: number; y: number };
 /** Bir duvarın tüm diğer duvarlarla kesişim parametreleri (t ∈ (0,1)) — düz segment veya eğri örnekleme. */
 function splitsFor(pg: Page, w: Wall, a: Point, b: Point, all: Page["walls"]): Split[] {
   const out: Split[] = [];
-  const N = w.ctrl ? 24 : 1;
+  const N = w.ctrl ? 48 : 1;
   // eğriyi küçük segmentlere böl, her segmenti diğer duvarların segmentleriyle kesiştir
   const path: { x: number; y: number; t: number }[] = [];
   for (let i = 0; i <= N; i++) { const t = i / N; const p = curveAt(a, b, w.ctrl, t); path.push({ x: p[0], y: p[1], t }); }
@@ -29,7 +38,7 @@ function splitsFor(pg: Page, w: Wall, a: Point, b: Point, all: Page["walls"]): S
     for (const o of all) {
       if (o.id === w.id) continue;
       const oa = findPoint(pg, o.a), ob = findPoint(pg, o.b); if (!oa || !ob) continue;
-      const M = o.ctrl ? 24 : 1;
+      const M = o.ctrl ? 48 : 1;
       for (let m = 0; m < M; m++) {
         const q0 = curveAt(oa, ob, o.ctrl, m / M), q1 = curveAt(oa, ob, o.ctrl, (m + 1) / M);
         const p3 = { id: "", x: q0[0], y: q0[1] } as Point, p4 = { id: "", x: q1[0], y: q1[1] } as Point;
@@ -87,23 +96,34 @@ export function splitCrossings(pg: Page, onlyWallIds?: Set<string>): Page {
     const a = findPoint(pg, w.a), b = findPoint(pg, w.b); if (!a || !b) { outWalls.push(w); continue; }
     // sırayla: a → kesişimler → b
     const chain: Point[] = [a];
+    const bounds: Split[] = [];
     for (const s of sp) {
       const q = ptAt(s.x, s.y, w.layer);
       // aynı noktaya çok yakınsa atla
       const last = chain[chain.length - 1]!;
       if (Math.hypot(q.x - last.x, q.y - last.y) < 0.5) continue;
       if (Math.hypot(q.x - b.x, q.y - b.y) < 0.5) continue;
-      chain.push(q);
+      chain.push(q); bounds.push(s);
     }
     chain.push(b);
     if (chain.length === 2) { outWalls.push(w); continue; }
-    // parçalara böl: her parça orijinal duvarın özelliklerini (sw/fill/layer) taşır; ctrl yalnız 2 parçalı eğri için basitleştirilir
+    // parçalara böl: parça [t_i, t_{i+1}] aralığı; eğride ctrl de Casteljau ile KORUNUR (daire yayı yay kalır)
+    const ts: number[] = [0, ...bounds.map((b2) => b2.t), 1];
     for (let i = 0; i < chain.length - 1; i++) {
       const p = chain[i]!, q = chain[i + 1]!;
+      const t0 = ts[i] ?? 0, t1 = ts[i + 1] ?? 1;
+      let ctrl: Pt | undefined;
+      if (w.ctrl) {
+        // orijinal eğrinin [t0,t1] alt parçası: önce t0'da böl → sağ parça, sonra sağ parçayı (t1-t0)/(1-t0) oranında böl → sol parça
+        const A: Pt = [a.x, a.y], B: Pt = [b.x, b.y];
+        const s1 = splitCtrl(A, w.ctrl, B, t0);           // t0 sol/sağ
+        const Q0: Pt = curveAt(a, b, w.ctrl, t0), Q1: Pt = curveAt(a, b, w.ctrl, t1);
+        const sub = t1 < 1 ? splitCtrl(Q0, s1.c2, B, (t1 - t0) / (1 - t0)) : null; // sağ parçadan [0, (t1-t0)/(1-t0)] → sol'un kontrolü
+        ctrl = sub ? sub.c1 : s1.c2; // t1=1 ise sağ parçanın tamamı (kontrol = s1.c2)
+      }
       outWalls.push({
         ...w, id: i === 0 ? w.id : uid("w"), a: p.id, b: q.id,
-        // eğriyi bölmek karmaşık: parçalarda ctrl'yi bırak (düzleşir) — düz duvarlarda ctrl yok zaten
-        ...(chain.length > 2 ? { ctrl: undefined } : {}),
+        ...(ctrl ? { ctrl } : { ctrl: undefined }),
       });
     }
   }
@@ -119,9 +139,10 @@ export function splitWallAt(pg: Page, w: Wall, x: number, y: number): { page: Pa
   let q = pg.points.find((p) => Math.hypot(p.x - x, p.y - y) <= 0.6);
   const points = [...pg.points];
   if (!q) { q = { id: uid("n"), x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000, ...(w.layer ? { layer: w.layer } : {}) }; points.push(q); }
-  const q1: Wall = { ...w, id: w.id, a: w.a, b: q.id };
-  const q2: Wall = { ...w, id: uid("w"), a: q.id, b: w.b };
-  if (w.ctrl) { q1.ctrl = undefined; q2.ctrl = undefined; } // basit: eğri bölününce düzleşir
+  let ctrl1: Pt | undefined, ctrl2: Pt | undefined;
+  if (w.ctrl) { const cl = curveClosest(a, b, w.ctrl, x, y); const sp = splitCtrl([a.x, a.y], w.ctrl, [b.x, b.y], cl.t); ctrl1 = sp.c1; ctrl2 = sp.c2; }
+  const q1: Wall = { ...w, id: w.id, a: w.a, b: q.id, ...(ctrl1 ? { ctrl: ctrl1 } : {}) };
+  const q2: Wall = { ...w, id: uid("w"), a: q.id, b: w.b, ...(ctrl2 ? { ctrl: ctrl2 } : {}) };
   return { page: { ...pg, points, walls: pg.walls.flatMap((x2) => (x2.id === w.id ? [q1, q2] : [x2])) }, pointId: q.id };
 }
 

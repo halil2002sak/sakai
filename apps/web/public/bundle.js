@@ -40962,6 +40962,11 @@ function intersectShapes(pg, loops) {
 }
 
 // apps/web/src/geometri4/core/split.ts
+function splitCtrl(a, ctrl, b, t) {
+  const lerp = (p, q, u) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
+  const m1 = lerp(a, ctrl, t), m2 = lerp(ctrl, b, t);
+  return { c1: m1, c2: m2 };
+}
 function segIntersect(p1, p2, p3, p4) {
   const d1x = p2.x - p1.x, d1y = p2.y - p1.y, d2x = p4.x - p3.x, d2y = p4.y - p3.y;
   const den = d1x * d2y - d1y * d2x;
@@ -40976,7 +40981,7 @@ function segIntersect(p1, p2, p3, p4) {
 }
 function splitsFor(pg, w, a, b, all) {
   const out = [];
-  const N = w.ctrl ? 24 : 1;
+  const N = w.ctrl ? 48 : 1;
   const path = [];
   for (let i = 0;i <= N; i++) {
     const t = i / N;
@@ -40992,7 +40997,7 @@ function splitsFor(pg, w, a, b, all) {
       const oa = findPoint(pg, o.a), ob = findPoint(pg, o.b);
       if (!oa || !ob)
         continue;
-      const M = o.ctrl ? 24 : 1;
+      const M = o.ctrl ? 48 : 1;
       for (let m = 0;m < M; m++) {
         const q0 = curveAt(oa, ob, o.ctrl, m / M), q1 = curveAt(oa, ob, o.ctrl, (m + 1) / M);
         const p3 = { id: "", x: q0[0], y: q0[1] }, p4 = { id: "", x: q1[0], y: q1[1] };
@@ -41054,6 +41059,7 @@ function splitCrossings(pg, onlyWallIds) {
       continue;
     }
     const chain = [a];
+    const bounds = [];
     for (const s of sp) {
       const q = ptAt(s.x, s.y, w.layer);
       const last = chain[chain.length - 1];
@@ -41062,20 +41068,31 @@ function splitCrossings(pg, onlyWallIds) {
       if (Math.hypot(q.x - b.x, q.y - b.y) < 0.5)
         continue;
       chain.push(q);
+      bounds.push(s);
     }
     chain.push(b);
     if (chain.length === 2) {
       outWalls.push(w);
       continue;
     }
+    const ts = [0, ...bounds.map((b2) => b2.t), 1];
     for (let i = 0;i < chain.length - 1; i++) {
       const p = chain[i], q = chain[i + 1];
+      const t0 = ts[i] ?? 0, t1 = ts[i + 1] ?? 1;
+      let ctrl;
+      if (w.ctrl) {
+        const A = [a.x, a.y], B = [b.x, b.y];
+        const s1 = splitCtrl(A, w.ctrl, B, t0);
+        const Q0 = curveAt(a, b, w.ctrl, t0), Q1 = curveAt(a, b, w.ctrl, t1);
+        const sub = t1 < 1 ? splitCtrl(Q0, s1.c2, B, (t1 - t0) / (1 - t0)) : null;
+        ctrl = sub ? sub.c1 : s1.c2;
+      }
       outWalls.push({
         ...w,
         id: i === 0 ? w.id : uid("w"),
         a: p.id,
         b: q.id,
-        ...chain.length > 2 ? { ctrl: undefined } : {}
+        ...ctrl ? { ctrl } : { ctrl: undefined }
       });
     }
   }
