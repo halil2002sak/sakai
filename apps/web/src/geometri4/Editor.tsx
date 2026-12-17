@@ -18,9 +18,9 @@ import { exportPNG, exportSVG } from "./export";
 export function Editor(_props: { t?: (k: string) => string }) {
   const D = useDoc();
   const [size, setSize] = useState({ W: 0, H: 0 });
-  const [tool, setToolState] = useState<Tool>("draw");
+  const [tool, setToolState] = useState<Tool>("wall");
   const [shapeMode, setShapeMode] = useState<"line" | "rect" | "circle">("line");
-  const effTool: Tool = tool === "draw" && shapeMode !== "line" ? shapeMode : tool;
+  const effTool: Tool = tool === "wall" && shapeMode !== "line" ? shapeMode : tool;
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [draft, setDraft] = useState<Ui["draft"]>(null);
   const [rubber, setRubber] = useState<Ui["rubber"]>(null);
@@ -28,6 +28,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [hoverWall, setHoverWall] = useState<string | null>(null);
   const [cursorWorld, setCursorWorld] = useState({ x: 0, y: 0 });
   const [snapPoint, setSnapPoint] = useState<{ x: number; y: number } | null>(null);
+  const [wallStart, setWallStart] = useState<Ui["wallStart"]>(null);
   const [fillColor, setFillColor] = useState("#4a7fc0");
   const [status, setStatus] = useState("");
   const [flash, setFlash] = useState(0);
@@ -59,11 +60,11 @@ export function Editor(_props: { t?: (k: string) => string }) {
     toastTimer.current = setTimeout(() => setToast(null), 2600);
   }, []);
 
-  const setTool = useCallback((t: Tool) => { setToolState(t); setDraft(null); setRubber(null); setPageDraft(null); }, []);
+  const setTool = useCallback((t: Tool) => { setToolState(t); setDraft(null); setRubber(null); setPageDraft(null); setWallStart(null); if (t === "wall") setShapeMode("line"); }, []);
 
   // fare → komut bağlantısı (her render taze)
-  const ctxRef = useRef({ doc, cam: V.camRef.current, page, tool, selected, draft, rubber, pageDraft, hoverWall, snapPoint, cursorWorld } as Ui);
-  ctxRef.current = { doc, cam: V.camRef.current, page, tool: effTool, selected, draft, rubber, pageDraft, hoverWall, snapPoint, cursorWorld };
+  const ctxRef = useRef({ doc, cam: V.camRef.current, page, tool, selected, draft, rubber, pageDraft, hoverWall, snapPoint, cursorWorld, wallStart } as Ui);
+  ctxRef.current = { doc, cam: V.camRef.current, page, tool: effTool, selected, draft, rubber, pageDraft, hoverWall, snapPoint, cursorWorld, wallStart };
   const input = useMemo(() => createInput({
     get: () => ctxRef.current,
     // TUVAL düzeyi (sayfa taşıma/boyut): dünya hedefleri — sayfa kenarları + grid
@@ -79,6 +80,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
     setHoverWall: (id) => setHoverWall(id),
     setCursorWorld: (p) => setCursorWorld(p),
     setSnapPoint: (p) => setSnapPoint(p),
+    setWallStart: (w) => setWallStart(w),
+    addPoint: (x, y) => D.addPoint(x, y),
     setPoint: (pid, x, y, undo = true) => D.setPoint(pid, x, y, undo),
     setWallCtrl: (wid, ctrl) => D.setWallCtrl(wid, ctrl),
     movePoints: (ids, dx, dy, walls) => D.movePoints(ids, dx, dy, walls),
@@ -100,12 +103,14 @@ export function Editor(_props: { t?: (k: string) => string }) {
   // çizim (render)
   useEffect(() => {
     const cv = canvasRef.current; if (!cv || !size.W || !size.H) return;
-    const shapeKind = tool === "draw" && shapeMode !== "line" ? shapeMode : tool;
+    const shapeKind = tool === "wall" && shapeMode !== "line" ? shapeMode : tool;
     const isShapeDraft = draft && (shapeKind === "rect" || shapeKind === "circle");
     const ov: Overlay = {
       hoverWall, selected, rubber, pageDraft, snapPoint,
       draftLine: isShapeDraft ? null : draft,
       draftShape: isShapeDraft ? { kind: shapeKind as "rect" | "circle", ...draft! } : null,
+      wallStart: tool === "wall" ? (wallStart ? { x: wallStart.x, y: wallStart.y } : null) : null,
+      cursor: { x: cursorWorld.x - page.x, y: cursorWorld.y - page.y },
       selectedLoops: selected.size ? selectedLoops(page, selected).map((lp) => lp.map((pid, i) => {
         const a = lp[i]!, b = lp[(i + 1) % lp.length]!;
         const w = page.walls.find((q) => (q.a === a && q.b === b) || (q.a === b && q.b === a));
@@ -134,7 +139,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
       if (mod && k === "y") { e.preventDefault(); D.redo(); return; }
       if (mod && k === "a") { e.preventDefault(); setSelected(new Set(page.walls.map((w) => w.id))); setStatus("Hepsi seçildi"); return; }
       if ((k === "delete" || k === "backspace") && selected.size) { e.preventDefault(); D.removeWalls(new Set(selected)); setSelected(new Set()); setStatus("Seçilenler silindi"); return; }
-      if (k === "escape") { setSelected(new Set()); setDraft(null); setRubber(null); setPageDraft(null); setStatus("İptal"); return; }
+      if (k === "escape") { setSelected(new Set()); setDraft(null); setRubber(null); setPageDraft(null); setWallStart(null); setStatus("İptal"); return; }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -163,9 +168,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
 
   const commands: { id: string; label: string; hint?: string; run: () => void }[] = [
     { id: "t-select", label: "Araç: Seç", hint: "V", run: () => setTool("select") },
-    { id: "t-draw", label: "Araç: Kalem (çizgi)", hint: "P", run: () => { setTool("draw"); setShapeMode("line"); } },
-    { id: "t-rect", label: "Araç: Kalem → Dikdörtgen", run: () => { setTool("draw"); setShapeMode("rect"); } },
-    { id: "t-circle", label: "Araç: Kalem → Daire", run: () => { setTool("draw"); setShapeMode("circle"); } },
+    { id: "t-point", label: "Araç: Kolon", run: () => { setTool("point"); } },
+    { id: "t-wall", label: "Araç: Duvar", hint: "P", run: () => { setTool("wall"); setShapeMode("line"); } },
+    { id: "t-rect", label: "Araç: Duvar → Dikdörtgen", run: () => { setTool("wall"); setShapeMode("rect"); } },
+    { id: "t-circle", label: "Araç: Duvar → Daire", run: () => { setTool("wall"); setShapeMode("circle"); } },
     { id: "t-eraser", label: "Araç: Silgi", hint: "E", run: () => setTool("eraser") },
     { id: "t-page", label: "Araç: Sayfa (yeni sayfa çiz)", run: () => setTool("page") },
     { id: "t-pan", label: "Araç: Kaydır", hint: "H", run: () => setTool("pan") },

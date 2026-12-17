@@ -35,9 +35,8 @@ export function findPoint(pg: Page, id: string) { return pg.points.find((q) => q
 
 /** Hiçbir çizgiye bağlı olmayan noktaları ve nesnesiz katmanları temizle (noktalar kullanıcıya görünmez). */
 export function prune(pg: Page): Page {
-  const used = new Set<string>();
-  for (const w of pg.walls) { used.add(w.a); used.add(w.b); }
-  const points = pg.walls.length ? pg.points.filter((q) => used.has(q.id)) : [];
+  // NOT: kolon (nokta) duvarsız da kalabilir (Kolon aracıyla elle konur) → noktaları silmeyiz.
+  const points = pg.points;
   const usedL = new Set<string>();
   for (const q of points) if (q.layer) usedL.add(q.layer);
   for (const w of pg.walls) if (w.layer) usedL.add(w.layer);

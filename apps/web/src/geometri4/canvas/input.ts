@@ -7,7 +7,7 @@ import { componentOf, loopsAtPoint, loopWalls, shapeAt } from "../core/loops";
 import { curveAt } from "../core/model";
 import { curveClosest } from "../core/model";
 
-export type Tool = "select" | "shape" | "draw" | "rect" | "circle" | "eraser" | "page" | "pan";
+export type Tool = "select" | "shape" | "point" | "wall" | "rect" | "circle" | "eraser" | "page" | "pan";
 
 export type Ui = {
   doc: Doc; cam: Camera; page: Page; tool: Tool;
@@ -18,6 +18,8 @@ export type Ui = {
   hoverWall: string | null;
   snapPoint: { x: number; y: number } | null; // yapıştığı hedef (sayfa-yerel)
   cursorWorld: { x: number; y: number };
+  /** duvar aracı: ilk tıkla başlanan uç (tık-tık modu) — {x,y,pid?} */
+  wallStart: { x: number; y: number; pid?: string } | null;
 };
 
 type Ctx = {
@@ -33,6 +35,8 @@ type Ctx = {
   setHoverWall: (id: string | null) => void;
   setCursorWorld: (p: { x: number; y: number }) => void;
   setSnapPoint: (p: { x: number; y: number } | null) => void;
+  setWallStart: (w: Ui["wallStart"]) => void;
+  addPoint: (x: number, y: number) => void;
   setPoint: (pid: string, x: number, y: number, undo?: boolean) => void;
   setWallCtrl: (wid: string, ctrl: [number, number] | undefined) => void;
   movePoints: (ids: string[], dx: number, dy: number, walls?: string[]) => void;
@@ -242,11 +246,28 @@ export function createInput(ctx: Ctx) {
     if (ui.tool === "page") { drag = { kind: "page", x0: q.wx, y0: q.wy }; return; }
     if (ui.tool === "rect") { drag = { kind: "rect", x0: ctx.snapW(q.x, "x"), y0: ctx.snapW(q.y, "y") }; return; }
     if (ui.tool === "circle") { drag = { kind: "circle", x0: ctx.snapW(q.x, "x"), y0: ctx.snapW(q.y, "y") }; return; }
-    // Kalem: satır başı → hedefe snap'li duvar
-    const fromPt = ui.tool === "draw" && h.np ? qi(ui.page, h.np.id) : null;
-    drag = fromPt
-      ? { kind: "line", x0: fromPt.x, y0: fromPt.y, p0: h.np!.id }
-      : { kind: "line", x0: ctx.snapW(q.x, "x"), y0: ctx.snapW(q.y, "y") };
+
+    if (ui.tool === "point") {
+      // KOLON: tık = kolon koy (grid'e snap). Yakında kolon varsa yeni koyma — o kolonu seç (taşımak için sürükle)
+      const sx0 = ctx.snapW(q.x, "x"), sy0 = ctx.snapW(q.y, "y");
+      if (h.np) {
+        const p = qi(ui.page, h.np.id);
+        drag = { kind: "handle", pid: p.id, sx: q.x, sy: q.y };
+        ctx.status("Kolon — sürükle = taşı");
+        return;
+      }
+      ctx.addPoint(sx0, sy0); ctx.status("Kolon eklendi");
+      return;
+    }
+
+    if (ui.tool === "wall") {
+      // DUVAR: kolona bas = oradan başla · boş alana bas = yeni kolon + başla · sürükle = bitişe duvar
+      const from = h.np ? qi(ui.page, h.np.id) : null;
+      if (from) { drag = { kind: "line", x0: from.x, y0: from.y, p0: from.id }; return; }
+      const sx0 = ctx.snapW(q.x, "x"), sy0 = ctx.snapW(q.y, "y");
+      drag = { kind: "line", x0: sx0, y0: sy0 };
+      return;
+    }
   };
 
   const qi = (pg: Page, id: string) => findPoint(pg, id)!;
@@ -323,7 +344,7 @@ export function createInput(ctx: Ctx) {
     // çizim hedefleri (snap + açı kilidi)
     if (d.kind !== "line" && d.kind !== "rect" && d.kind !== "circle") return;
     let tx = ctx.snapW(q.x, "x"), ty = ctx.snapW(q.y, "y");
-    if (ui.tool === "draw" && !e.ctrl) {
+    if (ui.tool === "wall" && !e.ctrl) {
       const [lx, ly] = lockAngle(d.x0, d.y0, tx, ty, z, ui.doc.grid.angle);
       tx = ctx.snapW(lx, "x"); ty = ctx.snapW(ly, "y");
     }
@@ -395,14 +416,40 @@ export function createInput(ctx: Ctx) {
     ctx.setDraft(null); ctx.setSnapPoint(null);
     if (d.kind !== "line" && d.kind !== "rect" && d.kind !== "circle") return;
     let tx = ctx.snapW(q.x, "x"), ty = ctx.snapW(q.y, "y");
-    if (ui.tool === "draw" && !e.ctrl) { const [lx, ly] = lockAngle(d.x0, d.y0, tx, ty, z, ui.doc.grid.angle); tx = ctx.snapW(lx, "x"); ty = ctx.snapW(ly, "y"); }
+    if (ui.tool === "wall" && !e.ctrl) { const [lx, ly] = lockAngle(d.x0, d.y0, tx, ty, z, ui.doc.grid.angle); tx = ctx.snapW(lx, "x"); ty = ctx.snapW(ly, "y"); }
     const moved = Math.hypot(tx - d.x0, ty - d.y0) * z;
-    if (moved <= 4) { ctx.status("Sürükleyerek çiz"); return; }
+    if (moved <= 4) {
+      if (ui.tool === "wall" && d.kind === "line") {
+        // tık-tık duvar: 1. tık başlangıç, 2. tık bitiş
+        if (!ui.wallStart) {
+          ctx.setWallStart({ x: d.x0, y: d.y0, pid: d.p0 });
+          ctx.status("Duvar başlangıcı — bitiş kolonuna tıkla");
+        } else {
+          const st = ui.wallStart;
+          const p1 = hits(ui, q.x, q.y).np?.id;
+          ctx.addLine(st.x, st.y, tx, ty, d.p0 && d.p0 !== st.pid ? d.p0 : undefined, p1 && p1 !== st.pid ? p1 : undefined);
+          ctx.setWallStart(null); ctx.status("Duvar eklendi");
+        }
+        return;
+      }
+      if (d.kind !== "line") ctx.status("Sürükleyerek çiz");
+      return;
+    }
+    // sürükleme: tık-tık başlangıcı varsa onu kullan
+    if (ui.tool === "wall" && ui.wallStart) {
+      const st = ui.wallStart;
+      const h2 = hits(ui, q.x, q.y);
+      const p1 = h2.np && h2.np.id !== st.pid ? h2.np.id : undefined;
+      ctx.addLine(st.x, st.y, tx, ty, st.pid, p1);
+      ctx.setWallStart(null); ctx.status("Duvar eklendi");
+      return;
+    }
     if (d.kind === "line") {
-      // bitiş bir mevcut noktaya denk geliyorsa ona bağla (kapalı döngü için)
+      // bitiş: kullanıcı bir kolona tıkladıysa (ekran ~8px) o kolon; değilse yeni kolon
       const h2 = hits(ui, q.x, q.y);
       const p1 = h2.np && h2.np.id !== d.p0 ? h2.np.id : undefined;
-      ctx.addLine(d.x0, d.y0, tx, ty, d.p0, p1); ctx.status("Çizgi eklendi");
+      ctx.addLine(d.x0, d.y0, tx, ty, d.p0, p1);
+      ctx.status("Duvar eklendi");
     }
     else if (d.kind === "rect") { ctx.addRect(Math.min(d.x0, tx), Math.min(d.y0, ty), Math.max(d.x0, tx), Math.max(d.y0, ty)); ctx.status("Dikdörtgen eklendi"); }
     else if (d.kind === "circle") {

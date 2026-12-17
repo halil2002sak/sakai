@@ -5,10 +5,11 @@ import type { Doc, Page } from "../core/model";
 import { activePage } from "../core/model";
 import { ZOOMS } from "../core/model";
 
-export type Tool = "select" | "shape" | "draw" | "rect" | "circle" | "eraser" | "page" | "pan";
+export type Tool = "select" | "shape" | "point" | "wall" | "rect" | "circle" | "eraser" | "page" | "pan";
 export const TOOLS: { id: Tool; label: string; hint: string; icon: React.ReactNode }[] = [
   { id: "select", label: "Seç", hint: "Şeklin içine tıkla = seç · tekrar tıkla = bırak · boş sürükle = kutu seçimi · boş tık = bırak", icon: <MousePointer size={16} /> },
-  { id: "draw", label: "Kalem", hint: "Sürükle = seçili şekil (Çizgi / Dikdörtgen / Daire) · serbest çizgi 15° kilidi", icon: <PenLine size={16} /> },
+  { id: "point", label: "Kolon", hint: "Tıkla = kolon koy · kolonu sürükle = taşı", icon: <PenLine size={16} /> },
+  { id: "wall", label: "Duvar", hint: "Kolon→kolon sürükle (veya tık-tık) = duvar", icon: <PenLine size={16} /> },
   { id: "eraser", label: "Silgi", hint: "Çizgiye tıkla = sil", icon: <Eraser size={16} /> },
   { id: "page", label: "Sayfa", hint: "Sürükle = yeni sayfa kutusu (grid'e oturur)", icon: <FilePlus size={16} /> },
   { id: "pan", label: "Kaydır", hint: "Sürükle = tuvali kaydır · sayfaya tıkla = sayfayı seç · etiket sürükle = taşı · kenar = boyut", icon: <Hand size={16} /> },
@@ -41,7 +42,7 @@ export function Bar(p: Props) {
             onClick={() => { p.setTool(t.id); p.openPanel(null); }}>{t.icon}</button>
         ))}
       </div>
-      {p.tool === "draw" && (<>
+      {p.tool === "wall" && (<>
         <span className="geo-sep" />
         {(["line", "rect", "circle"] as const).map((m) => (
           <button key={m} type="button" className="geo-btn" data-on={p.shapeMode === m ? 1 : 0} onClick={() => p.setShapeMode(m)}

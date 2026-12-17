@@ -4,7 +4,6 @@ import type { Doc, Page, Point, Wall } from "../core/model";
 import { activePage, clone, findPoint, newDoc, newPage, prune, uid, withNewLayer } from "../core/model";
 import { circleItem, lineItem, pageRectItem, rectItem } from "../core/doc";
 import { selectedLoops, unionShapes, minusShapes, intersectShapes, detachLoops } from "../core/shapes";
-import { splitCrossings } from "../core/split";
 
 const LS_KEY = "sakai_geometri4";
 
@@ -43,25 +42,36 @@ export function useDoc() {
       const it = fn(pg); if (!it || !it.walls.length) return pg;
       const n = pg.layers.length + 1;
       const next = prune(withNewLayer(pg, name(n), it.points, it.walls));
-      // kesişimlerde BÖL: hem yeni hem mevcut duvarlar kesişim noktalarında parçalanır (X → 4 parça, Y/E gibi silmek için)
-      return prune(splitCrossings(next));
+      // NOT: otomatik kesişim bölme YOK (Adobe gibi: şekiller birbirini bozmaz; bölme sadece Shape Builder/komutla)
+      return next;
     });
   }, [pushUndo, updateActive]);
+  /** duvar ekle: iki uç — verilen kolon id'si varsa o kolon, yoksa yeni kolon (Kolon aracıyla elle konmuş kolon da seçilebilir) */
   const addLine = useCallback((ax: number, ay: number, bx: number, by: number, sw?: number, p0?: string, p1?: string) =>
-    addObject((n) => `Çizgi ${n}`, (pg) => {
-      // uçlar mevcut bir noktaya bazılıyorsa (p0/p1 id verilir ya da koordinat yakınsa) o noktaya BAĞLANIR → kapalı döngü oluşur (shape builder için şart)
-      const near = (x: number, y: number, skip?: string) => pg.points.find((q) => q.id !== skip && Math.hypot(q.x - x, q.y - y) <= 16) ?? null;
-      const pa = (p0 && pg.points.find((q) => q.id === p0)) || near(ax, ay);
-      const pb = (p1 && p1 !== pa?.id && pg.points.find((q) => q.id === p1)) || (p0 && pg.points.find((q) => q.id === p0) ? pg.points.find((q) => q.id !== pa?.id && Math.hypot(q.x - bx, q.y - by) <= 16) ?? null : near(bx, by, pa?.id));
-      if (pa && pb) {
-        // iki uç da mevcut nokta: aynı duvar varsa tekrar ekleme
+    addObject((n) => `Duvar ${n}`, (pg) => {
+      const pa = p0 ? pg.points.find((q) => q.id === p0) ?? null : null;
+      const pb = p1 ? pg.points.find((q) => q.id === p1) ?? null : null;
+      if (pa && pb && pa.id !== pb.id) {
         if (pg.walls.some((w) => (w.a === pa.id && w.b === pb.id) || (w.a === pb.id && w.b === pa.id))) return null;
         return { points: [], walls: [{ id: uid("w"), a: pa.id, b: pb.id, ...(sw && sw > 0 ? { sw } : {}) }] };
       }
-      if (pa) { const q2: Point = { id: uid("n"), x: bx, y: by }; return { points: [q2], walls: [{ id: uid("w"), a: pa.id, b: q2.id, ...(sw && sw > 0 ? { sw } : {}) }] }; }
-      if (pb) { const q1: Point = { id: uid("n"), x: ax, y: ay }; return { points: [q1], walls: [{ id: uid("w"), a: q1.id, b: pb.id, ...(sw && sw > 0 ? { sw } : {}) }] }; }
-      return lineItem({ id: "", x: ax, y: ay }, { id: "", x: bx, y: by }, sw);
+      const qa: Point = pa ?? { id: uid("n"), x: ax, y: ay };
+      const qb: Point = pb ?? { id: uid("n"), x: bx, y: by };
+      return {
+        points: [...(pa ? [] : [qa]), ...(pb ? [] : [qb])],
+        walls: [{ id: uid("w"), a: qa.id, b: qb.id, ...(sw && sw > 0 ? { sw } : {}) }],
+      };
     }), [addObject]);
+  /** kolon ekle (nokta) — duvarsız da kalır; varsa aynı yere ikinci kolon koymaz */
+  const addPoint = useCallback((x: number, y: number) => {
+    pushUndo();
+    updateActive((pg) => {
+      if (pg.points.some((q) => Math.hypot(q.x - x, q.y - y) <= 2)) return pg;
+      const q: Point = { id: uid("n"), x, y };
+      const n = pg.layers.length + 1;
+      return prune(withNewLayer(pg, `Kolon ${n}`, [q], []));
+    });
+  }, [pushUndo, updateActive]);
   const addRect = useCallback((x0: number, y0: number, x1: number, y1: number, sw?: number) =>
     addObject((n) => `Dikdörtgen ${n}`, () => rectItem(x0, y0, x1, y1, sw)), [addObject]);
   const addCircle = useCallback((cx: number, cy: number, r: number, sw?: number) =>
@@ -186,7 +196,7 @@ export function useDoc() {
   void pageOf; void snap;
   return {
     doc, setDoc, undo, redo, redraw, canUndo: past.current.length > 0, canRedo: future.current.length > 0, pushUndo,
-    addLine, addRect, addCircle, setPoint, setWallCtrl, movePoints, fillWalls, combineSelection, unionSelection, detachSelection, removeWall, removeWalls, clearActive,
+    addLine, addPoint, addRect, addCircle, setPoint, setWallCtrl, movePoints, fillWalls, combineSelection, unionSelection, detachSelection, removeWall, removeWalls, clearActive,
     openPage, addPageRect, removePage, duplicatePage, movePage, sizePage, patchPage,
     setGrid, setZoom, setSw, setFill,
   };

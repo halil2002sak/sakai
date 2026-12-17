@@ -7,7 +7,8 @@ import type { Tool } from "./Chrome";
 
 export const TOOLS: { id: Tool; label: string; hint: string; icon: React.ReactNode }[] = [
   { id: "select", label: "Seç", hint: "Şeklin içine tıkla = seç · tekrar tıkla = bırak · boş sürükle = kutu seçimi", icon: <MousePointer size={15} /> },
-  { id: "draw", label: "Kalem", hint: "Sürükle = seçili şekil (Çizgi/Dikdörtgen/Daire)", icon: <PenLine size={15} /> },
+  { id: "point", label: "Kolon", hint: "Tıkla = kolon koy · kolonu sürükle = taşı", icon: <Circle size={13} /> },
+  { id: "wall", label: "Duvar", hint: "Kolon→kolon sürükle (veya tık-tık) = duvar", icon: <PenLine size={15} /> },
   { id: "shape", label: "Shape Builder", hint: "Bölgelere tıkla (seç) → Birleştir / Çıkar / Kesiştir / Ayır", icon: <Combine size={15} /> },
   { id: "eraser", label: "Silgi", hint: "Çizgiye tıkla = sil", icon: <Eraser size={15} /> },
   { id: "page", label: "Sayfa", hint: "Sürükle = yeni sayfa kutusu", icon: <FilePlus size={15} /> },
@@ -39,7 +40,7 @@ const PALETTE = ["#4a7fc0", "#e05a5a", "#4caf50", "#f0a030", "#9b59b6", "#22b8cf
 
 export function BarV2(p: Props) {
   const s = p.doc; const page = activePage(s);
-  const effTool = p.tool; // "draw" → şekil modu bar'da
+  const effTool = p.tool; // "wall" → şekil modu bar'da
   useEffect(() => { const t = TOOLS.find((x) => x.id === p.tool); if (t) p.onToast({ title: t.label, hint: t.hint }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [p.tool]);
 
   return (
@@ -52,12 +53,12 @@ export function BarV2(p: Props) {
               onClick={() => { p.setTool(t.id); p.openPanel(null); }}>{t.icon}</button>
           ))}
         </div>
-        {effTool === "draw" && (
+        {effTool === "wall" && (
           <div className="geo-pill">
-            {(["line", "rect", "circle"] as const).map((m) => (
+            {(["rect", "circle"] as const).map((m) => (
               <button key={m} type="button" className="geo-tool" data-on={p.shapeMode === m ? 1 : 0} onClick={() => p.setShapeMode(m)}
-                title={m === "line" ? "Çizgi" : m === "rect" ? "Dikdörtgen" : "Daire"} aria-label={m}>
-                {m === "line" ? <Minus size={15} /> : m === "rect" ? <Square size={15} /> : <Circle size={15} />}
+                title={m === "rect" ? "Dikdörtgen" : "Daire"} aria-label={m}>
+                {m === "rect" ? <Square size={15} /> : <Circle size={15} />}
               </button>
             ))}
           </div>

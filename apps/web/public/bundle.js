@@ -40531,12 +40531,7 @@ function findPoint(pg, id) {
   return pg.points.find((q) => q.id === id);
 }
 function prune(pg) {
-  const used = new Set;
-  for (const w of pg.walls) {
-    used.add(w.a);
-    used.add(w.b);
-  }
-  const points = pg.walls.length ? pg.points.filter((q) => used.has(q.id)) : [];
+  const points = pg.points;
   const usedL = new Set;
   for (const q of points)
     if (q.layer)
@@ -40705,10 +40700,6 @@ function pageVisible(W, H, c, p) {
 var import_react21 = __toESM(require_react(), 1);
 
 // apps/web/src/geometri4/core/doc.ts
-function lineItem(a, b, sw) {
-  const p = { id: uid("n"), x: a.x, y: a.y }, q = { id: uid("n"), x: b.x, y: b.y };
-  return { points: [p, q], walls: [{ id: uid("w"), a: p.id, b: q.id, ...sw && sw > 0 ? { sw } : {} }] };
-}
 function rectItem(x0, y0, x1, y1, sw) {
   const xa = Math.min(x0, x1), xb = Math.max(x0, x1), ya = Math.min(y0, y1), yb = Math.max(y0, y1);
   const corners = [[xa, ya], [xb, ya], [xb, yb], [xa, yb]];
@@ -40961,144 +40952,6 @@ function intersectShapes(pg, loops) {
   return combineShapes(pg, rings.map((r) => [r]), "intersect");
 }
 
-// apps/web/src/geometri4/core/split.ts
-function splitCtrl(a, ctrl, b, t) {
-  const lerp = (p, q, u) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
-  const m1 = lerp(a, ctrl, t), m2 = lerp(ctrl, b, t);
-  return { c1: m1, c2: m2 };
-}
-function segIntersect(p1, p2, p3, p4) {
-  const d1x = p2.x - p1.x, d1y = p2.y - p1.y, d2x = p4.x - p3.x, d2y = p4.y - p3.y;
-  const den = d1x * d2y - d1y * d2x;
-  if (Math.abs(den) < 0.000000001)
-    return null;
-  const t = ((p3.x - p1.x) * d2y - (p3.y - p1.y) * d2x) / den;
-  const u = ((p3.x - p1.x) * d1y - (p3.y - p1.y) * d1x) / den;
-  if (t <= 0.0001 || t >= 1 - 0.0001 || u <= 0.0001 || u >= 1 - 0.0001)
-    return null;
-  const x = p1.x + d1x * t, y = p1.y + d1y * t;
-  return { t, u, x, y };
-}
-function splitsFor(pg, w, a, b, all) {
-  const out = [];
-  const N = w.ctrl ? 48 : 1;
-  const path = [];
-  for (let i = 0;i <= N; i++) {
-    const t = i / N;
-    const p = curveAt(a, b, w.ctrl, t);
-    path.push({ x: p[0], y: p[1], t });
-  }
-  for (let k = 0;k < N; k++) {
-    const s0 = path[k], s1 = path[k + 1];
-    const p1 = { id: "", x: s0.x, y: s0.y }, p2 = { id: "", x: s1.x, y: s1.y };
-    for (const o of all) {
-      if (o.id === w.id)
-        continue;
-      const oa = findPoint(pg, o.a), ob = findPoint(pg, o.b);
-      if (!oa || !ob)
-        continue;
-      const M = o.ctrl ? 48 : 1;
-      for (let m = 0;m < M; m++) {
-        const q0 = curveAt(oa, ob, o.ctrl, m / M), q1 = curveAt(oa, ob, o.ctrl, (m + 1) / M);
-        const p3 = { id: "", x: q0[0], y: q0[1] }, p4 = { id: "", x: q1[0], y: q1[1] };
-        const hit = segIntersect(p1, p2, p3, p4);
-        if (hit) {
-          const t = s0.t + (s1.t - s0.t) * hit.t;
-          if (t > 0.0001 && t < 1 - 0.0001)
-            out.push({ t, x: hit.x, y: hit.y });
-        }
-      }
-    }
-  }
-  out.sort((p, q) => p.t - q.t);
-  const merged = [];
-  for (const s of out) {
-    const prev = merged[merged.length - 1];
-    if (prev && Math.abs(prev.t - s.t) < 0.001)
-      continue;
-    merged.push(s);
-  }
-  return merged;
-}
-function splitCrossings(pg, onlyWallIds) {
-  const walls = pg.walls;
-  if (walls.length < 2)
-    return pg;
-  const targets = onlyWallIds ? walls.filter((w) => onlyWallIds.has(w.id)) : walls;
-  const map = new Map;
-  for (const w of targets) {
-    const a = findPoint(pg, w.a), b = findPoint(pg, w.b);
-    if (!a || !b)
-      continue;
-    const s = splitsFor(pg, w, a, b, walls);
-    if (s.length)
-      map.set(w.id, s);
-  }
-  if (!map.size)
-    return pg;
-  const points = [...pg.points];
-  const newWalls = [];
-  const outWalls = [];
-  const ptAt = (x, y, layer) => {
-    const ex = points.find((q) => Math.hypot(q.x - x, q.y - y) <= 0.6);
-    if (ex)
-      return ex;
-    const q = { id: uid("n"), x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000, ...layer ? { layer } : {} };
-    points.push(q);
-    return q;
-  };
-  for (const w of walls) {
-    const sp = map.get(w.id);
-    if (!sp || !sp.length) {
-      outWalls.push(w);
-      continue;
-    }
-    const a = findPoint(pg, w.a), b = findPoint(pg, w.b);
-    if (!a || !b) {
-      outWalls.push(w);
-      continue;
-    }
-    const chain = [a];
-    const bounds = [];
-    for (const s of sp) {
-      const q = ptAt(s.x, s.y, w.layer);
-      const last = chain[chain.length - 1];
-      if (Math.hypot(q.x - last.x, q.y - last.y) < 0.5)
-        continue;
-      if (Math.hypot(q.x - b.x, q.y - b.y) < 0.5)
-        continue;
-      chain.push(q);
-      bounds.push(s);
-    }
-    chain.push(b);
-    if (chain.length === 2) {
-      outWalls.push(w);
-      continue;
-    }
-    const ts = [0, ...bounds.map((b2) => b2.t), 1];
-    for (let i = 0;i < chain.length - 1; i++) {
-      const p = chain[i], q = chain[i + 1];
-      const t0 = ts[i] ?? 0, t1 = ts[i + 1] ?? 1;
-      let ctrl;
-      if (w.ctrl) {
-        const A = [a.x, a.y], B = [b.x, b.y];
-        const s1 = splitCtrl(A, w.ctrl, B, t0);
-        const Q0 = curveAt(a, b, w.ctrl, t0), Q1 = curveAt(a, b, w.ctrl, t1);
-        const sub = t1 < 1 ? splitCtrl(Q0, s1.c2, B, (t1 - t0) / (1 - t0)) : null;
-        ctrl = sub ? sub.c1 : s1.c2;
-      }
-      outWalls.push({
-        ...w,
-        id: i === 0 ? w.id : uid("w"),
-        a: p.id,
-        b: q.id,
-        ...ctrl ? { ctrl } : { ctrl: undefined }
-      });
-    }
-  }
-  return { ...pg, points, walls: outWalls };
-}
-
 // apps/web/src/geometri4/state/useDoc.ts
 var LS_KEY = "sakai_geometri4";
 function loadDoc() {
@@ -41158,28 +41011,34 @@ function useDoc() {
         return pg;
       const n = pg.layers.length + 1;
       const next = prune(withNewLayer(pg, name(n), it.points, it.walls));
-      return prune(splitCrossings(next));
+      return next;
     });
   }, [pushUndo, updateActive]);
-  const addLine = import_react21.useCallback((ax, ay, bx, by, sw, p0, p1) => addObject((n) => `Çizgi ${n}`, (pg) => {
-    const near = (x, y, skip) => pg.points.find((q) => q.id !== skip && Math.hypot(q.x - x, q.y - y) <= 16) ?? null;
-    const pa = p0 && pg.points.find((q) => q.id === p0) || near(ax, ay);
-    const pb = p1 && p1 !== pa?.id && pg.points.find((q) => q.id === p1) || (p0 && pg.points.find((q) => q.id === p0) ? pg.points.find((q) => q.id !== pa?.id && Math.hypot(q.x - bx, q.y - by) <= 16) ?? null : near(bx, by, pa?.id));
-    if (pa && pb) {
+  const addLine = import_react21.useCallback((ax, ay, bx, by, sw, p0, p1) => addObject((n) => `Duvar ${n}`, (pg) => {
+    const pa = p0 ? pg.points.find((q) => q.id === p0) ?? null : null;
+    const pb = p1 ? pg.points.find((q) => q.id === p1) ?? null : null;
+    if (pa && pb && pa.id !== pb.id) {
       if (pg.walls.some((w) => w.a === pa.id && w.b === pb.id || w.a === pb.id && w.b === pa.id))
         return null;
       return { points: [], walls: [{ id: uid("w"), a: pa.id, b: pb.id, ...sw && sw > 0 ? { sw } : {} }] };
     }
-    if (pa) {
-      const q2 = { id: uid("n"), x: bx, y: by };
-      return { points: [q2], walls: [{ id: uid("w"), a: pa.id, b: q2.id, ...sw && sw > 0 ? { sw } : {} }] };
-    }
-    if (pb) {
-      const q1 = { id: uid("n"), x: ax, y: ay };
-      return { points: [q1], walls: [{ id: uid("w"), a: q1.id, b: pb.id, ...sw && sw > 0 ? { sw } : {} }] };
-    }
-    return lineItem({ id: "", x: ax, y: ay }, { id: "", x: bx, y: by }, sw);
+    const qa = pa ?? { id: uid("n"), x: ax, y: ay };
+    const qb = pb ?? { id: uid("n"), x: bx, y: by };
+    return {
+      points: [...pa ? [] : [qa], ...pb ? [] : [qb]],
+      walls: [{ id: uid("w"), a: qa.id, b: qb.id, ...sw && sw > 0 ? { sw } : {} }]
+    };
   }), [addObject]);
+  const addPoint = import_react21.useCallback((x, y) => {
+    pushUndo();
+    updateActive((pg) => {
+      if (pg.points.some((q) => Math.hypot(q.x - x, q.y - y) <= 2))
+        return pg;
+      const q = { id: uid("n"), x, y };
+      const n = pg.layers.length + 1;
+      return prune(withNewLayer(pg, `Kolon ${n}`, [q], []));
+    });
+  }, [pushUndo, updateActive]);
   const addRect = import_react21.useCallback((x0, y0, x1, y1, sw) => addObject((n) => `Dikdörtgen ${n}`, () => rectItem(x0, y0, x1, y1, sw)), [addObject]);
   const addCircle = import_react21.useCallback((cx, cy, r, sw) => addObject((n) => `Daire ${n}`, () => circleItem(cx, cy, r, sw)), [addObject]);
   const setPoint = import_react21.useCallback((pid, x, y, undo = true) => {
@@ -41328,6 +41187,7 @@ function useDoc() {
     canRedo: future.current.length > 0,
     pushUndo,
     addLine,
+    addPoint,
     addRect,
     addCircle,
     setPoint,
@@ -41648,8 +41508,28 @@ function createInput(ctx) {
       drag = { kind: "circle", x0: ctx.snapW(q.x, "x"), y0: ctx.snapW(q.y, "y") };
       return;
     }
-    const fromPt = ui.tool === "draw" && h.np ? qi(ui.page, h.np.id) : null;
-    drag = fromPt ? { kind: "line", x0: fromPt.x, y0: fromPt.y, p0: h.np.id } : { kind: "line", x0: ctx.snapW(q.x, "x"), y0: ctx.snapW(q.y, "y") };
+    if (ui.tool === "point") {
+      const sx0 = ctx.snapW(q.x, "x"), sy0 = ctx.snapW(q.y, "y");
+      if (h.np) {
+        const p = qi(ui.page, h.np.id);
+        drag = { kind: "handle", pid: p.id, sx: q.x, sy: q.y };
+        ctx.status("Kolon — sürükle = taşı");
+        return;
+      }
+      ctx.addPoint(sx0, sy0);
+      ctx.status("Kolon eklendi");
+      return;
+    }
+    if (ui.tool === "wall") {
+      const from = h.np ? qi(ui.page, h.np.id) : null;
+      if (from) {
+        drag = { kind: "line", x0: from.x, y0: from.y, p0: from.id };
+        return;
+      }
+      const sx0 = ctx.snapW(q.x, "x"), sy0 = ctx.snapW(q.y, "y");
+      drag = { kind: "line", x0: sx0, y0: sy0 };
+      return;
+    }
   };
   const qi = (pg, id) => findPoint(pg, id);
   const onMove = (e) => {
@@ -41754,7 +41634,7 @@ function createInput(ctx) {
     if (d.kind !== "line" && d.kind !== "rect" && d.kind !== "circle")
       return;
     let tx = ctx.snapW(q.x, "x"), ty = ctx.snapW(q.y, "y");
-    if (ui.tool === "draw" && !e.ctrl) {
+    if (ui.tool === "wall" && !e.ctrl) {
       const [lx, ly] = lockAngle(d.x0, d.y0, tx, ty, z, ui.doc.grid.angle);
       tx = ctx.snapW(lx, "x");
       ty = ctx.snapW(ly, "y");
@@ -41866,21 +41746,44 @@ function createInput(ctx) {
     if (d.kind !== "line" && d.kind !== "rect" && d.kind !== "circle")
       return;
     let tx = ctx.snapW(q.x, "x"), ty = ctx.snapW(q.y, "y");
-    if (ui.tool === "draw" && !e.ctrl) {
+    if (ui.tool === "wall" && !e.ctrl) {
       const [lx, ly] = lockAngle(d.x0, d.y0, tx, ty, z, ui.doc.grid.angle);
       tx = ctx.snapW(lx, "x");
       ty = ctx.snapW(ly, "y");
     }
     const moved = Math.hypot(tx - d.x0, ty - d.y0) * z;
     if (moved <= 4) {
-      ctx.status("Sürükleyerek çiz");
+      if (ui.tool === "wall" && d.kind === "line") {
+        if (!ui.wallStart) {
+          ctx.setWallStart({ x: d.x0, y: d.y0, pid: d.p0 });
+          ctx.status("Duvar başlangıcı — bitiş kolonuna tıkla");
+        } else {
+          const st = ui.wallStart;
+          const p1 = hits(ui, q.x, q.y).np?.id;
+          ctx.addLine(st.x, st.y, tx, ty, d.p0 && d.p0 !== st.pid ? d.p0 : undefined, p1 && p1 !== st.pid ? p1 : undefined);
+          ctx.setWallStart(null);
+          ctx.status("Duvar eklendi");
+        }
+        return;
+      }
+      if (d.kind !== "line")
+        ctx.status("Sürükleyerek çiz");
+      return;
+    }
+    if (ui.tool === "wall" && ui.wallStart) {
+      const st = ui.wallStart;
+      const h2 = hits(ui, q.x, q.y);
+      const p1 = h2.np && h2.np.id !== st.pid ? h2.np.id : undefined;
+      ctx.addLine(st.x, st.y, tx, ty, st.pid, p1);
+      ctx.setWallStart(null);
+      ctx.status("Duvar eklendi");
       return;
     }
     if (d.kind === "line") {
       const h2 = hits(ui, q.x, q.y);
       const p1 = h2.np && h2.np.id !== d.p0 ? h2.np.id : undefined;
       ctx.addLine(d.x0, d.y0, tx, ty, d.p0, p1);
-      ctx.status("Çizgi eklendi");
+      ctx.status("Duvar eklendi");
     } else if (d.kind === "rect") {
       ctx.addRect(Math.min(d.x0, tx), Math.min(d.y0, ty), Math.max(d.x0, tx), Math.max(d.y0, ty));
       ctx.status("Dikdörtgen eklendi");
@@ -42165,6 +42068,24 @@ function render(cv, W, H, doc, cam, ov) {
     }
     c.restore();
   }
+  if (ov.wallStart) {
+    c.save();
+    c.setLineDash([5 / z, 4 / z]);
+    c.strokeStyle = COL.snap;
+    c.lineWidth = lw(1.2);
+    c.globalAlpha = 0.7;
+    c.beginPath();
+    c.moveTo(ov.wallStart.x, ov.wallStart.y);
+    c.lineTo(ov.cursor?.x ?? ov.wallStart.x, ov.cursor?.y ?? ov.wallStart.y);
+    c.stroke();
+    c.setLineDash([]);
+    c.globalAlpha = 1;
+    c.fillStyle = COL.snap;
+    c.beginPath();
+    c.arc(ov.wallStart.x, ov.wallStart.y, lw(4), 0, 6.2832);
+    c.fill();
+    c.restore();
+  }
   if (ov.draftLine) {
     c.save();
     c.setLineDash([6 / z, 4 / z]);
@@ -42212,7 +42133,10 @@ var TOOLS = [
   { id: "select", label: "Seç", hint: "Şeklin içine tıkla = seç · tekrar tıkla = bırak · boş sürükle = kutu seçimi", icon: /* @__PURE__ */ jsx_runtime19.jsx(MousePointer, {
     size: 15
   }) },
-  { id: "draw", label: "Kalem", hint: "Sürükle = seçili şekil (Çizgi/Dikdörtgen/Daire)", icon: /* @__PURE__ */ jsx_runtime19.jsx(PenLine, {
+  { id: "point", label: "Kolon", hint: "Tıkla = kolon koy · kolonu sürükle = taşı", icon: /* @__PURE__ */ jsx_runtime19.jsx(Circle, {
+    size: 13
+  }) },
+  { id: "wall", label: "Duvar", hint: "Kolon→kolon sürükle (veya tık-tık) = duvar", icon: /* @__PURE__ */ jsx_runtime19.jsx(PenLine, {
     size: 15
   }) },
   { id: "shape", label: "Shape Builder", hint: "Bölgelere tıkla (seç) → Birleştir / Çıkar / Kesiştir / Ayır", icon: /* @__PURE__ */ jsx_runtime19.jsx(Combine, {
@@ -42258,18 +42182,16 @@ function BarV2(p) {
             children: t.icon
           }, t.id))
         }),
-        effTool === "draw" && /* @__PURE__ */ jsx_runtime19.jsx("div", {
+        effTool === "wall" && /* @__PURE__ */ jsx_runtime19.jsx("div", {
           className: "geo-pill",
-          children: ["line", "rect", "circle"].map((m) => /* @__PURE__ */ jsx_runtime19.jsx("button", {
+          children: ["rect", "circle"].map((m) => /* @__PURE__ */ jsx_runtime19.jsx("button", {
             type: "button",
             className: "geo-tool",
             "data-on": p.shapeMode === m ? 1 : 0,
             onClick: () => p.setShapeMode(m),
-            title: m === "line" ? "Çizgi" : m === "rect" ? "Dikdörtgen" : "Daire",
+            title: m === "rect" ? "Dikdörtgen" : "Daire",
             "aria-label": m,
-            children: m === "line" ? /* @__PURE__ */ jsx_runtime19.jsx(Minus, {
-              size: 15
-            }) : m === "rect" ? /* @__PURE__ */ jsx_runtime19.jsx(Square, {
+            children: m === "rect" ? /* @__PURE__ */ jsx_runtime19.jsx(Square, {
               size: 15
             }) : /* @__PURE__ */ jsx_runtime19.jsx(Circle, {
               size: 15
@@ -42988,9 +42910,9 @@ var jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
 function Editor(_props) {
   const D = useDoc();
   const [size, setSize] = import_react24.useState({ W: 0, H: 0 });
-  const [tool, setToolState] = import_react24.useState("draw");
+  const [tool, setToolState] = import_react24.useState("wall");
   const [shapeMode, setShapeMode] = import_react24.useState("line");
-  const effTool = tool === "draw" && shapeMode !== "line" ? shapeMode : tool;
+  const effTool = tool === "wall" && shapeMode !== "line" ? shapeMode : tool;
   const [selected, setSelected] = import_react24.useState(new Set);
   const [draft, setDraft] = import_react24.useState(null);
   const [rubber, setRubber] = import_react24.useState(null);
@@ -42998,6 +42920,7 @@ function Editor(_props) {
   const [hoverWall, setHoverWall] = import_react24.useState(null);
   const [cursorWorld, setCursorWorld] = import_react24.useState({ x: 0, y: 0 });
   const [snapPoint, setSnapPoint] = import_react24.useState(null);
+  const [wallStart, setWallStart] = import_react24.useState(null);
   const [fillColor, setFillColor] = import_react24.useState("#4a7fc0");
   const [status, setStatus] = import_react24.useState("");
   const [flash, setFlash] = import_react24.useState(0);
@@ -43040,9 +42963,12 @@ function Editor(_props) {
     setDraft(null);
     setRubber(null);
     setPageDraft(null);
+    setWallStart(null);
+    if (t === "wall")
+      setShapeMode("line");
   }, []);
-  const ctxRef = import_react24.useRef({ doc, cam: V.camRef.current, page, tool, selected, draft, rubber, pageDraft, hoverWall, snapPoint, cursorWorld });
-  ctxRef.current = { doc, cam: V.camRef.current, page, tool: effTool, selected, draft, rubber, pageDraft, hoverWall, snapPoint, cursorWorld };
+  const ctxRef = import_react24.useRef({ doc, cam: V.camRef.current, page, tool, selected, draft, rubber, pageDraft, hoverWall, snapPoint, cursorWorld, wallStart });
+  ctxRef.current = { doc, cam: V.camRef.current, page, tool: effTool, selected, draft, rubber, pageDraft, hoverWall, snapPoint, cursorWorld, wallStart };
   const input = import_react24.useMemo(() => createInput({
     get: () => ctxRef.current,
     snapD: (v, axis) => snapOnCanvas(v, D.doc, V.camRef.current.zoom, axis),
@@ -43056,6 +42982,8 @@ function Editor(_props) {
     setHoverWall: (id) => setHoverWall(id),
     setCursorWorld: (p) => setCursorWorld(p),
     setSnapPoint: (p) => setSnapPoint(p),
+    setWallStart: (w) => setWallStart(w),
+    addPoint: (x, y) => D.addPoint(x, y),
     setPoint: (pid, x, y, undo = true) => D.setPoint(pid, x, y, undo),
     setWallCtrl: (wid, ctrl) => D.setWallCtrl(wid, ctrl),
     movePoints: (ids, dx, dy, walls) => D.movePoints(ids, dx, dy, walls),
@@ -43085,7 +43013,7 @@ function Editor(_props) {
     const cv = canvasRef.current;
     if (!cv || !size.W || !size.H)
       return;
-    const shapeKind = tool === "draw" && shapeMode !== "line" ? shapeMode : tool;
+    const shapeKind = tool === "wall" && shapeMode !== "line" ? shapeMode : tool;
     const isShapeDraft = draft && (shapeKind === "rect" || shapeKind === "circle");
     const ov = {
       hoverWall,
@@ -43095,6 +43023,8 @@ function Editor(_props) {
       snapPoint,
       draftLine: isShapeDraft ? null : draft,
       draftShape: isShapeDraft ? { kind: shapeKind, ...draft } : null,
+      wallStart: tool === "wall" ? wallStart ? { x: wallStart.x, y: wallStart.y } : null : null,
+      cursor: { x: cursorWorld.x - page.x, y: cursorWorld.y - page.y },
       selectedLoops: selected.size ? selectedLoops(page, selected).map((lp) => lp.map((pid, i) => {
         const a = lp[i], b = lp[(i + 1) % lp.length];
         const w = page.walls.find((q) => q.a === a && q.b === b || q.a === b && q.b === a);
@@ -43150,6 +43080,7 @@ function Editor(_props) {
         setDraft(null);
         setRubber(null);
         setPageDraft(null);
+        setWallStart(null);
         setStatus("İptal");
         return;
       }
@@ -43184,16 +43115,19 @@ function Editor(_props) {
   const menuPlaceholder = null;
   const commands = [
     { id: "t-select", label: "Araç: Seç", hint: "V", run: () => setTool("select") },
-    { id: "t-draw", label: "Araç: Kalem (çizgi)", hint: "P", run: () => {
-      setTool("draw");
+    { id: "t-point", label: "Araç: Kolon", run: () => {
+      setTool("point");
+    } },
+    { id: "t-wall", label: "Araç: Duvar", hint: "P", run: () => {
+      setTool("wall");
       setShapeMode("line");
     } },
-    { id: "t-rect", label: "Araç: Kalem → Dikdörtgen", run: () => {
-      setTool("draw");
+    { id: "t-rect", label: "Araç: Duvar → Dikdörtgen", run: () => {
+      setTool("wall");
       setShapeMode("rect");
     } },
-    { id: "t-circle", label: "Araç: Kalem → Daire", run: () => {
-      setTool("draw");
+    { id: "t-circle", label: "Araç: Duvar → Daire", run: () => {
+      setTool("wall");
       setShapeMode("circle");
     } },
     { id: "t-eraser", label: "Araç: Silgi", hint: "E", run: () => setTool("eraser") },

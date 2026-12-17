@@ -22,6 +22,9 @@ export type Overlay = {
   pageDraft?: { x0: number; y0: number; x1: number; y1: number } | null; // dünya — yeni sayfa
   /** seçili bölgeleri (kapalı döngüleri) vurgula — Shape Builder/seçimde net görünsün */
   selectedLoops?: string[][]; // duvar id'leri halkası
+  /** duvar aracı tık-tık: ilk tık başlangıcı (sayfa-yerel) — imlece kesikli önizleme */
+  wallStart?: { x: number; y: number } | null;
+  cursor?: { x: number; y: number } | null; // sayfa-yerel imleç
 };
 
 export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, cam: Camera, ov: Overlay) {
@@ -182,6 +185,14 @@ export function render(cv: HTMLCanvasElement, W: number, H: number, doc: Doc, ca
     } else {
       c.rect(x, y, w, h); c.fill(); c.stroke();
     }
+    c.restore();
+  }
+  if (ov.wallStart) {
+    // tık-tık duvar: başlangıçtan imlece kesikli önizleme
+    c.save(); c.setLineDash([5 / z, 4 / z]); c.strokeStyle = COL.snap; c.lineWidth = lw(1.2); c.globalAlpha = 0.7;
+    c.beginPath(); c.moveTo(ov.wallStart.x, ov.wallStart.y); c.lineTo(ov.cursor?.x ?? ov.wallStart.x, ov.cursor?.y ?? ov.wallStart.y); c.stroke();
+    c.setLineDash([]); c.globalAlpha = 1; c.fillStyle = COL.snap;
+    c.beginPath(); c.arc(ov.wallStart.x, ov.wallStart.y, lw(4), 0, 6.2832); c.fill();
     c.restore();
   }
   if (ov.draftLine) {
