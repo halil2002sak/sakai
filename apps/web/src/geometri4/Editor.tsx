@@ -28,7 +28,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [hoverWall, setHoverWall] = useState<string | null>(null);
   const [cursorWorld, setCursorWorld] = useState({ x: 0, y: 0 });
   const [snapPoint, setSnapPoint] = useState<{ x: number; y: number } | null>(null);
-  const [cursorPx, setCursorPx] = useState<{ x: number; y: number } | null>(null);
   const [wallStart, setWallStart] = useState<Ui["wallStart"]>(null);
   const [fillColor, setFillColor] = useState("#4a7fc0");
   const [status, setStatus] = useState("");
@@ -113,8 +112,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
       draftShape: isShapeDraft ? { kind: shapeKind as "rect" | "circle", ...draft! } : null,
       wallStart: tool === "wall" ? (wallStart ? { x: wallStart.x, y: wallStart.y } : null) : null,
       cursor: { x: cursorWorld.x - page.x, y: cursorWorld.y - page.y },
-      cursorPx: cursorPx,
-      cursorMode: tool === "pan" ? "pan" : tool === "select" ? "select" : tool === "eraser" ? "erase" : tool === "shape" ? "shape" : "draw",
       selectedLoops: selected.size ? selectedLoops(page, selected).map((lp) => lp.map((pid, i) => {
         const a = lp[i]!, b = lp[(i + 1) % lp.length]!;
         const w = page.walls.find((q) => (q.a === a && q.b === b) || (q.a === b && q.b === a));
@@ -149,18 +146,27 @@ export function Editor(_props: { t?: (k: string) => string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [D, selected]);
 
+  // ÖZEL İMLEÇ (DOM): pointermove doğrudan transform yazar (React render yok → akıcı, tam fare noktası)
+  const curRef = useRef<HTMLDivElement | null>(null);
+  const moveCursor = useCallback((e: { clientX: number; clientY: number }) => {
+    const d = curRef.current; if (!d) return;
+    const st = stageRef.current; if (!st) return;
+    const r = st.getBoundingClientRect();
+    d.style.transform = `translate3d(${e.clientX - r.left}px, ${e.clientY - r.top}px, 0)`;
+    d.style.opacity = "1";
+  }, []);
   const onDown = (e: React.PointerEvent) => {
     setPanelTab(null);
     const cv = canvasRef.current; if (!cv) return;
     cv.setPointerCapture(e.pointerId);
     const r = cv.getBoundingClientRect();
-    setCursorPx({ x: e.clientX - r.left, y: e.clientY - r.top });
+    moveCursor(e);
     input.onDown({ sx: e.clientX - r.left, sy: e.clientY - r.top, button: e.button, alt: e.altKey });
   };
   const onMove = (e: React.PointerEvent) => {
     const cv = canvasRef.current; if (!cv) return;
     const r = cv.getBoundingClientRect();
-    setCursorPx({ x: e.clientX - r.left, y: e.clientY - r.top });
+    moveCursor(e);
     input.onMove({ sx: e.clientX - r.left, sy: e.clientY - r.top, ctrl: e.ctrlKey });
   };
   const onUp = (e: React.PointerEvent) => {
@@ -225,14 +231,15 @@ export function Editor(_props: { t?: (k: string) => string }) {
         onDetach={() => { const c = D.detachSelection(selected); if (c) { setSelected(new Set()); setStatus(`Ayrıldı (${c} duvar)`); } else setStatus("Seçili bölge yok"); }}
       />
       <div style={{ flex: 1, display: "flex", minHeight: 0, position: "relative" }}>
-        <div ref={stageRef} style={{ flex: 1, position: "relative", minWidth: 0, overflow: "hidden" }}>
+        <div ref={stageRef} style={{ flex: 1, position: "relative", minWidth: 0, overflow: "hidden" }}
+          onPointerMove={moveCursor} onPointerLeave={() => { const d = curRef.current; if (d) d.style.opacity = "0"; }}>
           {toast && <div key={toast.id} className="geo-toast"><b>{toast.title}</b><span>{toast.hint}</span></div>}
+          <div ref={curRef} className="geo-cur" data-mode={tool === "pan" ? "pan" : tool === "select" ? "select" : tool === "eraser" ? "erase" : tool === "shape" ? "shape" : "draw"} aria-hidden />
+
           <CM.Root>
             <CM.Trigger asChild>
               <canvas ref={canvasRef} style={{ display: "block", width: "100%", height: "100%", touchAction: "none", cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "none" }}
-                onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-                onPointerEnter={(e) => { const r = e.currentTarget.getBoundingClientRect(); setCursorPx({ x: e.clientX - r.left, y: e.clientY - r.top }); }}
-                onPointerLeave={() => setCursorPx(null)} />
+                onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
             </CM.Trigger>
             <CM.Portal>
               <CM.Content className="geo-menu geo-menu-radix" collisionPadding={8} onPointerDown={(e) => e.stopPropagation()}>

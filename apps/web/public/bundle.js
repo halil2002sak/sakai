@@ -40700,10 +40700,6 @@ function stepZoomPct(cur, dir, min = 5, max = 4000) {
   const nz = dir > 0 ? cur * 1.12 : cur / 1.12;
   return Math.max(min, Math.min(max, Math.round(nz)));
 }
-function pageVisible(W, H, c, p) {
-  const s = toScreen(c, p.x, p.y), e = toScreen(c, p.x + p.w, p.y + p.h);
-  return e.x > 0 && e.y > 0 && s.x < W && s.y < H;
-}
 
 // apps/web/src/geometri4/state/useDoc.ts
 var import_react21 = __toESM(require_react(), 1);
@@ -41283,8 +41279,6 @@ function useView(doc, W, H) {
       next = cameraFor(W, H, page, zoomPct);
     else {
       next = { ox: W / 2 - (W / 2 - prev.ox) / prev.zoom * z, oy: H / 2 - (H / 2 - prev.oy) / prev.zoom * z, zoom: z };
-      if (!pageVisible(W, H, next, page))
-        next = cameraFor(W, H, page, zoomPct);
     }
     camRef.current = next;
     keyRef.current = k;
@@ -42125,67 +42119,6 @@ function render(cv, W, H, doc, cam, ov) {
     c.lineWidth = lw(1.6);
     c.strokeStyle = COL.snap;
     c.stroke();
-  }
-  if (ov.cursorPx && ov.cursorMode && ov.cursorMode !== "pan") {
-    const { x, y } = ov.cursorPx;
-    c.save();
-    if (ov.cursorMode === "select") {
-      c.beginPath();
-      c.moveTo(x, y);
-      c.lineTo(x, y + 14);
-      c.lineTo(x + 4.2, y + 10.6);
-      c.lineTo(x + 7, y + 15.6);
-      c.lineTo(x + 9.2, y + 14.4);
-      c.lineTo(x + 6.4, y + 9.6);
-      c.lineTo(x + 11, y + 9.2);
-      c.closePath();
-      c.fillStyle = "#ffffff";
-      c.strokeStyle = "#0a0b0d";
-      c.lineWidth = 1.4;
-      c.fill();
-      c.stroke();
-    } else if (ov.cursorMode === "erase") {
-      c.strokeStyle = "#ffd9d9";
-      c.lineWidth = 2;
-      c.lineCap = "round";
-      c.beginPath();
-      c.moveTo(x - 9, y + 9);
-      c.lineTo(x + 9, y - 9);
-      c.stroke();
-      c.strokeStyle = "#0a0b0d";
-      c.lineWidth = 1;
-      c.beginPath();
-      c.moveTo(x - 9, y + 9);
-      c.lineTo(x + 9, y - 9);
-      c.stroke();
-    } else if (ov.cursorMode === "shape") {
-      c.fillStyle = "rgba(127,180,255,0.35)";
-      c.strokeStyle = "#7fb4ff";
-      c.lineWidth = 1.4;
-      c.fillRect(x - 6, y - 6, 12, 12);
-      c.strokeRect(x - 6, y - 6, 12, 12);
-    } else {
-      c.save();
-      c.lineCap = "round";
-      c.strokeStyle = "rgba(10,11,13,0.85)";
-      c.lineWidth = 5;
-      c.beginPath();
-      c.moveTo(x + 6, y - 30);
-      c.lineTo(x, y);
-      c.stroke();
-      c.strokeStyle = "#f2f3f5";
-      c.lineWidth = 2.8;
-      c.beginPath();
-      c.moveTo(x + 6, y - 30);
-      c.lineTo(x, y);
-      c.stroke();
-      c.beginPath();
-      c.arc(x, y, 2.6, 0, 6.2832);
-      c.fillStyle = "#ff5da2";
-      c.fill();
-      c.restore();
-    }
-    c.restore();
   }
   if (ov.draftShape) {
     const d = ov.draftShape;
@@ -43063,7 +42996,6 @@ function Editor(_props) {
   const [hoverWall, setHoverWall] = import_react24.useState(null);
   const [cursorWorld, setCursorWorld] = import_react24.useState({ x: 0, y: 0 });
   const [snapPoint, setSnapPoint] = import_react24.useState(null);
-  const [cursorPx, setCursorPx] = import_react24.useState(null);
   const [wallStart, setWallStart] = import_react24.useState(null);
   const [fillColor, setFillColor] = import_react24.useState("#4a7fc0");
   const [status, setStatus] = import_react24.useState("");
@@ -43170,8 +43102,6 @@ function Editor(_props) {
       draftShape: isShapeDraft ? { kind: shapeKind, ...draft } : null,
       wallStart: tool === "wall" ? wallStart ? { x: wallStart.x, y: wallStart.y } : null : null,
       cursor: { x: cursorWorld.x - page.x, y: cursorWorld.y - page.y },
-      cursorPx,
-      cursorMode: tool === "pan" ? "pan" : tool === "select" ? "select" : tool === "eraser" ? "erase" : tool === "shape" ? "shape" : "draw",
       selectedLoops: selected.size ? selectedLoops(page, selected).map((lp) => lp.map((pid, i) => {
         const a = lp[i], b = lp[(i + 1) % lp.length];
         const w = page.walls.find((q) => q.a === a && q.b === b || q.a === b && q.b === a);
@@ -43235,6 +43165,18 @@ function Editor(_props) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [D, selected]);
+  const curRef = import_react24.useRef(null);
+  const moveCursor = import_react24.useCallback((e) => {
+    const d = curRef.current;
+    if (!d)
+      return;
+    const st = stageRef.current;
+    if (!st)
+      return;
+    const r = st.getBoundingClientRect();
+    d.style.transform = `translate3d(${e.clientX - r.left}px, ${e.clientY - r.top}px, 0)`;
+    d.style.opacity = "1";
+  }, []);
   const onDown = (e) => {
     setPanelTab(null);
     const cv = canvasRef.current;
@@ -43242,7 +43184,7 @@ function Editor(_props) {
       return;
     cv.setPointerCapture(e.pointerId);
     const r = cv.getBoundingClientRect();
-    setCursorPx({ x: e.clientX - r.left, y: e.clientY - r.top });
+    moveCursor(e);
     input.onDown({ sx: e.clientX - r.left, sy: e.clientY - r.top, button: e.button, alt: e.altKey });
   };
   const onMove = (e) => {
@@ -43250,7 +43192,7 @@ function Editor(_props) {
     if (!cv)
       return;
     const r = cv.getBoundingClientRect();
-    setCursorPx({ x: e.clientX - r.left, y: e.clientY - r.top });
+    moveCursor(e);
     input.onMove({ sx: e.clientX - r.left, sy: e.clientY - r.top, ctrl: e.ctrlKey });
   };
   const onUp = (e) => {
@@ -43386,6 +43328,12 @@ function Editor(_props) {
           /* @__PURE__ */ jsx_runtime21.jsxs("div", {
             ref: stageRef,
             style: { flex: 1, position: "relative", minWidth: 0, overflow: "hidden" },
+            onPointerMove: moveCursor,
+            onPointerLeave: () => {
+              const d = curRef.current;
+              if (d)
+                d.style.opacity = "0";
+            },
             children: [
               toast && /* @__PURE__ */ jsx_runtime21.jsxs("div", {
                 className: "geo-toast",
@@ -43398,6 +43346,12 @@ function Editor(_props) {
                   })
                 ]
               }, toast.id),
+              /* @__PURE__ */ jsx_runtime21.jsx("div", {
+                ref: curRef,
+                className: "geo-cur",
+                "data-mode": tool === "pan" ? "pan" : tool === "select" ? "select" : tool === "eraser" ? "erase" : tool === "shape" ? "shape" : "draw",
+                "aria-hidden": true
+              }),
               /* @__PURE__ */ jsx_runtime21.jsxs(ContextMenu, {
                 children: [
                   /* @__PURE__ */ jsx_runtime21.jsx(ContextMenuTrigger, {
@@ -43408,12 +43362,7 @@ function Editor(_props) {
                       onPointerDown: onDown,
                       onPointerMove: onMove,
                       onPointerUp: onUp,
-                      onPointerCancel: onUp,
-                      onPointerEnter: (e) => {
-                        const r = e.currentTarget.getBoundingClientRect();
-                        setCursorPx({ x: e.clientX - r.left, y: e.clientY - r.top });
-                      },
-                      onPointerLeave: () => setCursorPx(null)
+                      onPointerCancel: onUp
                     })
                   }),
                   /* @__PURE__ */ jsx_runtime21.jsx(ContextMenuPortal, {

@@ -42,6 +42,19 @@
   .geo-tab { @apply flex-1 py-1 rounded-md text-[11.5px]; background: transparent; color: var(--muted); cursor: pointer; }
   .geo-tab[data-on="1"] { background: var(--panel-3); color: var(--text); }
   .geo-panel-body { @apply flex flex-col gap-1 px-2.5 py-2 overflow-y-auto; }
+  /* --- özel imleç (DOM; transform ile taşınır — tam fare noktası = element (0,0) ) --- */
+  .geo-cur { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 25; opacity: 0; will-change: transform; }
+  .geo-cur::before, .geo-cur::after { content: ""; position: absolute; pointer-events: none; }
+  /* çizim: ince çubuk (yukarı uzanır) + uçta pembe hedef noktası */
+  .geo-cur[data-mode="draw"]::before { left: -1.5px; top: -15px; width: 3px; height: 15px; border-radius: 2px; background: #f2f3f5; box-shadow: 0 0 0 1px rgba(10,11,13,.85); }
+  .geo-cur[data-mode="draw"]::after { left: -2.4px; top: -2.4px; width: 4.8px; height: 4.8px; border-radius: 50%; background: #ff5da2; box-shadow: 0 0 0 1px rgba(10,11,13,.8); }
+  /* seç: ok */
+  .geo-cur[data-mode="select"]::before { left: 0; top: 0; width: 12px; height: 18px; background: #fff; clip-path: polygon(0 0, 0 13px, 3.2px 10.2px, 5.6px 15px, 7.6px 14px, 5.2px 9.4px, 9.6px 9.2px); filter: drop-shadow(0 0 1px #0a0b0d) drop-shadow(0 0 1px #0a0b0d); }
+  /* silgi: çapraz cımbız */
+  .geo-cur[data-mode="erase"]::before { left: -8px; top: -8px; width: 16px; height: 16px; background: linear-gradient(45deg, transparent 44%, #ffd9d9 44%, #ffd9d9 56%, transparent 56%); filter: drop-shadow(0 0 1px #0a0b0d); }
+  /* shape builder: kare */
+  .geo-cur[data-mode="shape"]::before { left: -6px; top: -6px; width: 12px; height: 12px; background: rgba(127,180,255,.3); border: 1.5px solid #7fb4ff; }
+  .geo-cur[data-mode="pan"]::before, .geo-cur[data-mode="pan"]::after { display: none; }
   .geo-toast { @apply absolute flex flex-col items-center gap-0.5 px-3.5 py-2 rounded-lg pointer-events-none text-[12px]; left: 50%; top: 14px; transform: translateX(-50%); background: rgba(15,16,20,.92); border: 1px solid var(--line-2); box-shadow: 0 6px 20px rgba(0,0,0,.4); animation: geotoast 2.6s ease forwards; }
   .geo-toast b { color: var(--text); font-weight: 600; }
   .geo-toast span { color: var(--muted); font-size: 11px; }

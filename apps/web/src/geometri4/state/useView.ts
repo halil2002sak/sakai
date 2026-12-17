@@ -2,7 +2,7 @@
 import { useCallback, useRef, useState } from "react";
 import type { Doc } from "../core/model";
 import { activePage } from "../core/model";
-import { type Camera, cameraFor, pageVisible, scaleFor, stepZoomPct, zoomAroundCenter } from "../core/view";
+import { type Camera, cameraFor, scaleFor, stepZoomPct, zoomAroundCenter } from "../core/view";
 
 export function useView(doc: Doc, W: number, H: number) {
   const camRef = useRef<Camera>({ ox: 0, oy: 0, zoom: 0.4 });
@@ -20,8 +20,8 @@ export function useView(doc: Doc, W: number, H: number) {
     let next: Camera;
     if (!keyRef.current || prev.zoom <= 0) next = cameraFor(W, H, page, zoomPct);
     else {
+      // ekran merkezindeki dünya noktası sabit kalır — sayfa görünmese bile kullanıcı neredeyse orada kalır (odak zorlaması yok)
       next = { ox: W / 2 - ((W / 2 - prev.ox) / prev.zoom) * z, oy: H / 2 - ((H / 2 - prev.oy) / prev.zoom) * z, zoom: z };
-      if (!pageVisible(W, H, next, page)) next = cameraFor(W, H, page, zoomPct);
     }
     camRef.current = next;
     keyRef.current = k;
