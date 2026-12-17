@@ -361,3 +361,7 @@
 .geo-phead-pop .geo-lbl { font-size: 11px; color: var(--muted); min-width: 34px; }
 .geo-phead-pop .geo-input { height: 24px; font-size: 11.5px; }
 .geo-phead-pop .geo-btn { flex: 1; height: 26px; font-size: 11px; }
+
+/* SVG-Edit arac seridi: metinli dugmeler (dar geo-tool genisligini as) */
+.geo-svgtoolbar { flex-wrap: wrap; background: var(--panel); }
+.geo-svgtoolbar .geo-tool { width: auto; padding: 0 8px; height: 26px; font-size: 11.5px; white-space: nowrap; }

@@ -77158,53 +77158,201 @@ wb.$id = Ze3, wb.$qq = Qe2, wb.$qa = $e3, wb.$click = et2, wb.encode64 = he3, wb
 
 // apps/web/src/geometri4/Editor.tsx
 var jsx_runtime20 = __toESM(require_jsx_runtime(), 1);
+var LS_SVG = "sakai_svg";
+var BOYUT = 1024;
+var ARACLAR = [
+  { id: "select", mod: "select", ad: "Seç", tus: "V" },
+  { id: "path", mod: "path", ad: "Kalem (bezier)", tus: "B" },
+  { id: "rect", mod: "rect", ad: "Dikdörtgen", tus: "R" },
+  { id: "ellipse", mod: "ellipse", ad: "Elips", tus: "E" },
+  { id: "line", mod: "line", ad: "Çizgi", tus: "L" },
+  { id: "text", mod: "text", ad: "Metin", tus: "T" },
+  { id: "eraser", mod: "eraser", ad: "Silgi", tus: "X" }
+];
 function Editor(_props) {
-  const kapsayiciRef = import_react19.useRef(null);
+  const kapRef = import_react19.useRef(null);
   const cvRef = import_react19.useRef(null);
+  const [arac, setArac] = import_react19.useState("select");
+  const [zoom, setZoom] = import_react19.useState(100);
   import_react19.useEffect(() => {
-    const kap = kapsayiciRef.current;
+    const kap = kapRef.current;
     if (!kap)
       return;
     kap.innerHTML = "";
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("id", "svgcontent");
-    svg.setAttribute("width", "1024");
-    svg.setAttribute("height", "1024");
-    svg.setAttribute("viewBox", "0 0 1024 1024");
-    kap.appendChild(svg);
+    const cv = new wb(kap, {
+      initFill: { color: "4a7fc0", opacity: 1 },
+      initStroke: { color: "1b1b19", opacity: 1, width: 2 },
+      text: { stroke_width: 0, font_size: 24, font_family: "sans-serif" },
+      initOpacity: 1,
+      dimensions: [BOYUT, BOYUT],
+      baseUnit: "px",
+      initTool: "select",
+      selectNew: true
+    });
+    cvRef.current = cv;
     try {
-      const cv = new wb(kap, {
-        initFill: { color: "4a7fc0", opacity: 1 },
-        initStroke: { color: "1b1b19", opacity: 1, width: 2 },
-        text: { stroke_width: 0, font_size: 24, font_family: "sans-serif" },
-        initOpacity: 1,
-        dimensions: [1024, 1024],
-        baseUnit: "px",
-        initTool: "select",
-        selectNew: true
-      });
-      cvRef.current = cv;
-    } catch (e) {
-      console.error("svgcanvas init", e);
-    }
+      const kayit = localStorage.getItem(LS_SVG);
+      if (kayit && kayit.includes("<svg"))
+        cv.setSvgString(kayit, true);
+    } catch {}
+    let zaman = null;
+    let son = "";
+    const degisti = () => {
+      if (zaman != null)
+        return;
+      zaman = window.setTimeout(() => {
+        zaman = null;
+        try {
+          const s = cv.getSvgString();
+          if (s && s !== son) {
+            son = s;
+            localStorage.setItem(LS_SVG, s);
+          }
+        } catch {}
+      }, 500);
+    };
+    try {
+      cv.bind("changed", degisti);
+      cv.bind("selected", degisti);
+    } catch {}
+    const tus = (e) => {
+      const t = e.target?.tagName ?? "";
+      if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT")
+        return;
+      const k = e.key.toLowerCase();
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && k === "z") {
+        e.preventDefault();
+        if (e.shiftKey)
+          cv.redo();
+        else
+          cv.undo();
+        return;
+      }
+      if (mod && k === "y") {
+        e.preventDefault();
+        cv.redo();
+        return;
+      }
+      if (k === "delete" || k === "backspace") {
+        e.preventDefault();
+        cv.deleteSelectedElements();
+        return;
+      }
+      const a = ARACLAR.find((x) => x.tus.toLowerCase() === k);
+      if (a && !mod) {
+        setArac(a.id);
+        cv.setMode(a.mod);
+      }
+    };
+    window.addEventListener("keydown", tus);
     return () => {
+      window.removeEventListener("keydown", tus);
       try {
-        cvRef.current?.destroy?.();
+        cv.unbind("changed", degisti);
+        cv.unbind("selected", degisti);
+      } catch {}
+      try {
+        cv.destroy?.();
       } catch {}
       cvRef.current = null;
     };
   }, []);
-  return /* @__PURE__ */ jsx_runtime20.jsx("div", {
+  function aracSec(a) {
+    setArac(a.id);
+    cvRef.current?.setMode(a.mod);
+  }
+  function yakinlastir(d) {
+    const z = Math.max(0.1, Math.min(8, zoom / 100 * Math.pow(1.06, d)));
+    setZoom(Math.round(z * 100));
+    cvRef.current?.setZoom(z);
+  }
+  function svgIndir() {
+    const s = cvRef.current?.getSvgString();
+    if (!s)
+      return;
+    const b = new Blob([s], { type: "image/svg+xml" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(b);
+    a.download = "sakai.svg";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  return /* @__PURE__ */ jsx_runtime20.jsxs("div", {
     className: "geo-edit",
     style: { position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", background: "var(--bg)" },
-    children: /* @__PURE__ */ jsx_runtime20.jsx("div", {
-      className: "geo-svgcanvas-kabcuk",
-      style: { position: "relative", flex: 1, minHeight: 0, overflow: "auto" },
-      children: /* @__PURE__ */ jsx_runtime20.jsx("div", {
-        ref: kapsayiciRef,
-        style: { width: "100%", height: "100%" }
+    children: [
+      /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+        className: "geo-svgtoolbar",
+        style: { display: "flex", alignItems: "center", gap: 4, padding: "4px 8px", borderBottom: "1px solid var(--line)" },
+        children: [
+          ARACLAR.map((a) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
+            type: "button",
+            className: "geo-tool",
+            "data-on": arac === a.id ? 1 : 0,
+            title: `${a.ad} (${a.tus})`,
+            "aria-label": a.ad,
+            onClick: () => aracSec(a),
+            children: /* @__PURE__ */ jsx_runtime20.jsx("span", {
+              style: { fontSize: 11 },
+              children: a.ad.split(" ")[0]
+            })
+          }, a.id)),
+          /* @__PURE__ */ jsx_runtime20.jsx("span", {
+            style: { flex: 1 }
+          }),
+          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+            type: "button",
+            className: "geo-tool",
+            title: "Geri al (Ctrl+Z)",
+            onClick: () => cvRef.current?.undo(),
+            children: "↶"
+          }),
+          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+            type: "button",
+            className: "geo-tool",
+            title: "Yinele (Ctrl+Y)",
+            onClick: () => cvRef.current?.redo(),
+            children: "↷"
+          }),
+          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+            type: "button",
+            className: "geo-tool",
+            title: "Uzaklaş",
+            onClick: () => yakinlastir(-1),
+            children: "−"
+          }),
+          /* @__PURE__ */ jsx_runtime20.jsxs("span", {
+            style: { fontSize: 12, minWidth: 44, textAlign: "center" },
+            children: [
+              zoom,
+              "%"
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+            type: "button",
+            className: "geo-tool",
+            title: "Yakınlaş",
+            onClick: () => yakinlastir(1),
+            children: "+"
+          }),
+          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+            type: "button",
+            className: "geo-tool",
+            title: "SVG indir",
+            onClick: svgIndir,
+            children: "SVG"
+          })
+        ]
+      }),
+      /* @__PURE__ */ jsx_runtime20.jsx("div", {
+        style: { position: "relative", flex: 1, minHeight: 0, overflow: "auto", background: "var(--bg-2)" },
+        children: /* @__PURE__ */ jsx_runtime20.jsx("div", {
+          ref: kapRef,
+          style: { position: "absolute", inset: 0 }
+        })
       })
-    })
+    ]
   });
 }
 
