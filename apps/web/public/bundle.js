@@ -43134,6 +43134,18 @@ function Editor(_props) {
     render(cv, size.W, size.H, doc, V.camRef.current, ov);
     if (miniRef.current)
       renderMini(miniRef.current, doc, V.camRef.current, size.W, size.H);
+    const ph = pheadRef.current;
+    if (ph) {
+      const cam = V.camRef.current;
+      const sp = toScreen(cam, page.x, page.y);
+      const z = cam.zoom;
+      const H0 = 26, W0 = 330;
+      const visible = sp.x + W0 * z > 0 && sp.x < size.W && sp.y > -H0 * z && sp.y - H0 * z < size.H;
+      ph.style.opacity = visible ? "1" : "0";
+      if (visible) {
+        ph.style.transform = `translate3d(${sp.x}px, ${sp.y}px, 0) translateY(-100%) scale(${Math.max(0.35, Math.min(2.5, z))})`;
+      }
+    }
   });
   import_react24.useEffect(() => {
     const st = stageRef.current;
@@ -43189,6 +43201,7 @@ function Editor(_props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [D, selected]);
   const curRef = import_react24.useRef(null);
+  const pheadRef = import_react24.useRef(null);
   const zoomAcc = import_react24.useRef(0);
   const zoomRaf = import_react24.useRef(null);
   const moveCursor = import_react24.useCallback((e) => {
@@ -43372,17 +43385,10 @@ function Editor(_props) {
                 ]
               }, toast.id),
               (() => {
-                const cam = V.camRef.current;
-                const sp = toScreen(cam, page.x, page.y);
-                const z = cam.zoom;
-                const H0 = 26, W0 = 330;
-                const { x: left, y: topY } = sp;
-                const visible = left + W0 * z > 0 && left < size.W && topY > -H0 * z && topY - H0 * z < size.H;
-                if (!visible)
-                  return null;
                 return /* @__PURE__ */ jsx_runtime21.jsxs("div", {
+                  ref: pheadRef,
                   className: "geo-phead",
-                  style: { left, top: topY, transform: `translateY(-100%) scale(${Math.max(0.35, Math.min(2.5, z))})`, transformOrigin: "left bottom" },
+                  style: { left: 0, top: 0, opacity: 0 },
                   onPointerDown: (e) => e.stopPropagation(),
                   children: [
                     /* @__PURE__ */ jsx_runtime21.jsx("input", {

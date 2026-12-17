@@ -131,6 +131,19 @@ export function Editor(_props: { t?: (k: string) => string }) {
     };
     render(cv, size.W, size.H, doc, V.camRef.current, ov);
     if (miniRef.current) renderMini(miniRef.current, doc, V.camRef.current, size.W, size.H);
+    // sayfa başlığı: canvas ile AYNI frame'de, aynı kamera değerleriyle imperatif yerleştir
+    const ph = pheadRef.current;
+    if (ph) {
+      const cam = V.camRef.current;
+      const sp = toScreen(cam, page.x, page.y);
+      const z = cam.zoom;
+      const H0 = 26, W0 = 330;
+      const visible = sp.x + W0 * z > 0 && sp.x < size.W && sp.y > -H0 * z && sp.y - H0 * z < size.H;
+      ph.style.opacity = visible ? "1" : "0";
+      if (visible) {
+        ph.style.transform = `translate3d(${sp.x}px, ${sp.y}px, 0) translateY(-100%) scale(${Math.max(0.35, Math.min(2.5, z))})`;
+      }
+    }
   });
 
   // tekerlek / touchpad: non-passive listener (preventDefault için)
@@ -159,6 +172,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
 
   // ÖZEL İMLEÇ (DOM): pointermove doğrudan transform yazar (React render yok → akıcı, tam fare noktası)
   const curRef = useRef<HTMLDivElement | null>(null);
+  const pheadRef = useRef<HTMLDivElement | null>(null);
   const zoomAcc = useRef(0);
   const zoomRaf = useRef<number | null>(null);
   const moveCursor = useCallback((e: { clientX: number; clientY: number }) => {
@@ -247,18 +261,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
         <div ref={stageRef} style={{ flex: 1, position: "relative", minWidth: 0, overflow: "hidden", cursor: tool === "pan" ? "grab" : tool === "select" ? "none" : "none" }}
           onPointerMove={moveCursor} onPointerLeave={() => { const d = curRef.current; if (d) d.style.opacity = "0"; }}>
           {toast && <div key={toast.id} className="geo-toast"><b>{toast.title}</b><span>{toast.hint}</span></div>}
-          {/* SAYFA BAŞLIĞI + AYARLAR: sayfanın hemen üstünde */}
+          {/* SAYFA BAŞLIĞI + AYARLAR: sayfanın hemen üstünde (konum/ölçek canvas ile aynı frame'de imperatif yazılır) */}
           {(() => {
-            const cam = V.camRef.current;
-            const sp = toScreen(cam, page.x, page.y);
-            const z = cam.zoom; // dünya px → ekran px (sayfayla aynı ölçek)
-            // başlık SAYFANIN PARÇASI: sayfa köşesine bağlı + sayfayla aynı ölçekte (zoom'la büyür/küçülür)
-            const H0 = 26, W0 = 330; // taban (1:1) boyut
-            const left = sp.x, topY = sp.y;
-            const visible = left + W0 * z > 0 && left < size.W && topY > -H0 * z && topY - H0 * z < size.H;
-            if (!visible) return null;
             return (
-              <div className="geo-phead" style={{ left, top: topY, transform: `translateY(-100%) scale(${Math.max(0.35, Math.min(2.5, z))})`, transformOrigin: "left bottom" }} onPointerDown={(e) => e.stopPropagation()}>
+              <div ref={pheadRef} className="geo-phead" style={{ left: 0, top: 0, opacity: 0 }} onPointerDown={(e) => e.stopPropagation()}>
                 <input className="geo-phead-ad" value={page.name} title="Sayfa adı" aria-label="Sayfa adı"
                   onChange={(e) => { e.stopPropagation(); D.patchPage(page.id, { name: e.target.value }); }} />
                 <input className="geo-phead-sz" type="number" value={page.w} min={60} title="Sayfa genişliği (px)" aria-label="Sayfa genişliği"
