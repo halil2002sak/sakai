@@ -4,7 +4,7 @@ import SvgCanvas from "@svgedit/svgcanvas";
 import {
   MousePointer2, PenLine, Square, Circle, Minus, Type, Eraser,
   Undo2, Redo2, ZoomIn, ZoomOut, Download, Trash2, FolderOpen, Magnet,
-  Plus, X, FilePlus2, Image as ImageIcon, PanelLeft, PanelRight,
+  Plus, X, FilePlus2, Image as ImageIcon, PanelLeft, PanelRight, Maximize2,
 } from "lucide-react";
 import { useBelgeler } from "./state/useBelgeler";
 
@@ -76,6 +76,7 @@ function secimOzeti(cv: Cv | null) {
 export function Editor(_props: { t?: (k: string) => string }) {
   const B = useBelgeler();
   const kapRef = useRef<HTMLDivElement | null>(null);
+  const tuvalRef = useRef<HTMLDivElement | null>(null);
   const cvRef = useRef<Cv | null>(null);
   const [arac, setArac] = useState("select");
   const [zoom, setZoom] = useState(100);
@@ -157,6 +158,16 @@ export function Editor(_props: { t?: (k: string) => string }) {
     return () => window.clearTimeout(t);
   }, [B.aktif, B.aktifId]);
 
+  // --- pencere boyutu / belge yuklenince kagidi ekrana sigdir
+  useEffect(() => {
+    const t = tuvalRef.current; if (!t) return;
+    const ro = new ResizeObserver(() => { try { sigdir(); } catch { /* */ } });
+    ro.observe(t);
+    const id = window.setTimeout(() => { try { sigdir(); } catch { /* */ } }, 200);
+    return () => { ro.disconnect(); window.clearTimeout(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [B.aktif?.id]);
+
   // --- klavye kisayollari
   useEffect(() => {
     const tus = (e: KeyboardEvent) => {
@@ -178,6 +189,14 @@ export function Editor(_props: { t?: (k: string) => string }) {
     if (!cvRef.current) return;
     setArac(a.id);
     cvRef.current.setMode(a.mod);
+  }
+  function sigdir() {
+    const cv = cvRef.current; const t = tuvalRef.current; if (!cv || !t) return;
+    const r = t.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const z = Math.max(0.1, Math.min(8, Math.min(r.width / BOYUT, r.height / BOYUT)));
+    cv.setZoom(z);
+    setZoom(Math.round(z * 100));
   }
   function yakinlastir(d: number) {
     const cv = cvRef.current; if (!cv) return;
@@ -293,7 +312,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
           </aside>}
 
           {/* TUVAL: beyaz alan tam ekran */}
-          <div className="geo-svgtuval">
+          <div className="geo-svgtuval" ref={tuvalRef}>
             <div ref={kapRef} className="geo-svgtuval-iç" style={{ opacity: yukleniyor ? 0 : 1 }} />
             {yukleniyor && <div className="geo-svg-yukleniyor">Yükleniyor…</div>}
           </div>
@@ -345,6 +364,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
             <button type="button" className="geo-tool" title="Uzaklaş" aria-label="Uzaklaş" onClick={() => yakinlastir(-1)}><ZoomOut size={15} /></button>
             <span className="geo-zoom-yazi">{zoom}%</span>
             <button type="button" className="geo-tool" title="Yakınlaş" aria-label="Yakınlaş" onClick={() => yakinlastir(1)}><ZoomIn size={15} /></button>
+            <button type="button" className="geo-tool" title="Ekrana sığdır" aria-label="Sığdır" onClick={sigdir}><Maximize2 size={15} /></button>
           </div>
         </div>
       )}

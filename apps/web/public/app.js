@@ -13929,8 +13929,21 @@ var __iconData26 = {
 };
 __iconData26.node;
 var Magnet = createLucideIcon(__iconData26);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/message-square.mjs
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/maximize-2.mjs
 var __iconData27 = {
+  name: "maximize-2",
+  size: 24,
+  node: [
+    ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
+    ["path", { d: "m21 3-7 7", key: "1l2asr" }],
+    ["path", { d: "m3 21 7-7", key: "tjx5ai" }],
+    ["path", { d: "M9 21H3v-6", key: "wtvkvv" }]
+  ]
+};
+__iconData27.node;
+var Maximize2 = createLucideIcon(__iconData27);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/message-square.mjs
+var __iconData28 = {
   name: "message-square",
   size: 24,
   node: [
@@ -13943,18 +13956,18 @@ var __iconData27 = {
     ]
   ]
 };
-__iconData27.node;
-var MessageSquare = createLucideIcon(__iconData27);
+__iconData28.node;
+var MessageSquare = createLucideIcon(__iconData28);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/minus.mjs
-var __iconData28 = {
+var __iconData29 = {
   name: "minus",
   size: 24,
   node: [["path", { d: "M5 12h14", key: "1ays0h" }]]
 };
-__iconData28.node;
-var Minus = createLucideIcon(__iconData28);
+__iconData29.node;
+var Minus = createLucideIcon(__iconData29);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/mouse-pointer-2.mjs
-var __iconData29 = {
+var __iconData30 = {
   name: "mouse-pointer-2",
   size: 24,
   node: [
@@ -13967,10 +13980,10 @@ var __iconData29 = {
     ]
   ]
 };
-__iconData29.node;
-var MousePointer2 = createLucideIcon(__iconData29);
+__iconData30.node;
+var MousePointer2 = createLucideIcon(__iconData30);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/panel-right.mjs
-var __iconData30 = {
+var __iconData31 = {
   name: "panel-right",
   size: 24,
   node: [
@@ -13978,10 +13991,10 @@ var __iconData30 = {
     ["path", { d: "M15 3v18", key: "14nvp0" }]
   ]
 };
-__iconData30.node;
-var PanelRight = createLucideIcon(__iconData30);
+__iconData31.node;
+var PanelRight = createLucideIcon(__iconData31);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData31 = {
+var __iconData32 = {
   name: "plus",
   size: 24,
   node: [
@@ -13989,10 +14002,10 @@ var __iconData31 = {
     ["path", { d: "M12 5v14", key: "s699le" }]
   ]
 };
-__iconData31.node;
-var Plus = createLucideIcon(__iconData31);
+__iconData32.node;
+var Plus = createLucideIcon(__iconData32);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/redo-2.mjs
-var __iconData32 = {
+var __iconData33 = {
   name: "redo-2",
   size: 24,
   node: [
@@ -14000,10 +14013,10 @@ var __iconData32 = {
     ["path", { d: "M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13", key: "130331" }]
   ]
 };
-__iconData32.node;
-var Redo2 = createLucideIcon(__iconData32);
+__iconData33.node;
+var Redo2 = createLucideIcon(__iconData33);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
-var __iconData33 = {
+var __iconData34 = {
   name: "rotate-cw",
   size: 24,
   node: [
@@ -14011,10 +14024,10 @@ var __iconData33 = {
     ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
   ]
 };
-__iconData33.node;
-var RotateCw = createLucideIcon(__iconData33);
+__iconData34.node;
+var RotateCw = createLucideIcon(__iconData34);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/save.mjs
-var __iconData34 = {
+var __iconData35 = {
   name: "save",
   size: 24,
   node: [
@@ -14029,10 +14042,10 @@ var __iconData34 = {
     ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7", key: "t51u73" }]
   ]
 };
-__iconData34.node;
-var Save = createLucideIcon(__iconData34);
+__iconData35.node;
+var Save = createLucideIcon(__iconData35);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/scroll-text.mjs
-var __iconData35 = {
+var __iconData36 = {
   name: "scroll-text",
   size: 24,
   node: [
@@ -14048,10 +14061,10 @@ var __iconData35 = {
     ]
   ]
 };
-__iconData35.node;
-var ScrollText = createLucideIcon(__iconData35);
+__iconData36.node;
+var ScrollText = createLucideIcon(__iconData36);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData36 = {
+var __iconData37 = {
   name: "search",
   size: 24,
   node: [
@@ -14059,10 +14072,10 @@ var __iconData36 = {
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
   ]
 };
-__iconData36.node;
-var Search = createLucideIcon(__iconData36);
+__iconData37.node;
+var Search = createLucideIcon(__iconData37);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/settings-2.mjs
-var __iconData37 = {
+var __iconData38 = {
   name: "settings-2",
   size: 24,
   node: [
@@ -14072,18 +14085,18 @@ var __iconData37 = {
     ["circle", { cx: "7", cy: "7", r: "3", key: "dfmy0x" }]
   ]
 };
-__iconData37.node;
-var Settings2 = createLucideIcon(__iconData37);
+__iconData38.node;
+var Settings2 = createLucideIcon(__iconData38);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/square.mjs
-var __iconData38 = {
+var __iconData39 = {
   name: "square",
   size: 24,
   node: [["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]]
 };
-__iconData38.node;
-var Square = createLucideIcon(__iconData38);
+__iconData39.node;
+var Square = createLucideIcon(__iconData39);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/terminal.mjs
-var __iconData39 = {
+var __iconData40 = {
   name: "terminal",
   size: 24,
   node: [
@@ -14091,10 +14104,10 @@ var __iconData39 = {
     ["path", { d: "m4 17 6-6-6-6", key: "1yngyt" }]
   ]
 };
-__iconData39.node;
-var Terminal = createLucideIcon(__iconData39);
+__iconData40.node;
+var Terminal = createLucideIcon(__iconData40);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/type.mjs
-var __iconData40 = {
+var __iconData41 = {
   name: "type",
   size: 24,
   node: [
@@ -14103,10 +14116,10 @@ var __iconData40 = {
     ["path", { d: "M9 20h6", key: "s66wpe" }]
   ]
 };
-__iconData40.node;
-var Type = createLucideIcon(__iconData40);
+__iconData41.node;
+var Type = createLucideIcon(__iconData41);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/undo-2.mjs
-var __iconData41 = {
+var __iconData42 = {
   name: "undo-2",
   size: 24,
   node: [
@@ -14114,10 +14127,10 @@ var __iconData41 = {
     ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11", key: "1hiwst" }]
   ]
 };
-__iconData41.node;
-var Undo2 = createLucideIcon(__iconData41);
+__iconData42.node;
+var Undo2 = createLucideIcon(__iconData42);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/video.mjs
-var __iconData42 = {
+var __iconData43 = {
   name: "video",
   size: 24,
   node: [
@@ -14131,10 +14144,10 @@ var __iconData42 = {
     ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2", key: "158x01" }]
   ]
 };
-__iconData42.node;
-var Video = createLucideIcon(__iconData42);
+__iconData43.node;
+var Video = createLucideIcon(__iconData43);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData43 = {
+var __iconData44 = {
   name: "x",
   size: 24,
   node: [
@@ -14142,10 +14155,10 @@ var __iconData43 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData43.node;
-var X = createLucideIcon(__iconData43);
+__iconData44.node;
+var X = createLucideIcon(__iconData44);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/zoom-in.mjs
-var __iconData44 = {
+var __iconData45 = {
   name: "zoom-in",
   size: 24,
   node: [
@@ -14155,10 +14168,10 @@ var __iconData44 = {
     ["line", { x1: "8", x2: "14", y1: "11", y2: "11", key: "durymu" }]
   ]
 };
-__iconData44.node;
-var ZoomIn = createLucideIcon(__iconData44);
+__iconData45.node;
+var ZoomIn = createLucideIcon(__iconData45);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/zoom-out.mjs
-var __iconData45 = {
+var __iconData46 = {
   name: "zoom-out",
   size: 24,
   node: [
@@ -14167,8 +14180,8 @@ var __iconData45 = {
     ["line", { x1: "8", x2: "14", y1: "11", y2: "11", key: "durymu" }]
   ]
 };
-__iconData45.node;
-var ZoomOut = createLucideIcon(__iconData45);
+__iconData46.node;
+var ZoomOut = createLucideIcon(__iconData46);
 // apps/web/src/icons.tsx
 var jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var s = 1.7;
@@ -77445,6 +77458,7 @@ function secimOzeti(cv) {
 function Editor(_props) {
   const B = useBelgeler();
   const kapRef = import_react20.useRef(null);
+  const tuvalRef = import_react20.useRef(null);
   const cvRef = import_react20.useRef(null);
   const [arac, setArac] = import_react20.useState("select");
   const [zoom, setZoom] = import_react20.useState(100);
@@ -77535,6 +77549,26 @@ function Editor(_props) {
     return () => window.clearTimeout(t);
   }, [B.aktif, B.aktifId]);
   import_react20.useEffect(() => {
+    const t = tuvalRef.current;
+    if (!t)
+      return;
+    const ro = new ResizeObserver(() => {
+      try {
+        sigdir();
+      } catch {}
+    });
+    ro.observe(t);
+    const id = window.setTimeout(() => {
+      try {
+        sigdir();
+      } catch {}
+    }, 200);
+    return () => {
+      ro.disconnect();
+      window.clearTimeout(id);
+    };
+  }, [B.aktif?.id]);
+  import_react20.useEffect(() => {
     const tus = (e) => {
       const t = e.target?.tagName ?? "";
       if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT")
@@ -77578,6 +77612,18 @@ function Editor(_props) {
       return;
     setArac(a.id);
     cvRef.current.setMode(a.mod);
+  }
+  function sigdir() {
+    const cv = cvRef.current;
+    const t = tuvalRef.current;
+    if (!cv || !t)
+      return;
+    const r = t.getBoundingClientRect();
+    if (!r.width || !r.height)
+      return;
+    const z = Math.max(0.1, Math.min(8, Math.min(r.width / BOYUT, r.height / BOYUT)));
+    cv.setZoom(z);
+    setZoom(Math.round(z * 100));
   }
   function yakinlastir(d) {
     const cv = cvRef.current;
@@ -77846,6 +77892,7 @@ function Editor(_props) {
           }),
           /* @__PURE__ */ jsx_runtime20.jsxs("div", {
             className: "geo-svgtuval",
+            ref: tuvalRef,
             children: [
               /* @__PURE__ */ jsx_runtime20.jsx("div", {
                 ref: kapRef,
@@ -78021,6 +78068,16 @@ function Editor(_props) {
                 "aria-label": "Yakınlaş",
                 onClick: () => yakinlastir(1),
                 children: /* @__PURE__ */ jsx_runtime20.jsx(ZoomIn, {
+                  size: 15
+                })
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                type: "button",
+                className: "geo-tool",
+                title: "Ekrana sığdır",
+                "aria-label": "Sığdır",
+                onClick: sigdir,
+                children: /* @__PURE__ */ jsx_runtime20.jsx(Maximize2, {
                   size: 15
                 })
               })
