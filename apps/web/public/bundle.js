@@ -18699,35 +18699,77 @@ function griPalet(n = 8) {
     return `#${v}${v}${v}`;
   });
 }
+function lum(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m)
+    return 0;
+  const n = parseInt(m[1], 16);
+  const c = [n >> 16 & 255, n >> 8 & 255, n & 255].map((v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function kontrast(a, b) {
+  const x = lum(a), y = lum(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+function kontrastAyarla(hex, zemin, oran) {
+  let cur = hex;
+  for (let i = 0;i < 24; i++) {
+    if (kontrast(cur, zemin) >= oran)
+      return cur;
+    const { h, s, l } = hexHsl(cur);
+    const zL = hexHsl(zemin).l;
+    const dir = zL < 0.5 ? 1 : -1;
+    const nl = Math.max(0.02, Math.min(0.98, l + dir * 0.03));
+    const next = hslHex({ h, s, l: nl });
+    if (next === cur)
+      break;
+    cur = next;
+  }
+  return cur;
+}
 function temaUret(ad, tabanHex, dark) {
-  const g = griPalet(8);
-  const t = tonPaleti(tabanHex, 8);
-  const G = (i) => dark ? g[i] : g[7 - i];
-  const tOn = (i) => dark ? t[i] : t[7 - i];
+  const { h, s } = hexHsl(tabanHex);
+  const S = Math.max(0.25, Math.min(0.95, s));
+  const tone = (l, k = S) => hslHex({ h, s: k, l });
+  const niveles = dark ? [0.055, 0.08, 0.105, 0.135, 0.17, 0.28, 0.42, 0.62] : [0.965, 0.94, 0.915, 0.885, 0.85, 0.72, 0.5, 0.2];
+  const surf = (i) => tone(niveles[i], Math.min(0.12, S * 0.22));
+  const bg = surf(0), bg2 = surf(1), panel = surf(1), panel2 = surf(2), panel3 = surf(3);
+  const text = kontrastAyarla(dark ? "#f4f4f1" : "#111112", bg, 12);
+  const muted = kontrastAyarla(tone(dark ? 0.72 : 0.3, Math.min(0.18, S * 0.4)), bg, 4.5);
+  const faint = kontrastAyarla(tone(dark ? 0.56 : 0.45, Math.min(0.16, S * 0.35)), bg, 3);
+  const accentRaw = tone(dark ? 0.68 : 0.42, S);
+  const accent = kontrastAyarla(accentRaw, bg, 3);
+  const accentSoft = dark ? tone(0.16, S * 0.4) : tone(0.88, S * 0.35);
+  const lightZ = dark ? tone(0.35, 12) : tone(0.75, 12);
+  const line = dark ? tone(0.16, Math.min(0.2, S * 0.35)) : tone(0.86, Math.min(0.2, S * 0.35));
+  const line2 = dark ? tone(0.24, Math.min(0.24, S * 0.45)) : tone(0.78, Math.min(0.24, S * 0.45));
   const colors = {
-    bg: G(0),
-    "bg-2": G(1),
-    panel: G(1),
-    "panel-2": G(2),
-    "panel-3": G(3),
-    line: G(2),
-    "line-2": G(4),
-    text: dark ? g[7] : g[0],
-    muted: dark ? g[4] : g[3],
-    faint: dark ? g[3] : g[4],
-    accent: tOn(6),
-    "accent-soft": dark ? t[1] : t[6],
-    ok: "#3fae6c",
-    bad: "#e05a5a",
-    warn: "#d9a530",
+    bg,
+    "bg-2": bg2,
+    panel,
+    "panel-2": panel2,
+    "panel-3": panel3,
+    line,
+    "line-2": line2,
+    text,
+    muted,
+    faint,
+    accent,
+    "accent-soft": accentSoft,
+    ok: kontrastAyarla("#3fae6c", bg, 3),
+    bad: kontrastAyarla("#e05a5a", bg, 3),
+    warn: kontrastAyarla("#d9a530", bg, 3),
     "ok-bg": dark ? "#10241a" : "#e3f2e8",
     "ok-line": dark ? "#1f4a2c" : "#bfdccb",
     "bad-bg": dark ? "#2a1518" : "#f8e4e2",
     "bad-line": dark ? "#52242a" : "#e6c3bf",
     "danger-bg": dark ? "#2b1a1d" : "#f7e3e1",
-    "danger-solid": dark ? "#8a2424" : "#b3261e",
-    scroll: G(4),
-    "scroll-hover": G(5)
+    "danger-solid": kontrastAyarla("#b3261e", bg, 3),
+    scroll: dark ? tone(0.3, Math.min(0.2, S * 0.4)) : tone(0.78, Math.min(0.2, S * 0.4)),
+    "scroll-hover": dark ? tone(0.38, Math.min(0.22, S * 0.45)) : tone(0.7, Math.min(0.22, S * 0.45))
   };
   return { id: `t-${Date.now().toString(36)}${Math.floor(Math.random() * 1000).toString(36)}`, ad, dark, colors };
 }
