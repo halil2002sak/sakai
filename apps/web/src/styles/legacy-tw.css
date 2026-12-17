@@ -289,7 +289,6 @@ select {
 
 .yaz-kutu:focus-within {
   border-color: var(--line-2);
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.04);
 }.yaz-kontrol {
     @apply flex items-center gap-[16px] flex-wrap;
     padding: 7px 10px;
@@ -392,7 +391,6 @@ select {
   }
 .nokta.iyi {
     @apply bg-[var(--ok)];
-    box-shadow: 0 0 0 3px rgba(111, 208, 140, 0.1);
   }
 .nokta.kotu {
     @apply bg-[var(--bad)];
@@ -421,7 +419,6 @@ select {
   color: var(--text);
 }.seg button.on {
     @apply bg-[var(--panel-3)] text-[var(--text)];
-    box-shadow: inset 0 0 0 1px var(--line-2);
   }
 .seg.sm button {
     @apply text-[10px];
@@ -456,14 +453,13 @@ select {
   inset: 0;
   z-index: 60;
   background: rgba(5, 6, 8, 0.66);
-  backdrop-filter: blur(3px);
+  backdrop- filter: blur(3px);
   display: grid;
   place-items: start center;
   padding: 8vh 16px 16px;
   overflow-y: auto;
 }.sayfa {
     @apply w-[520px] max-w-[100%] bg-[var(--panel)] border border-[var(--line-2)] rounded-[16px] flex flex-col max-h-[80vh];
-    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
   }
 .sayfa.genis {
     @apply w-[1000px];
@@ -661,7 +657,6 @@ select {
   padding-top: 13vh;
 }.palet {
     @apply w-[560px] max-w-[100%] bg-[var(--panel)] border border-[var(--line-2)] rounded-[13px] overflow-hidden;
-    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
   }
 .palet-ara {
     @apply flex items-center gap-[8px] text-[var(--faint)];
@@ -943,7 +938,6 @@ select {
   }
 .yaz.buyuk .yaz-kutu {
     @apply rounded-[16px];
-    box-shadow: 0 16px 50px rgba(0, 0, 0, 0.25);
   }
 .yaz.buyuk .girdi-alani {
     @apply min-h-[72px] text-[14px];
@@ -1075,7 +1069,6 @@ select {
   .persona { grid-template-columns: 1fr; }
   .persona-liste { border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 8px; }
 }.persona-satir.aktif {
-    box-shadow: inset 2px 0 0 var(--accent);
   }
 
 
@@ -1531,7 +1524,6 @@ select {
     z-index: 30;
     padding: 6px 4px;
     border-radius: 0 0 10px 10px;
-    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.32);
   }
 .sekme-menu button {
     @apply border-0 rounded-[6px] bg-transparent text-[var(--muted)] text-[12px] text-left;
@@ -1744,7 +1736,6 @@ button:focus-visible {
   cursor: pointer;
 }.mcard.secili {
     @apply border-[var(--line-2)];
-    box-shadow: inset 0 0 0 1px var(--line-2);
   }
 .mcard-sec {
     @apply grid w-[14px] h-[14px] border border-[var(--line-2)] rounded-[4px] text-[var(--bg)];
@@ -1841,7 +1832,6 @@ button:focus-visible {
     z-index: 40;
     padding: 6px 4px;
     border-radius: 10px 10px 0 0;
-    box-shadow: 0 -14px 30px rgba(0, 0, 0, 0.3);
   }
 
 
@@ -2071,12 +2061,11 @@ button:focus-visible {
   place-items: center;
   padding: 24px;
   background: rgba(0, 0, 0, 0.62);
-  backdrop-filter: blur(3px);
+  backdrop- filter: blur(3px);
 }.diyalog {
     @apply relative border border-[var(--line-2)] rounded-[14px] bg-[var(--panel)];
     width: min(420px, 100%);
     padding: 26px 24px;
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
   }
 .diyalog.hakkinda {
     width: min(380px, 100%);
@@ -2288,7 +2277,6 @@ kbd {
   }
 .tema-kart.on {
     @apply border-[var(--accent)];
-    box-shadow: 0 0 0 1px var(--accent);
   }
 .tema-sec {
     @apply flex flex-col gap-[6px] w-[100%] p-[10px] border-0 bg-transparent text-left;
@@ -2406,7 +2394,6 @@ kbd {
     left: 50%;
     bottom: 18px;
     padding: 8px 10px 8px 14px;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
     transform: translateX(-50%);
   }
 .terminal-govde {
@@ -2621,7 +2608,6 @@ kbd {
   color: var(--text);
 }.dosya-satir.secili {
     @apply bg-[var(--panel-2)] text-[var(--text)];
-    box-shadow: inset 2px 0 0 var(--accent);
   }
 .dosya-satir svg {
     @apply flex-none text-[var(--faint)];
