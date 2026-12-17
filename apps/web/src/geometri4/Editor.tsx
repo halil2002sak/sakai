@@ -105,6 +105,15 @@ export function Editor(_props: { t?: (k: string) => string }) {
           (h as unknown as { data: { tutam: string; gecici: boolean; segId: number; itemIdx: number } }).data = { tutam: "kolon", gecici: true, segId: si, itemIdx: sel.indexOf(it) };
           tutam.set(`k${sel.indexOf(it)}_${si}`, h as unknown as paper.Path.Rectangle);
         });
+        // esnetme: her segment arasinda orta kare (sürükle = kavis)
+        for (let si = 0; si < it.segments.length - 1; si++) {
+          const s0 = it.segments[si]!, s1 = it.segments[si + 1]!;
+          const mid = s0.point.add(s1.point).divide(2);
+          const hasHandle = s0.handleOut.length > 0 || s1.handleIn.length > 0;
+          const kare = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(mid.x - 4 / paper.view.zoom, mid.y - 4 / paper.view.zoom, 8 / paper.view.zoom, 8 / paper.view.zoom), fillColor: hasHandle ? "#4a7fc0" : "#0e1116", strokeColor: "#ffffff", strokeWidth: 1.4 / paper.view.zoom });
+          (kare as unknown as { data: { tutam: string; gecici: boolean; segId: number; itemIdx: number } }).data = { tutam: "esnet", gecici: true, segId: si, itemIdx: sel.indexOf(it) };
+          tutam.set(`e${sel.indexOf(it)}_${si}`, kare as unknown as paper.Path.Rectangle);
+        }
       }
     };
     const secimYenile = () => {
@@ -146,8 +155,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
       if (a === "select") {
         const hit = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / view.zoom });
         const tat = hit?.item && (hit.item as unknown as { data?: { tutam?: string; gecici?: boolean } }).data;
-        if (tat?.tutam === "kolon") {
-          (tutamDrag as { current: unknown }).current = { tutam: "kolon", itemIdx: (tat as { itemIdx: number }).itemIdx, segId: (tat as { segId: number }).segId };
+        if (tat?.tutam === "kolon" || tat?.tutam === "esnet") {
+          (tutamDrag as { current: unknown }).current = { tutam: tat.tutam, itemIdx: (tat as { itemIdx: number }).itemIdx, segId: (tat as { segId: number }).segId };
           return;
         }
         if (tat?.tutam && tat.tutam !== "kolon") return;
@@ -209,8 +218,25 @@ export function Editor(_props: { t?: (k: string) => string }) {
           const { itemIdx, segId } = td as { itemIdx: number; segId: number };
           const it = seciliRef.current[itemIdx];
           if (it instanceof paper.Path) {
-            const seg = it.segments[segId];
-            if (seg) { seg.point = e.point; (it as unknown as { _changed?: () => void })._changed?.(); cerceveCiz(); kaydetBelge(); }
+            const seg = it.segments[segId!];
+            if (seg) { seg.point = e.point; cerceveCiz(); kaydetBelge(); }
+          }
+          return;
+        }
+        if (td && typeof td === "object" && (td as { tutam?: string }).tutam === "esnet") {
+          const { itemIdx, segId } = td as { itemIdx: number; segId: number };
+          const it = seciliRef.current[itemIdx];
+          if (it instanceof paper.Path) {
+            const s0 = it.segments[segId], s1 = it.segments[segId! + 1];
+            if (s0 && s1) {
+              // quadratic ctrl = e.point -> cubic handles: h = p + 2/3 (ctrl - p)
+              const c = e.point;
+              const h1 = s0.point.add(c.subtract(s0.point).multiply(2 / 3));
+              const h2 = s1.point.add(c.subtract(s1.point).multiply(2 / 3));
+              s0.handleOut = h1.subtract(s0.point);
+              s1.handleIn = h2.subtract(s1.point);
+              cerceveCiz(); kaydetBelge();
+            }
           }
           return;
         }

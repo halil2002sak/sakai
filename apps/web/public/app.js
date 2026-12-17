@@ -51599,6 +51599,14 @@ function Editor(_props) {
           h.data = { tutam: "kolon", gecici: true, segId: si, itemIdx: sel.indexOf(it) };
           tutam.set(`k${sel.indexOf(it)}_${si}`, h);
         });
+        for (let si = 0;si < it.segments.length - 1; si++) {
+          const s0 = it.segments[si], s1 = it.segments[si + 1];
+          const mid = s0.point.add(s1.point).divide(2);
+          const hasHandle = s0.handleOut.length > 0 || s1.handleIn.length > 0;
+          const kare = new import_paper.default.Path.Rectangle({ rectangle: new import_paper.default.Rectangle(mid.x - 4 / import_paper.default.view.zoom, mid.y - 4 / import_paper.default.view.zoom, 8 / import_paper.default.view.zoom, 8 / import_paper.default.view.zoom), fillColor: hasHandle ? "#4a7fc0" : "#0e1116", strokeColor: "#ffffff", strokeWidth: 1.4 / import_paper.default.view.zoom });
+          kare.data = { tutam: "esnet", gecici: true, segId: si, itemIdx: sel.indexOf(it) };
+          tutam.set(`e${sel.indexOf(it)}_${si}`, kare);
+        }
       }
     };
     const secimYenile = () => {
@@ -51655,8 +51663,8 @@ function Editor(_props) {
       if (a === "select") {
         const hit = import_paper.default.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / view.zoom });
         const tat = hit?.item && hit.item.data;
-        if (tat?.tutam === "kolon") {
-          tutamDrag.current = { tutam: "kolon", itemIdx: tat.itemIdx, segId: tat.segId };
+        if (tat?.tutam === "kolon" || tat?.tutam === "esnet") {
+          tutamDrag.current = { tutam: tat.tutam, itemIdx: tat.itemIdx, segId: tat.segId };
           return;
         }
         if (tat?.tutam && tat.tutam !== "kolon")
@@ -51729,7 +51737,23 @@ function Editor(_props) {
             const seg = it.segments[segId];
             if (seg) {
               seg.point = e.point;
-              it._changed?.();
+              cerceveCiz();
+              kaydetBelge();
+            }
+          }
+          return;
+        }
+        if (td && typeof td === "object" && td.tutam === "esnet") {
+          const { itemIdx, segId } = td;
+          const it = seciliRef.current[itemIdx];
+          if (it instanceof import_paper.default.Path) {
+            const s0 = it.segments[segId], s1 = it.segments[segId + 1];
+            if (s0 && s1) {
+              const c = e.point;
+              const h1 = s0.point.add(c.subtract(s0.point).multiply(2 / 3));
+              const h2 = s1.point.add(c.subtract(s1.point).multiply(2 / 3));
+              s0.handleOut = h1.subtract(s0.point);
+              s1.handleIn = h2.subtract(s1.point);
               cerceveCiz();
               kaydetBelge();
             }
