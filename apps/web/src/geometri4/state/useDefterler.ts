@@ -7,12 +7,16 @@ const LS = "sakai_defterler";
 export const SAYFA_W = 794;
 export const SAYFA_H = 1123;
 
+export type Kagit = "bos" | "noktali" | "kareli" | "cizgili";
+
 export type Sayfa = {
   id: string;
   /** Paper.js JSON (bos sayfa: "") */
   veri: string;
   /** pasif yuz onizlemesi (data:image/png) */
   onizleme: string;
+  /** kagit turu (izgara gorunumu) — varsayilan noktali */
+  kagit?: Kagit;
 };
 
 /** bir yaprak = on yuz + arka yuz (ikisi ayri icerik) */
@@ -34,8 +38,10 @@ function yeniId(onek: string) {
 }
 
 export function bosSayfa(): Sayfa {
-  return { id: yeniId("s"), veri: "", onizleme: "" };
+  return { id: yeniId("s"), veri: "", onizleme: "", kagit: "noktali" };
 }
+
+/** yuzun kagit turunu degistir */
 
 /** bir yaprak = 2 yuz (bos) */
 export function bosYaprak(): Yaprak {
@@ -146,7 +152,18 @@ export function useDefterler() {
     }));
   }, []);
 
-  /** yuz icerigini temizle (yaprak kalir; diger yuz etkilenmez) */
+  /** yuzun kagit turunu degistir */
+  const yuzKagit = useCallback((defterId: string, yaprakId: string, yuz: "on" | "arka", kagit: Kagit) => {
+    setDefterler((ds) => ds.map((d) => {
+      if (d.id !== defterId) return d;
+      return {
+        ...d,
+        yapraklar: d.yapraklar.map((y) => (y.id !== yaprakId ? y : { ...y, [yuz]: { ...y[yuz], kagit } })),
+      };
+    }));
+  }, []);
+
+  /** yuz icerigini temizle (yaprak kalir; diger yuz etkilenmez, kagit korunur) */
   const yuzTemizle = useCallback((defterId: string, yaprakId: string, yuz: "on" | "arka") => {
     setDefterler((ds) => ds.map((d) => {
       if (d.id !== defterId) return d;
@@ -154,11 +171,11 @@ export function useDefterler() {
         ...d,
         yapraklar: d.yapraklar.map((y) => {
           if (y.id !== yaprakId) return y;
-          return { ...y, [yuz]: { ...bosSayfa(), id: y[yuz].id } };
+          return { ...y, [yuz]: { ...bosSayfa(), id: y[yuz].id, kagit: y[yuz].kagit } };
         }),
       };
     }));
   }, []);
 
-  return { defterler, defterEkle, defterAd, defterRenk, defterAltYazi, defterSil, yaprakEkle, yaprakSil, yuzYaz, yuzTemizle };
+  return { defterler, defterEkle, defterAd, defterRenk, defterAltYazi, defterSil, yaprakEkle, yaprakSil, yuzYaz, yuzTemizle, yuzKagit };
 }
