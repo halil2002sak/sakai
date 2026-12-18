@@ -32761,21 +32761,8 @@ var __iconData28 = {
 };
 __iconData28.node;
 var Magnet = createLucideIcon(__iconData28);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/maximize-2.mjs
-var __iconData29 = {
-  name: "maximize-2",
-  size: 24,
-  node: [
-    ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
-    ["path", { d: "m21 3-7 7", key: "1l2asr" }],
-    ["path", { d: "m3 21 7-7", key: "tjx5ai" }],
-    ["path", { d: "M9 21H3v-6", key: "wtvkvv" }]
-  ]
-};
-__iconData29.node;
-var Maximize2 = createLucideIcon(__iconData29);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/message-square.mjs
-var __iconData30 = {
+var __iconData29 = {
   name: "message-square",
   size: 24,
   node: [
@@ -32788,18 +32775,18 @@ var __iconData30 = {
     ]
   ]
 };
-__iconData30.node;
-var MessageSquare = createLucideIcon(__iconData30);
+__iconData29.node;
+var MessageSquare = createLucideIcon(__iconData29);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/minus.mjs
-var __iconData31 = {
+var __iconData30 = {
   name: "minus",
   size: 24,
   node: [["path", { d: "M5 12h14", key: "1ays0h" }]]
 };
-__iconData31.node;
-var Minus = createLucideIcon(__iconData31);
+__iconData30.node;
+var Minus = createLucideIcon(__iconData30);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/mouse-pointer-2.mjs
-var __iconData32 = {
+var __iconData31 = {
   name: "mouse-pointer-2",
   size: 24,
   node: [
@@ -32812,10 +32799,10 @@ var __iconData32 = {
     ]
   ]
 };
-__iconData32.node;
-var MousePointer2 = createLucideIcon(__iconData32);
+__iconData31.node;
+var MousePointer2 = createLucideIcon(__iconData31);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData33 = {
+var __iconData32 = {
   name: "plus",
   size: 24,
   node: [
@@ -32823,10 +32810,10 @@ var __iconData33 = {
     ["path", { d: "M12 5v14", key: "s699le" }]
   ]
 };
-__iconData33.node;
-var Plus = createLucideIcon(__iconData33);
+__iconData32.node;
+var Plus = createLucideIcon(__iconData32);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/redo-2.mjs
-var __iconData34 = {
+var __iconData33 = {
   name: "redo-2",
   size: 24,
   node: [
@@ -32834,10 +32821,10 @@ var __iconData34 = {
     ["path", { d: "M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13", key: "130331" }]
   ]
 };
-__iconData34.node;
-var Redo2 = createLucideIcon(__iconData34);
+__iconData33.node;
+var Redo2 = createLucideIcon(__iconData33);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
-var __iconData35 = {
+var __iconData34 = {
   name: "rotate-cw",
   size: 24,
   node: [
@@ -32845,10 +32832,10 @@ var __iconData35 = {
     ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
   ]
 };
-__iconData35.node;
-var RotateCw = createLucideIcon(__iconData35);
+__iconData34.node;
+var RotateCw = createLucideIcon(__iconData34);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/save.mjs
-var __iconData36 = {
+var __iconData35 = {
   name: "save",
   size: 24,
   node: [
@@ -32863,10 +32850,10 @@ var __iconData36 = {
     ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7", key: "t51u73" }]
   ]
 };
-__iconData36.node;
-var Save = createLucideIcon(__iconData36);
+__iconData35.node;
+var Save = createLucideIcon(__iconData35);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/scroll-text.mjs
-var __iconData37 = {
+var __iconData36 = {
   name: "scroll-text",
   size: 24,
   node: [
@@ -32882,10 +32869,10 @@ var __iconData37 = {
     ]
   ]
 };
-__iconData37.node;
-var ScrollText = createLucideIcon(__iconData37);
+__iconData36.node;
+var ScrollText = createLucideIcon(__iconData36);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData38 = {
+var __iconData37 = {
   name: "search",
   size: 24,
   node: [
@@ -32893,10 +32880,10 @@ var __iconData38 = {
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
   ]
 };
-__iconData38.node;
-var Search = createLucideIcon(__iconData38);
+__iconData37.node;
+var Search = createLucideIcon(__iconData37);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/settings-2.mjs
-var __iconData39 = {
+var __iconData38 = {
   name: "settings-2",
   size: 24,
   node: [
@@ -32906,18 +32893,18 @@ var __iconData39 = {
     ["circle", { cx: "7", cy: "7", r: "3", key: "dfmy0x" }]
   ]
 };
-__iconData39.node;
-var Settings2 = createLucideIcon(__iconData39);
+__iconData38.node;
+var Settings2 = createLucideIcon(__iconData38);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/square.mjs
-var __iconData40 = {
+var __iconData39 = {
   name: "square",
   size: 24,
   node: [["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]]
 };
-__iconData40.node;
-var Square = createLucideIcon(__iconData40);
+__iconData39.node;
+var Square = createLucideIcon(__iconData39);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/terminal.mjs
-var __iconData41 = {
+var __iconData40 = {
   name: "terminal",
   size: 24,
   node: [
@@ -32925,10 +32912,10 @@ var __iconData41 = {
     ["path", { d: "m4 17 6-6-6-6", key: "1yngyt" }]
   ]
 };
-__iconData41.node;
-var Terminal = createLucideIcon(__iconData41);
+__iconData40.node;
+var Terminal = createLucideIcon(__iconData40);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/type.mjs
-var __iconData42 = {
+var __iconData41 = {
   name: "type",
   size: 24,
   node: [
@@ -32937,10 +32924,10 @@ var __iconData42 = {
     ["path", { d: "M9 20h6", key: "s66wpe" }]
   ]
 };
-__iconData42.node;
-var Type = createLucideIcon(__iconData42);
+__iconData41.node;
+var Type = createLucideIcon(__iconData41);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/undo-2.mjs
-var __iconData43 = {
+var __iconData42 = {
   name: "undo-2",
   size: 24,
   node: [
@@ -32948,10 +32935,10 @@ var __iconData43 = {
     ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11", key: "1hiwst" }]
   ]
 };
-__iconData43.node;
-var Undo2 = createLucideIcon(__iconData43);
+__iconData42.node;
+var Undo2 = createLucideIcon(__iconData42);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/video.mjs
-var __iconData44 = {
+var __iconData43 = {
   name: "video",
   size: 24,
   node: [
@@ -32965,10 +32952,10 @@ var __iconData44 = {
     ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2", key: "158x01" }]
   ]
 };
-__iconData44.node;
-var Video = createLucideIcon(__iconData44);
+__iconData43.node;
+var Video = createLucideIcon(__iconData43);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData45 = {
+var __iconData44 = {
   name: "x",
   size: 24,
   node: [
@@ -32976,33 +32963,8 @@ var __iconData45 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData45.node;
-var X = createLucideIcon(__iconData45);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/zoom-in.mjs
-var __iconData46 = {
-  name: "zoom-in",
-  size: 24,
-  node: [
-    ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }],
-    ["line", { x1: "21", x2: "16.65", y1: "21", y2: "16.65", key: "13gj7c" }],
-    ["line", { x1: "11", x2: "11", y1: "8", y2: "14", key: "1vmskp" }],
-    ["line", { x1: "8", x2: "14", y1: "11", y2: "11", key: "durymu" }]
-  ]
-};
-__iconData46.node;
-var ZoomIn = createLucideIcon(__iconData46);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/zoom-out.mjs
-var __iconData47 = {
-  name: "zoom-out",
-  size: 24,
-  node: [
-    ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }],
-    ["line", { x1: "21", x2: "16.65", y1: "21", y2: "16.65", key: "13gj7c" }],
-    ["line", { x1: "8", x2: "14", y1: "11", y2: "11", key: "durymu" }]
-  ]
-};
-__iconData47.node;
-var ZoomOut = createLucideIcon(__iconData47);
+__iconData44.node;
+var X = createLucideIcon(__iconData44);
 // apps/web/src/icons.tsx
 var jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var s = 1.7;
@@ -52098,11 +52060,6 @@ function Editor(_props) {
     window.addEventListener("keyup", ku);
     const teker = (e) => {
       e.preventDefault();
-      const v = import_paper.default.view;
-      const d = Math.max(-60, Math.min(60, e.deltaY));
-      const f = Math.pow(1.0025, -d);
-      v.zoom = Math.max(0.05, Math.min(80, v.zoom * f));
-      setZoom(Math.round(v.zoom * 100));
     };
     cv.addEventListener("wheel", teker, { passive: false });
     return () => {
@@ -52122,8 +52079,14 @@ function Editor(_props) {
       return;
     const ayarla = () => {
       try {
-        if (hazirRef.current)
+        if (hazirRef.current) {
           import_paper.default.view.viewSize = new import_paper.default.Size(t.clientWidth, t.clientHeight);
+          const vs = import_paper.default.view.viewSize;
+          const z = vs.width && vs.height ? Math.min(vs.width / BOYUT, vs.height / BOYUT_H) : 1;
+          import_paper.default.view.zoom = Math.max(0.05, z);
+          import_paper.default.view.center = new import_paper.default.Point(BOYUT / 2, BOYUT_H / 2);
+          setZoom(Math.round(import_paper.default.view.zoom * 100));
+        }
       } catch {}
     };
     ayarla();
@@ -52145,10 +52108,12 @@ function Editor(_props) {
         const veri = duzYuz.s.veri;
         if (veri && veri.trim().startsWith("{"))
           import_paper.default.project.importJSON(veri);
-        import_paper.default.view.zoom = 1;
+        const vs = import_paper.default.view.viewSize;
+        const z = vs.width && vs.height ? Math.min(vs.width / BOYUT, vs.height / BOYUT_H) : 1;
+        import_paper.default.view.zoom = Math.max(0.05, z);
         import_paper.default.view.center = new import_paper.default.Point(BOYUT / 2, BOYUT_H / 2);
         import_paper.default.view.update();
-        setZoom(100);
+        setZoom(Math.round(import_paper.default.view.zoom * 100));
       } catch {}
       seciliRef.current = [];
       setYukleniyor(false);
@@ -52567,293 +52532,48 @@ function Editor(_props) {
       ]
     });
   }
-  const duzenleyici = acikDefter && duzYuz ? /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+  const duzenleyici = acikDefter && duzYuz ? /* @__PURE__ */ jsx_runtime20.jsx("div", {
     className: "geo-df-duzenle",
-    children: [
-      /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-        className: "geo-df-aracbar",
-        children: [
-          /* @__PURE__ */ jsx_runtime20.jsx("div", {
-            className: "geo-df-aracgruplar",
-            children: GRUPLAR.map((g) => /* @__PURE__ */ jsx_runtime20.jsx("div", {
-              className: "geo-df-aracgrup",
-              title: g.ad,
-              children: g.araclar.map((a) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                type: "button",
-                className: "geo-tool",
-                "data-on": arac === a.id ? 1 : 0,
-                title: `${a.ad} (${a.tus})`,
-                "aria-label": a.ad,
-                onClick: () => aracSec(a.id),
-                children: a.ikon
-              }, a.id))
-            }, g.ad))
-          }),
-          /* @__PURE__ */ jsx_runtime20.jsx("span", {
-            className: "geo-df-aracayir"
-          }),
-          /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-            className: "geo-df-aracgrup",
-            children: [
-              /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                type: "button",
-                className: "geo-tool",
-                title: "Izgara yapıştırma",
-                "aria-label": "Yapıştır",
-                "data-on": snapAcik ? 1 : 0,
-                onClick: () => {
-                  const y = !snapAcik;
-                  setSnapAcik(y);
-                  snapRef.current = y;
-                },
-                children: /* @__PURE__ */ jsx_runtime20.jsx(Magnet, {
-                  size: 15
-                })
-              }),
-              /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                type: "button",
-                className: "geo-tool",
-                title: "Geri al (Ctrl+Z)",
-                "aria-label": "Geri al",
-                onClick: () => {
-                  const idx = gecmisIdx.current - 1;
-                  if (idx < 0 || idx >= gecmisRef.current.length)
-                    return;
-                  gecmisIdx.current = idx;
-                  try {
-                    import_paper.default.project.clear();
-                    import_paper.default.project.importJSON(gecmisRef.current[idx]);
-                  } catch {}
-                },
-                children: /* @__PURE__ */ jsx_runtime20.jsx(Undo2, {
-                  size: 16
-                })
-              }),
-              /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                type: "button",
-                className: "geo-tool",
-                title: "Yinele (Ctrl+Shift+Z)",
-                "aria-label": "Yinele",
-                onClick: () => {
-                  const idx = gecmisIdx.current + 1;
-                  if (idx >= gecmisRef.current.length)
-                    return;
-                  gecmisIdx.current = idx;
-                  try {
-                    import_paper.default.project.clear();
-                    import_paper.default.project.importJSON(gecmisRef.current[idx]);
-                  } catch {}
-                },
-                children: /* @__PURE__ */ jsx_runtime20.jsx(Redo2, {
-                  size: 16
-                })
-              })
-            ]
-          }),
-          /* @__PURE__ */ jsx_runtime20.jsx("span", {
-            style: { flex: 1 }
-          }),
-          /* @__PURE__ */ jsx_runtime20.jsxs("span", {
-            className: "geo-df-aracid",
-            children: [
-              acikDefter?.ad,
-              " · Yüz ",
-              (acikDefter?.yapraklar.flatMap((y) => [y.on, y.arka]) ?? []).findIndex((s) => s.id === duzenlenen) + 1
-            ]
-          }),
-          /* @__PURE__ */ jsx_runtime20.jsx("span", {
-            className: "geo-df-aracgrup",
-            children: secim && secim.adet > 0 && /* @__PURE__ */ jsx_runtime20.jsxs(jsx_runtime20.Fragment, {
-              children: [
-                /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                  type: "button",
-                  className: "geo-tool",
-                  title: "Seçilileri sil (Del)",
-                  "aria-label": "Seçilileri sil",
-                  onClick: () => {
-                    silRef.current();
-                  },
-                  children: /* @__PURE__ */ jsx_runtime20.jsx(Trash, {
-                    size: 15
-                  })
-                }),
-                /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                  type: "button",
-                  className: "geo-tool",
-                  title: "Birleştir (2+ seç)",
-                  "aria-label": "Birleştir",
-                  "data-on": secim.adet >= 2 ? 1 : 0,
-                  onClick: () => {
-                    if (secim.adet >= 2)
-                      boolein("unite");
-                  },
-                  children: /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                    className: "geo-df-yaz",
-                    children: "∪"
-                  })
-                }),
-                /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                  type: "button",
-                  className: "geo-tool",
-                  title: "Çıkar (2+ seç)",
-                  "aria-label": "Çıkar",
-                  onClick: () => {
-                    if (secim.adet >= 2)
-                      boolein("subtract");
-                  },
-                  children: /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                    className: "geo-df-yaz",
-                    children: "−"
-                  })
-                }),
-                /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                  type: "button",
-                  className: "geo-tool",
-                  title: "Kesiştir (2+ seç)",
-                  "aria-label": "Kesiştir",
-                  onClick: () => {
-                    if (secim.adet >= 2)
-                      boolein("intersect");
-                  },
-                  children: /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                    className: "geo-df-yaz",
-                    children: "∩"
-                  })
-                }),
-                /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                  type: "button",
-                  className: "geo-tool",
-                  title: "Dışla (2+ seç)",
-                  "aria-label": "Dışla",
-                  onClick: () => {
-                    if (secim.adet >= 2)
-                      boolein("exclude");
-                  },
-                  children: /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                    className: "geo-df-yaz",
-                    children: "⊥"
-                  })
-                })
-              ]
+    children: /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+      className: "geo-df-tuval",
+      ref: kapRef,
+      children: [
+        /* @__PURE__ */ jsx_runtime20.jsx("canvas", {
+          ref: cvRef,
+          className: "geo-paper-tuval"
+        }),
+        /* @__PURE__ */ jsx_runtime20.jsx("canvas", {
+          ref: izgaraRef,
+          className: "geo-paper-izgara",
+          "aria-hidden": true
+        }),
+        yukleniyor && /* @__PURE__ */ jsx_runtime20.jsx("div", {
+          className: "geo-svg-yukleniyor",
+          children: "Yükleniyor…"
+        }),
+        zincirVar && /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+          className: "geo-zincir-bar",
+          children: [
+            /* @__PURE__ */ jsx_runtime20.jsx("span", {
+              className: "geo-zincir-nokta"
+            }),
+            /* @__PURE__ */ jsx_runtime20.jsx("span", {
+              children: "Süper Materyal zinciri"
+            }),
+            /* @__PURE__ */ jsx_runtime20.jsx("button", {
+              type: "button",
+              className: "geo-btn-prim",
+              onClick: () => {
+                duvarBas.current = null;
+                duvarPath.current = null;
+                setZincirVar(false);
+              },
+              children: "Bitir (Esc)"
             })
-          })
-        ]
-      }),
-      /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-        className: "geo-df-tuval",
-        ref: kapRef,
-        children: [
-          /* @__PURE__ */ jsx_runtime20.jsx("canvas", {
-            ref: cvRef,
-            className: "geo-paper-tuval"
-          }),
-          /* @__PURE__ */ jsx_runtime20.jsx("canvas", {
-            ref: izgaraRef,
-            className: "geo-paper-izgara",
-            "aria-hidden": true
-          }),
-          yukleniyor && /* @__PURE__ */ jsx_runtime20.jsx("div", {
-            className: "geo-svg-yukleniyor",
-            children: "Yükleniyor…"
-          }),
-          zincirVar && /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-            className: "geo-zincir-bar",
-            children: [
-              /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                className: "geo-zincir-nokta"
-              }),
-              /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                children: "Süper Materyal zinciri"
-              }),
-              /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                type: "button",
-                className: "geo-btn-prim",
-                onClick: () => {
-                  duvarBas.current = null;
-                  duvarPath.current = null;
-                  setZincirVar(false);
-                },
-                children: "Bitir (Esc)"
-              })
-            ]
-          }),
-          /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-            className: "geo-zoom-float",
-            ref: zoomListeRef,
-            children: [
-              zoomListe && /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-                className: "geo-zoom-liste",
-                role: "listbox",
-                "aria-label": "Zoom değerleri",
-                children: [
-                  /* @__PURE__ */ jsx_runtime20.jsxs("button", {
-                    type: "button",
-                    className: "geo-zoom-sec geo-zoom-sigdir",
-                    role: "option",
-                    onClick: sigdir,
-                    children: [
-                      /* @__PURE__ */ jsx_runtime20.jsx(Maximize2, {
-                        size: 13
-                      }),
-                      " Ekrana sığdır"
-                    ]
-                  }),
-                  Array.from({ length: 16 }, (_, i) => (i + 1) * 5).map((p) => /* @__PURE__ */ jsx_runtime20.jsxs("button", {
-                    type: "button",
-                    className: "geo-zoom-sec",
-                    role: "option",
-                    "aria-selected": zoom === p,
-                    "data-on": zoom === p ? 1 : 0,
-                    onClick: () => zoomAyarla(p),
-                    children: [
-                      p,
-                      "%"
-                    ]
-                  }, p))
-                ]
-              }),
-              /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-                className: "geo-zoom-grup",
-                children: [
-                  /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                    type: "button",
-                    className: "geo-tool",
-                    title: "Uzaklaş",
-                    "aria-label": "Uzaklaş",
-                    onClick: () => yakinlastir(-1),
-                    children: /* @__PURE__ */ jsx_runtime20.jsx(ZoomOut, {
-                      size: 15
-                    })
-                  }),
-                  /* @__PURE__ */ jsx_runtime20.jsxs("button", {
-                    type: "button",
-                    className: "geo-zoom-yazi",
-                    title: "Zoom seç",
-                    "aria-label": "Zoom seç",
-                    "aria-expanded": zoomListe,
-                    onClick: () => setZoomListe((y) => !y),
-                    children: [
-                      zoom,
-                      "%"
-                    ]
-                  }),
-                  /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                    type: "button",
-                    className: "geo-tool",
-                    title: "Yakınlaş",
-                    "aria-label": "Yakınlaş",
-                    onClick: () => yakinlastir(1),
-                    children: /* @__PURE__ */ jsx_runtime20.jsx(ZoomIn, {
-                      size: 15
-                    })
-                  })
-                ]
-              })
-            ]
-          })
-        ]
-      })
-    ]
+          ]
+        })
+      ]
+    })
   }) : null;
   const sayfalar = acikDefter ? acikDefter.yapraklar.flatMap((y) => [{ id: y.on.id, s: y.on }, { id: y.arka.id, s: y.arka }]) : [];
   const slotlar = [
@@ -53004,11 +52724,172 @@ function Editor(_props) {
               " yüz · A4"
             ]
           }),
-          /* @__PURE__ */ jsx_runtime20.jsx("span", {
-            style: { flex: 1 }
-          }),
-          duzenlenen && /* @__PURE__ */ jsx_runtime20.jsxs(jsx_runtime20.Fragment, {
+          duzenlenen ? /* @__PURE__ */ jsx_runtime20.jsxs(jsx_runtime20.Fragment, {
             children: [
+              /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                className: "geo-df-aracayir"
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                className: "geo-df-aracbar",
+                children: [
+                  GRUPLAR.map((g) => /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                    className: "geo-df-aracgrup",
+                    title: g.ad,
+                    children: g.araclar.map((a) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                      type: "button",
+                      className: "geo-tool",
+                      "data-on": arac === a.id ? 1 : 0,
+                      title: `${a.ad} (${a.tus})`,
+                      "aria-label": a.ad,
+                      onClick: () => aracSec(a.id),
+                      children: a.ikon
+                    }, a.id))
+                  }, g.ad)),
+                  /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                    className: "geo-df-aracayir"
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                    className: "geo-df-aracgrup",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                        type: "button",
+                        className: "geo-tool",
+                        title: "Izgara yapıştırma",
+                        "aria-label": "Yapıştır",
+                        "data-on": snapAcik ? 1 : 0,
+                        onClick: () => {
+                          const y = !snapAcik;
+                          setSnapAcik(y);
+                          snapRef.current = y;
+                        },
+                        children: /* @__PURE__ */ jsx_runtime20.jsx(Magnet, {
+                          size: 15
+                        })
+                      }),
+                      /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                        type: "button",
+                        className: "geo-tool",
+                        title: "Geri al (Ctrl+Z)",
+                        "aria-label": "Geri al",
+                        onClick: () => {
+                          const idx = gecmisIdx.current - 1;
+                          if (idx < 0 || idx >= gecmisRef.current.length)
+                            return;
+                          gecmisIdx.current = idx;
+                          try {
+                            import_paper.default.project.clear();
+                            import_paper.default.project.importJSON(gecmisRef.current[idx]);
+                          } catch {}
+                        },
+                        children: /* @__PURE__ */ jsx_runtime20.jsx(Undo2, {
+                          size: 16
+                        })
+                      }),
+                      /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                        type: "button",
+                        className: "geo-tool",
+                        title: "Yinele (Ctrl+Shift+Z)",
+                        "aria-label": "Yinele",
+                        onClick: () => {
+                          const idx = gecmisIdx.current + 1;
+                          if (idx >= gecmisRef.current.length)
+                            return;
+                          gecmisIdx.current = idx;
+                          try {
+                            import_paper.default.project.clear();
+                            import_paper.default.project.importJSON(gecmisRef.current[idx]);
+                          } catch {}
+                        },
+                        children: /* @__PURE__ */ jsx_runtime20.jsx(Redo2, {
+                          size: 16
+                        })
+                      })
+                    ]
+                  }),
+                  secim && secim.adet > 0 && /* @__PURE__ */ jsx_runtime20.jsxs(jsx_runtime20.Fragment, {
+                    children: [
+                      /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                        className: "geo-df-aracayir"
+                      }),
+                      /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                        className: "geo-df-aracgrup",
+                        children: [
+                          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                            type: "button",
+                            className: "geo-tool",
+                            title: "Seçilileri sil (Del)",
+                            "aria-label": "Seçilileri sil",
+                            onClick: () => silRef.current(),
+                            children: /* @__PURE__ */ jsx_runtime20.jsx(Trash, {
+                              size: 15
+                            })
+                          }),
+                          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                            type: "button",
+                            className: "geo-tool",
+                            title: "Birleştir (2+ seç)",
+                            "aria-label": "Birleştir",
+                            "data-on": secim.adet >= 2 ? 1 : 0,
+                            onClick: () => {
+                              if (secim.adet >= 2)
+                                boolein("unite");
+                            },
+                            children: /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                              className: "geo-df-yaz",
+                              children: "∪"
+                            })
+                          }),
+                          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                            type: "button",
+                            className: "geo-tool",
+                            title: "Çıkar (2+ seç)",
+                            "aria-label": "Çıkar",
+                            onClick: () => {
+                              if (secim.adet >= 2)
+                                boolein("subtract");
+                            },
+                            children: /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                              className: "geo-df-yaz",
+                              children: "−"
+                            })
+                          }),
+                          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                            type: "button",
+                            className: "geo-tool",
+                            title: "Kesiştir (2+ seç)",
+                            "aria-label": "Kesiştir",
+                            onClick: () => {
+                              if (secim.adet >= 2)
+                                boolein("intersect");
+                            },
+                            children: /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                              className: "geo-df-yaz",
+                              children: "∩"
+                            })
+                          }),
+                          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                            type: "button",
+                            className: "geo-tool",
+                            title: "Dışla (2+ seç)",
+                            "aria-label": "Dışla",
+                            onClick: () => {
+                              if (secim.adet >= 2)
+                                boolein("exclude");
+                            },
+                            children: /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                              className: "geo-df-yaz",
+                              children: "⊥"
+                            })
+                          })
+                        ]
+                      })
+                    ]
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                style: { flex: 1 }
+              }),
               /* @__PURE__ */ jsx_runtime20.jsx("button", {
                 type: "button",
                 className: "geo-sekme-ekle",
@@ -53061,26 +52942,35 @@ function Editor(_props) {
                 children: "✓ Bitir"
               })
             ]
-          }),
-          /* @__PURE__ */ jsx_runtime20.jsx("button", {
-            type: "button",
-            className: "geo-df-sil",
-            title: "Defteri sil",
-            onClick: () => {
-              if (!acikDefter || !confirm(`"${acikDefter.ad}" defteri silinsin mi?`))
-                return;
-              D.defterSil(acikDefter.id);
-              setAcikDefterId(null);
-            },
-            children: /* @__PURE__ */ jsx_runtime20.jsx(Trash, {
-              size: 13
-            })
+          }) : /* @__PURE__ */ jsx_runtime20.jsxs(jsx_runtime20.Fragment, {
+            children: [
+              /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                style: { flex: 1 }
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                type: "button",
+                className: "geo-df-sil",
+                title: "Defteri sil",
+                onClick: () => {
+                  if (!acikDefter || !confirm(`"${acikDefter.ad}" defteri silinsin mi?`))
+                    return;
+                  D.defterSil(acikDefter.id);
+                  setAcikDefterId(null);
+                },
+                children: /* @__PURE__ */ jsx_runtime20.jsx(Trash, {
+                  size: 13
+                })
+              })
+            ]
           })
         ]
       }),
       /* @__PURE__ */ jsx_runtime20.jsx("div", {
         className: `geo-df-masa ${duzenlenen ? "duzenleme" : ""}`,
-        children: !kapakAcik ? /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+        children: duzenlenen ? /* @__PURE__ */ jsx_runtime20.jsx("div", {
+          className: "geo-df-tek",
+          children: duzenleyici
+        }) : !kapakAcik ? /* @__PURE__ */ jsx_runtime20.jsxs("div", {
           className: "geo-df-kapak-kaplama",
           children: [
             /* @__PURE__ */ jsx_runtime20.jsxs("button", {

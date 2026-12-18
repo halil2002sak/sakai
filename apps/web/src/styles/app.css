@@ -652,7 +652,15 @@
 .geo-df-kapat { background: var(--panel-3); border-color: var(--line); }
 .geo-df-alt-ay { width: 1px; height: 22px; background: var(--line-2); flex: none; }
 
-/* duzenleme: aktif yuz slotu Paper.js tuvali olur (masa icinde dogrudan cizim) */
+/* duzenleme: aktif yuz MERKEZDE, tek basina (kitap gizli) */
+.geo-df-tek {
+  position: relative; height: min(84%, 680px); aspect-ratio: 794 / 1123;
+  max-width: calc(100% - 80px); background: #fff;
+  border: 1px solid var(--line-2); border-radius: 2px;
+  outline: 2px solid #7fb4ff; outline-offset: -2px;
+}
+.geo-df-tek .geo-df-duzenle,
+.geo-df-tek .geo-df-tuval { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
 .geo-df-duzslot {
   position: relative; flex: 1 1 0; min-width: 0; height: 100%;
   background: #fff; overflow: hidden; border-radius: 0;
@@ -662,15 +670,16 @@
 .geo-df-duzenle { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
 /* yatay araç çubuğu (üstte tek birleşik bar) */
 .geo-df-aracbar {
-  display: flex; align-items: center; gap: 6px; height: 38px; flex: none;
-  padding: 0 8px; border-bottom: 1px solid var(--line); background: var(--panel);
-  overflow-x: auto;
+  display: flex; align-items: center; gap: 6px; height: 32px; flex: none;
+  padding: 0 4px; overflow-x: auto;
 }
-.geo-df-aracgruplar { display: flex; align-items: center; gap: 6px; }
-.geo-df-aracgrup { display: flex; align-items: center; gap: 1px; }
-.geo-df-aracbar .geo-tool { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.geo-df-bas .geo-df-aracbar { margin-left: 4px; }
+.geo-df-aracbar .geo-tool { width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0; }
 .geo-df-aracbar .geo-tool:hover { background: var(--panel-2); color: var(--text); }
 .geo-df-aracbar .geo-tool[data-on="1"] { background: #e8eef8; color: var(--text); }
+.geo-df-aracgruplar { display: flex; align-items: center; gap: 6px; }
+.geo-df-aracgrup { display: flex; align-items: center; gap: 1px; }
+.geo-df-aracbar .geo-tool { width: 26px; height: 26px; }
 .geo-df-aracayir { width: 1px; height: 20px; background: var(--line); flex: none; }
 .geo-df-aracid { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
 .geo-df-yaz { font-size: 15px; line-height: 1; }
