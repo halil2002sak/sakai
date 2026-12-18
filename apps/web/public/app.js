@@ -51553,6 +51553,7 @@ function Editor(_props) {
   const tutamDrag = import_react20.useRef(null);
   const duvarBas = import_react20.useRef(null);
   const snapSonRef = import_react20.useRef(null);
+  const kutuRef = import_react20.useRef(null);
   const cimbiz = import_react20.useRef(null);
   const duvarPath = import_react20.useRef(null);
   const tutamBas = import_react20.useRef(null);
@@ -51704,6 +51705,10 @@ function Editor(_props) {
           return;
         if (tat?.gecici)
           return;
+        if (!hit?.item) {
+          kutuRef.current = { x0: e.point.x, y0: e.point.y, x1: e.point.x, y1: e.point.y, shift: e.modifiers.shift };
+          return;
+        }
         if (hit?.item) {
           if (e.modifiers.shift) {
             const var_ = seciliRef.current.includes(hit.item);
@@ -51793,6 +51798,11 @@ function Editor(_props) {
         return;
       }
       if (a === "select") {
+        if (kutuRef.current) {
+          kutuRef.current.x1 = e.point.x;
+          kutuRef.current.y1 = e.point.y;
+          return;
+        }
         const td = tutamDrag.current;
         if (td && typeof td === "object" && td.tutam === "kolon") {
           const tdx = td;
@@ -51859,6 +51869,23 @@ function Editor(_props) {
       }
     };
     ta.onMouseUp = () => {
+      if (kutuRef.current && aracRef.current === "select") {
+        const k = kutuRef.current;
+        kutuRef.current = null;
+        const x0 = Math.min(k.x0, k.x1), x1 = Math.max(k.x0, k.x1), y0 = Math.min(k.y0, k.y1), y1 = Math.max(k.y0, k.y1);
+        if (x1 - x0 > 4 / view.zoom && y1 - y0 > 4 / view.zoom) {
+          const b = new import_paper.default.Rectangle(x0, y0, x1 - x0, y1 - y0);
+          const bulunan = import_paper.default.project.activeLayer.children.filter((it) => it instanceof import_paper.default.Path && it.bounds.intersects(b));
+          if (k.shift) {
+            for (const it of bulunan)
+              if (!seciliRef.current.includes(it))
+                seciliRef.current.push(it);
+          } else
+            seciliRef.current = bulunan;
+          secimYenile();
+          return;
+        }
+      }
       const cz = cimbiz.current;
       if (aracRef.current === "eraser" && cz) {
         cimbiz.current = null;
@@ -52074,6 +52101,20 @@ function Editor(_props) {
                 g.fill();
               }
             }
+          }
+          if (kutuRef.current) {
+            const k = kutuRef.current;
+            const a = v.projectToView(new import_paper.default.Point(k.x0, k.y0)), b = v.projectToView(new import_paper.default.Point(k.x1, k.y1));
+            g.save();
+            g.setLineDash([5, 4]);
+            g.strokeStyle = "#4a7fc0";
+            g.lineWidth = 1.2;
+            g.fillStyle = "rgba(74,127,192,0.08)";
+            g.beginPath();
+            g.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+            g.fill();
+            g.stroke();
+            g.restore();
           }
           if (snapSonRef.current) {
             const vp = v.projectToView(snapSonRef.current);

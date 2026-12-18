@@ -65,6 +65,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const tutamDrag = useRef<string | null>(null);
   const duvarBas = useRef<paper.Point | null>(null);
   const snapSonRef = useRef<paper.Point | null>(null);
+  const kutuRef = useRef<{ x0: number; y0: number; x1: number; y1: number; shift: boolean } | null>(null);
   const cimbiz = useRef<{ item: paper.Path; a: paper.CurveLocation; b: paper.CurveLocation; surukle: boolean } | null>(null);
   const duvarPath = useRef<paper.Path | null>(null);
   const tutamBas = useRef<{ p: paper.Point; b: paper.Rectangle } | null>(null);
@@ -191,6 +192,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
         }
         if (tat?.tutam && tat.tutam !== "kolon") return;
         if (tat?.gecici) return;
+        if (!hit?.item) {
+          kutuRef.current = { x0: e.point.x, y0: e.point.y, x1: e.point.x, y1: e.point.y, shift: e.modifiers.shift };
+          return;
+        }
         if (hit?.item) {
           if (e.modifiers.shift) {
             // Ctrl/Shift tik: secime ekle/cikar
@@ -262,6 +267,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
         return;
       }
       if (a === "select") {
+        if (kutuRef.current) {
+          kutuRef.current.x1 = e.point.x; kutuRef.current.y1 = e.point.y;
+          return;
+        }
         const td = tutamDrag.current as unknown;
         if (td && typeof td === "object" && (td as { tutam?: string }).tutam === "kolon") {
           const tdx = td as { itemIdx: number; segId: number; item?: paper.Path };
@@ -322,6 +331,19 @@ export function Editor(_props: { t?: (k: string) => string }) {
       }
     };
     ta.onMouseUp = () => {
+      if (kutuRef.current && aracRef.current === "select") {
+        const k = kutuRef.current; kutuRef.current = null;
+        const x0 = Math.min(k.x0, k.x1), x1 = Math.max(k.x0, k.x1), y0 = Math.min(k.y0, k.y1), y1 = Math.max(k.y0, k.y1);
+        if (x1 - x0 > 4 / view.zoom && y1 - y0 > 4 / view.zoom) {
+          const b = new paper.Rectangle(x0, y0, x1 - x0, y1 - y0);
+          const bulunan = paper.project.activeLayer.children.filter((it) => it instanceof paper.Path && it.bounds.intersects(b)) as paper.Item[];
+          if (k.shift) {
+            for (const it of bulunan) if (!seciliRef.current.includes(it)) seciliRef.current.push(it);
+          } else seciliRef.current = bulunan;
+          secimYenile();
+          return;
+        }
+      }
       const cz = cimbiz.current;
       if (aracRef.current === "eraser" && cz) {
         cimbiz.current = null;
@@ -490,6 +512,17 @@ export function Editor(_props: { t?: (k: string) => string }) {
                 g.beginPath(); g.arc(q.x + nx * 5, q.y + ny * 5, 2, 0, Math.PI * 2); g.fillStyle = "rgba(74,127,192,0.9)"; g.fill();
               }
             }
+          }
+          // secim kutusu (lastik bant): ekran koordinati
+          if (kutuRef.current) {
+            const k = kutuRef.current;
+            const a = v.projectToView(new paper.Point(k.x0, k.y0)), b = v.projectToView(new paper.Point(k.x1, k.y1));
+            g.save();
+            g.setLineDash([5, 4]);
+            g.strokeStyle = "#4a7fc0"; g.lineWidth = 1.2;
+            g.fillStyle = "rgba(74,127,192,0.08)";
+            g.beginPath(); g.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+            g.fill(); g.stroke(); g.restore();
           }
           // snap geri bildirimi: son snap noktasinda pembe halka
           if (snapSonRef.current) {
