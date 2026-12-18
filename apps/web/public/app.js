@@ -51622,14 +51622,7 @@ function Editor(_props) {
     view.__secimYenile = secimYenile;
     yeniRef.current = secimYenile;
     view.__kaydet = kaydetGecmis;
-    const temizJson = () => {
-      const j = JSON.parse(JSON.stringify(import_paper.default.project.exportJSON()));
-      if (Array.isArray(j))
-        for (const p of j)
-          for (const l of p.layers ?? [])
-            l.children = (l.children ?? []).filter((c) => !c.data?.gecici);
-      return JSON.stringify(j);
-    };
+    const temizJson = () => import_paper.default.project.exportJSON();
     view.__temizJson = temizJson;
     const kaydetBelge = () => {
       try {
@@ -51663,6 +51656,22 @@ function Editor(_props) {
         return;
       }
       if (a === "select") {
+        const tol = 8 / view.zoom;
+        let dugum = null;
+        for (const it of import_paper.default.project.activeLayer.children) {
+          if (!(it instanceof import_paper.default.Path))
+            continue;
+          if (!it.data?.duvar)
+            continue;
+          it.segments.forEach((seg, si) => {
+            if (seg.point.getDistance(p) <= tol && !dugum)
+              dugum = { item: it, si };
+          });
+        }
+        if (dugum) {
+          tutamDrag.current = { tutam: "kolon", itemIdx: -1, segId: dugum.si, item: dugum.item };
+          return;
+        }
         const hit = import_paper.default.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / view.zoom });
         const tat = hit?.item && hit.item.data;
         if (tat?.tutam === "kolon" || tat?.tutam === "esnet") {
@@ -51697,14 +51706,10 @@ function Editor(_props) {
             return;
           }
         }
-        const kolonKoy = (pt) => {
-          new import_paper.default.Path.Circle({ center: pt, radius: 4.5 / view.zoom, fillColor: "#ffffff", strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, data: { kolon: true } });
-        };
         const bas = duvarBas.current;
         if (!bas) {
           duvarBas.current = p;
           duvarPath.current = new import_paper.default.Path({ segments: [p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round", data: { duvar: true } });
-          kolonKoy(p);
           setZincirVar(true);
           kaydetGecmis();
           kaydetBelge();
@@ -51715,7 +51720,6 @@ function Editor(_props) {
         } else {
           duvarPath.current = new import_paper.default.Path({ segments: [bas, p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round", data: { duvar: true } });
         }
-        kolonKoy(p);
         duvarBas.current = p;
         kaydetGecmis();
         kaydetBelge();
@@ -51769,10 +51773,10 @@ function Editor(_props) {
       if (a === "select") {
         const td = tutamDrag.current;
         if (td && typeof td === "object" && td.tutam === "kolon") {
-          const { itemIdx, segId } = td;
-          const it = seciliRef.current[itemIdx];
+          const tdx = td;
+          const it = tdx.item ?? seciliRef.current[tdx.itemIdx];
           if (it instanceof import_paper.default.Path) {
-            const seg = it.segments[segId];
+            const seg = it.segments[tdx.segId];
             if (seg) {
               seg.point = e.point;
               cerceveCiz();
@@ -52021,6 +52025,23 @@ function Editor(_props) {
             for (let x = x0;x < k.width; x += step)
               for (let y = y0;y < k.height; y += step)
                 g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+          }
+          for (const it of import_paper.default.project.activeLayer.children) {
+            if (!(it instanceof import_paper.default.Path))
+              continue;
+            const d = it.data;
+            if (!d?.duvar)
+              continue;
+            for (const seg of it.segments) {
+              const vp = v.projectToView(seg.point);
+              g.beginPath();
+              g.arc(vp.x, vp.y, 4.2, 0, Math.PI * 2);
+              g.fillStyle = "#ffffff";
+              g.fill();
+              g.lineWidth = 2;
+              g.strokeStyle = "#1b1b19";
+              g.stroke();
+            }
           }
         } catch {}
       }

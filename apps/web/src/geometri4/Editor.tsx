@@ -133,11 +133,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     yeniRef.current = secimYenile;
     (view as unknown as { __kaydet: () => void }).__kaydet = kaydetGecmis;
 
-    const temizJson = () => {
-      const j = JSON.parse(JSON.stringify(paper.project.exportJSON())) as { layers?: { children?: { data?: { gecici?: boolean } }[] }[] }[];
-      if (Array.isArray(j)) for (const p of j) for (const l of p.layers ?? []) l.children = (l.children ?? []).filter((c) => !c.data?.gecici);
-      return JSON.stringify(j);
-    };
+    const temizJson = () => paper.project.exportJSON();
     (view as unknown as { __temizJson: () => string }).__temizJson = temizJson;
     const kaydetBelge = () => {
       try { if (aktifIdRef.current) B.belgeYaz(aktifIdRef.current, temizJson()); } catch { /* */ }
@@ -161,6 +157,18 @@ export function Editor(_props: { t?: (k: string) => string }) {
       }
       if (boslukRef.current) { sonRef.current = p; return; }
       if (a === "select") {
+        // once: materyal dugumu (segment noktasi) yakininda mi? -> dügüm sürükle (seçim gerekmez)
+        const tol = 8 / view.zoom;
+        let dugum: { item: paper.Path; si: number } | null = null;
+        for (const it of paper.project.activeLayer.children) {
+          if (!(it instanceof paper.Path)) continue;
+          if (!(it as unknown as { data?: { duvar?: boolean } }).data?.duvar) continue;
+          it.segments.forEach((seg, si) => { if (seg.point.getDistance(p) <= tol && !dugum) dugum = { item: it, si }; });
+        }
+        if (dugum) {
+          (tutamDrag as { current: unknown }).current = { tutam: "kolon", itemIdx: -1, segId: (dugum as { si: number }).si, item: (dugum as { item: paper.Path }).item };
+          return;
+        }
         const hit = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / view.zoom });
         const tat = hit?.item && (hit.item as unknown as { data?: { tutam?: string; gecici?: boolean } }).data;
         if (tat?.tutam === "kolon" || tat?.tutam === "esnet") {
@@ -187,15 +195,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
           const ilk = path.firstSegment!.point;
           if (ilk.getDistance(p) <= 12 / view.zoom) { path.closed = true; duvarBas.current = null; duvarPath.current = null; setZincirVar(false); kaydetGecmis(); kaydetBelge(); return; }
         }
-        const kolonKoy = (pt: paper.Point) => {
-          // kolon: kucuk halka (kalici, duvarin dugumu)
-          new paper.Path.Circle({ center: pt, radius: 4.5 / view.zoom, fillColor: "#ffffff", strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, data: { kolon: true } });
-        };
         const bas = duvarBas.current;
         if (!bas) {
           duvarBas.current = p;
           duvarPath.current = new paper.Path({ segments: [p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round", data: { duvar: true } });
-          kolonKoy(p);
           setZincirVar(true);
           kaydetGecmis(); kaydetBelge();
           return;
@@ -204,7 +207,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
         else {
           duvarPath.current = new paper.Path({ segments: [bas, p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round", data: { duvar: true } });
         }
-        kolonKoy(p);
         duvarBas.current = p;
         kaydetGecmis(); kaydetBelge();
       } else if (a === "eraser") {
@@ -248,10 +250,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
       if (a === "select") {
         const td = tutamDrag.current as unknown;
         if (td && typeof td === "object" && (td as { tutam?: string }).tutam === "kolon") {
-          const { itemIdx, segId } = td as { itemIdx: number; segId: number };
-          const it = seciliRef.current[itemIdx];
+          const tdx = td as { itemIdx: number; segId: number; item?: paper.Path };
+          const it = tdx.item ?? seciliRef.current[tdx.itemIdx];
           if (it instanceof paper.Path) {
-            const seg = it.segments[segId!];
+            const seg = it.segments[tdx.segId!];
             if (seg) { seg.point = e.point; cerceveCiz(); kaydetBelge(); }
           }
           return;
@@ -326,6 +328,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
       }
       if (tutamDrag.current) {
         const td = tutamDrag.current as unknown as { tutam?: string } | string | null;
+        void td;
         (tutamDrag as { current: unknown }).current = null; tutamBas.current = null;
         if (td === "kolon" || (td && typeof td === "object" && td.tutam === "kolon")) { kaydetGecmis(); kaydetBelge(); return; }
         kaydetGecmis(); kaydetBelge(); return;
@@ -452,6 +455,18 @@ export function Editor(_props: { t?: (k: string) => string }) {
             const x0 = ((o.x % step) + step) % step, y0 = ((o.y % step) + step) % step;
             g.fillStyle = "rgba(0,0,0,0.18)";
             for (let x = x0; x < k.width; x += step) for (let y = y0; y < k.height; y += step) g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+          }
+          // materyal dugumleri (eski "kolon"lar): her duvar yolunun segment noktalari -> halka
+          for (const it of paper.project.activeLayer.children) {
+            if (!(it instanceof paper.Path)) continue;
+            const d = (it as unknown as { data?: { duvar?: boolean } }).data;
+            if (!d?.duvar) continue;
+            for (const seg of it.segments) {
+              const vp = v.projectToView(seg.point);
+              g.beginPath(); g.arc(vp.x, vp.y, 4.2, 0, Math.PI * 2);
+              g.fillStyle = "#ffffff"; g.fill();
+              g.lineWidth = 2; g.strokeStyle = "#1b1b19"; g.stroke();
+            }
           }
         } catch { /* */ }
       }
