@@ -701,4 +701,5 @@
 .geo-df-yol { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text); }
 .geo-df-yol-defter { font-weight: 600; }
 .geo-df-yol-ay { color: var(--muted); }
+.geo-df-yol-yuz { color: var(--muted); font-size: 11px; }
 .geo-df-geri { color: var(--accent, #4a7fc0); }

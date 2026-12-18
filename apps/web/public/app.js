@@ -51480,13 +51480,42 @@ function bosSayfa() {
   return { id: yeniId("s"), veri: "", onizleme: "" };
 }
 function bosYaprak() {
-  return [bosSayfa(), bosSayfa()];
+  return { id: yeniId("y"), on: bosSayfa(), arka: bosSayfa() };
+}
+function eskiDonustur(d) {
+  if (!d || typeof d !== "object")
+    return null;
+  const o = d;
+  if (!o.id || !o.ad)
+    return null;
+  if (Array.isArray(o.yapraklar))
+    return o;
+  const sayfalar = Array.isArray(o.sayfalar) ? o.sayfalar : [];
+  const yapraklar = [];
+  for (let i = 0;i < sayfalar.length; i += 2) {
+    yapraklar.push({
+      id: yeniId("y"),
+      on: sayfalar[i] ?? bosSayfa(),
+      arka: sayfalar[i + 1] ?? bosSayfa()
+    });
+  }
+  if (!yapraklar.length)
+    yapraklar.push(bosYaprak());
+  return { id: o.id, ad: o.ad, renk: o.renk ?? RENKLER[0], yapraklar };
 }
 function oku() {
   try {
     const j = JSON.parse(localStorage.getItem(LS) || "null");
-    if (Array.isArray(j) && j.length)
-      return j;
+    if (Array.isArray(j) && j.length) {
+      const out = [];
+      for (const d of j) {
+        const c = eskiDonustur(d);
+        if (c)
+          out.push(c);
+      }
+      if (out.length)
+        return out;
+    }
   } catch {}
   return null;
 }
@@ -51505,7 +51534,7 @@ function useDefterler() {
       id: yeniId("d"),
       ad: ad?.trim() || `Defter ${defterler.length + 1}`,
       renk: RENKLER[defterler.length % RENKLER.length],
-      sayfalar: bosYaprak()
+      yapraklar: [bosYaprak()]
     };
     setDefterler((ds) => [...ds, d]);
     return d.id;
@@ -51516,25 +51545,30 @@ function useDefterler() {
   const defterSil = import_react19.useCallback((id) => {
     setDefterler((ds) => ds.filter((d) => d.id !== id));
   }, []);
-  const sayfaEkle = import_react19.useCallback((defterId) => {
-    const yp = bosYaprak();
-    setDefterler((ds) => ds.map((d) => d.id === defterId ? { ...d, sayfalar: [...d.sayfalar, ...yp] } : d));
-    return yp[0].id;
+  const yaprakEkle = import_react19.useCallback((defterId) => {
+    const y = bosYaprak();
+    setDefterler((ds) => ds.map((d) => d.id === defterId ? { ...d, yapraklar: [...d.yapraklar, y] } : d));
+    return y.on.id;
   }, []);
-  const sayfaSil = import_react19.useCallback((defterId, sayfaId) => {
-    setDefterler((ds) => ds.map((d) => d.id === defterId ? { ...d, sayfalar: d.sayfalar.filter((s) => s.id !== sayfaId) } : d));
+  const yaprakSil = import_react19.useCallback((defterId, yaprakId) => {
+    setDefterler((ds) => ds.map((d) => d.id === defterId ? { ...d, yapraklar: d.yapraklar.filter((y) => y.id !== yaprakId) } : d));
   }, []);
-  const sayfaYaz = import_react19.useCallback((defterId, sayfaId, veri, onizleme) => {
+  const yuzYaz = import_react19.useCallback((defterId, yaprakId, yuz, veri, onizleme) => {
     setDefterler((ds) => ds.map((d) => {
       if (d.id !== defterId)
         return d;
       return {
         ...d,
-        sayfalar: d.sayfalar.map((s) => s.id !== sayfaId ? s : { ...s, veri, ...onizleme !== undefined ? { onizleme } : {} })
+        yapraklar: d.yapraklar.map((y) => {
+          if (y.id !== yaprakId)
+            return y;
+          const s = y[yuz];
+          return { ...y, [yuz]: { ...s, veri, ...onizleme !== undefined ? { onizleme } : {} } };
+        })
       };
     }));
   }, []);
-  return { defterler, defterEkle, defterAd, defterSil, sayfaEkle, sayfaSil, sayfaYaz };
+  return { defterler, defterEkle, defterAd, defterSil, yaprakEkle, yaprakSil, yuzYaz };
 }
 
 // apps/web/src/geometri4/Editor.tsx
@@ -51585,7 +51619,9 @@ function Editor(_props) {
   const [yayKonum, setYayKonum] = import_react20.useState(0);
   const [kapakAcik, setKapakAcik] = import_react20.useState(false);
   const acikDefter = D.defterler.find((d) => d.id === acikDefterId) ?? null;
-  const acikSayfa = acikDefter?.sayfalar.find((s) => s.id === acikSayfaId) ?? null;
+  const acikSayfa = acikDefter?.yapraklar.flatMap((y) => [{ yid: y.id, yuz: "on", s: y.on }, { yid: y.id, yuz: "arka", s: y.arka }]).find((x) => x.s.id === acikSayfaId) ?? null;
+  const acikYaprakId = acikSayfa?.yid ?? null;
+  const acikYuz = acikSayfa?.yuz ?? null;
   const kapRef = import_react20.useRef(null);
   const cvRef = import_react20.useRef(null);
   const aracRef = import_react20.useRef("select");
@@ -51694,8 +51730,8 @@ function Editor(_props) {
       try {
         if (aktifIdRef.current) {
           const [did, sid] = aktifIdRef.current.split("|");
-          if (did && sid)
-            Dref.current.sayfaYaz(did, sid, temizJson());
+          if (did && sid && acikYaprakId)
+            Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", temizJson());
         }
       } catch {}
     };
@@ -52107,7 +52143,7 @@ function Editor(_props) {
     const tm = window.setTimeout(() => {
       try {
         import_paper.default.project.clear();
-        const veri = acikSayfa.veri;
+        const veri = acikSayfa.s.veri;
         if (veri && veri.trim().startsWith("{"))
           import_paper.default.project.importJSON(veri);
         import_paper.default.view.zoom = 1;
@@ -52126,8 +52162,8 @@ function Editor(_props) {
     const id = window.setInterval(() => {
       try {
         const [did, sid] = aktifIdRef.current.split("|");
-        if (did && sid)
-          Dref.current.sayfaYaz(did, sid, JSON.stringify(import_paper.default.project.exportJSON()));
+        if (did && sid && acikYaprakId)
+          Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", JSON.stringify(import_paper.default.project.exportJSON()));
       } catch {}
     }, 800);
     return () => window.clearInterval(id);
@@ -52442,7 +52478,8 @@ function Editor(_props) {
     try {
       const veri = JSON.stringify(import_paper.default.project.exportJSON());
       const onizleme = await onizlemeAl();
-      D.sayfaYaz(acikDefterId, acikSayfaId, veri, onizleme);
+      if (acikYaprakId)
+        D.yuzYaz(acikDefterId, acikYaprakId, acikYuz ?? "on", veri, onizleme);
     } catch {}
     aktifIdRef.current = "";
     setAcikSayfaId(null);
@@ -52491,13 +52528,15 @@ function Editor(_props) {
                 /* @__PURE__ */ jsx_runtime20.jsxs("span", {
                   className: "geo-df-kart-alt",
                   children: [
-                    d.sayfalar.length,
-                    " sayfa"
+                    d.yapraklar.length,
+                    " yaprak · ",
+                    d.yapraklar.length * 2,
+                    " yüz"
                   ]
                 }),
                 /* @__PURE__ */ jsx_runtime20.jsx("span", {
                   className: "geo-df-kart-sayi",
-                  children: d.sayfalar.length
+                  children: d.yapraklar.length
                 })
               ]
             }, d.id)),
@@ -52520,7 +52559,9 @@ function Editor(_props) {
     });
   }
   if (acikDefter && acikSayfaId) {
-    const sayfaIdx = acikDefter.sayfalar.findIndex((s) => s.id === acikSayfaId);
+    const yuzListe = acikDefter.yapraklar.flatMap((y, yi) => [{ s: y.on, yuz: "ön", yi }, { s: y.arka, yuz: "arka", yi }]);
+    const sayfaIdx = yuzListe.findIndex((x) => x.s.id === acikSayfaId);
+    const yuzAd = yuzListe[sayfaIdx]?.yuz ?? "";
     return /* @__PURE__ */ jsx_runtime20.jsxs("div", {
       className: "geo-edit geo-svgedit",
       children: [
@@ -52562,7 +52603,16 @@ function Editor(_props) {
                 /* @__PURE__ */ jsx_runtime20.jsxs("span", {
                   children: [
                     "Sayfa ",
-                    sayfaIdx + 1
+                    sayfaIdx + 1,
+                    " ",
+                    /* @__PURE__ */ jsx_runtime20.jsxs("span", {
+                      className: "geo-df-yol-yuz",
+                      children: [
+                        "(",
+                        yuzAd,
+                        ")"
+                      ]
+                    })
                   ]
                 })
               ]
@@ -52989,21 +53039,21 @@ function Editor(_props) {
       ]
     });
   }
-  const sayfalar = acikDefter?.sayfalar ?? [];
+  const sayfalar = acikDefter ? acikDefter.yapraklar.flatMap((y) => [{ id: y.on.id, s: y.on }, { id: y.arka.id, s: y.arka }]) : [];
   const slotlar = [
     { tip: "kapak-on" },
-    ...sayfalar.map((s, i) => ({ tip: "sayfa", id: s.id, no: i + 1, s })),
+    ...sayfalar.map((x, i) => ({ tip: "yuz", id: x.id, no: i + 1, s: x.s })),
     { tip: "kapak-arka" }
   ];
   const yaySayisi = Math.max(1, Math.ceil(slotlar.length / 2));
   const yIdx = Math.min(yayKonum, yaySayisi - 1);
   const solSlot = slotlar[yIdx * 2] ?? null;
   const sagSlot = slotlar[yIdx * 2 + 1] ?? null;
-  const seciliSayfa = masaSecili ? sayfalar.find((s) => s.id === masaSecili) ?? null : null;
+  const seciliSayfa = masaSecili ? sayfalar.find((x) => x.id === masaSecili) ?? null : null;
   const seciliIdx = seciliSayfa ? sayfalar.indexOf(seciliSayfa) : -1;
   const gorunenIdler = new Set([
-    solSlot?.tip === "sayfa" ? solSlot.id : "",
-    sagSlot?.tip === "sayfa" ? sagSlot.id : ""
+    solSlot?.tip === "yuz" ? solSlot.id : "",
+    sagSlot?.tip === "yuz" ? sagSlot.id : ""
   ].filter(Boolean));
   const kartaTikla = (s) => {
     if (masaSecili === s.id)
@@ -53029,7 +53079,7 @@ function Editor(_props) {
           }),
           /* @__PURE__ */ jsx_runtime20.jsxs("span", {
             children: [
-              "Sayfa ",
+              "Yüz ",
               no
             ]
           }),
@@ -53042,8 +53092,10 @@ function Editor(_props) {
       /* @__PURE__ */ jsx_runtime20.jsxs("span", {
         className: "geo-df-yaprak-no",
         children: [
-          "Sayfa ",
-          no
+          "Yüz ",
+          no,
+          " · ",
+          no % 2 === 1 ? "ön" : "arka"
         ]
       })
     ]
@@ -53104,8 +53156,10 @@ function Editor(_props) {
           /* @__PURE__ */ jsx_runtime20.jsxs("span", {
             className: "geo-df-bas-not",
             children: [
+              acikDefter ? acikDefter.yapraklar.length : 0,
+              " yaprak · ",
               sayfalar.length,
-              " sayfa · A4"
+              " yüz · A4"
             ]
           }),
           /* @__PURE__ */ jsx_runtime20.jsx("span", {
@@ -53150,6 +53204,8 @@ function Editor(_props) {
             /* @__PURE__ */ jsx_runtime20.jsxs("span", {
               className: "geo-df-kapak-alt",
               children: [
+                acikDefter ? acikDefter.yapraklar.length : 0,
+                " yaprak · ",
                 sayfalar.length,
                 " yüz · A4"
               ]
@@ -53184,6 +53240,7 @@ function Editor(_props) {
                 slotKart(sagSlot)
               ]
             }),
+            "            ",
             /* @__PURE__ */ jsx_runtime20.jsx("button", {
               type: "button",
               className: "geo-df-ok",
@@ -53221,17 +53278,17 @@ function Editor(_props) {
       kapakAcik && /* @__PURE__ */ jsx_runtime20.jsxs("div", {
         className: "geo-df-alt",
         children: [
-          sayfalar.map((s, i) => /* @__PURE__ */ jsx_runtime20.jsxs("button", {
+          sayfalar.map((x, i) => /* @__PURE__ */ jsx_runtime20.jsxs("button", {
             type: "button",
-            className: `geo-df-kucuk ${gorunenIdler.has(s.id) ? "aktif" : ""} ${i === seciliIdx ? "secili" : ""}`,
-            title: `Sayfa ${i + 1} · ${i % 2 === 0 ? "ön" : "arka"} yüz`,
+            className: `geo-df-kucuk ${gorunenIdler.has(x.id) ? "aktif" : ""} ${i === seciliIdx ? "secili" : ""}`,
+            title: `Yüz ${i + 1} · ${i % 2 === 0 ? "ön" : "arka"} yüz`,
             onClick: () => {
               setYayKonum(Math.floor((i + 1) / 2));
-              setMasaSecili(s.id);
+              setMasaSecili(x.id);
             },
             children: [
-              s.onizleme ? /* @__PURE__ */ jsx_runtime20.jsx("img", {
-                src: s.onizleme,
+              x.s.onizleme ? /* @__PURE__ */ jsx_runtime20.jsx("img", {
+                src: x.s.onizleme,
                 alt: "",
                 draggable: false
               }) : /* @__PURE__ */ jsx_runtime20.jsx("span", {
@@ -53241,14 +53298,14 @@ function Editor(_props) {
                 children: i + 1
               })
             ]
-          }, s.id)),
+          }, x.id)),
           /* @__PURE__ */ jsx_runtime20.jsx("button", {
             type: "button",
             className: "geo-df-kucuk geo-df-kucuk-ekle",
-            title: "Yaprak ekle (2 yüz)",
+            title: "Yaprak ekle (ön + arka yüz)",
             onClick: () => {
               if (acikDefter) {
-                const yeni = D.sayfaEkle(acikDefter.id);
+                const yeni = D.yaprakEkle(acikDefter.id);
                 const i = sayfalar.length;
                 setYayKonum(Math.floor((i + 1) / 2));
                 setMasaSecili(yeni);
@@ -53258,19 +53315,18 @@ function Editor(_props) {
               size: 15
             })
           }),
-          seciliSayfa && sayfalar.length > 1 && /* @__PURE__ */ jsx_runtime20.jsx("button", {
+          seciliSayfa && acikDefter && acikDefter.yapraklar.length > 1 && /* @__PURE__ */ jsx_runtime20.jsx("button", {
             type: "button",
             className: "geo-df-kucuk geo-df-kucuk-sil",
-            title: "Bu yüzü sil",
+            title: "Bu yaprağı sil (ön + arka yüz)",
             onClick: () => {
-              if (!acikDefter || !seciliSayfa || !confirm(`Sayfa ${seciliIdx + 1} silinsin mi?`))
+              if (!acikDefter || !seciliSayfa || !confirm(`Bu yaprak (yüz ${seciliIdx + 1} ve eşi) silinsin mi?`))
                 return;
-              D.sayfaSil(acikDefter.id, seciliSayfa.id);
-              const kalan = sayfalar.filter((s) => s.id !== seciliSayfa.id);
-              if (kalan.length)
-                setMasaSecili(kalan[Math.max(0, seciliIdx - 1)].id);
-              else
-                setMasaSecili(null);
+              const yaprak = acikDefter.yapraklar.find((y) => y.on.id === seciliSayfa.id || y.arka.id === seciliSayfa.id);
+              if (!yaprak)
+                return;
+              D.yaprakSil(acikDefter.id, yaprak.id);
+              setMasaSecili(null);
             },
             children: /* @__PURE__ */ jsx_runtime20.jsx(Trash, {
               size: 13
