@@ -51552,6 +51552,7 @@ function Editor(_props) {
   const [zincirVar, setZincirVar] = import_react20.useState(false);
   const tutamDrag = import_react20.useRef(null);
   const duvarBas = import_react20.useRef(null);
+  const snapSonRef = import_react20.useRef(null);
   const cimbiz = import_react20.useRef(null);
   const duvarPath = import_react20.useRef(null);
   const tutamBas = import_react20.useRef(null);
@@ -51636,19 +51637,40 @@ function Editor(_props) {
       const a = aracRef.current;
       let p = e.point;
       let snapli = false;
+      snapSonRef.current = null;
       if (a === "süpermateryal") {
-        const st = 32, R = 10 / Math.max(0.01, view.zoom);
-        const yumusak = (v) => {
-          const t = Math.round(v / st) * st;
-          const d = Math.abs(t - v);
-          if (d >= R)
-            return v;
-          snapli = true;
-          return t;
-        };
         if (snapRef.current) {
-          const q = new import_paper.default.Point(yumusak(p.x), yumusak(p.y));
-          p = q;
+          const tolP = 12 / Math.max(0.01, view.zoom);
+          let yakin = null;
+          let yakinD = tolP;
+          for (const it of import_paper.default.project.activeLayer.children) {
+            if (!(it instanceof import_paper.default.Path))
+              continue;
+            if (!it.data?.duvar)
+              continue;
+            for (const seg of it.segments) {
+              const d0 = seg.point.getDistance(p);
+              if (d0 < yakinD) {
+                yakinD = d0;
+                yakin = seg.point;
+              }
+            }
+          }
+          if (yakin) {
+            p = yakin.clone();
+            snapli = true;
+            snapSonRef.current = p;
+          } else {
+            const st = 32, R = 10 / Math.max(0.01, view.zoom);
+            const yapis = (v) => {
+              const t = Math.round(v / st) * st;
+              const d = Math.abs(t - v);
+              return d < R ? (snapli = true, t) : v;
+            };
+            p = new import_paper.default.Point(yapis(p.x), yapis(p.y));
+            if (snapli)
+              snapSonRef.current = p;
+          }
         }
       }
       if (boslukRef.current) {
@@ -52053,6 +52075,14 @@ function Editor(_props) {
               }
             }
           }
+          if (snapSonRef.current) {
+            const vp = v.projectToView(snapSonRef.current);
+            g.beginPath();
+            g.arc(vp.x, vp.y, 9, 0, Math.PI * 2);
+            g.strokeStyle = "#ff5da2";
+            g.lineWidth = 1.6;
+            g.stroke();
+          }
           for (const it of import_paper.default.project.activeLayer.children) {
             if (!(it instanceof import_paper.default.Path))
               continue;
@@ -52070,7 +52100,12 @@ function Editor(_props) {
               g.stroke();
             }
           }
-        } catch {}
+        } catch (err) {
+          if (!window.__izgarahata) {
+            window.__izgarahata = true;
+            console.error("izgara", err);
+          }
+        }
       }
       raf = requestAnimationFrame(ciz);
     };

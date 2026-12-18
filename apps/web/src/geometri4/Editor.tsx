@@ -64,6 +64,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [zincirVar, setZincirVar] = useState(false);
   const tutamDrag = useRef<string | null>(null);
   const duvarBas = useRef<paper.Point | null>(null);
+  const snapSonRef = useRef<paper.Point | null>(null);
   const cimbiz = useRef<{ item: paper.Path; a: paper.CurveLocation; b: paper.CurveLocation; surukle: boolean } | null>(null);
   const duvarPath = useRef<paper.Path | null>(null);
   const tutamBas = useRef<{ p: paper.Point; b: paper.Rectangle } | null>(null);
@@ -145,15 +146,28 @@ export function Editor(_props: { t?: (k: string) => string }) {
       const a = aracRef.current;
       let p = e.point;
       let snapli = false;
+      snapSonRef.current = null;
       if (a === "süpermateryal") {
-        const st = 32, R = 10 / Math.max(0.01, view.zoom);
-        const yumusak = (v: number) => {
-          const t = Math.round(v / st) * st; const d = Math.abs(t - v);
-          if (d >= R) return v;
-          snapli = true;
-          return t; // sert snap: tam noktaya oturur
-        };
-        if (snapRef.current) { const q = new paper.Point(yumusak(p.x), yumusak(p.y)); p = q; }
+        if (snapRef.current) {
+          const tolP = 12 / Math.max(0.01, view.zoom);
+          // once: var olan materyal dugumlerine (kolonlara) yapis
+          let yakin: paper.Point | null = null; let yakinD = tolP;
+          for (const it of paper.project.activeLayer.children) {
+            if (!(it instanceof paper.Path)) continue;
+            if (!(it as unknown as { data?: { duvar?: boolean } }).data?.duvar) continue;
+            for (const seg of it.segments) {
+              const d0 = seg.point.getDistance(p);
+              if (d0 < yakinD) { yakinD = d0; yakin = seg.point; }
+            }
+          }
+          if (yakin) { p = yakin.clone(); snapli = true; snapSonRef.current = p; }
+          else {
+            const st = 32, R = 10 / Math.max(0.01, view.zoom);
+            const yapis = (v: number) => { const t = Math.round(v / st) * st; const d = Math.abs(t - v); return d < R ? (snapli = true, t) : v; };
+            p = new paper.Point(yapis(p.x), yapis(p.y));
+            if (snapli) snapSonRef.current = p;
+          }
+        }
       }
       if (boslukRef.current) { sonRef.current = p; return; }
       if (a === "select") {
@@ -477,6 +491,12 @@ export function Editor(_props: { t?: (k: string) => string }) {
               }
             }
           }
+          // snap geri bildirimi: son snap noktasinda pembe halka
+          if (snapSonRef.current) {
+            const vp = v.projectToView(snapSonRef.current);
+            g.beginPath(); g.arc(vp.x, vp.y, 9, 0, Math.PI * 2);
+            g.strokeStyle = "#ff5da2"; g.lineWidth = 1.6; g.stroke();
+          }
           // materyal dugumleri (eski "kolon"lar): her duvar yolunun segment noktalari -> halka
           for (const it of paper.project.activeLayer.children) {
             if (!(it instanceof paper.Path)) continue;
@@ -489,7 +509,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
               g.lineWidth = 2; g.strokeStyle = "#1b1b19"; g.stroke();
             }
           }
-        } catch { /* */ }
+        } catch (err) { if (!(window as unknown as { __izgarahata?: boolean }).__izgarahata) { (window as unknown as { __izgarahata?: boolean }).__izgarahata = true; console.error("izgara", err); } }
       }
       raf = requestAnimationFrame(ciz);
     };
