@@ -52026,6 +52026,33 @@ function Editor(_props) {
               for (let y = y0;y < k.height; y += step)
                 g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
           }
+          for (const it of seciliRef.current) {
+            if (!(it instanceof import_paper.default.Path))
+              continue;
+            if (!it.data?.duvar)
+              continue;
+            const n = it.segments.length;
+            for (let i = 0;i < n; i++) {
+              const a = v.projectToView(it.segments[i].point);
+              const b = i + 1 < n ? v.projectToView(it.segments[i + 1].point) : null;
+              if (!b)
+                continue;
+              const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+              const nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
+              g.beginPath();
+              g.moveTo(a.x + nx * 5, a.y + ny * 5);
+              g.lineTo(b.x + nx * 5, b.y + ny * 5);
+              g.strokeStyle = "rgba(74,127,192,0.85)";
+              g.lineWidth = 1.2;
+              g.stroke();
+              for (const q of [a, b]) {
+                g.beginPath();
+                g.arc(q.x + nx * 5, q.y + ny * 5, 2, 0, Math.PI * 2);
+                g.fillStyle = "rgba(74,127,192,0.9)";
+                g.fill();
+              }
+            }
+          }
           for (const it of import_paper.default.project.activeLayer.children) {
             if (!(it instanceof import_paper.default.Path))
               continue;

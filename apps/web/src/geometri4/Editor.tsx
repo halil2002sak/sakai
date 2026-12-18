@@ -456,6 +456,27 @@ export function Editor(_props: { t?: (k: string) => string }) {
             g.fillStyle = "rgba(0,0,0,0.18)";
             for (let x = x0; x < k.width; x += step) for (let y = y0; y < k.height; y += step) g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
           }
+          // SEÇILI materyalin tutma çizgisi: duvarin ~5px üstunde ince mavi paralel + uç çentikleri
+          for (const it of seciliRef.current) {
+            if (!(it instanceof paper.Path)) continue;
+            if (!(it as unknown as { data?: { duvar?: boolean } }).data?.duvar) continue;
+            const n = it.segments.length;
+            for (let i = 0; i < n; i++) {
+              const a = v.projectToView(it.segments[i]!.point);
+              // üst yönde 5px ofset (ekranda)
+              const b = i + 1 < n ? v.projectToView(it.segments[i + 1]!.point) : null;
+              if (!b) continue;
+              const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+              const nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len; // normal
+              g.beginPath();
+              g.moveTo(a.x + nx * 5, a.y + ny * 5);
+              g.lineTo(b.x + nx * 5, b.y + ny * 5);
+              g.strokeStyle = "rgba(74,127,192,0.85)"; g.lineWidth = 1.2; g.stroke();
+              for (const q of [a, b]) {
+                g.beginPath(); g.arc(q.x + nx * 5, q.y + ny * 5, 2, 0, Math.PI * 2); g.fillStyle = "rgba(74,127,192,0.9)"; g.fill();
+              }
+            }
+          }
           // materyal dugumleri (eski "kolon"lar): her duvar yolunun segment noktalari -> halka
           for (const it of paper.project.activeLayer.children) {
             if (!(it instanceof paper.Path)) continue;
