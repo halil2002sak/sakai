@@ -1,0 +1,52 @@
+# sakai — Proje Kuralları
+
+Yerel AI çalışma tezgahı: Bun + TypeScript + React 19 + Tailwind v4 + Electron 45.
+Tek doğru kaynak: `ANA-FIKIR.md`. Kalıcı hafıza/günlük: `NOTES.md` (uzun; otomatik yüklenmez, gerekince oku).
+İlgili klasörlerde ek kurallar vardır: `apps/web/AGENTS.md`, `apps/web/src/geometri4/AGENTS.md`,
+`apps/gateway/AGENTS.md`, `apps/desktop/AGENTS.md`. (Üst klasörlerde AGENTS.md varsa onlar da geçerli.)
+
+## Kullanıcı tercihleri (önemli)
+- Kullanıcı tasarımcı-beyinli, teknik değil: "vurdumduymaz mod" = **bana gereksiz soru sorma, sadece
+  gerçek karar noktasında sor**; "dur/bekle" derse dur. Uzun komutlarda kullanıcı pencereyi kendisi kapatabilir.
+- Kullanıcı **gölge sevmez**: `box-shadow` / `text-shadow` / `drop-shadow` kullanma (tema tokenlarıyla düz çizgi/sınır).
+- **Görsel önce**: büyük tasarım değişikliklerinde önce ekran görüntüsü/mockup göster, onay al.
+- Kod adlandırması Türkçe/ASCII; kullanıcının göreceği metin **çift dilli TR + EN** (`i18n.ts`).
+- Kullanıcı **prototip değil v1** istiyor: bozuk bırakma, çalışır durumda bırak.
+
+## Mimari özet
+- `apps/web` — React arayüzü (7 uygulama: Chat, SVG, Browser, Terminal, Files, Logs, Settings) +
+  editör (Paper.js). Üretim çıktısı `apps/web/public/app.js` + `style.css` (build.ts `naming:"[name].[ext]"`).
+- `apps/gateway` — Bun HTTP (8520): modeller, havuzlar, oturumlar, API. Güvenlik varsayılanı sıkı.
+- `apps/desktop/electron` — Electron main/preload; `app://sakai/` protokolü, IPC köprüsü, tray.
+- `crates/geo-core` — Rust/WASM geometri çekirdeği (şimdilik kullanılmıyor, tarihte kalmış).
+- `test/` — bun test.
+- Marka tek kaynağı: `apps/web/src/brand.json` → `brand.ts` + Electron main `brandOku()`.
+
+## Komutlar (repo kökünden)
+- `bun run dev` — gateway 8520 + web 8522 (log: `data/desktop/dev.log`)
+- `bun run app` — Electron (`--no-sandbox`, log: `data/desktop/app.log`); CDP için
+  `bunx electron apps/desktop/electron/main.cjs --no-sandbox --remote-debugging-port=9333`
+- `bun run apps/web/build.ts` — `public/app.js (+ style.css) (+ geo_core.wasm)`
+- `bun run desktop:smoke` — açılış smoke testi (`data/desktop/smoke.txt`)
+- Doğrulama: `bunx tsc --noEmit` + `bun test` (**56 test / 8 dosya**) + `bun run apps/web/build.ts`
+
+## Güvenlik kararları (bozma)
+- Gateway API anahtarı **her zaman zorunlu** (localhost dahil; yalnız `/health` muaf).
+- "Dışarıya aç" varsayılan **kapalı**; açılınca yalnız `x-sakai-internal` jetonuyla (Electron main).
+- CORS kısıtlı (`app://sakai`, `http://127.0.0.1:8522`, `null`); wildcard yok.
+- Uygulama masaüstü-only: tarayıcıda `MasaustuEkrani` ("Bu bir masaüstü uygulamasıdır.").
+- `pools/api-key.json`, `pools/internal-token.json`, `pools/keys.json` gitignored — sır yazma.
+
+## Çalışma akışı
+- Değişiklik → `bunx tsc --noEmit` + `bun test` + `bun run apps/web/build.ts` → git commit (mesaj TR, özet).
+- Görsel doğrulama: Electron CDP (9333) + `connectOverCDP` ile probe; `browser.close()` Electron'u kapatır!
+- Kullanıcı uygulamayı kendi kapatırsa/hata görürse once `data/desktop/*.log` bak.
+
+## Şu an (son durum)
+- Editör = **Paper.js** (JSON native belge, SVG/JSON/PNG dışa); **Süper Materyal** tek araç (duvar=kalın
+  path, kolon=segment düğümü). Ayrıntı: `NOTES.md` son bölüm + `apps/web/src/geometri4/AGENTS.md`.
+- 12 uygulama 7'ye birleştirildi; Electron `app://sakai/`; gateway IPC köprüsü; marka `brand.json`.
+- Sırada: editör kalan eksiği (düğüm ekle/sil, ızgara adımı, metin düzenleme, katman paneli, PNG boyut),
+  eski dosya temizliği (geometri2/3, kullanılmayan geometri4 modülleri, tldraw/excalidraw/svgcanvas
+  paketleri), Electron paketleme, logo, moonsteer fazı.
+- Son kod commit'leri: `190d380` (editör), `07c299e`/`f817279` (NOTES/ANA-FIKIR).
