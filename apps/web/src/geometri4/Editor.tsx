@@ -60,6 +60,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [snapAcik, setSnapAcik] = useState(true);
   const snapAcikRef = useRef(true);
   const snapIzRef = useRef<paper.Point | null>(null);
+  /** snap kılavuz çizgileri (dünya koordinatı): x = dikey çizgi, y = yatay çizgi */
+  const snapKilavuzRef = useRef<{ x: number | null; y: number | null }>({ x: null, y: null });
+  /** Alt basılıyken snap geçici kapalı (yeni nokta serbest) */
+  const altBasiliRef = useRef(false);
   const kagitRef = useRef<Kagit>("noktali");
   // kopyala/yapıştır panosu (JSON dizi)
   const panoRef = useRef<string | null>(null);
@@ -181,29 +185,49 @@ export function Editor(_props: { t?: (k: string) => string }) {
     let tutamAd: string | null = null;
     let tasima: { son: paper.Point; ogesel: { it: paper.Item; p: paper.Point }[] } | null = null;
 
-    /** snap aday noktaları: var olan nesnelerin köşe/kenar orta/merkez + segment uçları */
-    const snapPy = (haric: paper.Item[]): paper.Point[] => {
-      const out: paper.Point[] = [];
+    /** snap aday eksenleri: diğer nesnelerin X'leri (sol/orta/sağ) ve Y'leri (üst/orta/alt) */
+    const snapEksen = (haric: paper.Item[]): { xs: number[]; ys: number[]; noktalar: paper.Point[] } => {
+      const xs: number[] = []; const ys: number[] = []; const noktalar: paper.Point[] = [];
       for (const it of paper.project.activeLayer.children) {
         if (it.data?.gecici || haric.includes(it)) continue;
         const b = it.bounds;
-        out.push(b.topLeft, b.topCenter, b.topRight, b.leftCenter, b.center, b.rightCenter, b.bottomLeft, b.bottomCenter, b.bottomRight);
-        if (it instanceof paper.Path) for (const s of it.segments) out.push(s.point);
-        if (it instanceof paper.Group) for (const c of it.children) { if (c instanceof paper.Path) for (const s of c.segments) out.push(s.point); }
+        xs.push(b.left, b.center.x, b.right);
+        ys.push(b.top, b.center.y, b.bottom);
+        noktalar.push(b.topLeft, b.topCenter, b.topRight, b.leftCenter, b.center, b.rightCenter, b.bottomLeft, b.bottomCenter, b.bottomRight);
+        if (it instanceof paper.Path) {
+          for (const s of it.segments) { noktalar.push(s.point); xs.push(s.point.x); ys.push(s.point.y); }
+        }
+        if (it instanceof paper.Group) {
+          for (const c of it.children) {
+            if (c instanceof paper.Path) for (const s of c.segments) { noktalar.push(s.point); xs.push(s.point.x); ys.push(s.point.y); }
+          }
+        }
       }
-      return out;
+      return { xs, ys, noktalar };
     };
-    /** tek noktayı nesnelere yapıştır (ekran 7px) */
+    /**
+     * agresif snap: tek bir noktayı diğer nesnelerin X/Y eksenlerine (12px ekran tolerans) ve
+     * yakın köşe/uç noktalarına yapıştırır. Kılavuz çizgilerini snapKilavuzRef'e yazar.
+     */
     const snapNokta = (p: paper.Point): paper.Point => {
-      if (!snapAcikRef.current) { snapIzRef.current = null; return p; }
-      const tol = 7 / view.zoom;
-      let en = p, enD = tol, iz: paper.Point | null = null;
-      for (const a of snapPy([])) {
-        const d = a.getDistance(p);
-        if (d < enD) { enD = d; en = a; iz = a; }
+      if (!snapAcikRef.current || altBasiliRef.current) { snapIzRef.current = null; snapKilavuzRef.current = { x: null, y: null }; return p; }
+      const tol = 12 / view.zoom;
+      const { xs, ys } = snapEksen([]);
+      let x = p.x, y = p.y;
+      let enDX = tol, enDY = tol;
+      let kilX: number | null = null, kilY: number | null = null;
+      for (const ax of xs) { const d = Math.abs(ax - p.x); if (d < enDX) { enDX = d; x = ax; kilX = ax; } }
+      for (const ay of ys) { const d = Math.abs(ay - p.y); if (d < enDY) { enDY = d; y = ay; kilY = ay; } }
+      // ızgara snap'i (kağıt noktalı/kareli ise): 32px adım
+      const kg = kagitRef.current;
+      if (kg === "noktali" || kg === "kareli") {
+        const st = 32, gtol = 6 / view.zoom;
+        if (kilX === null) { const tx = Math.round(p.x / st) * st; if (Math.abs(tx - p.x) < gtol) { x = tx; kilX = tx; } }
+        if (kilY === null) { const ty = Math.round(p.y / st) * st; if (Math.abs(ty - p.y) < gtol) { y = ty; kilY = ty; } }
       }
-      snapIzRef.current = iz;
-      return iz ? iz.clone() : p;
+      snapIzRef.current = kilX !== null || kilY !== null ? new paper.Point(x, y) : null;
+      snapKilavuzRef.current = { x: kilX, y: kilY };
+      return new paper.Point(x, y);
     };
 
     const ta = new paper.Tool();
@@ -307,49 +331,61 @@ export function Editor(_props: { t?: (k: string) => string }) {
           const d = p.subtract(tasima.son);
           seciliRef.current.forEach((it) => { try { it.translate(d); } catch { /* */ } });
           tasima.son = p.clone();
-          // taşıma snap'i: seçili sınırının köşe/orta/merkezi diğer nesnelere 7px yaklaşınca yapış
+          // taşıma snap'i: seçili sınırın X/Y eksenleri diğer nesnelere yaklaşınca yapış (12px ekran, iki eksen bağımsız)
+          let kilX: number | null = null, kilY: number | null = null;
           let iz: paper.Point | null = null;
-          if (snapAcikRef.current) {
+          if (snapAcikRef.current && !altBasiliRef.current) {
             const sel = seciliRef.current.filter((x) => Boolean((x as { parent?: unknown }).parent));
             if (sel.length) {
               const b = topBounds();
               if (b) {
-                const noktalar = [b.topLeft, b.topCenter, b.topRight, b.leftCenter, b.center, b.rightCenter, b.bottomLeft, b.bottomCenter, b.bottomRight];
-                let enD = 7 / view.zoom; let kay = new paper.Point(0, 0); let hedef: paper.Point | null = null;
-                for (const a of snapPy(sel)) {
-                  for (const n of noktalar) {
-                    const dx = a.x - n.x, dy = a.y - n.y;
-                    const dist = Math.hypot(dx, dy);
-                    // yatay/dikey hizalama (tek eksen) — daha doğal
-                    if (Math.abs(dx) < enD && Math.abs(dy) <= enD * 0.5) { enD = Math.abs(dx); kay = new paper.Point(dx, 0); hedef = a; }
-                    if (Math.abs(dy) < enD && Math.abs(dx) <= enD * 0.5) { enD = Math.abs(dy); kay = new paper.Point(0, dy); hedef = a; }
-                  }
+                const tol = 12 / view.zoom;
+                const { xs, ys } = snapEksen(sel);
+                const kendX = [b.left, b.center.x, b.right], kendY = [b.top, b.center.y, b.bottom];
+                let enDX = tol, enDY = tol;
+                let kayX = 0, kayY = 0;
+                for (const ax of xs) for (const kx of kendX) { const dd = ax - kx; if (dd !== 0 && Math.abs(dd) < enDX) { enDX = Math.abs(dd); kayX = dd; kilX = ax; } }
+                for (const ay of ys) for (const ky of kendY) { const dd = ay - ky; if (dd !== 0 && Math.abs(dd) < enDY) { enDY = Math.abs(dd); kayY = dd; kilY = ay; } }
+                // ızgara snap'i (kağıt noktalı/kareli): seçili sınırın ilk kenarı ızgaraya yakınsa
+                const kg = kagitRef.current;
+                if ((kg === "noktali" || kg === "kareli") && kilX === null) {
+                  const st = 32, gtol = 6 / view.zoom;
+                  const tx = Math.round(b.left / st) * st; if (Math.abs(tx - b.left) < gtol && Math.abs(tx - b.left) > 0.01) { kayX = tx - b.left; kilX = tx; }
                 }
-                if (hedef && (Math.abs(kay.x) > 0.01 || Math.abs(kay.y) > 0.01)) {
+                if ((kg === "noktali" || kg === "kareli") && kilY === null) {
+                  const st = 32, gtol = 6 / view.zoom;
+                  const ty = Math.round(b.top / st) * st; if (Math.abs(ty - b.top) < gtol && Math.abs(ty - b.top) > 0.01) { kayY = ty - b.top; kilY = ty; }
+                }
+                if (kayX !== 0 || kayY !== 0) {
+                  const kay = new paper.Point(kayX, kayY);
                   seciliRef.current.forEach((it) => { try { it.translate(kay); } catch { /* */ } });
                   tasima.son = tasima.son.add(kay);
-                  iz = hedef;
                 }
+                if (kilX !== null) iz = new paper.Point(kilX, b.center.y);
+                else if (kilY !== null) iz = new paper.Point(b.center.x, kilY);
               }
             }
           }
           snapIzRef.current = iz;
+          snapKilavuzRef.current = { x: kilX, y: kilY };
           tutamCiz(); kaydetBelge();
         }
         return;
       }
       if (a === "pen" && serbest) { serbest.add(p); return; }
       if (!cizen || !bas) return;
-      // çizim: bitiş noktası da nesnelere yapışsın (ilk noktaya da)
+      // çizim: bitiş noktası da agresif snap (X/Y eksen + ızgara)
       let ep = p;
-      if (snapAcikRef.current) {
-        const tol = 7 / view.zoom;
-        let en = p, enD = tol, iz: paper.Point | null = null;
-        if (bas.getDistance(p) < enD) { en = bas; enD = bas.getDistance(p); iz = bas; }
-        for (const a of snapPy([cizen])) { const d = a.getDistance(p); if (d < enD) { enD = d; en = a; iz = a; } }
-        snapIzRef.current = iz;
-        if (iz) ep = iz.clone();
-      } else snapIzRef.current = null;
+      if (snapAcikRef.current && !altBasiliRef.current) {
+        const tol = 12 / view.zoom;
+        // ilk noktaya geri dönüş snap'i
+        if (bas.getDistance(p) < tol) {
+          ep = bas.clone(); snapIzRef.current = ep;
+          snapKilavuzRef.current = { x: ep.x, y: ep.y };
+        } else {
+          ep = snapNokta(p);
+        }
+      } else { snapIzRef.current = null; snapKilavuzRef.current = { x: null, y: null }; }
       const x = Math.min(bas.x, ep.x), y = Math.min(bas.y, ep.y);
       const w = Math.abs(ep.x - bas.x), h = Math.abs(ep.y - bas.y);
       if (a === "rect" || a === "ellipse") {
@@ -365,6 +401,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
 
     ta.onMouseUp = (e: paper.ToolEvent) => {
       const a = aracRef.current;
+      // snap göstergesi/kılavuzları bırakınca temizle
+      snapIzRef.current = null; snapKilavuzRef.current = { x: null, y: null };
       if (kutuRef.current && a === "select") {
         const k = kutuRef.current; kutuRef.current = null;
         const x0 = Math.min(k.x0, k.x1), x1 = Math.max(k.x0, k.x1), y0 = Math.min(k.y0, k.y1), y1 = Math.max(k.y0, k.y1);
@@ -402,6 +440,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     };
 
     const kd = (e: KeyboardEvent) => {
+      if (e.key === "Alt") { altBasiliRef.current = true; return; }
       const tg = (e.target as HTMLElement | null)?.tagName ?? "";
       if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT") return;
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
@@ -429,12 +468,15 @@ export function Editor(_props: { t?: (k: string) => string }) {
       const a = GRUPLAR.flatMap((g) => g.araclar).find((x) => x.tus.toLowerCase() === k);
       if (a && !mod) { aracRef.current = a.id; setArac(a.id); }
     };
+    const ku = (e: KeyboardEvent) => { if (e.key === "Alt") altBasiliRef.current = false; };
     window.addEventListener("keydown", kd);
+    window.addEventListener("keyup", ku);
     const teker = (e: WheelEvent) => { e.preventDefault(); };
     cv.addEventListener("wheel", teker, { passive: false });
 
     return () => {
       window.removeEventListener("keydown", kd);
+      window.removeEventListener("keyup", ku);
       cv.removeEventListener("wheel", teker);
       ta.remove();
       hazirRef.current = false;
@@ -551,10 +593,24 @@ export function Editor(_props: { t?: (k: string) => string }) {
           if (snapIzRef.current) {
             const sp = v.projectToView(snapIzRef.current);
             g.save();
-            g.strokeStyle = "#ff5da2"; g.lineWidth = 1.5;
-            g.beginPath(); g.arc(sp.x, sp.y, 6, 0, Math.PI * 2); g.stroke();
-            g.beginPath(); g.moveTo(sp.x - 8, sp.y); g.lineTo(sp.x + 8, sp.y); g.moveTo(sp.x, sp.y - 8); g.lineTo(sp.x, sp.y + 8); g.stroke();
+            g.strokeStyle = "#ff2d78"; g.lineWidth = 1.6;
+            g.beginPath(); g.arc(sp.x, sp.y, 7, 0, Math.PI * 2); g.stroke();
+            g.beginPath(); g.moveTo(sp.x - 9, sp.y); g.lineTo(sp.x + 9, sp.y); g.moveTo(sp.x, sp.y - 9); g.lineTo(sp.x, sp.y + 9); g.stroke();
             g.restore();
+          }
+          // snap kılavuz çizgileri: hizalanan hedefin tüm canvas boyu (dikey/yatay)
+          {
+            const kl = snapKilavuzRef.current;
+            if (kl.x !== null) {
+              const vx = v.projectToView(new paper.Point(kl.x, 0)).x;
+              g.save(); g.strokeStyle = "#ff2d78"; g.lineWidth = 1; g.setLineDash([4, 4]);
+              g.beginPath(); g.moveTo(Math.round(vx) + 0.5, 0); g.lineTo(Math.round(vx) + 0.5, k.height); g.stroke(); g.restore();
+            }
+            if (kl.y !== null) {
+              const vy = v.projectToView(new paper.Point(0, kl.y)).y;
+              g.save(); g.strokeStyle = "#ff2d78"; g.lineWidth = 1; g.setLineDash([4, 4]);
+              g.beginPath(); g.moveTo(0, Math.round(vy) + 0.5); g.lineTo(k.width, Math.round(vy) + 0.5); g.stroke(); g.restore();
+            }
           }
           if (kutuRef.current) {
             const kk = kutuRef.current;

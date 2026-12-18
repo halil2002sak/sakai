@@ -51577,6 +51577,8 @@ function Editor(_props) {
   const [snapAcik, setSnapAcik] = import_react20.useState(true);
   const snapAcikRef = import_react20.useRef(true);
   const snapIzRef = import_react20.useRef(null);
+  const snapKilavuzRef = import_react20.useRef({ x: null, y: null });
+  const altBasiliRef = import_react20.useRef(false);
   const kagitRef = import_react20.useRef("noktali");
   const panoRef = import_react20.useRef(null);
   const [cizRenk, setCizRenk] = import_react20.useState(VARSAYILAN_RENK);
@@ -51710,42 +51712,85 @@ function Editor(_props) {
     let serbest = null;
     let tutamAd = null;
     let tasima = null;
-    const snapPy = (haric) => {
-      const out = [];
+    const snapEksen = (haric) => {
+      const xs = [];
+      const ys = [];
+      const noktalar = [];
       for (const it of import_paper.default.project.activeLayer.children) {
         if (it.data?.gecici || haric.includes(it))
           continue;
         const b = it.bounds;
-        out.push(b.topLeft, b.topCenter, b.topRight, b.leftCenter, b.center, b.rightCenter, b.bottomLeft, b.bottomCenter, b.bottomRight);
-        if (it instanceof import_paper.default.Path)
-          for (const s of it.segments)
-            out.push(s.point);
-        if (it instanceof import_paper.default.Group)
+        xs.push(b.left, b.center.x, b.right);
+        ys.push(b.top, b.center.y, b.bottom);
+        noktalar.push(b.topLeft, b.topCenter, b.topRight, b.leftCenter, b.center, b.rightCenter, b.bottomLeft, b.bottomCenter, b.bottomRight);
+        if (it instanceof import_paper.default.Path) {
+          for (const s of it.segments) {
+            noktalar.push(s.point);
+            xs.push(s.point.x);
+            ys.push(s.point.y);
+          }
+        }
+        if (it instanceof import_paper.default.Group) {
           for (const c of it.children) {
             if (c instanceof import_paper.default.Path)
-              for (const s of c.segments)
-                out.push(s.point);
+              for (const s of c.segments) {
+                noktalar.push(s.point);
+                xs.push(s.point.x);
+                ys.push(s.point.y);
+              }
           }
-      }
-      return out;
-    };
-    const snapNokta = (p) => {
-      if (!snapAcikRef.current) {
-        snapIzRef.current = null;
-        return p;
-      }
-      const tol = 7 / view.zoom;
-      let en = p, enD = tol, iz = null;
-      for (const a of snapPy([])) {
-        const d = a.getDistance(p);
-        if (d < enD) {
-          enD = d;
-          en = a;
-          iz = a;
         }
       }
-      snapIzRef.current = iz;
-      return iz ? iz.clone() : p;
+      return { xs, ys, noktalar };
+    };
+    const snapNokta = (p) => {
+      if (!snapAcikRef.current || altBasiliRef.current) {
+        snapIzRef.current = null;
+        snapKilavuzRef.current = { x: null, y: null };
+        return p;
+      }
+      const tol = 12 / view.zoom;
+      const { xs, ys } = snapEksen([]);
+      let { x, y } = p;
+      let enDX = tol, enDY = tol;
+      let kilX = null, kilY = null;
+      for (const ax of xs) {
+        const d = Math.abs(ax - p.x);
+        if (d < enDX) {
+          enDX = d;
+          x = ax;
+          kilX = ax;
+        }
+      }
+      for (const ay of ys) {
+        const d = Math.abs(ay - p.y);
+        if (d < enDY) {
+          enDY = d;
+          y = ay;
+          kilY = ay;
+        }
+      }
+      const kg = kagitRef.current;
+      if (kg === "noktali" || kg === "kareli") {
+        const st = 32, gtol = 6 / view.zoom;
+        if (kilX === null) {
+          const tx = Math.round(p.x / st) * st;
+          if (Math.abs(tx - p.x) < gtol) {
+            x = tx;
+            kilX = tx;
+          }
+        }
+        if (kilY === null) {
+          const ty = Math.round(p.y / st) * st;
+          if (Math.abs(ty - p.y) < gtol) {
+            y = ty;
+            kilY = ty;
+          }
+        }
+      }
+      snapIzRef.current = kilX !== null || kilY !== null ? new import_paper.default.Point(x, y) : null;
+      snapKilavuzRef.current = { x: kilX, y: kilY };
+      return new import_paper.default.Point(x, y);
     };
     const ta = new import_paper.default.Tool;
     ta.onMouseMove = (e) => {
@@ -51864,45 +51909,71 @@ function Editor(_props) {
             } catch {}
           });
           tasima.son = p.clone();
+          let kilX = null, kilY = null;
           let iz = null;
-          if (snapAcikRef.current) {
+          if (snapAcikRef.current && !altBasiliRef.current) {
             const sel = seciliRef.current.filter((x) => Boolean(x.parent));
             if (sel.length) {
               const b = topBounds();
               if (b) {
-                const noktalar = [b.topLeft, b.topCenter, b.topRight, b.leftCenter, b.center, b.rightCenter, b.bottomLeft, b.bottomCenter, b.bottomRight];
-                let enD = 7 / view.zoom;
-                let kay = new import_paper.default.Point(0, 0);
-                let hedef = null;
-                for (const a of snapPy(sel)) {
-                  for (const n of noktalar) {
-                    const dx = a.x - n.x, dy = a.y - n.y;
-                    const dist = Math.hypot(dx, dy);
-                    if (Math.abs(dx) < enD && Math.abs(dy) <= enD * 0.5) {
-                      enD = Math.abs(dx);
-                      kay = new import_paper.default.Point(dx, 0);
-                      hedef = a;
-                    }
-                    if (Math.abs(dy) < enD && Math.abs(dx) <= enD * 0.5) {
-                      enD = Math.abs(dy);
-                      kay = new import_paper.default.Point(0, dy);
-                      hedef = a;
+                const tol = 12 / view.zoom;
+                const { xs, ys } = snapEksen(sel);
+                const kendX = [b.left, b.center.x, b.right], kendY = [b.top, b.center.y, b.bottom];
+                let enDX = tol, enDY = tol;
+                let kayX = 0, kayY = 0;
+                for (const ax of xs)
+                  for (const kx of kendX) {
+                    const dd = ax - kx;
+                    if (dd !== 0 && Math.abs(dd) < enDX) {
+                      enDX = Math.abs(dd);
+                      kayX = dd;
+                      kilX = ax;
                     }
                   }
+                for (const ay of ys)
+                  for (const ky of kendY) {
+                    const dd = ay - ky;
+                    if (dd !== 0 && Math.abs(dd) < enDY) {
+                      enDY = Math.abs(dd);
+                      kayY = dd;
+                      kilY = ay;
+                    }
+                  }
+                const kg = kagitRef.current;
+                if ((kg === "noktali" || kg === "kareli") && kilX === null) {
+                  const st = 32, gtol = 6 / view.zoom;
+                  const tx = Math.round(b.left / st) * st;
+                  if (Math.abs(tx - b.left) < gtol && Math.abs(tx - b.left) > 0.01) {
+                    kayX = tx - b.left;
+                    kilX = tx;
+                  }
                 }
-                if (hedef && (Math.abs(kay.x) > 0.01 || Math.abs(kay.y) > 0.01)) {
+                if ((kg === "noktali" || kg === "kareli") && kilY === null) {
+                  const st = 32, gtol = 6 / view.zoom;
+                  const ty = Math.round(b.top / st) * st;
+                  if (Math.abs(ty - b.top) < gtol && Math.abs(ty - b.top) > 0.01) {
+                    kayY = ty - b.top;
+                    kilY = ty;
+                  }
+                }
+                if (kayX !== 0 || kayY !== 0) {
+                  const kay = new import_paper.default.Point(kayX, kayY);
                   seciliRef.current.forEach((it) => {
                     try {
                       it.translate(kay);
                     } catch {}
                   });
                   tasima.son = tasima.son.add(kay);
-                  iz = hedef;
                 }
+                if (kilX !== null)
+                  iz = new import_paper.default.Point(kilX, b.center.y);
+                else if (kilY !== null)
+                  iz = new import_paper.default.Point(b.center.x, kilY);
               }
             }
           }
           snapIzRef.current = iz;
+          snapKilavuzRef.current = { x: kilX, y: kilY };
           tutamCiz();
           kaydetBelge();
         }
@@ -51915,27 +51986,19 @@ function Editor(_props) {
       if (!cizen || !bas)
         return;
       let ep = p;
-      if (snapAcikRef.current) {
-        const tol = 7 / view.zoom;
-        let en = p, enD = tol, iz = null;
-        if (bas.getDistance(p) < enD) {
-          en = bas;
-          enD = bas.getDistance(p);
-          iz = bas;
+      if (snapAcikRef.current && !altBasiliRef.current) {
+        const tol = 12 / view.zoom;
+        if (bas.getDistance(p) < tol) {
+          ep = bas.clone();
+          snapIzRef.current = ep;
+          snapKilavuzRef.current = { x: ep.x, y: ep.y };
+        } else {
+          ep = snapNokta(p);
         }
-        for (const a of snapPy([cizen])) {
-          const d = a.getDistance(p);
-          if (d < enD) {
-            enD = d;
-            en = a;
-            iz = a;
-          }
-        }
-        snapIzRef.current = iz;
-        if (iz)
-          ep = iz.clone();
-      } else
+      } else {
         snapIzRef.current = null;
+        snapKilavuzRef.current = { x: null, y: null };
+      }
       const x = Math.min(bas.x, ep.x), y = Math.min(bas.y, ep.y);
       const w = Math.abs(ep.x - bas.x), h = Math.abs(ep.y - bas.y);
       if (a === "rect" || a === "ellipse") {
@@ -51950,6 +52013,8 @@ function Editor(_props) {
     };
     ta.onMouseUp = (e) => {
       const a = aracRef.current;
+      snapIzRef.current = null;
+      snapKilavuzRef.current = { x: null, y: null };
       if (kutuRef.current && a === "select") {
         const k = kutuRef.current;
         kutuRef.current = null;
@@ -52012,6 +52077,10 @@ function Editor(_props) {
       kaydetBelge();
     };
     const kd = (e) => {
+      if (e.key === "Alt") {
+        altBasiliRef.current = true;
+        return;
+      }
       const tg = e.target?.tagName ?? "";
       if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT")
         return;
@@ -52076,13 +52145,19 @@ function Editor(_props) {
         setArac(a.id);
       }
     };
+    const ku = (e) => {
+      if (e.key === "Alt")
+        altBasiliRef.current = false;
+    };
     window.addEventListener("keydown", kd);
+    window.addEventListener("keyup", ku);
     const teker = (e) => {
       e.preventDefault();
     };
     cv.addEventListener("wheel", teker, { passive: false });
     return () => {
       window.removeEventListener("keydown", kd);
+      window.removeEventListener("keyup", ku);
       cv.removeEventListener("wheel", teker);
       ta.remove();
       hazirRef.current = false;
@@ -52228,18 +52303,45 @@ function Editor(_props) {
           if (snapIzRef.current) {
             const sp = v.projectToView(snapIzRef.current);
             g.save();
-            g.strokeStyle = "#ff5da2";
-            g.lineWidth = 1.5;
+            g.strokeStyle = "#ff2d78";
+            g.lineWidth = 1.6;
             g.beginPath();
-            g.arc(sp.x, sp.y, 6, 0, Math.PI * 2);
+            g.arc(sp.x, sp.y, 7, 0, Math.PI * 2);
             g.stroke();
             g.beginPath();
-            g.moveTo(sp.x - 8, sp.y);
-            g.lineTo(sp.x + 8, sp.y);
-            g.moveTo(sp.x, sp.y - 8);
-            g.lineTo(sp.x, sp.y + 8);
+            g.moveTo(sp.x - 9, sp.y);
+            g.lineTo(sp.x + 9, sp.y);
+            g.moveTo(sp.x, sp.y - 9);
+            g.lineTo(sp.x, sp.y + 9);
             g.stroke();
             g.restore();
+          }
+          {
+            const kl = snapKilavuzRef.current;
+            if (kl.x !== null) {
+              const vx = v.projectToView(new import_paper.default.Point(kl.x, 0)).x;
+              g.save();
+              g.strokeStyle = "#ff2d78";
+              g.lineWidth = 1;
+              g.setLineDash([4, 4]);
+              g.beginPath();
+              g.moveTo(Math.round(vx) + 0.5, 0);
+              g.lineTo(Math.round(vx) + 0.5, k.height);
+              g.stroke();
+              g.restore();
+            }
+            if (kl.y !== null) {
+              const vy = v.projectToView(new import_paper.default.Point(0, kl.y)).y;
+              g.save();
+              g.strokeStyle = "#ff2d78";
+              g.lineWidth = 1;
+              g.setLineDash([4, 4]);
+              g.beginPath();
+              g.moveTo(0, Math.round(vy) + 0.5);
+              g.lineTo(k.width, Math.round(vy) + 0.5);
+              g.stroke();
+              g.restore();
+            }
           }
           if (kutuRef.current) {
             const kk = kutuRef.current;
