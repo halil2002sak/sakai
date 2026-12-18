@@ -51578,6 +51578,7 @@ function Editor(_props) {
   const D = useDefterler();
   const [acikDefterId, setAcikDefterId] = import_react20.useState(null);
   const [acikSayfaId, setAcikSayfaId] = import_react20.useState(null);
+  const [masaSecili, setMasaSecili] = import_react20.useState(null);
   const acikDefter = D.defterler.find((d) => d.id === acikDefterId) ?? null;
   const acikSayfa = acikDefter?.sayfalar.find((s) => s.id === acikSayfaId) ?? null;
   const kapRef = import_react20.useRef(null);
@@ -52443,6 +52444,7 @@ function Editor(_props) {
   }
   function sayfaAc(defterId, sayfaId) {
     setAcikDefterId(defterId);
+    setMasaSecili(sayfaId);
     setAcikSayfaId(sayfaId);
   }
   if (!acikDefterId) {
@@ -52982,9 +52984,62 @@ function Editor(_props) {
       ]
     });
   }
-  const idx = acikDefter ? Math.max(0, acikDefter.sayfalar.findIndex((s) => s.id === acikSayfaId)) : 0;
   const sayfalar = acikDefter?.sayfalar ?? [];
-  const sayfa = sayfalar[idx] ?? null;
+  const masaId = masaSecili ?? sayfalar[0]?.id ?? null;
+  const yayIdx = masaId ? Math.floor(Math.max(0, sayfalar.findIndex((s) => s.id === masaId)) / 2) : 0;
+  const yaySayisi = Math.max(1, Math.ceil(sayfalar.length / 2));
+  const solSayfa = sayfalar[yayIdx * 2] ?? null;
+  const sagSayfa = sayfalar[yayIdx * 2 + 1] ?? null;
+  const seciliSayfa = masaId ? sayfalar.find((s) => s.id === masaId) ?? null : null;
+  const seciliIdx = seciliSayfa ? sayfalar.indexOf(seciliSayfa) : -1;
+  const sayfaKart = (s, no) => s ? /* @__PURE__ */ jsx_runtime20.jsxs("button", {
+    type: "button",
+    className: `geo-df-yaprak ${s.id === masaId ? "secili" : ""}`,
+    title: "Açmak için tıkla",
+    onClick: () => sayfaAc(acikDefter.id, s.id),
+    children: [
+      s.onizleme ? /* @__PURE__ */ jsx_runtime20.jsx("img", {
+        src: s.onizleme,
+        alt: `Sayfa ${no}`,
+        draggable: false
+      }) : /* @__PURE__ */ jsx_runtime20.jsxs("span", {
+        className: "geo-df-bos-yaprak",
+        children: [
+          /* @__PURE__ */ jsx_runtime20.jsx(Image, {
+            size: 26
+          }),
+          /* @__PURE__ */ jsx_runtime20.jsxs("span", {
+            children: [
+              "Sayfa ",
+              no
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime20.jsx("span", {
+            className: "geo-df-bos-not",
+            children: "Boş — düzenlemek için tıkla"
+          })
+        ]
+      }),
+      /* @__PURE__ */ jsx_runtime20.jsxs("span", {
+        className: "geo-df-yaprak-no",
+        children: [
+          "Sayfa ",
+          no
+        ]
+      })
+    ]
+  }, s.id) : /* @__PURE__ */ jsx_runtime20.jsx("div", {
+    className: "geo-df-yaprak geo-df-yaprak-bos-kart",
+    children: /* @__PURE__ */ jsx_runtime20.jsx("span", {
+      className: "geo-df-bos-yaprak",
+      children: /* @__PURE__ */ jsx_runtime20.jsxs("span", {
+        children: [
+          "Sayfa ",
+          no
+        ]
+      })
+    })
+  }, `bos-${no}`);
   return /* @__PURE__ */ jsx_runtime20.jsxs("div", {
     className: "geo-edit geo-svgedit geo-defter",
     children: [
@@ -52997,6 +53052,7 @@ function Editor(_props) {
             onClick: () => {
               setAcikDefterId(null);
               setAcikSayfaId(null);
+              setMasaSecili(null);
             },
             children: [
               /* @__PURE__ */ jsx_runtime20.jsx(ChevronLeft, {
@@ -53035,83 +53091,59 @@ function Editor(_props) {
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime20.jsx("div", {
         className: "geo-df-masa",
-        children: [
-          sayfalar.length === 0 && /* @__PURE__ */ jsx_runtime20.jsx("div", {
-            className: "geo-df-bos",
-            children: "Defter boş — yeni sayfa ekle."
-          }),
-          sayfa && /* @__PURE__ */ jsx_runtime20.jsxs(jsx_runtime20.Fragment, {
-            children: [
-              /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                type: "button",
-                className: "geo-df-ok",
-                "aria-label": "Önceki sayfa",
-                disabled: idx <= 0,
-                onClick: () => setAcikSayfaId(sayfalar[Math.max(0, idx - 1)].id),
-                children: /* @__PURE__ */ jsx_runtime20.jsx(ChevronLeft, {
-                  size: 22
-                })
-              }),
-              /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-                className: "geo-df-yaprak",
-                title: "Açmak için tıkla",
-                onClick: () => sayfaAc(acikDefter.id, sayfa.id),
-                children: [
-                  sayfa.onizleme ? /* @__PURE__ */ jsx_runtime20.jsx("img", {
-                    src: sayfa.onizleme,
-                    alt: `Sayfa ${idx + 1}`,
-                    draggable: false
-                  }) : /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-                    className: "geo-df-bos-yaprak",
-                    children: [
-                      /* @__PURE__ */ jsx_runtime20.jsx(Image, {
-                        size: 26
-                      }),
-                      /* @__PURE__ */ jsx_runtime20.jsxs("span", {
-                        children: [
-                          "Sayfa ",
-                          idx + 1
-                        ]
-                      }),
-                      /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                        className: "geo-df-bos-not",
-                        children: "Boş — düzenlemek için tıkla"
-                      })
-                    ]
-                  }),
-                  /* @__PURE__ */ jsx_runtime20.jsxs("span", {
-                    className: "geo-df-yaprak-no",
-                    children: [
-                      "Sayfa ",
-                      idx + 1
-                    ]
-                  })
-                ]
-              }),
-              /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                type: "button",
-                className: "geo-df-ok",
-                "aria-label": "Sonraki sayfa",
-                disabled: idx >= sayfalar.length - 1,
-                onClick: () => setAcikSayfaId(sayfalar[Math.min(sayfalar.length - 1, idx + 1)].id),
-                children: /* @__PURE__ */ jsx_runtime20.jsx(ChevronRight, {
-                  size: 22
-                })
+        children: sayfalar.length === 0 ? /* @__PURE__ */ jsx_runtime20.jsx("div", {
+          className: "geo-df-bos",
+          children: "Defter boş — yeni sayfa ekle."
+        }) : /* @__PURE__ */ jsx_runtime20.jsxs(jsx_runtime20.Fragment, {
+          children: [
+            /* @__PURE__ */ jsx_runtime20.jsx("button", {
+              type: "button",
+              className: "geo-df-ok",
+              "aria-label": "Önceki yay",
+              disabled: yayIdx <= 0,
+              onClick: () => {
+                const p = sayfalar[(yayIdx - 1) * 2];
+                if (p)
+                  setMasaSecili(p.id);
+              },
+              children: /* @__PURE__ */ jsx_runtime20.jsx(ChevronLeft, {
+                size: 22
               })
-            ]
-          })
-        ]
+            }),
+            /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+              className: "geo-df-acilis",
+              children: [
+                sayfaKart(solSayfa, yayIdx * 2 + 1),
+                sayfaKart(sagSayfa, yayIdx * 2 + 2)
+              ]
+            }),
+            /* @__PURE__ */ jsx_runtime20.jsx("button", {
+              type: "button",
+              className: "geo-df-ok",
+              "aria-label": "Sonraki yay",
+              disabled: yayIdx >= yaySayisi - 1,
+              onClick: () => {
+                const n = sayfalar[(yayIdx + 1) * 2];
+                if (n)
+                  setMasaSecili(n.id);
+              },
+              children: /* @__PURE__ */ jsx_runtime20.jsx(ChevronRight, {
+                size: 22
+              })
+            })
+          ]
+        })
       }),
       /* @__PURE__ */ jsx_runtime20.jsxs("div", {
         className: "geo-df-alt",
         children: [
           sayfalar.map((s, i) => /* @__PURE__ */ jsx_runtime20.jsxs("button", {
             type: "button",
-            className: `geo-df-kucuk ${i === idx ? "aktif" : ""}`,
+            className: `geo-df-kucuk ${i === seciliIdx ? "aktif" : ""}`,
             title: `Sayfa ${i + 1}`,
-            onClick: () => setAcikSayfaId(s.id),
+            onClick: () => setMasaSecili(s.id),
             children: [
               s.onizleme ? /* @__PURE__ */ jsx_runtime20.jsx("img", {
                 src: s.onizleme,
@@ -53138,19 +53170,19 @@ function Editor(_props) {
               size: 15
             })
           }),
-          sayfa && sayfalar.length > 1 && /* @__PURE__ */ jsx_runtime20.jsx("button", {
+          seciliSayfa && sayfalar.length > 1 && /* @__PURE__ */ jsx_runtime20.jsx("button", {
             type: "button",
             className: "geo-df-kucuk geo-df-kucuk-sil",
             title: "Bu sayfayı sil",
             onClick: () => {
-              if (!acikDefter || !sayfa || !confirm(`Sayfa ${idx + 1} silinsin mi?`))
+              if (!acikDefter || !seciliSayfa || !confirm(`Sayfa ${seciliIdx + 1} silinsin mi?`))
                 return;
-              D.sayfaSil(acikDefter.id, sayfa.id);
-              const kalan = sayfalar.filter((s) => s.id !== sayfa.id);
+              D.sayfaSil(acikDefter.id, seciliSayfa.id);
+              const kalan = sayfalar.filter((s) => s.id !== seciliSayfa.id);
               if (kalan.length)
-                setAcikSayfaId(kalan[Math.max(0, idx - 1)].id);
+                setMasaSecili(kalan[Math.max(0, seciliIdx - 1)].id);
               else
-                setAcikSayfaId(null);
+                setMasaSecili(null);
             },
             children: /* @__PURE__ */ jsx_runtime20.jsx(Trash, {
               size: 13

@@ -43,6 +43,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
   // --- görünüm durumu: kitaplik -> masa (defter acik) -> sayfa (tam ekran Paper.js)
   const [acikDefterId, setAcikDefterId] = useState<string | null>(null);
   const [acikSayfaId, setAcikSayfaId] = useState<string | null>(null);
+  // masada secili sayfa (tam ekrani acmaz; yalnizca yay konumunu/aktif kucugu belirler)
+  const [masaSecili, setMasaSecili] = useState<string | null>(null);
   // kaydetten donerken masa gorunumu hic kapanmasin diye: sayfa tam ekran üstte acilir
   const acikDefter = D.defterler.find((d) => d.id === acikDefterId) ?? null;
   const acikSayfa = acikDefter?.sayfalar.find((s) => s.id === acikSayfaId) ?? null;
@@ -730,6 +732,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   }
   function sayfaAc(defterId: string, sayfaId: string) {
     setAcikDefterId(defterId);
+    setMasaSecili(sayfaId);
     setAcikSayfaId(sayfaId);
   }
 
@@ -899,14 +902,38 @@ export function Editor(_props: { t?: (k: string) => string }) {
     );
   }
 
-  // ============ MASA (defter acik — sayfalar) ============
-  const idx = acikDefter ? Math.max(0, acikDefter.sayfalar.findIndex((s) => s.id === acikSayfaId)) : 0;
+  // ============ MASA (defter acik — cift sayfa / yay) ============
   const sayfalar = acikDefter?.sayfalar ?? [];
-  const sayfa = sayfalar[idx] ?? null;
+  // yay = 2 sayfa: 0-1, 2-3, ...; sol sayfa (2k), sag sayfa (2k+1)
+  const masaId = masaSecili ?? sayfalar[0]?.id ?? null;
+  const yayIdx = masaId ? Math.floor(Math.max(0, sayfalar.findIndex((s) => s.id === masaId)) / 2) : 0;
+  const yaySayisi = Math.max(1, Math.ceil(sayfalar.length / 2));
+  const solSayfa = sayfalar[yayIdx * 2] ?? null;
+  const sagSayfa = sayfalar[yayIdx * 2 + 1] ?? null;
+  const seciliSayfa = masaId ? sayfalar.find((s) => s.id === masaId) ?? null : null;
+  const seciliIdx = seciliSayfa ? sayfalar.indexOf(seciliSayfa) : -1;
+  const sayfaKart = (s: typeof solSayfa, no: number) => s ? (
+    <button type="button" key={s.id} className={`geo-df-yaprak ${s.id === masaId ? "secili" : ""}`} title="Açmak için tıkla" onClick={() => sayfaAc(acikDefter!.id, s.id)}>
+      {s.onizleme ? (
+        <img src={s.onizleme} alt={`Sayfa ${no}`} draggable={false} />
+      ) : (
+        <span className="geo-df-bos-yaprak">
+          <ImageIcon size={26} />
+          <span>Sayfa {no}</span>
+          <span className="geo-df-bos-not">Boş — düzenlemek için tıkla</span>
+        </span>
+      )}
+      <span className="geo-df-yaprak-no">Sayfa {no}</span>
+    </button>
+  ) : (
+    <div key={`bos-${no}`} className="geo-df-yaprak geo-df-yaprak-bos-kart">
+      <span className="geo-df-bos-yaprak"><span>Sayfa {no}</span></span>
+    </div>
+  );
   return (
     <div className="geo-edit geo-svgedit geo-defter">
       <div className="geo-df-bas">
-        <button type="button" className="geo-df-geri-btn" onClick={() => { setAcikDefterId(null); setAcikSayfaId(null); }}><ChevronLeft size={14} /> Kitaplık</button>
+        <button type="button" className="geo-df-geri-btn" onClick={() => { setAcikDefterId(null); setAcikSayfaId(null); setMasaSecili(null); }}><ChevronLeft size={14} /> Kitaplık</button>
         <span className="geo-df-bas-ad">{acikDefter?.ad}</span>
         <span className="geo-df-bas-not">{sayfalar.length} sayfa · A4</span>
         <span style={{ flex: 1 }} />
@@ -916,43 +943,36 @@ export function Editor(_props: { t?: (k: string) => string }) {
         }}><Trash2 size={13} /></button>
       </div>
       <div className="geo-df-masa">
-        {sayfalar.length === 0 && (
+        {sayfalar.length === 0 ? (
           <div className="geo-df-bos">Defter boş — yeni sayfa ekle.</div>
-        )}
-        {sayfa && (
+        ) : (
           <>
-            <button type="button" className="geo-df-ok" aria-label="Önceki sayfa" disabled={idx <= 0} onClick={() => setAcikSayfaId(sayfalar[Math.max(0, idx - 1)]!.id)}><ChevronLeft size={22} /></button>
-            <div className="geo-df-yaprak" title="Açmak için tıkla" onClick={() => sayfaAc(acikDefter!.id, sayfa.id)}>
-              {sayfa.onizleme ? (
-                <img src={sayfa.onizleme} alt={`Sayfa ${idx + 1}`} draggable={false} />
-              ) : (
-                <div className="geo-df-bos-yaprak">
-                  <ImageIcon size={26} />
-                  <span>Sayfa {idx + 1}</span>
-                  <span className="geo-df-bos-not">Boş — düzenlemek için tıkla</span>
-                </div>
-              )}
-              <span className="geo-df-yaprak-no">Sayfa {idx + 1}</span>
+            <button type="button" className="geo-df-ok" aria-label="Önceki yay" disabled={yayIdx <= 0}
+              onClick={() => { const p = sayfalar[(yayIdx - 1) * 2]; if (p) setMasaSecili(p.id); }}><ChevronLeft size={22} /></button>
+            <div className="geo-df-acilis">
+              {sayfaKart(solSayfa, yayIdx * 2 + 1)}
+              {sayfaKart(sagSayfa, yayIdx * 2 + 2)}
             </div>
-            <button type="button" className="geo-df-ok" aria-label="Sonraki sayfa" disabled={idx >= sayfalar.length - 1} onClick={() => setAcikSayfaId(sayfalar[Math.min(sayfalar.length - 1, idx + 1)]!.id)}><ChevronRight size={22} /></button>
+            <button type="button" className="geo-df-ok" aria-label="Sonraki yay" disabled={yayIdx >= yaySayisi - 1}
+              onClick={() => { const n = sayfalar[(yayIdx + 1) * 2]; if (n) setMasaSecili(n.id); }}><ChevronRight size={22} /></button>
           </>
         )}
       </div>
       <div className="geo-df-alt">
         {sayfalar.map((s, i) => (
-          <button key={s.id} type="button" className={`geo-df-kucuk ${i === idx ? "aktif" : ""}`} title={`Sayfa ${i + 1}`} onClick={() => setAcikSayfaId(s.id)}>
+          <button key={s.id} type="button" className={`geo-df-kucuk ${i === seciliIdx ? "aktif" : ""}`} title={`Sayfa ${i + 1}`} onClick={() => setMasaSecili(s.id)}>
             {s.onizleme ? <img src={s.onizleme} alt="" draggable={false} /> : <span className="geo-df-kucuk-bos" />}
             <span>{i + 1}</span>
           </button>
         ))}
         <button type="button" className="geo-df-kucuk geo-df-kucuk-ekle" title="Sayfa ekle" onClick={() => { if (acikDefter) { D.sayfaEkle(acikDefter.id); } }}><Plus size={15} /></button>
-        {sayfa && sayfalar.length > 1 && (
+        {seciliSayfa && sayfalar.length > 1 && (
           <button type="button" className="geo-df-kucuk geo-df-kucuk-sil" title="Bu sayfayı sil" onClick={() => {
-            if (!acikDefter || !sayfa || !confirm(`Sayfa ${idx + 1} silinsin mi?`)) return;
-            D.sayfaSil(acikDefter.id, sayfa.id);
-            const kalan = sayfalar.filter((s) => s.id !== sayfa.id);
-            if (kalan.length) setAcikSayfaId(kalan[Math.max(0, idx - 1)]!.id);
-            else setAcikSayfaId(null);
+            if (!acikDefter || !seciliSayfa || !confirm(`Sayfa ${seciliIdx + 1} silinsin mi?`)) return;
+            D.sayfaSil(acikDefter.id, seciliSayfa.id);
+            const kalan = sayfalar.filter((s) => s.id !== seciliSayfa.id);
+            if (kalan.length) setMasaSecili(kalan[Math.max(0, seciliIdx - 1)]!.id);
+            else setMasaSecili(null);
           }}><Trash2 size={13} /></button>
         )}
       </div>
