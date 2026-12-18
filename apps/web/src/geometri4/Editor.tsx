@@ -906,23 +906,32 @@ export function Editor(_props: { t?: (k: string) => string }) {
     );
   }
 
-  // ============ MASA (defter acik — cift sayfa / yay) ============
+  // ============ MASA (defter acik — kitap: kapak icleri + sayfalar, cift slotlu yay) ============
   const sayfalar = acikDefter?.sayfalar ?? [];
-  // yay = 2 sayfa: 0-1, 2-3, ...; sol sayfa (2k), sag sayfa (2k+1)
-  const yaySayisi = Math.max(1, Math.ceil(sayfalar.length / 2));
+  // slot listesi: [on kapak ici, Sayfa 1..N, arka kapak ici] -> yay = 2'li slot
+  type Slot = { tip: "kapak-on" } | { tip: "kapak-arka" } | { tip: "sayfa"; id: string; no: number; s: (typeof sayfalar)[number] };
+  const slotlar: Slot[] = [
+    { tip: "kapak-on" },
+    ...sayfalar.map((s, i) => ({ tip: "sayfa" as const, id: s.id, no: i + 1, s })),
+    { tip: "kapak-arka" },
+  ];
+  const yaySayisi = Math.max(1, Math.ceil(slotlar.length / 2));
   const yIdx = Math.min(yayKonum, yaySayisi - 1);
-  const solSayfa = sayfalar[yIdx * 2] ?? null;
-  const sagSayfa = sayfalar[yIdx * 2 + 1] ?? null;
+  const solSlot = slotlar[yIdx * 2] ?? null;
+  const sagSlot = slotlar[yIdx * 2 + 1] ?? null;
   const seciliSayfa = masaSecili ? sayfalar.find((s) => s.id === masaSecili) ?? null : null;
   const seciliIdx = seciliSayfa ? sayfalar.indexOf(seciliSayfa) : -1;
-  // yayda gorunen iki sayfa: alt seritte renkli vurgu
-  const gorunenIdler = new Set<string>([solSayfa?.id ?? "", sagSayfa?.id ?? ""].filter(Boolean));
+  // yayda gorunen sayfalar: alt seritte renkli vurgu
+  const gorunenIdler = new Set<string>([
+    solSlot?.tip === "sayfa" ? solSlot.id : "",
+    sagSlot?.tip === "sayfa" ? sagSlot.id : "",
+  ].filter(Boolean));
   // ilk tık: sadece vurgula; vurgulu sayfaya ikinci tık: içeri gir
   const kartaTikla = (s: { id: string }) => {
     if (masaSecili === s.id) sayfaAc(acikDefter!.id, s.id);
     else setMasaSecili(s.id);
   };
-  const sayfaKart = (s: typeof solSayfa, no: number) => s ? (
+  const sayfaKart = (s: (typeof sayfalar)[number], no: number) => (
     <button type="button" key={s.id} className={`geo-df-yaprak ${s.id === masaSecili ? "secili" : ""}`} title={s.id === masaSecili ? "Açmak için tıkla" : "Seçmek için tıkla"} onClick={() => kartaTikla(s)}>
       {s.onizleme ? (
         <img src={s.onizleme} alt={`Sayfa ${no}`} draggable={false} />
@@ -935,9 +944,22 @@ export function Editor(_props: { t?: (k: string) => string }) {
       )}
       <span className="geo-df-yaprak-no">Sayfa {no}</span>
     </button>
-  ) : null;
-  // sag slot bos (tek sayfalı defter veya son yayda tek sayfa) -> tek kart ortalı, sırt çizgisi yok
-  const tekSayfa = !!solSayfa && !sagSayfa;
+  );
+  const kapakIci = (taraf: "on" | "arka") => (
+    <div key={`kapak-${taraf}`} className={`geo-df-yaprak geo-df-kapakici geo-df-kapakici-${taraf}`}>
+      <span className="geo-df-kapakici-ic">
+        <span className="geo-df-kapakici-baslik">{taraf === "on" ? "Ön kapak içi" : "Arka kapak içi"}</span>
+        {acikDefter && <span className="geo-df-kapakici-defter">{acikDefter.ad}</span>}
+      </span>
+    </div>
+  );
+  const slotKart = (sl: Slot | null) => {
+    if (!sl) return null;
+    if (sl.tip === "kapak-on") return kapakIci("on");
+    if (sl.tip === "kapak-arka") return kapakIci("arka");
+    return sayfaKart(sl.s, sl.no);
+  };
+  const tekSayfa = !sagSlot;
   return (
     <div className="geo-edit geo-svgedit geo-defter">
       <div className="geo-df-bas">
@@ -966,12 +988,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
             <button type="button" className="geo-df-ok" aria-label="Önceki yay" disabled={yIdx <= 0}
               onClick={() => { setYayKonum(Math.max(0, yIdx - 1)); setMasaSecili(null); }}><ChevronLeft size={22} /></button>
             <div className={`geo-df-acilis ${tekSayfa ? "geo-df-acilis-tek" : ""}`}>
-              {sayfaKart(solSayfa, yIdx * 2 + 1)}
-              {sagSayfa ? sayfaKart(sagSayfa, yIdx * 2 + 2) : (
-                <div className="geo-df-yaprak geo-df-yaprak-arka">
-                  <span className="geo-df-yaprak-arka-ic">Defterin sonu · sert arka kapak</span>
-                </div>
-              )}
+              {slotKart(solSlot)}
+              {slotKart(sagSlot)}
             </div>
             <button type="button" className="geo-df-ok" aria-label="Sonraki yay" disabled={yIdx >= yaySayisi - 1}
               onClick={() => { setYayKonum(Math.min(yaySayisi - 1, yIdx + 1)); setMasaSecili(null); }}><ChevronRight size={22} /></button>
@@ -987,12 +1005,12 @@ export function Editor(_props: { t?: (k: string) => string }) {
       {kapakAcik && (
         <div className="geo-df-alt">
         {sayfalar.map((s, i) => (
-          <button key={s.id} type="button" className={`geo-df-kucuk ${gorunenIdler.has(s.id) ? "aktif" : ""} ${i === seciliIdx ? "secili" : ""}`} title={`Sayfa ${i + 1} · ${i % 2 === 0 ? "ön" : "arka"}`} onClick={() => { setYayKonum(Math.floor(i / 2)); setMasaSecili(s.id); }}>
+          <button key={s.id} type="button" className={`geo-df-kucuk ${gorunenIdler.has(s.id) ? "aktif" : ""} ${i === seciliIdx ? "secili" : ""}`} title={`Sayfa ${i + 1} · ${i % 2 === 0 ? "ön" : "arka"} yüz`} onClick={() => { setYayKonum(Math.floor((i + 1) / 2)); setMasaSecili(s.id); }}>
             {s.onizleme ? <img src={s.onizleme} alt="" draggable={false} /> : <span className="geo-df-kucuk-bos" />}
             <span>{i + 1}</span>
           </button>
         ))}
-        <button type="button" className="geo-df-kucuk geo-df-kucuk-ekle" title="Yaprak ekle (2 yüz)" onClick={() => { if (acikDefter) { const yeni = D.sayfaEkle(acikDefter.id); const i = sayfalar.length; setYayKonum(Math.floor(i / 2)); setMasaSecili(yeni); } }}><Plus size={15} /></button>
+        <button type="button" className="geo-df-kucuk geo-df-kucuk-ekle" title="Yaprak ekle (2 yüz)" onClick={() => { if (acikDefter) { const yeni = D.sayfaEkle(acikDefter.id); const i = sayfalar.length; setYayKonum(Math.floor((i + 1) / 2)); setMasaSecili(yeni); } }}><Plus size={15} /></button>
         {seciliSayfa && sayfalar.length > 1 && (
           <button type="button" className="geo-df-kucuk geo-df-kucuk-sil" title="Bu yüzü sil" onClick={() => {
             if (!acikDefter || !seciliSayfa || !confirm(`Sayfa ${seciliIdx + 1} silinsin mi?`)) return;
