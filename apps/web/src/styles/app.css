@@ -520,3 +520,22 @@
 .geo-paper-izgara { z-index: 3; }
 .geo-paper-tuval { background: transparent; }
 .geo-svgtuval { background: #fff; }
+
+/* Süper Materyal zincir göstergesi (alt ortada) */
+.geo-zincir-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  font-size: 12px;
+  color: var(--text);
+}
+.geo-zincir-nokta { width: 8px; height: 8px; border-radius: 50%; background: #ff5da2; }

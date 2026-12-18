@@ -51493,12 +51493,9 @@ var GRUPLAR = [
     size: 16
   }) }] },
   {
-    ad: "Materyal",
+    ad: "Süper Materyal",
     araclar: [
-      { id: "kolon", ad: "Kolon", tus: "K", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Circle, {
-        size: 14
-      }) },
-      { id: "duvar", ad: "Duvar", tus: "D", ikon: /* @__PURE__ */ jsx_runtime20.jsx(PenLine, {
+      { id: "süpermateryal", ad: "Süper Materyal", tus: "S", ikon: /* @__PURE__ */ jsx_runtime20.jsx(PenLine, {
         size: 16
       }) }
     ]
@@ -51552,6 +51549,7 @@ function Editor(_props) {
   const izgaraRef = import_react20.useRef(null);
   const snapRef = import_react20.useRef(true);
   const [snapAcik, setSnapAcik] = import_react20.useState(true);
+  const [zincirVar, setZincirVar] = import_react20.useState(false);
   const tutamDrag = import_react20.useRef(null);
   const duvarBas = import_react20.useRef(null);
   const cimbiz = import_react20.useRef(null);
@@ -51644,18 +51642,21 @@ function Editor(_props) {
     ta.onMouseDown = (e) => {
       const a = aracRef.current;
       let p = e.point;
-      if (a === "duvar" || a === "kolon") {
-        const st = 32, R = 8 / Math.max(0.01, view.zoom);
-        const soft = (v) => {
+      let snapli = false;
+      if (a === "süpermateryal") {
+        const st = 32, R = 10 / Math.max(0.01, view.zoom);
+        const yumusak = (v) => {
           const t = Math.round(v / st) * st;
           const d = Math.abs(t - v);
           if (d >= R)
             return v;
-          const k = 1 - d / R;
-          return v + (t - v) * (k * k);
+          snapli = true;
+          return t;
         };
-        if (snapRef.current)
-          p = new import_paper.default.Point(soft(p.x), soft(p.y));
+        if (snapRef.current) {
+          const q = new import_paper.default.Point(yumusak(p.x), yumusak(p.y));
+          p = q;
+        }
       }
       if (boslukRef.current) {
         sonRef.current = p;
@@ -51682,24 +51683,39 @@ function Editor(_props) {
         } else if (!e.modifiers.shift)
           seciliRef.current = [];
         secimYenile();
-      } else if (a === "kolon") {
-        new import_paper.default.Path({ segments: [p], strokeColor: null, fillColor: null, data: { kolon: true } });
-        kaydetGecmis();
-        kaydetBelge();
-      } else if (a === "duvar") {
+      } else if (a === "süpermateryal") {
+        const path = duvarPath.current;
+        if (path && path.segments.length >= 2) {
+          const ilk = path.firstSegment.point;
+          if (ilk.getDistance(p) <= 12 / view.zoom) {
+            path.closed = true;
+            duvarBas.current = null;
+            duvarPath.current = null;
+            setZincirVar(false);
+            kaydetGecmis();
+            kaydetBelge();
+            return;
+          }
+        }
+        const kolonKoy = (pt) => {
+          new import_paper.default.Path.Circle({ center: pt, radius: 4.5 / view.zoom, fillColor: "#ffffff", strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, data: { kolon: true } });
+        };
         const bas = duvarBas.current;
         if (!bas) {
           duvarBas.current = p;
-          const yeni = new import_paper.default.Path({ segments: [p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round" });
-          duvarPath.current = yeni;
+          duvarPath.current = new import_paper.default.Path({ segments: [p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round", data: { duvar: true } });
+          kolonKoy(p);
+          setZincirVar(true);
+          kaydetGecmis();
+          kaydetBelge();
           return;
         }
-        const path = duvarPath.current;
         if (path) {
           path.add(p);
         } else {
-          duvarPath.current = new import_paper.default.Path({ segments: [bas, p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round" });
+          duvarPath.current = new import_paper.default.Path({ segments: [bas, p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round", data: { duvar: true } });
         }
+        kolonKoy(p);
         duvarBas.current = p;
         kaydetGecmis();
         kaydetBelge();
@@ -51871,6 +51887,7 @@ function Editor(_props) {
       if (e.key === "Escape") {
         duvarBas.current = null;
         duvarPath.current = null;
+        setZincirVar(false);
         return;
       }
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
@@ -52019,6 +52036,7 @@ function Editor(_props) {
     if (a !== aracRef.current) {
       duvarBas.current = null;
       duvarPath.current = null;
+      setZincirVar(false);
     }
     setArac(a);
     aracRef.current = a;
@@ -52494,6 +52512,27 @@ function Editor(_props) {
               }) : /* @__PURE__ */ jsx_runtime20.jsx("p", {
                 className: "geo-note",
                 children: "Bir öğe seçince dolgu, çizgi ve kalınlık burada görünür."
+              })
+            ]
+          }),
+          zincirVar && /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+            className: "geo-zincir-bar",
+            children: [
+              /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                className: "geo-zincir-nokta"
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                children: "Süper Materyal zinciri"
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                type: "button",
+                className: "geo-btn-prim",
+                onClick: () => {
+                  duvarBas.current = null;
+                  duvarPath.current = null;
+                  setZincirVar(false);
+                },
+                children: "Bitir (Esc)"
               })
             ]
           }),

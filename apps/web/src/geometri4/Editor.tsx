@@ -8,15 +8,14 @@ import {
 } from "lucide-react";
 import { useBelgeler } from "./state/useBelgeler";
 
-type Arac = "select" | "duvar" | "kolon" | "rect" | "ellipse" | "text" | "eraser";
+type Arac = "select" | "süpermateryal" | "rect" | "ellipse" | "text" | "eraser";
 
 const GRUPLAR: { ad: string; araclar: { id: Arac; ad: string; tus: string; ikon: React.ReactNode }[] }[] = [
   { ad: "Seçim", araclar: [{ id: "select", ad: "Seç", tus: "V", ikon: <MousePointer2 size={16} /> }] },
   {
-    ad: "Materyal",
+    ad: "Süper Materyal",
     araclar: [
-      { id: "kolon", ad: "Kolon", tus: "K", ikon: <Circle size={14} /> },
-      { id: "duvar", ad: "Duvar", tus: "D", ikon: <PenLine size={16} /> },
+      { id: "süpermateryal", ad: "Süper Materyal", tus: "S", ikon: <PenLine size={16} /> },
     ],
   },
   {
@@ -62,6 +61,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const izgaraRef = useRef<HTMLCanvasElement | null>(null);
   const snapRef = useRef(true);
   const [snapAcik, setSnapAcik] = useState(true);
+  const [zincirVar, setZincirVar] = useState(false);
   const tutamDrag = useRef<string | null>(null);
   const duvarBas = useRef<paper.Point | null>(null);
   const cimbiz = useRef<{ item: paper.Path; a: paper.CurveLocation; b: paper.CurveLocation; surukle: boolean } | null>(null);
@@ -148,10 +148,16 @@ export function Editor(_props: { t?: (k: string) => string }) {
     ta.onMouseDown = (e: paper.ToolEvent) => {
       const a = aracRef.current;
       let p = e.point;
-      if (a === "duvar" || a === "kolon") {
-        const st = 32, R = 8 / Math.max(0.01, view.zoom);
-        const soft = (v: number) => { const t = Math.round(v / st) * st; const d = Math.abs(t - v); if (d >= R) return v; const k = 1 - d / R; return v + (t - v) * (k * k); };
-        if (snapRef.current) p = new paper.Point(soft(p.x), soft(p.y));
+      let snapli = false;
+      if (a === "süpermateryal") {
+        const st = 32, R = 10 / Math.max(0.01, view.zoom);
+        const yumusak = (v: number) => {
+          const t = Math.round(v / st) * st; const d = Math.abs(t - v);
+          if (d >= R) return v;
+          snapli = true;
+          return t; // sert snap: tam noktaya oturur
+        };
+        if (snapRef.current) { const q = new paper.Point(yumusak(p.x), yumusak(p.y)); p = q; }
       }
       if (boslukRef.current) { sonRef.current = p; return; }
       if (a === "select") {
@@ -173,24 +179,32 @@ export function Editor(_props: { t?: (k: string) => string }) {
           }
         } else if (!e.modifiers.shift) seciliRef.current = [];
         secimYenile();
-      } else if (a === "kolon") {
-        new paper.Path({ segments: [p], strokeColor: null, fillColor: null, data: { kolon: true } });
-        kaydetGecmis(); kaydetBelge();
-      } else if (a === "duvar") {
-        // tik-tik zincir: onceki noktadan bu noktaya duvar (kalin, ekran sabit kalinlik)
+      } else if (a === "süpermateryal") {
+        // Süper Materyal: tek araç, tık-tık zincir. Kolonlar otomatik (segment noktaları = duvar uçları),
+        // ilk kolona tık = döngüyü kapat, Esc = bitir.
+        const path = duvarPath.current;
+        if (path && path.segments.length >= 2) {
+          const ilk = path.firstSegment!.point;
+          if (ilk.getDistance(p) <= 12 / view.zoom) { path.closed = true; duvarBas.current = null; duvarPath.current = null; setZincirVar(false); kaydetGecmis(); kaydetBelge(); return; }
+        }
+        const kolonKoy = (pt: paper.Point) => {
+          // kolon: kucuk halka (kalici, duvarin dugumu)
+          new paper.Path.Circle({ center: pt, radius: 4.5 / view.zoom, fillColor: "#ffffff", strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, data: { kolon: true } });
+        };
         const bas = duvarBas.current;
         if (!bas) {
-          // yeni duvar baslangici: kolon noktasi
           duvarBas.current = p;
-          const yeni = new paper.Path({ segments: [p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round" });
-          duvarPath.current = yeni;
+          duvarPath.current = new paper.Path({ segments: [p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round", data: { duvar: true } });
+          kolonKoy(p);
+          setZincirVar(true);
+          kaydetGecmis(); kaydetBelge();
           return;
         }
-        const path = duvarPath.current;
         if (path) { path.add(p); }
         else {
-          duvarPath.current = new paper.Path({ segments: [bas, p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round" });
+          duvarPath.current = new paper.Path({ segments: [bas, p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round", data: { duvar: true } });
         }
+        kolonKoy(p);
         duvarBas.current = p;
         kaydetGecmis(); kaydetBelge();
       } else if (a === "eraser") {
@@ -326,7 +340,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
       const tg = (e.target as HTMLElement | null)?.tagName ?? "";
       if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT") return;
       if (e.key === " ") { boslukRef.current = true; return; }
-      if (e.key === "Escape") { duvarBas.current = null; duvarPath.current = null; return; }
+      if (e.key === "Escape") { duvarBas.current = null; duvarPath.current = null; setZincirVar(false); return; }
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
       if (mod && k === "z") {
         e.preventDefault();
@@ -448,7 +462,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   }, []);
 
   function aracSec(a: Arac) {
-    if (a !== aracRef.current) { duvarBas.current = null; duvarPath.current = null; }
+    if (a !== aracRef.current) { duvarBas.current = null; duvarPath.current = null; setZincirVar(false); }
     setArac(a); aracRef.current = a;
   }
   /** Yumusak izgara yapistirma: ekran uzakligi R px icindeyse orantili ceker (dunya adimi 32) */
@@ -623,6 +637,15 @@ export function Editor(_props: { t?: (k: string) => string }) {
             </aside>
           )}
 
+          {zincirVar && (
+            <div className="geo-zincir-bar">
+              <span className="geo-zincir-nokta" />
+              <span>Süper Materyal zinciri</span>
+              <button type="button" className="geo-btn-prim" onClick={() => { duvarBas.current = null; duvarPath.current = null; setZincirVar(false); }}>
+                Bitir (Esc)
+              </button>
+            </div>
+          )}
           <div className="geo-zoom-float">
             <button type="button" className="geo-tool" title="Uzaklaş" aria-label="Uzaklaş" onClick={() => yakinlastir(-1)}><ZoomOut size={15} /></button>
             <span className="geo-zoom-yazi">{zoom}%</span>
