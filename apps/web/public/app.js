@@ -51554,6 +51554,7 @@ function Editor(_props) {
   const duvarBas = import_react20.useRef(null);
   const snapSonRef = import_react20.useRef(null);
   const kutuRef = import_react20.useRef(null);
+  const imlecRef = import_react20.useRef(null);
   const cimbiz = import_react20.useRef(null);
   const duvarPath = import_react20.useRef(null);
   const tutamBas = import_react20.useRef(null);
@@ -51634,6 +51635,9 @@ function Editor(_props) {
     };
     view.__kaydetBelge = kaydetBelge;
     const ta = new import_paper.default.Tool;
+    ta.onMouseMove = (e) => {
+      imlecRef.current = e.point;
+    };
     ta.onMouseDown = (e) => {
       const a = aracRef.current;
       let p = e.point;
@@ -51735,8 +51739,23 @@ function Editor(_props) {
         }
         const bas = duvarBas.current;
         if (!bas) {
-          duvarBas.current = p;
-          duvarPath.current = new import_paper.default.Path({ segments: [p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round", data: { duvar: true } });
+          const hb = import_paper.default.project.hitTest(p, { stroke: true, tolerance: 10 / view.zoom });
+          let basN = p;
+          if (hb && hb.item instanceof import_paper.default.Path && hb.item.data?.duvar && hb.location) {
+            try {
+              const loc = hb.location;
+              const ice = loc.path;
+              const off = loc.offset;
+              if (ice) {
+                const parca = ice.splitAt(off);
+                if (parca) {
+                  basN = parca.firstSegment ? parca.firstSegment.point.clone() : p;
+                }
+              }
+            } catch {}
+          }
+          duvarBas.current = basN;
+          duvarPath.current = new import_paper.default.Path({ segments: [basN], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round", data: { duvar: true } });
           setZincirVar(true);
           kaydetGecmis();
           kaydetBelge();
@@ -51771,9 +51790,9 @@ function Editor(_props) {
       } else {
         let it;
         if (a === "rect") {
-          it = new import_paper.default.Path.Rectangle({ rectangle: new import_paper.default.Rectangle(p.x, p.y, 0, 0), strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, fillColor: "#4a7fc0" });
+          it = new import_paper.default.Path.Rectangle({ rectangle: new import_paper.default.Rectangle(p.x, p.y, 0, 0), strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, fillColor: "#4a7fc0", data: { duvar: true } });
         } else if (a === "ellipse") {
-          it = new import_paper.default.Path.Ellipse({ rectangle: new import_paper.default.Rectangle(p.x, p.y, 0, 0), strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, fillColor: "#4a7fc0" });
+          it = new import_paper.default.Path.Ellipse({ rectangle: new import_paper.default.Rectangle(p.x, p.y, 0, 0), strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, fillColor: "#4a7fc0", data: { duvar: true } });
         } else {
           return;
         }
@@ -51995,7 +52014,7 @@ function Editor(_props) {
         import_paper.default.project?.clear();
       } catch {}
     };
-  }, []);
+  }, [B.aktif?.id]);
   import_react20.useEffect(() => {
     const t = kapRef.current;
     if (!t)
@@ -52102,6 +52121,18 @@ function Editor(_props) {
               }
             }
           }
+          if (aracRef.current === "süpermateryal" && duvarBas.current && imlecRef.current) {
+            const a = v.projectToView(duvarBas.current), b = v.projectToView(imlecRef.current);
+            g.save();
+            g.setLineDash([6, 4]);
+            g.strokeStyle = "#ff5da2";
+            g.lineWidth = 1.6;
+            g.beginPath();
+            g.moveTo(a.x, a.y);
+            g.lineTo(b.x, b.y);
+            g.stroke();
+            g.restore();
+          }
           if (kutuRef.current) {
             const k = kutuRef.current;
             const a = v.projectToView(new import_paper.default.Point(k.x0, k.y0)), b = v.projectToView(new import_paper.default.Point(k.x1, k.y1));
@@ -52155,7 +52186,7 @@ function Editor(_props) {
       iptal = true;
       cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [B.aktif?.id]);
   function aracSec(a) {
     if (a !== aracRef.current) {
       duvarBas.current = null;
@@ -52200,6 +52231,30 @@ function Editor(_props) {
       console.error("boolein", e);
     }
   }
+  function ayir() {
+    const sel = seciliRef.current.filter((x) => x instanceof import_paper.default.CompoundPath);
+    if (!sel.length)
+      return;
+    const cikti = [];
+    for (const c of sel) {
+      try {
+        const parcalar = c.children?.slice() ?? [];
+        for (const p of parcalar) {
+          p.fillColor = c.fillColor;
+          p.strokeColor = c.strokeColor;
+          p.insertAbove(c);
+          cikti.push(p);
+        }
+        c.remove();
+      } catch {}
+    }
+    if (cikti.length) {
+      seciliRef.current = cikti;
+      yeniRef.current();
+      import_paper.default.view.__kaydet?.();
+      import_paper.default.view.__kaydetBelge?.();
+    }
+  }
   function yakinlastir(d) {
     const v = import_paper.default.view;
     if (!v)
@@ -52222,6 +52277,29 @@ function Editor(_props) {
     a.href = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" }));
     a.download = "sakai.svg";
     a.click();
+  }
+  function svgAc() {
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = ".svg,image/svg+xml";
+    inp.onchange = () => {
+      const f = inp.files?.[0];
+      if (!f)
+        return;
+      f.text().then((xml) => {
+        try {
+          const it = import_paper.default.project.importSVG(xml, { insert: true, expandShapes: false });
+          if (it) {
+            it.position = new import_paper.default.Point(100, 100);
+          }
+          import_paper.default.view.__kaydet?.();
+          import_paper.default.view.__kaydetBelge?.();
+        } catch (e) {
+          console.error("svgAc", e);
+        }
+      });
+    };
+    inp.click();
   }
   function jsonIndir() {
     const s = import_paper.default.view.__temizJson?.() ?? JSON.stringify(import_paper.default.project.exportJSON());
@@ -52320,6 +52398,16 @@ function Editor(_props) {
                 "aria-label": "JSON indir",
                 onClick: jsonIndir,
                 children: /* @__PURE__ */ jsx_runtime20.jsx(FilePlusCorner, {
+                  size: 13
+                })
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                type: "button",
+                className: "geo-sekme-ekle",
+                title: "SVG içe aktar",
+                "aria-label": "SVG aç",
+                onClick: svgAc,
+                children: /* @__PURE__ */ jsx_runtime20.jsx(FolderOpen, {
                   size: 13
                 })
               }),
@@ -52627,6 +52715,12 @@ function Editor(_props) {
                             className: "geo-btn",
                             onClick: () => boolein("exclude"),
                             children: "Dışla"
+                          }),
+                          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                            type: "button",
+                            className: "geo-btn",
+                            onClick: ayir,
+                            children: "Ayır"
                           })
                         ]
                       })

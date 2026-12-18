@@ -4,7 +4,7 @@ import paper from "paper";
 import {
   MousePointer2, PenLine, Square, Circle, Type, Eraser,
   Undo2, Redo2, ZoomIn, ZoomOut, Download, PanelLeft, PanelRight, Maximize2, Magnet,
-  Plus, X, FilePlus2, Image as ImageIcon,
+  Plus, X, FilePlus2, Image as ImageIcon, FolderOpen,
 } from "lucide-react";
 import { useBelgeler } from "./state/useBelgeler";
 
@@ -66,6 +66,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const duvarBas = useRef<paper.Point | null>(null);
   const snapSonRef = useRef<paper.Point | null>(null);
   const kutuRef = useRef<{ x0: number; y0: number; x1: number; y1: number; shift: boolean } | null>(null);
+  const imlecRef = useRef<paper.Point | null>(null);
   const cimbiz = useRef<{ item: paper.Path; a: paper.CurveLocation; b: paper.CurveLocation; surukle: boolean } | null>(null);
   const duvarPath = useRef<paper.Path | null>(null);
   const tutamBas = useRef<{ p: paper.Point; b: paper.Rectangle } | null>(null);
@@ -143,6 +144,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     (view as unknown as { __kaydetBelge: () => void }).__kaydetBelge = kaydetBelge;
 
     const ta = new paper.Tool();
+    ta.onMouseMove = (e: paper.ToolEvent) => { imlecRef.current = e.point; };
     ta.onMouseDown = (e: paper.ToolEvent) => {
       const a = aracRef.current;
       let p = e.point;
@@ -216,8 +218,21 @@ export function Editor(_props: { t?: (k: string) => string }) {
         }
         const bas = duvarBas.current;
         if (!bas) {
-          duvarBas.current = p;
-          duvarPath.current = new paper.Path({ segments: [p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round", data: { duvar: true } });
+          // T-baglanti: var olan bir materyalin govdesine tikla -> o duvari bol (dugum), zinciri oradan baslat
+          const hb = paper.project.hitTest(p, { stroke: true, tolerance: 10 / view.zoom });
+          let basN = p;
+          if (hb && hb.item instanceof paper.Path && (hb.item as unknown as { data?: { duvar?: boolean } }).data?.duvar && hb.location) {
+            try {
+              const loc = hb.location;
+              const ice = loc.path; const off = loc.offset;
+              if (ice) {
+                const parca = ice.splitAt(off);
+                if (parca) { basN = parca.firstSegment ? parca.firstSegment.point.clone() : p; }
+              }
+            } catch { /* */ }
+          }
+          duvarBas.current = basN;
+          duvarPath.current = new paper.Path({ segments: [basN], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round", data: { duvar: true } });
           setZincirVar(true);
           kaydetGecmis(); kaydetBelge();
           return;
@@ -244,9 +259,9 @@ export function Editor(_props: { t?: (k: string) => string }) {
         // cizim araclari
         let it: paper.Path;
         if (a === "rect") {
-          it = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(p.x, p.y, 0, 0), strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, fillColor: "#4a7fc0" });
+          it = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(p.x, p.y, 0, 0), strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, fillColor: "#4a7fc0", data: { duvar: true } });
         } else if (a === "ellipse") {
-          it = new paper.Path.Ellipse({ rectangle: new paper.Rectangle(p.x, p.y, 0, 0), strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, fillColor: "#4a7fc0" });
+          it = new paper.Path.Ellipse({ rectangle: new paper.Rectangle(p.x, p.y, 0, 0), strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, fillColor: "#4a7fc0", data: { duvar: true } });
         } else {
           return;
         }
@@ -419,8 +434,9 @@ export function Editor(_props: { t?: (k: string) => string }) {
       hazirRef.current = false;
       try { paper.project?.clear(); } catch { /* */ }
     };
+    // belge gelince canvas olusur -> paper.setup yeniden (bos LS ile ilk acilista setup kacmasin)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [B.aktif?.id]);
 
   // --- pencere boyutu
   useEffect(() => {
@@ -513,6 +529,14 @@ export function Editor(_props: { t?: (k: string) => string }) {
               }
             }
           }
+          // Super Materyal zincir onizlemesi: son kolondan imlece kesikli cizgi
+          if (aracRef.current === "süpermateryal" && duvarBas.current && imlecRef.current) {
+            const a = v.projectToView(duvarBas.current), b = v.projectToView(imlecRef.current);
+            g.save(); g.setLineDash([6, 4]);
+            g.strokeStyle = "#ff5da2"; g.lineWidth = 1.6;
+            g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+            g.restore();
+          }
           // secim kutusu (lastik bant): ekran koordinati
           if (kutuRef.current) {
             const k = kutuRef.current;
@@ -548,7 +572,9 @@ export function Editor(_props: { t?: (k: string) => string }) {
     };
     raf = requestAnimationFrame(ciz);
     return () => { iptal = true; cancelAnimationFrame(raf); };
-  }, []);
+    // belge degisince canvas yeniden olusur -> overlay dongusu yeniden baslamali
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [B.aktif?.id]);
 
   function aracSec(a: Arac) {
     if (a !== aracRef.current) { duvarBas.current = null; duvarPath.current = null; setZincirVar(false); }
@@ -586,6 +612,25 @@ export function Editor(_props: { t?: (k: string) => string }) {
       (paper.view as unknown as { __kaydetBelge?: () => void }).__kaydetBelge?.();
     } catch (e) { console.error("boolein", e); }
   }
+  /** Bileşik (compound) path'i parçalarına ayır */
+  function ayir() {
+    const sel = seciliRef.current.filter((x) => x instanceof paper.CompoundPath) as paper.CompoundPath[];
+    if (!sel.length) return;
+    const cikti: paper.Item[] = [];
+    for (const c of sel) {
+      try {
+        const parcalar = c.children?.slice() ?? [];
+        for (const p of parcalar) { (p as paper.Path).fillColor = c.fillColor; (p as paper.Path).strokeColor = c.strokeColor; p.insertAbove(c); cikti.push(p); }
+        c.remove();
+      } catch { /* */ }
+    }
+    if (cikti.length) {
+      seciliRef.current = cikti;
+      yeniRef.current();
+      (paper.view as unknown as { __kaydet?: () => void }).__kaydet?.();
+      (paper.view as unknown as { __kaydetBelge?: () => void }).__kaydetBelge?.();
+    }
+  }
   function yakinlastir(d: number) {
     const v = paper.view; if (!v) return;
     v.zoom = Math.max(0.05, Math.min(80, v.zoom * Math.pow(1.08, d)));
@@ -600,6 +645,22 @@ export function Editor(_props: { t?: (k: string) => string }) {
   function svgIndir() {
     const s = paper.project.exportSVG({ asString: true }) as string;
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" })); a.download = "sakai.svg"; a.click();
+  }
+  function svgAc() {
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.accept = ".svg,image/svg+xml";
+    inp.onchange = () => {
+      const f = inp.files?.[0]; if (!f) return;
+      void f.text().then((xml) => {
+        try {
+          const it = paper.project.importSVG(xml, { insert: true, expandShapes: false });
+          if (it) { it.position = new paper.Point(100, 100); }
+          (paper.view as unknown as { __kaydet?: () => void }).__kaydet?.();
+          (paper.view as unknown as { __kaydetBelge?: () => void }).__kaydetBelge?.();
+        } catch (e) { console.error("svgAc", e); }
+      });
+    };
+    inp.click();
   }
   function jsonIndir() {
     const s = (paper.view as unknown as { __temizJson?: () => string }).__temizJson?.() ?? JSON.stringify(paper.project.exportJSON());
@@ -625,6 +686,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
         {B.aktif && (<>
           <button type="button" className="geo-sekme-ekle" title="SVG indir" aria-label="SVG indir" onClick={svgIndir}><Download size={13} /></button>
           <button type="button" className="geo-sekme-ekle" title="JSON indir" aria-label="JSON indir" onClick={jsonIndir}><FilePlus2 size={13} /></button>
+          <button type="button" className="geo-sekme-ekle" title="SVG içe aktar" aria-label="SVG aç" onClick={svgAc}><FolderOpen size={13} /></button>
           <button type="button" className="geo-sekme-ekle" title="PNG indir" aria-label="PNG indir" onClick={pngIndir}><ImageIcon size={13} /></button>
         </>)}
         <button type="button" className="geo-sekme-ekle" data-on={sagAcik ? 1 : 0} title="Özellikler paneli" aria-label="Özellikler paneli" onClick={() => setSagAcik((v) => !v)}><PanelRight size={13} /></button>
@@ -716,6 +778,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
                         <button type="button" className="geo-btn" onClick={() => boolein("subtract")}>Çıkar</button>
                         <button type="button" className="geo-btn" onClick={() => boolein("intersect")}>Kesiştir</button>
                         <button type="button" className="geo-btn" onClick={() => boolein("exclude")}>Dışla</button>
+                        <button type="button" className="geo-btn" onClick={ayir}>Ayır</button>
                       </div>
                     </>
                   )}
