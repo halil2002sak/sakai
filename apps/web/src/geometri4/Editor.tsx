@@ -4,9 +4,9 @@ import paper from "paper";
 import {
   MousePointer2, PenLine, Square, Circle, Type, Eraser,
   Undo2, Redo2, ZoomIn, ZoomOut, Download, PanelLeft, PanelRight, Maximize2, Magnet,
-  Plus, X, FilePlus2, Image as ImageIcon, FolderOpen,
+  Plus, X, FilePlus2, Image as ImageIcon, FolderOpen, ArrowLeft, ChevronLeft, ChevronRight, Trash2, BookOpen,
 } from "lucide-react";
-import { useBelgeler } from "./state/useBelgeler";
+import { useDefterler, SAYFA_W, SAYFA_H } from "./state/useDefterler";
 
 type Arac = "select" | "süpermateryal" | "rect" | "ellipse" | "text" | "eraser";
 
@@ -34,11 +34,18 @@ const GRUPLAR: { ad: string; araclar: { id: Arac; ad: string; tus: string; ikon:
   { ad: "Sil", araclar: [{ id: "eraser", ad: "Silgi", tus: "X", ikon: <Eraser size={16} /> }] },
 ];
 
-const BOYUT = 1024;
+const BOYUT = SAYFA_W;
+const BOYUT_H = SAYFA_H;
 const PALETTE = ["#4a7fc0", "#e05a5a", "#4caf50", "#f0a030", "#9b59b6", "#22b8cf", "#1b1b19", "#ffffff"];
 
 export function Editor(_props: { t?: (k: string) => string }) {
-  const B = useBelgeler();
+  const D = useDefterler();
+  // --- görünüm durumu: kitaplik -> masa (defter acik) -> sayfa (tam ekran Paper.js)
+  const [acikDefterId, setAcikDefterId] = useState<string | null>(null);
+  const [acikSayfaId, setAcikSayfaId] = useState<string | null>(null);
+  // kaydetten donerken masa gorunumu hic kapanmasin diye: sayfa tam ekran üstte acilir
+  const acikDefter = D.defterler.find((d) => d.id === acikDefterId) ?? null;
+  const acikSayfa = acikDefter?.sayfalar.find((s) => s.id === acikSayfaId) ?? null;
   const kapRef = useRef<HTMLDivElement | null>(null);
   const cvRef = useRef<HTMLCanvasElement | null>(null);
   const aracRef = useRef<Arac>("select");
@@ -52,6 +59,9 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [sagAcik, setSagAcik] = useState(true);
   const aktifIdRef = useRef("");
   const hazirRef = useRef(false);
+  // defter/sayfa veri yazicilari ref'ten (Paper efekti kapanis taze kalsin)
+  const Dref = useRef(D);
+  Dref.current = D;
   const seciliRef = useRef<paper.Item[]>([]);
   const cizenRef = useRef<paper.Path | null>(null);
   const basRef = useRef<paper.Point | null>(null);
@@ -141,7 +151,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     const temizJson = () => paper.project.exportJSON();
     (view as unknown as { __temizJson: () => string }).__temizJson = temizJson;
     const kaydetBelge = () => {
-      try { if (aktifIdRef.current) B.belgeYaz(aktifIdRef.current, temizJson()); } catch { /* */ }
+      try { if (aktifIdRef.current) { const [did, sid] = aktifIdRef.current.split("|"); if (did && sid) Dref.current.sayfaYaz(did, sid, temizJson()); } } catch { /* */ }
     };
     (view as unknown as { __kaydetBelge: () => void }).__kaydetBelge = kaydetBelge;
 
@@ -438,7 +448,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     };
     // belge gelince canvas olusur -> paper.setup yeniden (bos LS ile ilk acilista setup kacmasin)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [B.aktif?.id]);
+  }, [acikSayfaId]);
 
   // --- pencere boyutu
   useEffect(() => {
@@ -452,18 +462,19 @@ export function Editor(_props: { t?: (k: string) => string }) {
 
   // --- belge yukleme
   useEffect(() => {
-    if (!B.aktif || !hazirRef.current) return;
-    if (aktifIdRef.current === B.aktif.id) return;
-    aktifIdRef.current = B.aktif.id;
+    if (!acikSayfaId || !acikSayfa || !acikDefterId || !hazirRef.current) return;
+    const anahtar = `${acikDefterId}|${acikSayfaId}`;
+    if (aktifIdRef.current === anahtar) return;
+    aktifIdRef.current = anahtar;
     setYukleniyor(true);
     const tm = window.setTimeout(() => {
       try {
         paper.project.clear();
-        const veri = B.aktif!.svg;
+        const veri = acikSayfa.veri;
         if (veri && veri.trim().startsWith("{")) paper.project.importJSON(veri);
         // acilista %100: kagit merkezde, kutuya sigar; zoom kontrolleri de buradan gider
         paper.view.zoom = 1;
-        paper.view.center = new paper.Point(BOYUT / 2, BOYUT / 2);
+        paper.view.center = new paper.Point(BOYUT / 2, BOYUT_H / 2);
         paper.view.update();
         setZoom(100);
       } catch { /* */ }
@@ -472,19 +483,20 @@ export function Editor(_props: { t?: (k: string) => string }) {
     }, 120);
     return () => window.clearTimeout(tm);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [B.aktif?.id]);
+  }, [acikSayfaId, acikDefterId]);
 
-  // --- gunluk kaydet (debounce 500ms)
+  // --- gunluk kaydet (800ms) — arka planda sessiz
   useEffect(() => {
-    if (!B.aktif) return;
+    if (!acikSayfaId) return;
     const id = window.setInterval(() => {
       try {
-        if (aktifIdRef.current) B.belgeYaz(aktifIdRef.current, JSON.stringify(paper.project.exportJSON()));
+        const [did, sid] = aktifIdRef.current.split("|");
+        if (did && sid) Dref.current.sayfaYaz(did, sid, JSON.stringify(paper.project.exportJSON()));
       } catch { /* */ }
     }, 800);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [B.aktif?.id]);
+  }, [acikSayfaId]);
 
   // noktali izgara overlay (ekran uzayi; view.zoom/center'a gore)
   useEffect(() => {
@@ -574,7 +586,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     return () => { iptal = true; cancelAnimationFrame(raf); };
     // belge degisince canvas yeniden olusur -> overlay dongusu yeniden baslamali
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [B.aktif?.id]);
+  }, [acikSayfaId]);
 
   function aracSec(a: Arac) {
     if (a !== aracRef.current) { duvarBas.current = null; duvarPath.current = null; setZincirVar(false); }
@@ -639,13 +651,13 @@ export function Editor(_props: { t?: (k: string) => string }) {
   function zoomAyarla(p: number) {
     const v = paper.view; if (!v) return;
     v.zoom = Math.max(0.05, Math.min(80, p / 100));
-    v.center = new paper.Point(BOYUT / 2, BOYUT / 2);
+    v.center = new paper.Point(BOYUT / 2, BOYUT_H / 2);
     setZoom(Math.round(v.zoom * 100));
     setZoomListe(false);
   }
   function sigdir() {
     const v = paper.view; if (!v) return;
-    v.zoom = 1; v.center = new paper.Point(BOYUT / 2, BOYUT / 2);
+    v.zoom = 1; v.center = new paper.Point(BOYUT / 2, BOYUT_H / 2);
     setZoom(100);
     setZoomListe(false);
   }
@@ -692,39 +704,83 @@ export function Editor(_props: { t?: (k: string) => string }) {
     cv.toBlob((b) => { if (!b) return; const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "sakai.png"; a.click(); }, "image/png");
   }
 
-  return (
-    <div className="geo-edit geo-svgedit">
-      <div className="geo-sekmeler">
-        <button type="button" className="geo-sekme-ekle" data-on={solAcik ? 1 : 0} title="Araç paneli" aria-label="Araç paneli" onClick={() => setSolAcik((v) => !v)}><PanelLeft size={13} /></button>
-        {B.belgeler.map((b) => (
-          <div key={b.id} className={`geo-sekme ${b.id === B.aktif?.id ? "aktif" : ""}`} onClick={() => B.belgeSec(b.id)} title={b.ad}>
-            <span className="geo-sekme-ad" onDoubleClick={() => { const y = prompt("Belge adı", b.ad); if (y?.trim()) B.belgeAd(b.id, y.trim()); }}>{b.ad}</span>
-            <button type="button" className="geo-sekme-x" aria-label="Kapat" onClick={(e) => { e.stopPropagation(); B.belgeKapat(b.id); }}><X size={10} /></button>
+  /** sayfayi masada 1 tuval (A4) + boslukla kopruleyerek kucuk PNG uretir (pasif onizleme) */
+  function onizlemeAl(): Promise<string> {
+    return new Promise((resolve) => {
+      const cv = document.createElement("canvas");
+      const k = 0.36; // ~286×404
+      cv.width = Math.round(BOYUT * k); cv.height = Math.round(BOYUT_H * k);
+      const g = cv.getContext("2d");
+      if (!g) { resolve(""); return; }
+      g.fillStyle = "#ffffff"; g.fillRect(0, 0, cv.width, cv.height);
+      const src = cvRef.current;
+      if (src) { try { g.drawImage(src, 0, 0, cv.width, cv.height); } catch { /* */ } }
+      resolve(cv.toDataURL("image/png"));
+    });
+  }
+  async function kaydetCik() {
+    if (!acikDefterId || !acikSayfaId) return;
+    try {
+      const veri = JSON.stringify(paper.project.exportJSON());
+      const onizleme = await onizlemeAl();
+      D.sayfaYaz(acikDefterId, acikSayfaId, veri, onizleme);
+    } catch { /* */ }
+    aktifIdRef.current = "";
+    setAcikSayfaId(null);
+  }
+  function sayfaAc(defterId: string, sayfaId: string) {
+    setAcikDefterId(defterId);
+    setAcikSayfaId(sayfaId);
+  }
+
+  // ============ KITAPLIK ============
+  if (!acikDefterId) {
+    return (
+      <div className="geo-edit geo-svgedit geo-defter">
+        <div className="geo-df-bas">
+          <BookOpen size={16} />
+          <span>Kitaplık</span>
+          <span className="geo-df-bas-not">Defterlerin — bir deftere tıkla, aç ve sayfaları arasında gez.</span>
+        </div>
+        <div className="geo-df-kitaplik">
+          {D.defterler.map((d) => (
+            <button key={d.id} type="button" className="geo-df-kart" onClick={() => setAcikDefterId(d.id)} title={d.ad}>
+              <span className="geo-df-kart-sirt" style={{ background: d.renk }} />
+              <span className="geo-df-kart-ad">{d.ad}</span>
+              <span className="geo-df-kart-alt">{d.sayfalar.length} sayfa</span>
+              <span className="geo-df-kart-sayi">{d.sayfalar.length}</span>
+            </button>
+          ))}
+          <button type="button" className="geo-df-kart geo-df-kart-yeni" onClick={() => D.defterEkle()}>
+            <Plus size={22} />
+            <span>Yeni defter</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ============ SAYFA TAM EKRAN (Paper.js) ============
+  if (acikDefter && acikSayfaId) {
+    const sayfaIdx = acikDefter.sayfalar.findIndex((s) => s.id === acikSayfaId);
+    return (
+      <div className="geo-edit geo-svgedit">
+        <div className="geo-sekmeler">
+          <button type="button" className="geo-sekme-ekle" data-on={solAcik ? 1 : 0} title="Araç paneli" aria-label="Araç paneli" onClick={() => setSolAcik((v) => !v)}><PanelLeft size={13} /></button>
+          <button type="button" className="geo-sekme-ekle geo-df-geri" title="Kaydet ve çık" aria-label="Kaydet ve çık" onClick={kaydetCik}><ArrowLeft size={13} /></button>
+          <div className="geo-df-yol">
+            <span className="geo-df-yol-defter">{acikDefter.ad}</span>
+            <span className="geo-df-yol-ay">·</span>
+            <span>Sayfa {sayfaIdx + 1}</span>
           </div>
-        ))}
-        <button type="button" className="geo-sekme-ekle" title="Yeni belge" aria-label="Yeni belge" onClick={() => B.belgeEkle("{}")}><Plus size={13} /></button>
-        <span style={{ flex: 1 }} />
-        {B.aktif && (<>
+          <span style={{ flex: 1 }} />
           <button type="button" className="geo-sekme-ekle" title="SVG indir" aria-label="SVG indir" onClick={svgIndir}><Download size={13} /></button>
           <button type="button" className="geo-sekme-ekle" title="JSON indir" aria-label="JSON indir" onClick={jsonIndir}><FilePlus2 size={13} /></button>
           <button type="button" className="geo-sekme-ekle" title="SVG içe aktar" aria-label="SVG aç" onClick={svgAc}><FolderOpen size={13} /></button>
           <button type="button" className="geo-sekme-ekle" title="PNG indir" aria-label="PNG indir" onClick={pngIndir}><ImageIcon size={13} /></button>
-        </>)}
-        <button type="button" className="geo-sekme-ekle" data-on={sagAcik ? 1 : 0} title="Özellikler paneli" aria-label="Özellikler paneli" onClick={() => setSagAcik((v) => !v)}><PanelRight size={13} /></button>
-      </div>
-
-      {!B.aktif ? (
-        <div className="geo-svg-bos">
-          <div className="geo-svg-bos-kutu">
-            <ImageIcon size={30} />
-            <div className="geo-svg-bos-ad">Boş</div>
-            <p>Açık bir belge yok.</p>
-            <div className="geo-svg-bos-btn">
-              <button type="button" className="geo-btn-prim" onClick={() => B.belgeEkle("{}")}><FilePlus2 size={14} /> Yeni belge</button>
-            </div>
-          </div>
+          <button type="button" className="geo-sekme-ekle" data-on={sagAcik ? 1 : 0} title="Özellikler paneli" aria-label="Özellikler paneli" onClick={() => setSagAcik((v) => !v)}><PanelRight size={13} /></button>
         </div>
-      ) : (
+
         <div className="geo-svgedit-govde">
           {solAcik && (
             <aside className="geo-svg-tools">
@@ -839,7 +895,67 @@ export function Editor(_props: { t?: (k: string) => string }) {
             </div>
           </div>
         </div>
-      )}
+      </div>
+    );
+  }
+
+  // ============ MASA (defter acik — sayfalar) ============
+  const idx = acikDefter ? Math.max(0, acikDefter.sayfalar.findIndex((s) => s.id === acikSayfaId)) : 0;
+  const sayfalar = acikDefter?.sayfalar ?? [];
+  const sayfa = sayfalar[idx] ?? null;
+  return (
+    <div className="geo-edit geo-svgedit geo-defter">
+      <div className="geo-df-bas">
+        <button type="button" className="geo-df-geri-btn" onClick={() => { setAcikDefterId(null); setAcikSayfaId(null); }}><ChevronLeft size={14} /> Kitaplık</button>
+        <span className="geo-df-bas-ad">{acikDefter?.ad}</span>
+        <span className="geo-df-bas-not">{sayfalar.length} sayfa · A4</span>
+        <span style={{ flex: 1 }} />
+        <button type="button" className="geo-df-sil" title="Defteri sil" onClick={() => {
+          if (!acikDefter || !confirm(`"${acikDefter.ad}" defteri silinsin mi?`)) return;
+          D.defterSil(acikDefter.id); setAcikDefterId(null);
+        }}><Trash2 size={13} /></button>
+      </div>
+      <div className="geo-df-masa">
+        {sayfalar.length === 0 && (
+          <div className="geo-df-bos">Defter boş — yeni sayfa ekle.</div>
+        )}
+        {sayfa && (
+          <>
+            <button type="button" className="geo-df-ok" aria-label="Önceki sayfa" disabled={idx <= 0} onClick={() => setAcikSayfaId(sayfalar[Math.max(0, idx - 1)]!.id)}><ChevronLeft size={22} /></button>
+            <div className="geo-df-yaprak" title="Açmak için tıkla" onClick={() => sayfaAc(acikDefter!.id, sayfa.id)}>
+              {sayfa.onizleme ? (
+                <img src={sayfa.onizleme} alt={`Sayfa ${idx + 1}`} draggable={false} />
+              ) : (
+                <div className="geo-df-bos-yaprak">
+                  <ImageIcon size={26} />
+                  <span>Sayfa {idx + 1}</span>
+                  <span className="geo-df-bos-not">Boş — düzenlemek için tıkla</span>
+                </div>
+              )}
+              <span className="geo-df-yaprak-no">Sayfa {idx + 1}</span>
+            </div>
+            <button type="button" className="geo-df-ok" aria-label="Sonraki sayfa" disabled={idx >= sayfalar.length - 1} onClick={() => setAcikSayfaId(sayfalar[Math.min(sayfalar.length - 1, idx + 1)]!.id)}><ChevronRight size={22} /></button>
+          </>
+        )}
+      </div>
+      <div className="geo-df-alt">
+        {sayfalar.map((s, i) => (
+          <button key={s.id} type="button" className={`geo-df-kucuk ${i === idx ? "aktif" : ""}`} title={`Sayfa ${i + 1}`} onClick={() => setAcikSayfaId(s.id)}>
+            {s.onizleme ? <img src={s.onizleme} alt="" draggable={false} /> : <span className="geo-df-kucuk-bos" />}
+            <span>{i + 1}</span>
+          </button>
+        ))}
+        <button type="button" className="geo-df-kucuk geo-df-kucuk-ekle" title="Sayfa ekle" onClick={() => { if (acikDefter) { D.sayfaEkle(acikDefter.id); } }}><Plus size={15} /></button>
+        {sayfa && sayfalar.length > 1 && (
+          <button type="button" className="geo-df-kucuk geo-df-kucuk-sil" title="Bu sayfayı sil" onClick={() => {
+            if (!acikDefter || !sayfa || !confirm(`Sayfa ${idx + 1} silinsin mi?`)) return;
+            D.sayfaSil(acikDefter.id, sayfa.id);
+            const kalan = sayfalar.filter((s) => s.id !== sayfa.id);
+            if (kalan.length) setAcikSayfaId(kalan[Math.max(0, idx - 1)]!.id);
+            else setAcikSayfaId(null);
+          }}><Trash2 size={13} /></button>
+        )}
+      </div>
     </div>
   );
 }
