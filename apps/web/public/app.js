@@ -51532,6 +51532,8 @@ function Editor(_props) {
   const aracRef = import_react20.useRef("select");
   const [arac, setArac] = import_react20.useState("select");
   const [zoom, setZoom] = import_react20.useState(100);
+  const [zoomListe, setZoomListe] = import_react20.useState(false);
+  const zoomListeRef = import_react20.useRef(null);
   const [secim, setSecim] = import_react20.useState(null);
   const [yukleniyor, setYukleniyor] = import_react20.useState(false);
   const [solAcik, setSolAcik] = import_react20.useState(true);
@@ -52043,12 +52045,10 @@ function Editor(_props) {
         const veri = B.aktif.svg;
         if (veri && veri.trim().startsWith("{"))
           import_paper.default.project.importJSON(veri);
-        const vs = import_paper.default.view.viewSize;
-        const z = vs.width && vs.height ? Math.max(0.05, Math.min(8, Math.min(vs.width / BOYUT, vs.height / BOYUT))) : 1;
-        import_paper.default.view.zoom = z;
+        import_paper.default.view.zoom = 1;
         import_paper.default.view.center = new import_paper.default.Point(BOYUT / 2, BOYUT / 2);
         import_paper.default.view.update();
-        setZoom(Math.round(z * 100));
+        setZoom(100);
       } catch {}
       seciliRef.current = [];
       setYukleniyor(false);
@@ -52262,15 +52262,42 @@ function Editor(_props) {
     v.zoom = Math.max(0.05, Math.min(80, v.zoom * Math.pow(1.08, d)));
     setZoom(Math.round(v.zoom * 100));
   }
+  function zoomAyarla(p) {
+    const v = import_paper.default.view;
+    if (!v)
+      return;
+    v.zoom = Math.max(0.05, Math.min(80, p / 100));
+    v.center = new import_paper.default.Point(BOYUT / 2, BOYUT / 2);
+    setZoom(Math.round(v.zoom * 100));
+    setZoomListe(false);
+  }
   function sigdir() {
     const v = import_paper.default.view;
     if (!v)
       return;
-    const z = Math.min(v.viewSize.width / BOYUT, v.viewSize.height / BOYUT);
-    v.zoom = z;
+    v.zoom = 1;
     v.center = new import_paper.default.Point(BOYUT / 2, BOYUT / 2);
-    setZoom(Math.round(z * 100));
+    setZoom(100);
+    setZoomListe(false);
   }
+  import_react20.useEffect(() => {
+    if (!zoomListe)
+      return;
+    const kapat = (ev) => {
+      if (!zoomListeRef.current?.contains(ev.target))
+        setZoomListe(false);
+    };
+    const esc = (ev) => {
+      if (ev.key === "Escape")
+        setZoomListe(false);
+    };
+    document.addEventListener("pointerdown", kapat, true);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", kapat, true);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [zoomListe]);
   function svgIndir() {
     const s = import_paper.default.project.exportSVG({ asString: true });
     const a = document.createElement("a");
@@ -52756,43 +52783,75 @@ function Editor(_props) {
           }),
           /* @__PURE__ */ jsx_runtime20.jsxs("div", {
             className: "geo-zoom-float",
+            ref: zoomListeRef,
             children: [
-              /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                type: "button",
-                className: "geo-tool",
-                title: "Uzaklaş",
-                "aria-label": "Uzaklaş",
-                onClick: () => yakinlastir(-1),
-                children: /* @__PURE__ */ jsx_runtime20.jsx(ZoomOut, {
-                  size: 15
-                })
-              }),
-              /* @__PURE__ */ jsx_runtime20.jsxs("span", {
-                className: "geo-zoom-yazi",
+              zoomListe && /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                className: "geo-zoom-liste",
+                role: "listbox",
+                "aria-label": "Zoom değerleri",
                 children: [
-                  zoom,
-                  "%"
+                  /* @__PURE__ */ jsx_runtime20.jsxs("button", {
+                    type: "button",
+                    className: "geo-zoom-sec geo-zoom-sigdir",
+                    role: "option",
+                    onClick: sigdir,
+                    children: [
+                      /* @__PURE__ */ jsx_runtime20.jsx(Maximize2, {
+                        size: 13
+                      }),
+                      " Ekrana sığdır"
+                    ]
+                  }),
+                  Array.from({ length: 16 }, (_, i) => (i + 1) * 5).map((p) => /* @__PURE__ */ jsx_runtime20.jsxs("button", {
+                    type: "button",
+                    className: "geo-zoom-sec",
+                    role: "option",
+                    "aria-selected": zoom === p,
+                    "data-on": zoom === p ? 1 : 0,
+                    onClick: () => zoomAyarla(p),
+                    children: [
+                      p,
+                      "%"
+                    ]
+                  }, p))
                 ]
               }),
-              /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                type: "button",
-                className: "geo-tool",
-                title: "Yakınlaş",
-                "aria-label": "Yakınlaş",
-                onClick: () => yakinlastir(1),
-                children: /* @__PURE__ */ jsx_runtime20.jsx(ZoomIn, {
-                  size: 15
-                })
-              }),
-              /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                type: "button",
-                className: "geo-tool",
-                title: "Sığdır",
-                "aria-label": "Sığdır",
-                onClick: sigdir,
-                children: /* @__PURE__ */ jsx_runtime20.jsx(Maximize2, {
-                  size: 15
-                })
+              /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                className: "geo-zoom-grup",
+                children: [
+                  /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                    type: "button",
+                    className: "geo-tool",
+                    title: "Uzaklaş",
+                    "aria-label": "Uzaklaş",
+                    onClick: () => yakinlastir(-1),
+                    children: /* @__PURE__ */ jsx_runtime20.jsx(ZoomOut, {
+                      size: 15
+                    })
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsxs("button", {
+                    type: "button",
+                    className: "geo-zoom-yazi",
+                    title: "Zoom seç",
+                    "aria-label": "Zoom seç",
+                    "aria-expanded": zoomListe,
+                    onClick: () => setZoomListe((y) => !y),
+                    children: [
+                      zoom,
+                      "%"
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                    type: "button",
+                    className: "geo-tool",
+                    title: "Yakınlaş",
+                    "aria-label": "Yakınlaş",
+                    onClick: () => yakinlastir(1),
+                    children: /* @__PURE__ */ jsx_runtime20.jsx(ZoomIn, {
+                      size: 15
+                    })
+                  })
+                ]
               })
             ]
           })

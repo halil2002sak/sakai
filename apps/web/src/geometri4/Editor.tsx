@@ -44,6 +44,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const aracRef = useRef<Arac>("select");
   const [arac, setArac] = useState<Arac>("select");
   const [zoom, setZoom] = useState(100);
+  const [zoomListe, setZoomListe] = useState(false);
+  const zoomListeRef = useRef<HTMLDivElement | null>(null);
   const [secim, setSecim] = useState<{ adet: number; fill: string; stroke: string; sw: number } | null>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
   const [solAcik, setSolAcik] = useState(true);
@@ -459,13 +461,11 @@ export function Editor(_props: { t?: (k: string) => string }) {
         paper.project.clear();
         const veri = B.aktif!.svg;
         if (veri && veri.trim().startsWith("{")) paper.project.importJSON(veri);
-        // kagidi ekrana sigdir
-        const vs = paper.view.viewSize;
-        const z = vs.width && vs.height ? Math.max(0.05, Math.min(8, Math.min(vs.width / BOYUT, vs.height / BOYUT))) : 1;
-        paper.view.zoom = z;
+        // acilista %100: kagit merkezde, kutuya sigar; zoom kontrolleri de buradan gider
+        paper.view.zoom = 1;
         paper.view.center = new paper.Point(BOYUT / 2, BOYUT / 2);
         paper.view.update();
-        setZoom(Math.round(z * 100));
+        setZoom(100);
       } catch { /* */ }
       seciliRef.current = [];
       setYukleniyor(false);
@@ -636,12 +636,33 @@ export function Editor(_props: { t?: (k: string) => string }) {
     v.zoom = Math.max(0.05, Math.min(80, v.zoom * Math.pow(1.08, d)));
     setZoom(Math.round(v.zoom * 100));
   }
+  function zoomAyarla(p: number) {
+    const v = paper.view; if (!v) return;
+    v.zoom = Math.max(0.05, Math.min(80, p / 100));
+    v.center = new paper.Point(BOYUT / 2, BOYUT / 2);
+    setZoom(Math.round(v.zoom * 100));
+    setZoomListe(false);
+  }
   function sigdir() {
     const v = paper.view; if (!v) return;
-    const z = Math.min(v.viewSize.width / BOYUT, v.viewSize.height / BOYUT);
-    v.zoom = z; v.center = new paper.Point(BOYUT / 2, BOYUT / 2);
-    setZoom(Math.round(z * 100));
+    v.zoom = 1; v.center = new paper.Point(BOYUT / 2, BOYUT / 2);
+    setZoom(100);
+    setZoomListe(false);
   }
+  // zoom acilir listesi: disari tikla / Esc kapat
+  useEffect(() => {
+    if (!zoomListe) return;
+    const kapat = (ev: PointerEvent) => {
+      if (!zoomListeRef.current?.contains(ev.target as Node)) setZoomListe(false);
+    };
+    const esc = (ev: KeyboardEvent) => { if (ev.key === "Escape") setZoomListe(false); };
+    document.addEventListener("pointerdown", kapat, true);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", kapat, true);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [zoomListe]);
   function svgIndir() {
     const s = paper.project.exportSVG({ asString: true }) as string;
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" })); a.download = "sakai.svg"; a.click();
@@ -798,11 +819,24 @@ export function Editor(_props: { t?: (k: string) => string }) {
               </button>
             </div>
           )}
-          <div className="geo-zoom-float">
-            <button type="button" className="geo-tool" title="Uzaklaş" aria-label="Uzaklaş" onClick={() => yakinlastir(-1)}><ZoomOut size={15} /></button>
-            <span className="geo-zoom-yazi">{zoom}%</span>
-            <button type="button" className="geo-tool" title="Yakınlaş" aria-label="Yakınlaş" onClick={() => yakinlastir(1)}><ZoomIn size={15} /></button>
-            <button type="button" className="geo-tool" title="Sığdır" aria-label="Sığdır" onClick={sigdir}><Maximize2 size={15} /></button>
+          <div className="geo-zoom-float" ref={zoomListeRef}>
+            {zoomListe && (
+              <div className="geo-zoom-liste" role="listbox" aria-label="Zoom değerleri">
+                <button type="button" className="geo-zoom-sec geo-zoom-sigdir" role="option" onClick={sigdir}>
+                  <Maximize2 size={13} /> Ekrana sığdır
+                </button>
+                {Array.from({ length: 16 }, (_, i) => (i + 1) * 5).map((p) => (
+                  <button key={p} type="button" className="geo-zoom-sec" role="option" aria-selected={zoom === p}
+                    data-on={zoom === p ? 1 : 0} onClick={() => zoomAyarla(p)}>{p}%</button>
+                ))}
+              </div>
+            )}
+            <div className="geo-zoom-grup">
+              <button type="button" className="geo-tool" title="Uzaklaş" aria-label="Uzaklaş" onClick={() => yakinlastir(-1)}><ZoomOut size={15} /></button>
+              <button type="button" className="geo-zoom-yazi" title="Zoom seç" aria-label="Zoom seç" aria-expanded={zoomListe}
+                onClick={() => setZoomListe((y) => !y)}>{zoom}%</button>
+              <button type="button" className="geo-tool" title="Yakınlaş" aria-label="Yakınlaş" onClick={() => yakinlastir(1)}><ZoomIn size={15} /></button>
+            </div>
           </div>
         </div>
       )}
