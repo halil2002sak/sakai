@@ -51635,7 +51635,7 @@ function Editor(_props) {
         if (aktifIdRef.current) {
           const [did, sid] = aktifIdRef.current.split("|");
           if (did && sid && acikYaprakId)
-            Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", temizJson());
+            Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", JSON.stringify(temizJson()));
         }
       } catch {}
     };
@@ -51967,6 +51967,11 @@ function Editor(_props) {
     return () => ro.disconnect();
   }, []);
   import_react20.useEffect(() => {
+    if (!duzenlenen) {
+      aktifIdRef.current = "";
+    }
+  }, [duzenlenen]);
+  import_react20.useEffect(() => {
     if (!acikSayfaId || !duzYuz || !acikDefterId || !hazirRef.current)
       return;
     const anahtar = `${acikDefterId}|${acikSayfaId}`;
@@ -51978,8 +51983,19 @@ function Editor(_props) {
       try {
         import_paper.default.project.clear();
         const veri = duzYuz.s.veri;
-        if (veri && veri.trim().startsWith("{"))
-          import_paper.default.project.importJSON(veri);
+        let d = veri;
+        try {
+          for (let i = 0;i < 3 && typeof d === "string"; i++) {
+            const t = d.trim();
+            if (!t.startsWith("[") && !t.startsWith("{") && !t.startsWith('"'))
+              break;
+            d = JSON.parse(t);
+          }
+        } catch {
+          d = null;
+        }
+        if (Array.isArray(d) && d.length)
+          import_paper.default.project.importJSON(d);
         const vs = import_paper.default.view.viewSize;
         const z = vs.width && vs.height ? Math.min(vs.width / BOYUT, vs.height / BOYUT_H) : 1;
         import_paper.default.view.zoom = Math.max(0.05, z);

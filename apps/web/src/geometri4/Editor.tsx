@@ -135,7 +135,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     const temizJson = () => paper.project.exportJSON();
     (view as unknown as { __temizJson: () => string }).__temizJson = temizJson;
     const kaydetBelge = () => {
-      try { if (aktifIdRef.current) { const [did, sid] = aktifIdRef.current.split("|"); if (did && sid && acikYaprakId) Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", temizJson()); } } catch { /* */ }
+      try { if (aktifIdRef.current) { const [did, sid] = aktifIdRef.current.split("|"); if (did && sid && acikYaprakId) Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", JSON.stringify(temizJson())); } } catch { /* */ }
     };
     (view as unknown as { __kaydetBelge: () => void }).__kaydetBelge = kaydetBelge;
     (view as unknown as { __kaydet?: () => void }).__kaydet = kaydetGecmis;
@@ -377,6 +377,11 @@ export function Editor(_props: { t?: (k: string) => string }) {
     return () => ro.disconnect();
   }, []);
 
+  // --- düzenleme kapatılınca (duzenlenen null) aktif anahtarı sıfırla: aynı yüz yeniden açılabilsin
+  useEffect(() => {
+    if (!duzenlenen) { aktifIdRef.current = ""; }
+  }, [duzenlenen]);
+
   // --- belge yukleme
   useEffect(() => {
     if (!acikSayfaId || !duzYuz || !acikDefterId || !hazirRef.current) return;
@@ -388,7 +393,16 @@ export function Editor(_props: { t?: (k: string) => string }) {
       try {
         paper.project.clear();
         const veri = duzYuz.s.veri;
-        if (veri && veri.trim().startsWith("{")) paper.project.importJSON(veri);
+        // veri: JSON string (exportJSON ciktisi) ya da eski kayitlarda dizi olabilir
+        let d: unknown = veri;
+        try {
+          for (let i = 0; i < 3 && typeof d === "string"; i++) {
+            const t = (d as string).trim();
+            if (!t.startsWith("[") && !t.startsWith("{") && !t.startsWith('"')) break;
+            d = JSON.parse(t);
+          }
+        } catch { d = null; }
+        if (Array.isArray(d) && d.length) paper.project.importJSON(d as unknown as string);
         // yuz sabit A4: kutuya sigdir (zoom yok, pan yok)
         const vs = paper.view.viewSize;
         const z = vs.width && vs.height ? Math.min(vs.width / BOYUT, vs.height / BOYUT_H) : 1;
