@@ -131,5 +131,19 @@ export function useDefterler() {
     }));
   }, []);
 
-  return { defterler, defterEkle, defterAd, defterSil, yaprakEkle, yaprakSil, yuzYaz };
+  /** yuz icerigini temizle (yaprak kalir; diger yuz etkilenmez) */
+  const yuzTemizle = useCallback((defterId: string, yaprakId: string, yuz: "on" | "arka") => {
+    setDefterler((ds) => ds.map((d) => {
+      if (d.id !== defterId) return d;
+      return {
+        ...d,
+        yapraklar: d.yapraklar.map((y) => {
+          if (y.id !== yaprakId) return y;
+          return { ...y, [yuz]: { ...bosSayfa(), id: y[yuz].id } };
+        }),
+      };
+    }));
+  }, []);
+
+  return { defterler, defterEkle, defterAd, defterSil, yaprakEkle, yaprakSil, yuzYaz, yuzTemizle };
 }

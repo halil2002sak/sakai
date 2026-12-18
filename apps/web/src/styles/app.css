@@ -625,32 +625,53 @@
 /* kapak */
 .geo-df-kapak-kaplama {
   position: relative; display: flex; align-items: center; justify-content: center;
-  padding: 26px; border-radius: 10px; background: var(--panel);
+  padding: 16px; border-radius: 10px; background: var(--panel);
   border: 1px solid var(--line-2);
 }
 .geo-df-kapak {
-  position: relative; width: 300px; height: 420px; flex: none;
-  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 4px;
-  padding: 18px 20px 22px 30px; border: 0; border-radius: 3px 10px 10px 3px;
+  position: relative; height: min(80vh, 660px); aspect-ratio: 0.68; flex: none;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 5px;
+  padding: 22px 24px 26px 40px; border: 0; border-radius: 4px 12px 12px 4px;
   color: #fff; text-align: left; cursor: pointer;
 }
 .geo-df-kapak:hover { filter: brightness(1.06); }
-.geo-df-kapak-arka { border-radius: 10px 3px 3px 10px; align-items: flex-end; text-align: right; padding: 18px 30px 22px 20px; }
-.geo-df-kapak-arka .geo-df-kapak-sirt { left: auto; right: 0; border-radius: 0 3px 3px 0; }
+.geo-df-kapak-arka { border-radius: 12px 4px 4px 12px; align-items: flex-end; text-align: right; padding: 22px 40px 26px 24px; }
+.geo-df-kapak-arka .geo-df-kapak-sirt { left: auto; right: 0; border-radius: 0 4px 4px 0; }
 .geo-df-kapak-cevir {
   position: absolute; right: 8px; top: 8px; z-index: 2;
   display: grid; place-items: center; width: 30px; height: 30px;
   border: 1px solid var(--line-2); border-radius: 50%; background: var(--panel); color: var(--text); cursor: pointer;
 }
 .geo-df-kapak-cevir:hover { background: var(--panel-3); }
-.geo-df-kapak-sirt { position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: rgba(0,0,0,0.22); border-radius: 3px 0 0 3px; }
-.geo-df-kapak-sticker { position: absolute; left: 24px; right: 24px; top: 24px; bottom: 110px; border: 1px dashed rgba(255,255,255,0.35); border-radius: 8px; display: flex; align-items: flex-start; justify-content: center; padding-top: 8px; font-size: 10px; color: rgba(255,255,255,0.5); }
-.geo-df-kapak-ad { font-size: 22px; font-weight: 700; }
-.geo-df-kapak-alt { font-size: 12px; opacity: 0.85; }
-.geo-df-kapak-ipucu { position: absolute; right: 18px; top: 16px; font-size: 11px; padding: 3px 9px; border-radius: 10px; background: rgba(0,0,0,0.22); }
+.geo-df-kapak-sirt { position: absolute; left: 0; top: 0; bottom: 0; width: 18px; background: rgba(0,0,0,0.22); border-radius: 4px 0 0 4px; }
+.geo-df-kapak-sticker { position: absolute; left: 34px; right: 26px; top: 26px; bottom: 130px; border: 1px dashed rgba(255,255,255,0.35); border-radius: 10px; display: flex; align-items: flex-start; justify-content: center; padding-top: 10px; font-size: 11px; color: rgba(255,255,255,0.5); }
+.geo-df-kapak-ad { font-size: 26px; font-weight: 700; }
+.geo-df-kapak-alt { font-size: 13px; opacity: 0.85; }
+.geo-df-kapak-ipucu { position: absolute; right: 22px; top: 20px; font-size: 12px; padding: 4px 11px; border-radius: 12px; background: rgba(0,0,0,0.22); }
 .geo-df-kapakbar { display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; flex: none; border-top: 1px solid var(--line); background: var(--panel); font-size: 12px; color: var(--muted); }
 .geo-df-kapat { background: var(--panel-3); border-color: var(--line); }
 .geo-df-alt-ay { width: 1px; height: 22px; background: var(--line-2); flex: none; }
+
+/* duzenleme: aktif yuz slotu Paper.js tuvali olur (masa icinde dogrudan cizim) */
+.geo-df-duzslot {
+  position: relative; flex: 1 1 0; min-width: 0; height: 100%;
+  background: #fff; overflow: hidden; border-radius: 0;
+  outline: 2px solid #7fb4ff; outline-offset: -2px;
+}
+.geo-df-duzslot .geo-df-duzenle,
+.geo-df-duzenle { position: absolute; inset: 0; display: flex; min-height: 0; }
+.geo-df-duzslot .geo-svgedit-govde {
+  position: absolute; inset: 0; display: flex; min-height: 0; min-width: 0;
+}
+.geo-df-duzslot .geo-svg-tools { width: 44px; padding: 4px 2px; }
+.geo-df-duzslot .geo-svg-tools .geo-tool { width: 32px; height: 32px; }
+.geo-df-duzslot .geo-svg-tools .geo-svg-grup-ad { display: none; }
+.geo-df-duzslot .geo-svgpanel { display: none; }
+.geo-df-duzslot .geo-svgtuval { flex: 1; min-width: 0; }
+.geo-df-duzslot .geo-zoom-float { right: 8px; bottom: 8px; }
+.geo-df-bitir { width: auto !important; padding: 0 8px; gap: 4px; font-size: 11px; font-weight: 600; }
+.geo-df-masa.duzenleme .geo-df-kasa { padding: 6px; min-height: 0; }
+.geo-df-masa.duzenleme .geo-df-acilis { height: min(80vh, 660px); width: min(calc(100vw - 140px), 1100px); }
 
 /* açık kitap: SABİT iki slot (sayfalar tek kalsa da daralmaz) */
 .geo-df-kasa {
