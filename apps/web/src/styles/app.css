@@ -635,6 +635,14 @@
   color: #fff; text-align: left; cursor: pointer;
 }
 .geo-df-kapak:hover { filter: brightness(1.06); }
+.geo-df-kapak-arka { border-radius: 10px 3px 3px 10px; align-items: flex-end; text-align: right; padding: 18px 30px 22px 20px; }
+.geo-df-kapak-arka .geo-df-kapak-sirt { left: auto; right: 0; border-radius: 0 3px 3px 0; }
+.geo-df-kapak-cevir {
+  position: absolute; right: 8px; top: 8px; z-index: 2;
+  display: grid; place-items: center; width: 30px; height: 30px;
+  border: 1px solid var(--line-2); border-radius: 50%; background: var(--panel); color: var(--text); cursor: pointer;
+}
+.geo-df-kapak-cevir:hover { background: var(--panel-3); }
 .geo-df-kapak-sirt { position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: rgba(0,0,0,0.22); border-radius: 3px 0 0 3px; }
 .geo-df-kapak-sticker { position: absolute; left: 24px; right: 24px; top: 24px; bottom: 110px; border: 1px dashed rgba(255,255,255,0.35); border-radius: 8px; display: flex; align-items: flex-start; justify-content: center; padding-top: 8px; font-size: 10px; color: rgba(255,255,255,0.5); }
 .geo-df-kapak-ad { font-size: 22px; font-weight: 700; }

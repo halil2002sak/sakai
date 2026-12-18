@@ -49,6 +49,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [yayKonum, setYayKonum] = useState(0);
   // defter kapagi acik mi (masaya ilk giriste kapak kapali gelir)
   const [kapakAcik, setKapakAcik] = useState(false);
+  // kapak kapaliyken hangi dis yuz gorunur: on kapak | arka kapak
+  const [kapakYuz, setKapakYuz] = useState<"on" | "arka">("on");
   // kaydetten donerken masa gorunumu hic kapanmasin diye: sayfa tam ekran üstte acilir
   const acikDefter = D.defterler.find((d) => d.id === acikDefterId) ?? null;
   const acikSayfa = acikDefter?.yapraklar.flatMap((y) => [{ yid: y.id, yuz: "on" as const, s: y.on }, { yid: y.id, yuz: "arka" as const, s: y.arka }]).find((x) => x.s.id === acikSayfaId) ?? null;
@@ -982,12 +984,23 @@ export function Editor(_props: { t?: (k: string) => string }) {
       <div className="geo-df-masa">
         {!kapakAcik ? (
           <div className="geo-df-kapak-kaplama">
-            <button type="button" className="geo-df-kapak" style={{ background: acikDefter?.renk ?? "#4a7fc0" }} onClick={() => { setKapakAcik(true); setYayKonum(0); setMasaSecili(null); }} title="Kapağı aç">
+            <button type="button" className={`geo-df-kapak geo-df-kapak-${kapakYuz}`} style={{ background: acikDefter?.renk ?? "#4a7fc0" }}
+              onClick={() => { setKapakAcik(true); setYayKonum(kapakYuz === "arka" ? Math.max(0, yaySayisi - 1) : 0); setMasaSecili(null); }} title="Kapağı aç">
               <span className="geo-df-kapak-sirt" />
-              <span className="geo-df-kapak-sticker" aria-hidden>sticker alanı</span>
-              <span className="geo-df-kapak-ad">{acikDefter?.ad}</span>
-              <span className="geo-df-kapak-alt">{acikDefter ? acikDefter.yapraklar.length : 0} yaprak · {sayfalar.length} yüz · A4</span>
+              <span className="geo-df-kapak-sticker" aria-hidden>{kapakYuz === "on" ? "sticker alanı" : "arka kapak · sticker alanı"}</span>
+              {kapakYuz === "on" ? (
+                <>
+                  <span className="geo-df-kapak-ad">{acikDefter?.ad}</span>
+                  <span className="geo-df-kapak-alt">{acikDefter ? acikDefter.yapraklar.length : 0} yaprak · {sayfalar.length} yüz · A4</span>
+                </>
+              ) : (
+                <span className="geo-df-kapak-alt">Arka kapak · {acikDefter?.ad}</span>
+              )}
               <span className="geo-df-kapak-ipucu">Kapağı aç</span>
+            </button>
+            <button type="button" className="geo-df-kapak-cevir" title={kapakYuz === "on" ? "Arka kapağa çevir" : "Ön kapağa çevir"}
+              aria-label="Kapağı çevir" onClick={() => setKapakYuz((y) => (y === "on" ? "arka" : "on"))}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
             </button>
           </div>
         ) : sayfalar.length === 0 ? (
@@ -1012,6 +1025,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
         <div className="geo-df-kapakbar">
           <span>Defter kapalı — kapağa tıkla ya da</span>
           <button type="button" className="geo-df-geri-btn" onClick={() => { setKapakAcik(true); setYayKonum(0); setMasaSecili(null); }}>Kapağı aç</button>
+          <button type="button" className="geo-df-geri-btn" onClick={() => setKapakYuz((y) => (y === "on" ? "arka" : "on"))}>{kapakYuz === "on" ? "Arka kapağa çevir" : "Ön kapağa çevir"}</button>
         </div>
       )}
       {kapakAcik && (

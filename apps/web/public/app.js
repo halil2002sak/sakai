@@ -51618,6 +51618,7 @@ function Editor(_props) {
   const [masaSecili, setMasaSecili] = import_react20.useState(null);
   const [yayKonum, setYayKonum] = import_react20.useState(0);
   const [kapakAcik, setKapakAcik] = import_react20.useState(false);
+  const [kapakYuz, setKapakYuz] = import_react20.useState("on");
   const acikDefter = D.defterler.find((d) => d.id === acikDefterId) ?? null;
   const acikSayfa = acikDefter?.yapraklar.flatMap((y) => [{ yid: y.id, yuz: "on", s: y.on }, { yid: y.id, yuz: "arka", s: y.arka }]).find((x) => x.s.id === acikSayfaId) ?? null;
   const acikYaprakId = acikSayfa?.yid ?? null;
@@ -53183,46 +53184,89 @@ function Editor(_props) {
       }),
       /* @__PURE__ */ jsx_runtime20.jsx("div", {
         className: "geo-df-masa",
-        children: !kapakAcik ? /* @__PURE__ */ jsx_runtime20.jsx("div", {
+        children: !kapakAcik ? /* @__PURE__ */ jsx_runtime20.jsxs("div", {
           className: "geo-df-kapak-kaplama",
-          children: /* @__PURE__ */ jsx_runtime20.jsxs("button", {
-            type: "button",
-            className: "geo-df-kapak",
-            style: { background: acikDefter?.renk ?? "#4a7fc0" },
-            onClick: () => {
-              setKapakAcik(true);
-              setYayKonum(0);
-              setMasaSecili(null);
-            },
-            title: "Kapağı aç",
-            children: [
-              /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                className: "geo-df-kapak-sirt"
-              }),
-              /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                className: "geo-df-kapak-sticker",
-                "aria-hidden": true,
-                children: "sticker alanı"
-              }),
-              /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                className: "geo-df-kapak-ad",
-                children: acikDefter?.ad
-              }),
-              /* @__PURE__ */ jsx_runtime20.jsxs("span", {
-                className: "geo-df-kapak-alt",
+          children: [
+            /* @__PURE__ */ jsx_runtime20.jsxs("button", {
+              type: "button",
+              className: `geo-df-kapak geo-df-kapak-${kapakYuz}`,
+              style: { background: acikDefter?.renk ?? "#4a7fc0" },
+              onClick: () => {
+                setKapakAcik(true);
+                setYayKonum(kapakYuz === "arka" ? Math.max(0, yaySayisi - 1) : 0);
+                setMasaSecili(null);
+              },
+              title: "Kapağı aç",
+              children: [
+                /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                  className: "geo-df-kapak-sirt"
+                }),
+                /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                  className: "geo-df-kapak-sticker",
+                  "aria-hidden": true,
+                  children: kapakYuz === "on" ? "sticker alanı" : "arka kapak · sticker alanı"
+                }),
+                kapakYuz === "on" ? /* @__PURE__ */ jsx_runtime20.jsxs(jsx_runtime20.Fragment, {
+                  children: [
+                    /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                      className: "geo-df-kapak-ad",
+                      children: acikDefter?.ad
+                    }),
+                    /* @__PURE__ */ jsx_runtime20.jsxs("span", {
+                      className: "geo-df-kapak-alt",
+                      children: [
+                        acikDefter ? acikDefter.yapraklar.length : 0,
+                        " yaprak · ",
+                        sayfalar.length,
+                        " yüz · A4"
+                      ]
+                    })
+                  ]
+                }) : /* @__PURE__ */ jsx_runtime20.jsxs("span", {
+                  className: "geo-df-kapak-alt",
+                  children: [
+                    "Arka kapak · ",
+                    acikDefter?.ad
+                  ]
+                }),
+                /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                  className: "geo-df-kapak-ipucu",
+                  children: "Kapağı aç"
+                })
+              ]
+            }),
+            /* @__PURE__ */ jsx_runtime20.jsx("button", {
+              type: "button",
+              className: "geo-df-kapak-cevir",
+              title: kapakYuz === "on" ? "Arka kapağa çevir" : "Ön kapağa çevir",
+              "aria-label": "Kapağı çevir",
+              onClick: () => setKapakYuz((y) => y === "on" ? "arka" : "on"),
+              children: /* @__PURE__ */ jsx_runtime20.jsxs("svg", {
+                width: "16",
+                height: "16",
+                viewBox: "0 0 24 24",
+                fill: "none",
+                stroke: "currentColor",
+                strokeWidth: "2",
+                strokeLinecap: "round",
+                strokeLinejoin: "round",
                 children: [
-                  acikDefter ? acikDefter.yapraklar.length : 0,
-                  " yaprak · ",
-                  sayfalar.length,
-                  " yüz · A4"
+                  /* @__PURE__ */ jsx_runtime20.jsx("path", {
+                    d: "M17 1l4 4-4 4"
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsx("path", {
+                    d: "M3 11V9a4 4 0 0 1 4-4h14"
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsx("path", {
+                    d: "M7 23l-4-4 4-4"
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsx("path", {
+                    d: "M21 13v2a4 4 0 0 1-4 4H3"
+                  })
                 ]
-              }),
-              /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                className: "geo-df-kapak-ipucu",
-                children: "Kapağı aç"
               })
-            ]
-          })
+            })
+          ]
         }) : sayfalar.length === 0 ? /* @__PURE__ */ jsx_runtime20.jsx("div", {
           className: "geo-df-bos",
           children: "Defter boş — yeni yaprak ekle."
@@ -53288,6 +53332,12 @@ function Editor(_props) {
               setMasaSecili(null);
             },
             children: "Kapağı aç"
+          }),
+          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+            type: "button",
+            className: "geo-df-geri-btn",
+            onClick: () => setKapakYuz((y) => y === "on" ? "arka" : "on"),
+            children: kapakYuz === "on" ? "Arka kapağa çevir" : "Ön kapağa çevir"
           })
         ]
       }),
