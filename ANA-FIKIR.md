@@ -124,3 +124,6 @@ Sırlar: `.env` içinde sağlayıcı anahtarları; arayüzden eklenenler `pools/
   (app ikonu, tema duyarlı tray ICO'ları, favicon, başlık logosu, önizleme: `data/desktop/brand-preview.png`).
   Pi'ye piksel hassasiyetli `canvas` aracı eklendi (~/.pi/agent/extensions/canvas; JS sandbox, katman/element/px, 8 çerçeve geçmişi).
   Sıradaki iş: oturup kullanmak ve not almak.
+- 2026-12-17/18 — Editör yeniden temellendirildi: **Paper.js** (MIT) — JSON native belge + SVG/PNG dışa; sekmeli belgeler, sol 2 sütunlu araç şeridi, sağ özellik paneli, paneller aç/kapa.
+  **Süper Materyal** (tek araç): tık-tık zincir (duvar = kalın path, kolon = segment düğümü), sert snap (düğüm + ızgara 32) + pembe halka, esnetme (orta kare → kavis), tutma çizgisi, düğüm sürükleme, lastik kutu + Shift çoklu seçim, cımbız (silgi sürükle), Shape Builder (boolean + Ayır), T-bağlantı, kesikli önizleme, Dikdörtgen/Elips materyal, SVG içe aktar.
+  Ayrıca: 7 uygulama (birleştirme), API anahtarı her zaman zorunlu + dış kapı varsayılan kapalı, IPC köprüsü, `app://` protokolü, marka `brand.json`, gölgeler kaldırıldı, tarayıcı kapısı (masaüstü ekranı), build → `app.js`.
