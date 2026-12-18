@@ -1,4 +1,4 @@
-// geometri4/state/useDefterler.ts - kitaplık/defter/sayfa: her sayfa A4 (px, tek yuz), Paper.js JSON + PNG onizleme
+// geometri4/state/useDefterler.ts - kitaplık/defter/sayfa: her yaprak 2 yuz (on/arka) = 2 sayfa, A4 (px)
 import { useCallback, useEffect, useState } from "react";
 
 const LS = "sakai_defterler";
@@ -27,6 +27,11 @@ export function bosSayfa(): Sayfa {
   return { id: yeniId("s"), veri: "", onizleme: "" };
 }
 
+/** bir yaprak = 2 yuz = 2 sayfa (cift) */
+export function bosYaprak(): Sayfa[] {
+  return [bosSayfa(), bosSayfa()];
+}
+
 function oku(): Defter[] | null {
   try {
     const j = JSON.parse(localStorage.getItem(LS) || "null") as unknown;
@@ -46,12 +51,13 @@ export function useDefterler() {
     return () => window.clearTimeout(t);
   }, [defterler]);
 
+  /** yeni defter: 1 yaprak = 2 yuz (bos) */
   const defterEkle = useCallback((ad?: string) => {
     const d: Defter = {
       id: yeniId("d"),
       ad: ad?.trim() || `Defter ${defterler.length + 1}`,
       renk: RENKLER[defterler.length % RENKLER.length]!,
-      sayfalar: [bosSayfa()],
+      sayfalar: bosYaprak(),
     };
     setDefterler((ds) => [...ds, d]);
     return d.id;
@@ -65,12 +71,14 @@ export function useDefterler() {
     setDefterler((ds) => ds.filter((d) => d.id !== id));
   }, []);
 
+  /** yeni yaprak = 2 yuz (2 sayfa) ekler, ilk yeni sayfanin id'sini doner */
   const sayfaEkle = useCallback((defterId: string) => {
-    const s = bosSayfa();
-    setDefterler((ds) => ds.map((d) => (d.id === defterId ? { ...d, sayfalar: [...d.sayfalar, s] } : d)));
-    return s.id;
+    const yp = bosYaprak();
+    setDefterler((ds) => ds.map((d) => (d.id === defterId ? { ...d, sayfalar: [...d.sayfalar, ...yp] } : d)));
+    return yp[0]!.id;
   }, []);
 
+  /** tek sayfa sil (yuz) */
   const sayfaSil = useCallback((defterId: string, sayfaId: string) => {
     setDefterler((ds) => ds.map((d) => (d.id === defterId ? { ...d, sayfalar: d.sayfalar.filter((s) => s.id !== sayfaId) } : d)));
   }, []);

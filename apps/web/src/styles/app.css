@@ -590,9 +590,7 @@
 .geo-df-sil:hover { color: #e05a5a; border-color: #e05a5a; }
 
 /* kitaplık */
-.geo-df-kitaplik {
-  display: flex; flex-wrap: wrap; gap: 18px; padding: 18px 14px; overflow: auto;
-}
+.geo-df-kitaplik { display: flex; flex-wrap: wrap; gap: 18px; padding: 18px 14px; overflow: auto; }
 .geo-df-kart {
   position: relative; width: 150px; height: 198px; flex: none;
   display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end;
@@ -608,11 +606,12 @@
 .geo-df-kart-yeni { align-items: center; justify-content: center; border-style: dashed; color: var(--muted); }
 .geo-df-kart-yeni:hover { color: var(--text); }
 
-/* masa */
+/* masa: sabit defter arka planı (defter kenarı gibi yatay çizgiler) */
 .geo-df-masa {
   position: relative; flex: 1; min-height: 0; overflow: hidden;
   display: flex; align-items: center; justify-content: center; gap: 18px;
-  background: var(--bg-2);
+  background-color: var(--bg-2);
+  background-image: repeating-linear-gradient(0deg, transparent 0 7px, color-mix(in srgb, var(--line-2) 55%, transparent) 7px 8px);
 }
 .geo-df-bos { color: var(--muted); font-size: 12px; }
 .geo-df-ok {
@@ -622,31 +621,48 @@
 }
 .geo-df-ok:hover:not(:disabled) { background: var(--panel-3); }
 .geo-df-ok:disabled { opacity: 0.35; cursor: default; }
-.geo-df-yaprak {
-  position: relative; height: min(78%, 640px); aspect-ratio: 794 / 1123;
-  display: flex; align-items: center; justify-content: center;
-  border: 1px solid var(--line-2); border-radius: 2px; background: #fff;
-  cursor: pointer; overflow: hidden;
-}
-.geo-df-yaprak:not(.geo-df-yaprak-bos-kart):hover { border-color: #7fb4ff; }
-.geo-df-masa { position: relative; }
-.geo-df-yaprak.secili { border-color: #7fb4ff; outline: 1px solid #7fb4ff; }
-.geo-df-yaprak-bos-kart { border-style: dashed; cursor: default; }
 
-/* açık kitap: iki sayfa yan yana, ortada sırt */
+/* kapak */
+.geo-df-kapak {
+  position: relative; width: 300px; height: 420px; flex: none;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 4px;
+  padding: 18px 20px 22px 30px; border: 0; border-radius: 3px 10px 10px 3px;
+  color: #fff; text-align: left; cursor: pointer;
+}
+.geo-df-kapak:hover { filter: brightness(1.06); }
+.geo-df-kapak-sirt { position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: rgba(0,0,0,0.22); border-radius: 3px 0 0 3px; }
+.geo-df-kapak-ad { font-size: 22px; font-weight: 700; }
+.geo-df-kapak-alt { font-size: 12px; opacity: 0.85; }
+.geo-df-kapak-ipucu { position: absolute; right: 18px; top: 16px; font-size: 11px; padding: 3px 9px; border-radius: 10px; background: rgba(0,0,0,0.22); }
+.geo-df-kapakbar { display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; flex: none; border-top: 1px solid var(--line); background: var(--panel); font-size: 12px; color: var(--muted); }
+
+/* açık kitap: SABİT iki slot (sayfalar tek kalsa da daralmaz) */
 .geo-df-acilis {
   position: relative; display: flex; align-items: stretch; gap: 2px;
-  height: min(78%, 640px); max-width: calc(100% - 140px);
+  height: min(78%, 640px); width: min(calc(100% - 140px), 1080px);
 }
 .geo-df-acilis .geo-df-yaprak {
-  height: 100%; aspect-ratio: 794 / 1123; min-width: 0;
+  height: 100%; flex: 1 1 0; min-width: 0;
 }
 .geo-df-acilis .geo-df-yaprak:first-child { border-radius: 3px 0 0 3px; }
 .geo-df-acilis .geo-df-yaprak:last-child { border-radius: 0 3px 3px 0; }
-.geo-df-acilis .geo-df-yaprak-bos-kart:first-child { border-right: 1px solid var(--line-2); }
-.geo-df-acilis .geo-df-yaprak-bos-kart:last-child { border-left: 1px solid var(--line-2); }
+.geo-df-acilis .geo-df-yaprak-arka { display: flex; align-items: center; justify-content: center; }
+.geo-df-acilis::before {
+  content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px;
+  background: var(--line-2); pointer-events: none;
+}
 .geo-df-acilis-tek::before { display: none; }
-.geo-df-acilis-tek .geo-df-yaprak { border-radius: 3px; }
+
+.geo-df-yaprak {
+  position: relative; height: 100%; min-width: 0;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line-2); border-radius: 2px; background: #fff;
+  cursor: pointer; overflow: hidden; padding: 0;
+}
+.geo-df-yaprak.secili { border-color: #7fb4ff; outline: 1px solid #7fb4ff; }
+.geo-df-yaprak:not(.geo-df-yaprak-arka):hover { border-color: #7fb4ff; }
+.geo-df-yaprak-arka { background: #f1eee8; border-style: solid; cursor: default; }
+.geo-df-yaprak-arka-ic { color: var(--muted); font-size: 11px; }
 .geo-df-yaprak img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .geo-df-bos-yaprak { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
 .geo-df-bos-not { font-size: 10px; }
