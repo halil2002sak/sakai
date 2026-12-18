@@ -4,34 +4,25 @@ import paper from "paper";
 import {
   MousePointer2, PenLine, Square, Circle, Type, Eraser,
   Undo2, Redo2, ZoomIn, ZoomOut, Download, PanelLeft, PanelRight, Maximize2, Magnet,
-  Plus, X, FilePlus2, Image as ImageIcon, FolderOpen, ArrowLeft, ChevronLeft, ChevronRight, Trash2, BookOpen, Minus,
+  Plus, X, FilePlus2, Image as ImageIcon, FolderOpen, ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Trash2, BookOpen, Minus,
 } from "lucide-react";
 import { useDefterler, SAYFA_W, SAYFA_H } from "./state/useDefterler";
 
-type Arac = "select" | "süpermateryal" | "rect" | "ellipse" | "text" | "line" | "eraser";
+type Arac = "select" | "rect" | "ellipse" | "text" | "line" | "arrow" | "pen" | "eraser";
 
 const GRUPLAR: { ad: string; araclar: { id: Arac; ad: string; tus: string; ikon: React.ReactNode }[] }[] = [
   { ad: "Seçim", araclar: [{ id: "select", ad: "Seç", tus: "V", ikon: <MousePointer2 size={16} /> }] },
-  {
-    ad: "Süper Materyal",
-    araclar: [
-      { id: "süpermateryal", ad: "Süper Materyal", tus: "S", ikon: <PenLine size={16} /> },
-    ],
-  },
-  {
-    ad: "Çizim",
-    araclar: [
-      { id: "text", ad: "Metin", tus: "T", ikon: <Type size={16} /> },
-    ],
-  },
+  { ad: "Metin", araclar: [{ id: "text", ad: "Metin", tus: "T", ikon: <Type size={16} /> }] },
   {
     ad: "Şekiller",
     araclar: [
       { id: "rect", ad: "Dikdörtgen", tus: "R", ikon: <Square size={16} /> },
       { id: "ellipse", ad: "Elips", tus: "E", ikon: <Circle size={16} /> },
       { id: "line", ad: "Çizgi", tus: "L", ikon: <Minus size={16} /> },
+      { id: "arrow", ad: "Ok", tus: "A", ikon: <ArrowUpRight size={16} /> },
     ],
   },
+  { ad: "Kalem", araclar: [{ id: "pen", ad: "Serbest çizgi", tus: "P", ikon: <PenLine size={16} /> }] },
   { ad: "Sil", araclar: [{ id: "eraser", ad: "Silgi", tus: "X", ikon: <Eraser size={16} /> }] },
 ];
 
@@ -70,6 +61,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [cizKal, setCizKal] = useState(VARSAYILAN_KALINLIK);
   const cizRenkRef = useRef(VARSAYILAN_RENK);
   const cizKalRef = useRef(VARSAYILAN_KALINLIK);
+  const cizDolguRef = useRef<string | null>(null);
+  // secim kutusu + tutamac boyutlandirma verileri
+  const secimKutuRef = useRef<{ boyut?: paper.Rectangle | null }>({ boyut: null });
+  const tutamRef = useRef<{ b: paper.Rectangle; kx: number; ky: number } | null>(null);
   // inline metin girişi: yüzeye tıklayınca açılan textarea
   const [metinGiris, setMetinGiris] = useState<{ x: number; y: number; deger: string; duzenlenen?: paper.PointText } | null>(null);
   const [zoomListe, setZoomListe] = useState(false);
@@ -95,17 +90,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const yeniRef = useRef<() => void>(() => {});
   const silRef = useRef<() => void>(() => {});
   const izgaraRef = useRef<HTMLCanvasElement | null>(null);
-  const snapRef = useRef(true);
-  const [snapAcik, setSnapAcik] = useState(true);
-  const [zincirVar, setZincirVar] = useState(false);
-  const tutamDrag = useRef<string | null>(null);
-  const duvarBas = useRef<paper.Point | null>(null);
-  const snapSonRef = useRef<paper.Point | null>(null);
   const kutuRef = useRef<{ x0: number; y0: number; x1: number; y1: number; shift: boolean } | null>(null);
-  const imlecRef = useRef<paper.Point | null>(null);
-  const cimbiz = useRef<{ item: paper.Path; a: paper.CurveLocation; b: paper.CurveLocation; surukle: boolean } | null>(null);
-  const duvarPath = useRef<paper.Path | null>(null);
-  const tutamBas = useRef<{ p: paper.Point; b: paper.Rectangle } | null>(null);
 
   // --- Paper.js kurulumu (tek sefer)
   useEffect(() => {
@@ -117,48 +102,19 @@ export function Editor(_props: { t?: (k: string) => string }) {
 
     const kaydetGecmis = () => {
       try {
-        const s = (view as unknown as { __temizJson?: () => string }).__temizJson?.() ?? JSON.stringify(paper.project.exportJSON());
+        const s = JSON.stringify(paper.project.exportJSON());
         const g = gecmisRef.current.slice(0, gecmisIdx.current + 1);
         g.push(s); if (g.length > 60) g.shift();
         gecmisRef.current = g; gecmisIdx.current = g.length - 1;
       } catch { /* */ }
     };
     kaydetGecmis();
-    let cerceve: paper.Path.Rectangle | null = null;
-    const tutam = new Map<string, paper.Path.Rectangle>();
-    const topluBounds = (sel: paper.Item[]): paper.Rectangle => {
-      let b = sel[0]!.bounds.clone();
-      for (const it of sel.slice(1)) b = b.unite(it.bounds);
-      return b;
-    };
-    const cerceveCiz = () => {
-      cerceve?.remove(); cerceve = null;
-      tutam.forEach((t) => t.remove()); tutam.clear();
-      const sel = seciliRef.current.filter((x) => Boolean((x as { parent?: unknown }).parent));
-      if (!sel.length) return;
-      // secili duvarlarin kolonlari (segment noktalari) — halka; surukle = kolon tasima
-      // (seçim çerçevesi/köşe tutamaclari YOK — materyal mantigi: sadece kolonlar + duvar rengi)
-      for (const it of sel) {
-        if (!(it instanceof paper.Path)) continue;
-        it.segments.forEach((seg, si) => {
-          const h = new paper.Path.Circle({ center: seg.point, radius: 5 / paper.view.zoom, fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 1.5 / paper.view.zoom });
-          (h as unknown as { data: { tutam: string; gecici: boolean; segId: number; itemIdx: number } }).data = { tutam: "kolon", gecici: true, segId: si, itemIdx: sel.indexOf(it) };
-          tutam.set(`k${sel.indexOf(it)}_${si}`, h as unknown as paper.Path.Rectangle);
-        });
-        // esnetme: her segment arasinda orta kare (sürükle = kavis)
-        for (let si = 0; si < it.segments.length - 1; si++) {
-          const s0 = it.segments[si]!, s1 = it.segments[si + 1]!;
-          const hasHandle = s0.handleOut.length > 0 || s1.handleIn.length > 0;
-          // kavis varsa tutamac kontrol noktasinda: ctrl = p0 + 1.5*handleOut (handleOut = 2/3 (ctrl-p0))
-          const mid = hasHandle ? s0.point.add(s0.handleOut.multiply(1.5)) : s0.point.add(s1.point).divide(2);
-          const kare = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(mid.x - 4 / paper.view.zoom, mid.y - 4 / paper.view.zoom, 8 / paper.view.zoom, 8 / paper.view.zoom), fillColor: hasHandle ? "#4a7fc0" : "#0e1116", strokeColor: "#ffffff", strokeWidth: 1.4 / paper.view.zoom });
-          (kare as unknown as { data: { tutam: string; gecici: boolean; segId: number; itemIdx: number } }).data = { tutam: "esnet", gecici: true, segId: si, itemIdx: sel.indexOf(it) };
-          tutam.set(`e${sel.indexOf(it)}_${si}`, kare as unknown as paper.Path.Rectangle);
-        }
-      }
-    };
+
+    // --- seçim tutamaçları (köşe kareleri) — sadece seçim varken
+    const tutamGrp = new paper.Group();
+    tutamGrp.data = { gecici: true };
     const secimYenile = () => {
-      cerceveCiz();
+      try { tutamGrp.removeChildren(); } catch { /* */ }
       const sel = seciliRef.current.filter((x) => Boolean((x as { parent?: unknown }).parent));
       const it = sel[0] as unknown as { fillColor?: paper.Color | null; strokeColor?: paper.Color | null; strokeWidth?: number } | undefined;
       setSecim(sel.length ? {
@@ -167,6 +123,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
         stroke: it?.strokeColor ? String((it.strokeColor as paper.Color).toCSS(true)) : "",
         sw: Number(it?.strokeWidth ?? 0) || 0,
       } : null);
+      if (!sel.length) { secimKutuRef.current.boyut = null; return; }
     };
     (view as unknown as { __secimYenile: () => void }).__secimYenile = secimYenile;
     yeniRef.current = secimYenile;
@@ -174,7 +131,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
       seciliRef.current.forEach((s) => { try { s.remove(); } catch { /* */ } });
       seciliRef.current = []; secimYenile(); kaydetGecmis(); kaydetBelge();
     };
-    (view as unknown as { __kaydet: () => void }).__kaydet = kaydetGecmis;
 
     const temizJson = () => paper.project.exportJSON();
     (view as unknown as { __temizJson: () => string }).__temizJson = temizJson;
@@ -182,278 +138,198 @@ export function Editor(_props: { t?: (k: string) => string }) {
       try { if (aktifIdRef.current) { const [did, sid] = aktifIdRef.current.split("|"); if (did && sid && acikYaprakId) Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", temizJson()); } } catch { /* */ }
     };
     (view as unknown as { __kaydetBelge: () => void }).__kaydetBelge = kaydetBelge;
+    (view as unknown as { __kaydet?: () => void }).__kaydet = kaydetGecmis;
+
+    /** seçili öğelerin birleşik sınırı */
+    const topBounds = (): paper.Rectangle | null => {
+      const sel = seciliRef.current.filter((x) => Boolean((x as { parent?: unknown }).parent)) as paper.Item[];
+      if (!sel.length) return null;
+      let b = sel[0]!.bounds.clone();
+      for (const it of sel.slice(1)) b = b.unite(it.bounds);
+      return b;
+    };
+    /** seçim köşe tutamaçları — sadece görsel + sürükleme için (yasak değil, gizli katman) */
+    const tutamCiz = () => {
+      try { tutamGrp.removeChildren(); } catch { /* */ }
+      const b = topBounds();
+      secimKutuRef.current.boyut = b;
+      if (!b) return;
+      const z = view.zoom;
+      const kose: [number, number][] = [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]];
+      for (let i = 0; i < 4; i++) {
+        const [x, y] = kose[i]!;
+        const k = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(x - 4 / z, y - 4 / z, 8 / z, 8 / z), fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 1.5 / z });
+        k.data = { tutam: ["tl", "tr", "bl", "br"][i] };
+        tutamGrp.addChild(k);
+      }
+    };
+    /** seçim görünürken tutamaçları sürekli güncelle (taşıma/boyut değişiminde) */
+    const tutamGuncelle = () => { tutamCiz(); };
+
+    let bas: paper.Point | null = null;
+    let cizen: paper.Path | null = null;
+    let serbest: paper.Path | null = null;
+    let tutamAd: string | null = null;
+    let tasima: { son: paper.Point; ogesel: { it: paper.Item; p: paper.Point }[] } | null = null;
 
     const ta = new paper.Tool();
-    ta.onMouseMove = (e: paper.ToolEvent) => { imlecRef.current = e.point; };
+    ta.onMouseMove = (e: paper.ToolEvent) => { if (boslukRef.current) { /* pan yok (sabit yüz) */ } };
+
     ta.onMouseDown = (e: paper.ToolEvent) => {
       const a = aracRef.current;
-      let p = e.point;
-      let snapli = false;
-      snapSonRef.current = null;
-      if (a === "süpermateryal") {
-        if (snapRef.current) {
-          const tolP = 12 / Math.max(0.01, view.zoom);
-          // once: var olan materyal dugumlerine (kolonlara) yapis
-          let yakin: paper.Point | null = null; let yakinD = tolP;
-          for (const it of paper.project.activeLayer.children) {
-            if (!(it instanceof paper.Path)) continue;
-            if (!(it as unknown as { data?: { duvar?: boolean } }).data?.duvar) continue;
-            for (const seg of it.segments) {
-              const d0 = seg.point.getDistance(p);
-              if (d0 < yakinD) { yakinD = d0; yakin = seg.point; }
-            }
-          }
-          if (yakin) { p = yakin.clone(); snapli = true; snapSonRef.current = p; }
-          else {
-            const st = 32, R = 10 / Math.max(0.01, view.zoom);
-            const yapis = (v: number) => { const t = Math.round(v / st) * st; const d = Math.abs(t - v); return d < R ? (snapli = true, t) : v; };
-            p = new paper.Point(yapis(p.x), yapis(p.y));
-            if (snapli) snapSonRef.current = p;
-          }
-        }
-      }
-      if (boslukRef.current) { sonRef.current = p; return; }
+      const p = e.point;
+      const z = view.zoom;
       if (a === "select") {
-        // çift tık: metin varsa inline düzenle (textarea aç)
+        // tutamaçlar
+        const ht = tutamGrp.hitTest(p, { fill: true, tolerance: 8 / z });
+        if (ht?.item?.data?.tutam) {
+          tutamAd = String(ht.item.data.tutam);
+          const tb = topBounds();
+          if (tb) tutamRef.current = { b: tb.clone(), kx: 1, ky: 1 };
+          return;
+        }
+        // çift tık: metin düzenle
         if (((e as unknown as { event?: MouseEvent }).event)?.detail === 2) {
-          const ht = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 8 / view.zoom });
-          const itm = ht?.item;
-          if (itm instanceof paper.PointText) {
-            const vp = paper.view.projectToView(p);
-            const kutu = cvRef.current?.getBoundingClientRect();
-            if (kutu) {
-              setMetinGiris({ x: vp.x + kutu.left, y: vp.y + kutu.top, deger: itm.content, duzenlenen: itm });
-            }
+          const ht2 = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 8 / z });
+          if (ht2?.item instanceof paper.PointText) {
+            const vp = view.projectToView(p);
+            const r = cvRef.current?.getBoundingClientRect();
+            if (r) setMetinGiris({ x: vp.x + r.left, y: vp.y + r.top, deger: ht2.item.content, duzenlenen: ht2.item });
             return;
           }
         }
-        // once: materyal dugumu (segment noktasi) yakininda mi? -> dügüm sürükle (seçim gerekmez)
-        const tol = 8 / view.zoom;
-        let dugum: { item: paper.Path; si: number } | null = null;
-        for (const it of paper.project.activeLayer.children) {
-          if (!(it instanceof paper.Path)) continue;
-          if (!(it as unknown as { data?: { duvar?: boolean } }).data?.duvar) continue;
-          it.segments.forEach((seg, si) => { if (seg.point.getDistance(p) <= tol && !dugum) dugum = { item: it, si }; });
-        }
-        if (dugum) {
-          (tutamDrag as { current: unknown }).current = { tutam: "kolon", itemIdx: -1, segId: (dugum as { si: number }).si, item: (dugum as { item: paper.Path }).item };
-          return;
-        }
-        const hit = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / view.zoom });
-        const tat = hit?.item && (hit.item as unknown as { data?: { tutam?: string; gecici?: boolean } }).data;
-        if (tat?.tutam === "kolon" || tat?.tutam === "esnet") {
-          (tutamDrag as { current: unknown }).current = { tutam: tat.tutam, itemIdx: (tat as { itemIdx: number }).itemIdx, segId: (tat as { segId: number }).segId };
-          return;
-        }
-        if (tat?.tutam && tat.tutam !== "kolon") return;
-        if (tat?.gecici) return;
+        const hit = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / z });
         if (!hit?.item) {
-          kutuRef.current = { x0: e.point.x, y0: e.point.y, x1: e.point.x, y1: e.point.y, shift: e.modifiers.shift };
+          kutuRef.current = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, shift: e.modifiers.shift };
           return;
         }
-        if (hit?.item) {
-          if (e.modifiers.shift) {
-            // Ctrl/Shift tik: secime ekle/cikar
-            const var_ = seciliRef.current.includes(hit.item);
-            seciliRef.current = var_ ? seciliRef.current.filter((x) => x !== hit.item) : [...seciliRef.current, hit.item];
-          } else {
-            seciliRef.current = [hit.item];
-          }
-        } else if (!e.modifiers.shift) seciliRef.current = [];
+        const eid = hit.item.parent instanceof paper.Group && !(hit.item.parent instanceof paper.Layer) ? hit.item.parent : hit.item;
+        if (e.modifiers.shift) {
+          const var_ = seciliRef.current.includes(eid);
+          seciliRef.current = var_ ? seciliRef.current.filter((x) => x !== eid) : [...seciliRef.current, eid];
+        } else if (!seciliRef.current.includes(eid)) {
+          seciliRef.current = [eid];
+        }
         secimYenile();
-      } else if (a === "süpermateryal") {
-        // Süper Materyal: tek araç, tık-tık zincir. Kolonlar otomatik (segment noktaları = duvar uçları),
-        // ilk kolona tık = döngüyü kapat, Esc = bitir.
-        const path = duvarPath.current;
-        if (path && path.segments.length >= 2) {
-          const ilk = path.firstSegment!.point;
-          if (ilk.getDistance(p) <= 12 / view.zoom) { path.closed = true; duvarBas.current = null; duvarPath.current = null; setZincirVar(false); kaydetGecmis(); kaydetBelge(); return; }
-        }
-        const bas = duvarBas.current;
-        if (!bas) {
-          // T-baglanti: var olan bir materyalin govdesine tikla -> o duvari bol (dugum), zinciri oradan baslat
-          const hb = paper.project.hitTest(p, { stroke: true, tolerance: 10 / view.zoom });
-          let basN = p;
-          if (hb && hb.item instanceof paper.Path && (hb.item as unknown as { data?: { duvar?: boolean } }).data?.duvar && hb.location) {
-            try {
-              const loc = hb.location;
-              const ice = loc.path; const off = loc.offset;
-              if (ice) {
-                const parca = ice.splitAt(off);
-                if (parca) { basN = parca.firstSegment ? parca.firstSegment.point.clone() : p; }
-              }
-            } catch { /* */ }
-          }
-          duvarBas.current = basN;
-          duvarPath.current = new paper.Path({ segments: [basN], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round", data: { duvar: true } });
-          setZincirVar(true);
-          kaydetGecmis(); kaydetBelge();
-          return;
-        }
-        if (path) { path.add(p); }
-        else {
-          duvarPath.current = new paper.Path({ segments: [bas, p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round", data: { duvar: true } });
-        }
-        duvarBas.current = p;
-        kaydetGecmis(); kaydetBelge();
+        tutamCiz();
+        tasima = { son: p.clone(), ogesel: seciliRef.current.map((it) => ({ it, p: it.position.clone() })) };
       } else if (a === "eraser") {
-        const hit = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 8 / view.zoom });
-        if (hit && hit.item instanceof paper.Path && hit.location) {
-          // cimbiz: duvar uzerinde surukle -> iki kesim arasi parca sil (tiklama = tum duvar)
-          cimbiz.current = { item: hit.item, a: hit.location, b: hit.location, surukle: false };
-        } else if (hit) { hit.item.remove(); seciliRef.current = []; secimYenile(); kaydetGecmis(); kaydetBelge(); }
-      } else if (a === "text") {
-        // inline metin girişi: prompt yerine yüzeyde textarea aç (view -> ekran koordinatı)
-        const vp = paper.view.projectToView(p);
-        const kutu = cvRef.current?.getBoundingClientRect();
-        if (kutu) {
-          setMetinGiris({ x: vp.x + kutu.left, y: vp.y + kutu.top, deger: "" });
+        const hit = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 8 / z });
+        if (hit?.item && !hit.item.data?.gecici) {
+          const hedef = hit.item.parent instanceof paper.Group && !(hit.item.parent instanceof paper.Layer) ? hit.item.parent : hit.item;
+          hedef.remove();
+          seciliRef.current = seciliRef.current.filter((x) => x !== hedef && x !== hit.item);
+          secimYenile(); kaydetGecmis(); kaydetBelge();
         }
+      } else if (a === "text") {
+        const vp = view.projectToView(p);
+        const r = cvRef.current?.getBoundingClientRect();
+        if (r) setMetinGiris({ x: vp.x + r.left, y: vp.y + r.top, deger: "" });
       } else {
-        // cizim araclari: varsayilan dolgu yok, ince cizgi (tasarim sistemiyle uyumlu)
-        let it: paper.Path;
-        const rk = cizRenkRef.current, kl = cizKalRef.current / view.zoom;
+        const rk = cizRenkRef.current;
+        const kl = cizKalRef.current / z;
         if (a === "rect") {
-          it = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(p.x, p.y, 0, 0), strokeColor: rk, strokeWidth: kl, fillColor: null, data: { duvar: true } });
+          cizen = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(p.x, p.y, 0, 0), strokeColor: rk, strokeWidth: kl, fillColor: cizDolguRef.current ? cizDolguRef.current : null });
         } else if (a === "ellipse") {
-          it = new paper.Path.Ellipse({ rectangle: new paper.Rectangle(p.x, p.y, 0, 0), strokeColor: rk, strokeWidth: kl, fillColor: null, data: { duvar: true } });
+          cizen = new paper.Path.Ellipse({ rectangle: new paper.Rectangle(p.x, p.y, 0, 0), strokeColor: rk, strokeWidth: kl, fillColor: cizDolguRef.current ? cizDolguRef.current : null });
         } else if (a === "line") {
-          it = new paper.Path.Line({ from: p, to: p, strokeColor: rk, strokeWidth: kl, fillColor: null, data: { duvar: true } });
+          cizen = new paper.Path.Line({ from: p, to: p, strokeColor: rk, strokeWidth: kl });
+        } else if (a === "arrow") {
+          cizen = new paper.Path.Line({ from: p, to: p, strokeColor: rk, strokeWidth: kl });
+          cizen.data = { arrow: true };
+        } else if (a === "pen") {
+          serbest = new paper.Path({ segments: [p], strokeColor: rk, strokeWidth: kl, strokeCap: "round", strokeJoin: "round", fillColor: null });
         } else {
           return;
         }
-        cizenRef.current = it;
-        basRef.current = p;
+        bas = p;
       }
     };
+
     ta.onMouseDrag = (e: paper.ToolEvent) => {
       const a = aracRef.current;
-      if (boslukRef.current) {
-        const v = paper.view; v.center = v.center.subtract(e.delta.divide(v.zoom));
-        return;
-      }
-      const cz = cimbiz.current;
-      if (a === "eraser" && cz) {
-        const loc = cz.item.getNearestLocation(e.point);
-        if (loc) { cz.b = loc; cz.surukle = true; }
-        return;
-      }
+      const p = e.point;
+      const z = view.zoom;
       if (a === "select") {
-        if (kutuRef.current) {
-          kutuRef.current.x1 = e.point.x; kutuRef.current.y1 = e.point.y;
+        if (kutuRef.current) { kutuRef.current.x1 = p.x; kutuRef.current.y1 = p.y; return; }
+        if (tutamAd && tutamRef.current) {
+          const o = tutamRef.current; // { b: Rectangle, kx, ky }
+          const bx = (tutamAd === "tl" || tutamAd === "bl") ? o.b.left : o.b.right;
+          const by = (tutamAd === "tl" || tutamAd === "tr") ? o.b.top : o.b.bottom;
+          const hedefX = (tutamAd === "tl" || tutamAd === "bl") ? (o.b.left + (p.x - o.b.left)) : (o.b.left + (p.x - o.b.left));
+          const fw = Math.max(0.05, (tutamAd === "tl" || tutamAd === "bl" ? (o.b.right - p.x) : (p.x - o.b.left)) / Math.max(1, o.b.width));
+          const fh = Math.max(0.05, (tutamAd === "tl" || tutamAd === "tr" ? (o.b.bottom - p.y) : (p.y - o.b.top)) / Math.max(1, o.b.height));
+          void bx; void by; void hedefX;
+          const kx = fw / o.kx, ky = fh / o.ky;
+          seciliRef.current.forEach((it) => { try { it.scale(kx, ky, it.bounds.center); } catch { /* */ } });
+          o.kx = fw; o.ky = fh;
+          tutamCiz(); kaydetBelge();
           return;
         }
-        const td = tutamDrag.current as unknown;
-        if (td && typeof td === "object" && (td as { tutam?: string }).tutam === "kolon") {
-          const tdx = td as { itemIdx: number; segId: number; item?: paper.Path };
-          const it = tdx.item ?? seciliRef.current[tdx.itemIdx];
-          if (it instanceof paper.Path) {
-            const seg = it.segments[tdx.segId!];
-            if (seg) { seg.point = e.point; cerceveCiz(); kaydetBelge(); }
-          }
-          return;
-        }
-        if (td && typeof td === "object" && (td as { tutam?: string }).tutam === "esnet") {
-          const { itemIdx, segId } = td as { itemIdx: number; segId: number };
-          const it = seciliRef.current[itemIdx];
-          if (it instanceof paper.Path) {
-            const s0 = it.segments[segId], s1 = it.segments[segId! + 1];
-            if (s0 && s1) {
-              // quadratic ctrl = e.point -> cubic handles: h = p + 2/3 (ctrl - p)
-              const c = e.point;
-              const h1 = s0.point.add(c.subtract(s0.point).multiply(2 / 3));
-              const h2 = s1.point.add(c.subtract(s1.point).multiply(2 / 3));
-              s0.handleOut = h1.subtract(s0.point);
-              s1.handleIn = h2.subtract(s1.point);
-              cerceveCiz(); kaydetBelge();
-            }
-          }
-          return;
-        }
-        if (tutamDrag.current && tutamBas.current) {
-          const { p: p0, b } = tutamBas.current;
-          const dx = e.point.x - p0.x, dy = e.point.y - p0.y;
-          const t = tutamDrag.current;
-          const sx = Math.max(0.05, (b.width + ((t === "tr" || t === "br") ? dx : -dx)) / Math.max(1, b.width));
-          const sy = Math.max(0.05, (b.height + ((t === "bl" || t === "br") ? dy : -dy)) / Math.max(1, b.height));
-          void sy;
-          seciliRef.current.forEach((it) => { try { it.scale(sx, (t === "tl" || t === "tr") ? sy : sy, it.bounds.center); } catch { /* */ } });
-          secimYenile();
-          return;
-        }
-        if (seciliRef.current.length) {
-          seciliRef.current.forEach((it) => it.translate(e.delta));
-          cerceveCiz();
-          kaydetBelge();
+        if (tasima) {
+          const d = p.subtract(tasima.son);
+          seciliRef.current.forEach((it) => { try { it.translate(d); } catch { /* */ } });
+          tasima.son = p.clone();
+          tutamCiz(); kaydetBelge();
         }
         return;
       }
-      const it = cizenRef.current; const b = basRef.current;
-      if (!it || !b) return;
-      const x = Math.min(b.x, e.point.x), y = Math.min(b.y, e.point.y);
-      const w = Math.abs(e.point.x - b.x), h = Math.abs(e.point.y - b.y);
+      if (a === "pen" && serbest) { serbest.add(p); return; }
+      if (!cizen || !bas) return;
+      const x = Math.min(bas.x, p.x), y = Math.min(bas.y, p.y);
+      const w = Math.abs(p.x - bas.x), h = Math.abs(p.y - bas.y);
       if (a === "rect" || a === "ellipse") {
-        // yeni geometri: eski item'i yeniden olustur (paper'da resize yok)
-        const oz = { strokeColor: it.strokeColor, strokeWidth: it.strokeWidth, fillColor: it.fillColor };
-        it.remove();
-        const yeni = a === "rect"
+        const oz = { strokeColor: cizen.strokeColor, strokeWidth: cizen.strokeWidth, fillColor: cizen.fillColor };
+        cizen.remove();
+        cizen = a === "rect"
           ? new paper.Path.Rectangle({ rectangle: new paper.Rectangle(x, y, w, h), ...oz })
           : new paper.Path.Ellipse({ rectangle: new paper.Rectangle(x, y, w, h), ...oz });
-        cizenRef.current = yeni;
-      } else if (a === "line") {
-        try { it.segments[1]!.point = e.point; } catch { /* */ }
+      } else if (a === "line" || a === "arrow") {
+        try { cizen.segments[1]!.point = p; } catch { /* */ }
       }
     };
-    ta.onMouseUp = () => {
-      if (kutuRef.current && aracRef.current === "select") {
+
+    ta.onMouseUp = (e: paper.ToolEvent) => {
+      const a = aracRef.current;
+      if (kutuRef.current && a === "select") {
         const k = kutuRef.current; kutuRef.current = null;
         const x0 = Math.min(k.x0, k.x1), x1 = Math.max(k.x0, k.x1), y0 = Math.min(k.y0, k.y1), y1 = Math.max(k.y0, k.y1);
         if (x1 - x0 > 4 / view.zoom && y1 - y0 > 4 / view.zoom) {
           const b = new paper.Rectangle(x0, y0, x1 - x0, y1 - y0);
-          const bulunan = paper.project.activeLayer.children.filter((it) => it instanceof paper.Path && it.bounds.intersects(b)) as paper.Item[];
-          if (k.shift) {
-            for (const it of bulunan) if (!seciliRef.current.includes(it)) seciliRef.current.push(it);
-          } else seciliRef.current = bulunan;
-          secimYenile();
-          return;
+          const bulunan = paper.project.activeLayer.children.filter((it) => !it.data?.gecici && it.bounds.intersects(b));
+          if (k.shift) { for (const it of bulunan) if (!seciliRef.current.includes(it)) seciliRef.current.push(it); }
+          else seciliRef.current = bulunan;
+          secimYenile(); tutamCiz();
+        } else if (!k.shift) {
+          // boş alana tık: seçimi temizle
+          seciliRef.current = []; secimYenile(); tutamCiz();
         }
-      }
-      const cz = cimbiz.current;
-      if (aracRef.current === "eraser" && cz) {
-        cimbiz.current = null;
-        try {
-          if (cz.surukle) {
-            const [t1, t2] = cz.a.offset < cz.b.offset ? [cz.a, cz.b] : [cz.b, cz.a];
-            // splitAt: orijinal bir parca kalir, donen deger diger parca
-            const p1 = cz.item.splitAt(t1.offset);            // cz.item = once, p1 = kalan
-            if (p1) {
-              const loc2 = p1.getNearestLocation(t2.point);
-              const p2 = loc2 ? p1.splitAt(loc2.offset) : null; // p1 = orta, p2 = son
-              if (p2 && p1.segments.length) p1.remove();        // ortadaki parcayi sil (cimbiz)
-            }
-            kaydetGecmis(); kaydetBelge();
-          }
-        } catch { /* */ }
         return;
       }
-      if (tutamDrag.current) {
-        const td = tutamDrag.current as unknown as { tutam?: string } | string | null;
-        void td;
-        (tutamDrag as { current: unknown }).current = null; tutamBas.current = null;
-        if (td === "kolon" || (td && typeof td === "object" && td.tutam === "kolon")) { kaydetGecmis(); kaydetBelge(); return; }
-        kaydetGecmis(); kaydetBelge(); return;
+      if (tutamAd) { tutamAd = null; tutamRef.current = null; kaydetGecmis(); kaydetBelge(); return; }
+      if (a === "select" && tasima) { tasima = null; kaydetGecmis(); return; }
+      if (a === "pen" && serbest) { serbest = null; kaydetGecmis(); kaydetBelge(); return; }
+      if (!cizen) return;
+      // ok: çizgiye uc (V) ekle — aynı gruba koy (birlikte taşınır)
+      if (a === "arrow" && bas) {
+        try {
+          const s = cizen.segments[0]!.point, e2 = cizen.segments[1]!.point;
+          const yon = e2.subtract(s); const len = yon.length || 1;
+          const birim = yon.divide(len); const dik = new paper.Point(-birim.y, birim.x);
+          const basU = Math.max(10, cizen.strokeWidth * 3.2);
+          const u1 = e2.subtract(birim.multiply(basU)).add(dik.multiply(basU * 0.45));
+          const u2 = e2.subtract(birim.multiply(basU)).subtract(dik.multiply(basU * 0.45));
+          const uc = new paper.Path({ segments: [u1, e2, u2], strokeColor: cizen.strokeColor, strokeWidth: cizen.strokeWidth, fillColor: null, strokeCap: "round", strokeJoin: "round" });
+          new paper.Group([cizen, uc]);
+        } catch { /* */ }
       }
-      if (aracRef.current === "select") { kaydetGecmis(); return; }
-      if (!cizenRef.current) return;
-      cizenRef.current = null; basRef.current = null;
+      cizen = null; bas = null;
       kaydetGecmis(); kaydetBelge();
     };
 
     const kd = (e: KeyboardEvent) => {
       const tg = (e.target as HTMLElement | null)?.tagName ?? "";
       if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT") return;
-      if (e.key === " ") { boslukRef.current = true; return; }
-      if (e.key === "Escape") { duvarBas.current = null; duvarPath.current = null; setZincirVar(false); return; }
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
       if (mod && k === "z") {
         e.preventDefault();
@@ -464,25 +340,30 @@ export function Editor(_props: { t?: (k: string) => string }) {
         }
         return;
       }
+      if (mod && k === "d") {
+        e.preventDefault();
+        // kopyala: seçililerin klonları 12px kaydırılmış
+        const kopyalar = seciliRef.current.map((s) => { try { return s.clone({ insert: true }); } catch { return null; } }).filter(Boolean) as paper.Item[];
+        kopyalar.forEach((c) => { try { c.translate(new paper.Point(12, 12)); } catch { /* */ } });
+        if (kopyalar.length) { seciliRef.current = kopyalar; secimYenile(); kaydetGecmis(); kaydetBelge(); }
+        return;
+      }
       if (k === "delete" || k === "backspace") { silRef.current(); return; }
+      if (k === "escape") { tutamAd = null; seciliRef.current = []; secimYenile(); return; }
       const a = GRUPLAR.flatMap((g) => g.araclar).find((x) => x.tus.toLowerCase() === k);
-      if (a && !mod) { setArac(a.id); aracRef.current = a.id; }
+      if (a && !mod) { aracRef.current = a.id; setArac(a.id); }
     };
-    const ku = (e: KeyboardEvent) => { if (e.key === " ") boslukRef.current = false; };
     window.addEventListener("keydown", kd);
-    window.addEventListener("keyup", ku);
-    const teker = (e: WheelEvent) => { e.preventDefault(); }; // yuz sabit A4: zoom yok
+    const teker = (e: WheelEvent) => { e.preventDefault(); };
     cv.addEventListener("wheel", teker, { passive: false });
 
     return () => {
       window.removeEventListener("keydown", kd);
-      window.removeEventListener("keyup", ku);
       cv.removeEventListener("wheel", teker);
       ta.remove();
       hazirRef.current = false;
       try { paper.project?.clear(); } catch { /* */ }
     };
-    // belge gelince canvas olusur -> paper.setup yeniden (bos LS ile ilk acilista setup kacmasin)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [acikSayfaId]);
 
@@ -536,61 +417,29 @@ export function Editor(_props: { t?: (k: string) => string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [acikSayfaId]);
 
-  // noktali izgara overlay (ekran uzayi; view.zoom/center'a gore)
+  // noktali izgara overlay + lastik kutu
   useEffect(() => {
     const k = izgaraRef.current; if (!k) return;
     let raf = 0; let iptal = false;
     const ciz = () => {
       if (iptal) return;
       const host = kapRef.current;
-      if (host && (k.width !== host.clientWidth || k.height !== host.clientHeight)) {
-        k.width = host.clientWidth; k.height = host.clientHeight;
-      }
+      if (host && (k.width !== host.clientWidth || k.height !== host.clientHeight)) { k.width = host.clientWidth; k.height = host.clientHeight; }
       const g = k.getContext("2d");
       if (g) {
         g.clearRect(0, 0, k.width, k.height);
         try {
           const v = paper.view;
-          const step = 32 * v.zoom; // ekran px
+          const step = 32 * v.zoom;
           if (step >= 8) {
             const o = v.projectToView(new paper.Point(0, 0));
             const x0 = ((o.x % step) + step) % step, y0 = ((o.y % step) + step) % step;
             g.fillStyle = "rgba(0,0,0,0.18)";
             for (let x = x0; x < k.width; x += step) for (let y = y0; y < k.height; y += step) g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
           }
-          // SEÇILI materyalin tutma çizgisi: duvarin ~5px üstunde ince mavi paralel + uç çentikleri
-          for (const it of seciliRef.current) {
-            if (!(it instanceof paper.Path)) continue;
-            if (!(it as unknown as { data?: { duvar?: boolean } }).data?.duvar) continue;
-            const n = it.segments.length;
-            for (let i = 0; i < n; i++) {
-              const a = v.projectToView(it.segments[i]!.point);
-              // üst yönde 5px ofset (ekranda)
-              const b = i + 1 < n ? v.projectToView(it.segments[i + 1]!.point) : null;
-              if (!b) continue;
-              const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-              const nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len; // normal
-              g.beginPath();
-              g.moveTo(a.x + nx * 5, a.y + ny * 5);
-              g.lineTo(b.x + nx * 5, b.y + ny * 5);
-              g.strokeStyle = "rgba(74,127,192,0.85)"; g.lineWidth = 1.2; g.stroke();
-              for (const q of [a, b]) {
-                g.beginPath(); g.arc(q.x + nx * 5, q.y + ny * 5, 2, 0, Math.PI * 2); g.fillStyle = "rgba(74,127,192,0.9)"; g.fill();
-              }
-            }
-          }
-          // Super Materyal zincir onizlemesi: son kolondan imlece kesikli cizgi
-          if (aracRef.current === "süpermateryal" && duvarBas.current && imlecRef.current) {
-            const a = v.projectToView(duvarBas.current), b = v.projectToView(imlecRef.current);
-            g.save(); g.setLineDash([6, 4]);
-            g.strokeStyle = "#ff5da2"; g.lineWidth = 1.6;
-            g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
-            g.restore();
-          }
-          // secim kutusu (lastik bant): ekran koordinati
           if (kutuRef.current) {
-            const k = kutuRef.current;
-            const a = v.projectToView(new paper.Point(k.x0, k.y0)), b = v.projectToView(new paper.Point(k.x1, k.y1));
+            const kk = kutuRef.current;
+            const a = v.projectToView(new paper.Point(kk.x0, kk.y0)), b = v.projectToView(new paper.Point(kk.x1, kk.y1));
             g.save();
             g.setLineDash([5, 4]);
             g.strokeStyle = "#4a7fc0"; g.lineWidth = 1.2;
@@ -598,52 +447,18 @@ export function Editor(_props: { t?: (k: string) => string }) {
             g.beginPath(); g.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
             g.fill(); g.stroke(); g.restore();
           }
-          // snap geri bildirimi: son snap noktasinda pembe halka
-          if (snapSonRef.current) {
-            const vp = v.projectToView(snapSonRef.current);
-            g.beginPath(); g.arc(vp.x, vp.y, 9, 0, Math.PI * 2);
-            g.strokeStyle = "#ff5da2"; g.lineWidth = 1.6; g.stroke();
-          }
-          // materyal dugumleri (eski "kolon"lar): her duvar yolunun segment noktalari -> halka
-          for (const it of paper.project.activeLayer.children) {
-            if (!(it instanceof paper.Path)) continue;
-            const d = (it as unknown as { data?: { duvar?: boolean } }).data;
-            if (!d?.duvar) continue;
-            for (const seg of it.segments) {
-              const vp = v.projectToView(seg.point);
-              g.beginPath(); g.arc(vp.x, vp.y, 4.2, 0, Math.PI * 2);
-              g.fillStyle = "#ffffff"; g.fill();
-              g.lineWidth = 2; g.strokeStyle = "#1b1b19"; g.stroke();
-            }
-          }
-        } catch (err) { if (!(window as unknown as { __izgarahata?: boolean }).__izgarahata) { (window as unknown as { __izgarahata?: boolean }).__izgarahata = true; console.error("izgara", err); } }
+        } catch { /* */ }
       }
       raf = requestAnimationFrame(ciz);
     };
     raf = requestAnimationFrame(ciz);
     return () => { iptal = true; cancelAnimationFrame(raf); };
-    // belge degisince canvas yeniden olusur -> overlay dongusu yeniden baslamali
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [acikSayfaId]);
 
   function aracSec(a: Arac) {
-    if (a !== aracRef.current) { duvarBas.current = null; duvarPath.current = null; setZincirVar(false); }
     setArac(a); aracRef.current = a;
   }
-  /** Yumusak izgara yapistirma: ekran uzakligi R px icindeyse orantili ceker (dunya adimi 32) */
-  function snapNokta(pt: paper.Point): paper.Point {
-    if (!snapRef.current) return pt;
-    const step = 32, R = 8 / Math.max(0.01, paper.view.zoom);
-    const yumusak = (v: number) => {
-      const t = Math.round(v / step) * step;
-      const d = Math.abs(t - v);
-      if (d >= R) return v;
-      const k = 1 - d / R;
-      return v + (t - v) * (k * k);
-    };
-    return new paper.Point(yumusak(pt.x), yumusak(pt.y));
-  }
-  /** Shape Builder: kapali path'ler uzerinde boolean (unite/subtract/intersect/exclude) */
   function boolein(op: "unite" | "subtract" | "intersect" | "exclude") {
     const sel = seciliRef.current.filter((x) => x instanceof paper.Path) as paper.Path[];
     if (sel.length < 2) return;
@@ -851,15 +666,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
         <canvas ref={cvRef} className="geo-paper-tuval" />
         <canvas ref={izgaraRef} className="geo-paper-izgara" aria-hidden />
         {yukleniyor && <div className="geo-svg-yukleniyor">Yükleniyor…</div>}
-        {zincirVar && (
-          <div className="geo-zincir-bar">
-            <span className="geo-zincir-nokta" />
-            <span>Süper Materyal zinciri</span>
-            <button type="button" className="geo-btn-prim" onClick={() => { duvarBas.current = null; duvarPath.current = null; setZincirVar(false); }}>
-              Bitir (Esc)
-            </button>
-          </div>
-        )}
         {metinGiris && (
           <textarea
             className="geo-df-metin"
@@ -1042,8 +848,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
             ))}
             <span className="geo-df-aracayir" />
             <div className="geo-df-aracgrup">
-              <button type="button" className="geo-tool" title="Izgara yapıştırma" aria-label="Yapıştır" data-on={snapAcik ? 1 : 0}
-                onClick={() => { const y = !snapAcik; setSnapAcik(y); snapRef.current = y; }}><Magnet size={15} /></button>
               <button type="button" className="geo-tool" title="Geri al (Ctrl+Z)" aria-label="Geri al" onClick={() => {
                 const idx = gecmisIdx.current - 1;
                 if (idx < 0 || idx >= gecmisRef.current.length) return;

@@ -32492,8 +32492,19 @@ var __iconData7 = {
 };
 __iconData7.node;
 var ArrowRight = createLucideIcon(__iconData7);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/arrow-up-right.mjs
 var __iconData8 = {
+  name: "arrow-up-right",
+  size: 24,
+  node: [
+    ["path", { d: "M7 7h10v10", key: "1tivn9" }],
+    ["path", { d: "M7 17 17 7", key: "1vkiza" }]
+  ]
+};
+__iconData8.node;
+var ArrowUpRight = createLucideIcon(__iconData8);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
+var __iconData9 = {
   name: "arrow-up",
   size: 24,
   node: [
@@ -32501,10 +32512,10 @@ var __iconData8 = {
     ["path", { d: "M12 19V5", key: "x0mq9r" }]
   ]
 };
-__iconData8.node;
-var ArrowUp = createLucideIcon(__iconData8);
+__iconData9.node;
+var ArrowUp = createLucideIcon(__iconData9);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/audio-lines.mjs
-var __iconData9 = {
+var __iconData10 = {
   name: "audio-lines",
   size: 24,
   node: [
@@ -32516,10 +32527,10 @@ var __iconData9 = {
     ["path", { d: "M22 10v3", key: "154ddg" }]
   ]
 };
-__iconData9.node;
-var AudioLines = createLucideIcon(__iconData9);
+__iconData10.node;
+var AudioLines = createLucideIcon(__iconData10);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/book-open.mjs
-var __iconData10 = {
+var __iconData11 = {
   name: "book-open",
   size: 24,
   node: [
@@ -32533,50 +32544,50 @@ var __iconData10 = {
     ]
   ]
 };
-__iconData10.node;
-var BookOpen = createLucideIcon(__iconData10);
+__iconData11.node;
+var BookOpen = createLucideIcon(__iconData11);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/check.mjs
-var __iconData11 = {
+var __iconData12 = {
   name: "check",
   size: 24,
   node: [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]]
 };
-__iconData11.node;
-var Check = createLucideIcon(__iconData11);
+__iconData12.node;
+var Check = createLucideIcon(__iconData12);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
-var __iconData12 = {
+var __iconData13 = {
   name: "chevron-down",
   size: 24,
   node: [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]]
 };
-__iconData12.node;
-var ChevronDown = createLucideIcon(__iconData12);
+__iconData13.node;
+var ChevronDown = createLucideIcon(__iconData13);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/chevron-right.mjs
-var __iconData13 = {
+var __iconData14 = {
   name: "chevron-right",
   size: 24,
   node: [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]]
 };
-__iconData13.node;
-var ChevronRight = createLucideIcon(__iconData13);
+__iconData14.node;
+var ChevronRight = createLucideIcon(__iconData14);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/chevron-left.mjs
-var __iconData14 = {
+var __iconData15 = {
   name: "chevron-left",
   size: 24,
   node: [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]]
 };
-__iconData14.node;
-var ChevronLeft = createLucideIcon(__iconData14);
+__iconData15.node;
+var ChevronLeft = createLucideIcon(__iconData15);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/circle.mjs
-var __iconData15 = {
+var __iconData16 = {
   name: "circle",
   size: 24,
   node: [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]]
 };
-__iconData15.node;
-var Circle = createLucideIcon(__iconData15);
+__iconData16.node;
+var Circle = createLucideIcon(__iconData16);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/copy.mjs
-var __iconData16 = {
+var __iconData17 = {
   name: "copy",
   size: 24,
   node: [
@@ -32584,10 +32595,10 @@ var __iconData16 = {
     ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
   ]
 };
-__iconData16.node;
-var Copy = createLucideIcon(__iconData16);
+__iconData17.node;
+var Copy = createLucideIcon(__iconData17);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/eraser.mjs
-var __iconData17 = {
+var __iconData18 = {
   name: "eraser",
   size: 24,
   node: [
@@ -32601,10 +32612,10 @@ var __iconData17 = {
     ["path", { d: "m5.082 11.09 8.828 8.828", key: "1wx5vj" }]
   ]
 };
-__iconData17.node;
-var Eraser = createLucideIcon(__iconData17);
+__iconData18.node;
+var Eraser = createLucideIcon(__iconData18);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/external-link.mjs
-var __iconData18 = {
+var __iconData19 = {
   name: "external-link",
   size: 24,
   node: [
@@ -32613,10 +32624,10 @@ var __iconData18 = {
     ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
   ]
 };
-__iconData18.node;
-var ExternalLink = createLucideIcon(__iconData18);
+__iconData19.node;
+var ExternalLink = createLucideIcon(__iconData19);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/file.mjs
-var __iconData19 = {
+var __iconData20 = {
   name: "file",
   size: 24,
   node: [
@@ -32630,10 +32641,10 @@ var __iconData19 = {
     ["path", { d: "M14 2v5a1 1 0 0 0 1 1h5", key: "wfsgrz" }]
   ]
 };
-__iconData19.node;
-var File2 = createLucideIcon(__iconData19);
+__iconData20.node;
+var File2 = createLucideIcon(__iconData20);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/folder-open.mjs
-var __iconData20 = {
+var __iconData21 = {
   name: "folder-open",
   size: 24,
   node: [
@@ -32646,10 +32657,10 @@ var __iconData20 = {
     ]
   ]
 };
-__iconData20.node;
-var FolderOpen = createLucideIcon(__iconData20);
+__iconData21.node;
+var FolderOpen = createLucideIcon(__iconData21);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/folder.mjs
-var __iconData21 = {
+var __iconData22 = {
   name: "folder",
   size: 24,
   node: [
@@ -32662,10 +32673,10 @@ var __iconData21 = {
     ]
   ]
 };
-__iconData21.node;
-var Folder = createLucideIcon(__iconData21);
+__iconData22.node;
+var Folder = createLucideIcon(__iconData22);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/globe.mjs
-var __iconData22 = {
+var __iconData23 = {
   name: "globe",
   size: 24,
   node: [
@@ -32674,10 +32685,10 @@ var __iconData22 = {
     ["path", { d: "M2 12h20", key: "9i4pu4" }]
   ]
 };
-__iconData22.node;
-var Globe = createLucideIcon(__iconData22);
+__iconData23.node;
+var Globe = createLucideIcon(__iconData23);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/image.mjs
-var __iconData23 = {
+var __iconData24 = {
   name: "image",
   size: 24,
   node: [
@@ -32686,10 +32697,10 @@ var __iconData23 = {
     ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
   ]
 };
-__iconData23.node;
-var Image = createLucideIcon(__iconData23);
+__iconData24.node;
+var Image = createLucideIcon(__iconData24);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/info.mjs
-var __iconData24 = {
+var __iconData25 = {
   name: "info",
   size: 24,
   node: [
@@ -32698,10 +32709,10 @@ var __iconData24 = {
     ["path", { d: "M12 8h.01", key: "e9boi3" }]
   ]
 };
-__iconData24.node;
-var Info = createLucideIcon(__iconData24);
+__iconData25.node;
+var Info = createLucideIcon(__iconData25);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/lock.mjs
-var __iconData25 = {
+var __iconData26 = {
   name: "lock",
   size: 24,
   node: [
@@ -32709,26 +32720,8 @@ var __iconData25 = {
     ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
   ]
 };
-__iconData25.node;
-var Lock = createLucideIcon(__iconData25);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/magnet.mjs
-var __iconData26 = {
-  name: "magnet",
-  size: 24,
-  node: [
-    ["path", { d: "m12 15 4 4", key: "lnac28" }],
-    [
-      "path",
-      {
-        d: "M2.352 10.648a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l6.029-6.029a1 1 0 1 1 3 3l-6.029 6.029a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l6.365-6.367A1 1 0 0 0 8.716 4.282z",
-        key: "nlhkjb"
-      }
-    ],
-    ["path", { d: "m5 8 4 4", key: "j6kj7e" }]
-  ]
-};
 __iconData26.node;
-var Magnet = createLucideIcon(__iconData26);
+var Lock = createLucideIcon(__iconData26);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/message-square.mjs
 var __iconData27 = {
   name: "message-square",
@@ -51504,22 +51497,9 @@ var GRUPLAR = [
   { ad: "Seçim", araclar: [{ id: "select", ad: "Seç", tus: "V", ikon: /* @__PURE__ */ jsx_runtime20.jsx(MousePointer2, {
     size: 16
   }) }] },
-  {
-    ad: "Süper Materyal",
-    araclar: [
-      { id: "süpermateryal", ad: "Süper Materyal", tus: "S", ikon: /* @__PURE__ */ jsx_runtime20.jsx(PenLine, {
-        size: 16
-      }) }
-    ]
-  },
-  {
-    ad: "Çizim",
-    araclar: [
-      { id: "text", ad: "Metin", tus: "T", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Type, {
-        size: 16
-      }) }
-    ]
-  },
+  { ad: "Metin", araclar: [{ id: "text", ad: "Metin", tus: "T", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Type, {
+    size: 16
+  }) }] },
   {
     ad: "Şekiller",
     araclar: [
@@ -51531,9 +51511,15 @@ var GRUPLAR = [
       }) },
       { id: "line", ad: "Çizgi", tus: "L", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Minus, {
         size: 16
+      }) },
+      { id: "arrow", ad: "Ok", tus: "A", ikon: /* @__PURE__ */ jsx_runtime20.jsx(ArrowUpRight, {
+        size: 16
       }) }
     ]
   },
+  { ad: "Kalem", araclar: [{ id: "pen", ad: "Serbest çizgi", tus: "P", ikon: /* @__PURE__ */ jsx_runtime20.jsx(PenLine, {
+    size: 16
+  }) }] },
   { ad: "Sil", araclar: [{ id: "eraser", ad: "Silgi", tus: "X", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Eraser, {
     size: 16
   }) }] }
@@ -51564,6 +51550,9 @@ function Editor(_props) {
   const [cizKal, setCizKal] = import_react20.useState(VARSAYILAN_KALINLIK);
   const cizRenkRef = import_react20.useRef(VARSAYILAN_RENK);
   const cizKalRef = import_react20.useRef(VARSAYILAN_KALINLIK);
+  const cizDolguRef = import_react20.useRef(null);
+  const secimKutuRef = import_react20.useRef({ boyut: null });
+  const tutamRef = import_react20.useRef(null);
   const [metinGiris, setMetinGiris] = import_react20.useState(null);
   const [zoomListe, setZoomListe] = import_react20.useState(false);
   const zoomListeRef = import_react20.useRef(null);
@@ -51587,17 +51576,7 @@ function Editor(_props) {
   const yeniRef = import_react20.useRef(() => {});
   const silRef = import_react20.useRef(() => {});
   const izgaraRef = import_react20.useRef(null);
-  const snapRef = import_react20.useRef(true);
-  const [snapAcik, setSnapAcik] = import_react20.useState(true);
-  const [zincirVar, setZincirVar] = import_react20.useState(false);
-  const tutamDrag = import_react20.useRef(null);
-  const duvarBas = import_react20.useRef(null);
-  const snapSonRef = import_react20.useRef(null);
   const kutuRef = import_react20.useRef(null);
-  const imlecRef = import_react20.useRef(null);
-  const cimbiz = import_react20.useRef(null);
-  const duvarPath = import_react20.useRef(null);
-  const tutamBas = import_react20.useRef(null);
   import_react20.useEffect(() => {
     const cv = cvRef.current;
     if (!cv)
@@ -51607,7 +51586,7 @@ function Editor(_props) {
     const view = import_paper.default.view;
     const kaydetGecmis = () => {
       try {
-        const s = view.__temizJson?.() ?? JSON.stringify(import_paper.default.project.exportJSON());
+        const s = JSON.stringify(import_paper.default.project.exportJSON());
         const g = gecmisRef.current.slice(0, gecmisIdx.current + 1);
         g.push(s);
         if (g.length > 60)
@@ -51617,42 +51596,12 @@ function Editor(_props) {
       } catch {}
     };
     kaydetGecmis();
-    let cerceve = null;
-    const tutam = new Map;
-    const topluBounds = (sel) => {
-      let b = sel[0].bounds.clone();
-      for (const it of sel.slice(1))
-        b = b.unite(it.bounds);
-      return b;
-    };
-    const cerceveCiz = () => {
-      cerceve?.remove();
-      cerceve = null;
-      tutam.forEach((t) => t.remove());
-      tutam.clear();
-      const sel = seciliRef.current.filter((x) => Boolean(x.parent));
-      if (!sel.length)
-        return;
-      for (const it of sel) {
-        if (!(it instanceof import_paper.default.Path))
-          continue;
-        it.segments.forEach((seg, si) => {
-          const h = new import_paper.default.Path.Circle({ center: seg.point, radius: 5 / import_paper.default.view.zoom, fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 1.5 / import_paper.default.view.zoom });
-          h.data = { tutam: "kolon", gecici: true, segId: si, itemIdx: sel.indexOf(it) };
-          tutam.set(`k${sel.indexOf(it)}_${si}`, h);
-        });
-        for (let si = 0;si < it.segments.length - 1; si++) {
-          const s0 = it.segments[si], s1 = it.segments[si + 1];
-          const hasHandle = s0.handleOut.length > 0 || s1.handleIn.length > 0;
-          const mid = hasHandle ? s0.point.add(s0.handleOut.multiply(1.5)) : s0.point.add(s1.point).divide(2);
-          const kare = new import_paper.default.Path.Rectangle({ rectangle: new import_paper.default.Rectangle(mid.x - 4 / import_paper.default.view.zoom, mid.y - 4 / import_paper.default.view.zoom, 8 / import_paper.default.view.zoom, 8 / import_paper.default.view.zoom), fillColor: hasHandle ? "#4a7fc0" : "#0e1116", strokeColor: "#ffffff", strokeWidth: 1.4 / import_paper.default.view.zoom });
-          kare.data = { tutam: "esnet", gecici: true, segId: si, itemIdx: sel.indexOf(it) };
-          tutam.set(`e${sel.indexOf(it)}_${si}`, kare);
-        }
-      }
-    };
+    const tutamGrp = new import_paper.default.Group;
+    tutamGrp.data = { gecici: true };
     const secimYenile = () => {
-      cerceveCiz();
+      try {
+        tutamGrp.removeChildren();
+      } catch {}
       const sel = seciliRef.current.filter((x) => Boolean(x.parent));
       const it = sel[0];
       setSecim(sel.length ? {
@@ -51661,6 +51610,10 @@ function Editor(_props) {
         stroke: it?.strokeColor ? String(it.strokeColor.toCSS(true)) : "",
         sw: Number(it?.strokeWidth ?? 0) || 0
       } : null);
+      if (!sel.length) {
+        secimKutuRef.current.boyut = null;
+        return;
+      }
     };
     view.__secimYenile = secimYenile;
     yeniRef.current = secimYenile;
@@ -51675,7 +51628,6 @@ function Editor(_props) {
       kaydetGecmis();
       kaydetBelge();
     };
-    view.__kaydet = kaydetGecmis;
     const temizJson = () => import_paper.default.project.exportJSON();
     view.__temizJson = temizJson;
     const kaydetBelge = () => {
@@ -51688,285 +51640,187 @@ function Editor(_props) {
       } catch {}
     };
     view.__kaydetBelge = kaydetBelge;
+    view.__kaydet = kaydetGecmis;
+    const topBounds = () => {
+      const sel = seciliRef.current.filter((x) => Boolean(x.parent));
+      if (!sel.length)
+        return null;
+      let b = sel[0].bounds.clone();
+      for (const it of sel.slice(1))
+        b = b.unite(it.bounds);
+      return b;
+    };
+    const tutamCiz = () => {
+      try {
+        tutamGrp.removeChildren();
+      } catch {}
+      const b = topBounds();
+      secimKutuRef.current.boyut = b;
+      if (!b)
+        return;
+      const z = view.zoom;
+      const kose = [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]];
+      for (let i = 0;i < 4; i++) {
+        const [x, y] = kose[i];
+        const k = new import_paper.default.Path.Rectangle({ rectangle: new import_paper.default.Rectangle(x - 4 / z, y - 4 / z, 8 / z, 8 / z), fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 1.5 / z });
+        k.data = { tutam: ["tl", "tr", "bl", "br"][i] };
+        tutamGrp.addChild(k);
+      }
+    };
+    const tutamGuncelle = () => {
+      tutamCiz();
+    };
+    let bas = null;
+    let cizen = null;
+    let serbest = null;
+    let tutamAd = null;
+    let tasima = null;
     const ta = new import_paper.default.Tool;
     ta.onMouseMove = (e) => {
-      imlecRef.current = e.point;
+      if (boslukRef.current) {}
     };
     ta.onMouseDown = (e) => {
       const a = aracRef.current;
-      let p = e.point;
-      let snapli = false;
-      snapSonRef.current = null;
-      if (a === "süpermateryal") {
-        if (snapRef.current) {
-          const tolP = 12 / Math.max(0.01, view.zoom);
-          let yakin = null;
-          let yakinD = tolP;
-          for (const it of import_paper.default.project.activeLayer.children) {
-            if (!(it instanceof import_paper.default.Path))
-              continue;
-            if (!it.data?.duvar)
-              continue;
-            for (const seg of it.segments) {
-              const d0 = seg.point.getDistance(p);
-              if (d0 < yakinD) {
-                yakinD = d0;
-                yakin = seg.point;
-              }
-            }
-          }
-          if (yakin) {
-            p = yakin.clone();
-            snapli = true;
-            snapSonRef.current = p;
-          } else {
-            const st = 32, R = 10 / Math.max(0.01, view.zoom);
-            const yapis = (v) => {
-              const t = Math.round(v / st) * st;
-              const d = Math.abs(t - v);
-              return d < R ? (snapli = true, t) : v;
-            };
-            p = new import_paper.default.Point(yapis(p.x), yapis(p.y));
-            if (snapli)
-              snapSonRef.current = p;
-          }
-        }
-      }
-      if (boslukRef.current) {
-        sonRef.current = p;
-        return;
-      }
+      const p = e.point;
+      const z = view.zoom;
       if (a === "select") {
+        const ht = tutamGrp.hitTest(p, { fill: true, tolerance: 8 / z });
+        if (ht?.item?.data?.tutam) {
+          tutamAd = String(ht.item.data.tutam);
+          const tb = topBounds();
+          if (tb)
+            tutamRef.current = { b: tb.clone(), kx: 1, ky: 1 };
+          return;
+        }
         if (e.event?.detail === 2) {
-          const ht = import_paper.default.project.hitTest(p, { fill: true, stroke: true, tolerance: 8 / view.zoom });
-          const itm = ht?.item;
-          if (itm instanceof import_paper.default.PointText) {
-            const vp = import_paper.default.view.projectToView(p);
-            const kutu = cvRef.current?.getBoundingClientRect();
-            if (kutu) {
-              setMetinGiris({ x: vp.x + kutu.left, y: vp.y + kutu.top, deger: itm.content, duzenlenen: itm });
-            }
+          const ht2 = import_paper.default.project.hitTest(p, { fill: true, stroke: true, tolerance: 8 / z });
+          if (ht2?.item instanceof import_paper.default.PointText) {
+            const vp = view.projectToView(p);
+            const r = cvRef.current?.getBoundingClientRect();
+            if (r)
+              setMetinGiris({ x: vp.x + r.left, y: vp.y + r.top, deger: ht2.item.content, duzenlenen: ht2.item });
             return;
           }
         }
-        const tol = 8 / view.zoom;
-        let dugum = null;
-        for (const it of import_paper.default.project.activeLayer.children) {
-          if (!(it instanceof import_paper.default.Path))
-            continue;
-          if (!it.data?.duvar)
-            continue;
-          it.segments.forEach((seg, si) => {
-            if (seg.point.getDistance(p) <= tol && !dugum)
-              dugum = { item: it, si };
-          });
-        }
-        if (dugum) {
-          tutamDrag.current = { tutam: "kolon", itemIdx: -1, segId: dugum.si, item: dugum.item };
-          return;
-        }
-        const hit = import_paper.default.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / view.zoom });
-        const tat = hit?.item && hit.item.data;
-        if (tat?.tutam === "kolon" || tat?.tutam === "esnet") {
-          tutamDrag.current = { tutam: tat.tutam, itemIdx: tat.itemIdx, segId: tat.segId };
-          return;
-        }
-        if (tat?.tutam && tat.tutam !== "kolon")
-          return;
-        if (tat?.gecici)
-          return;
+        const hit = import_paper.default.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / z });
         if (!hit?.item) {
-          kutuRef.current = { x0: e.point.x, y0: e.point.y, x1: e.point.x, y1: e.point.y, shift: e.modifiers.shift };
+          kutuRef.current = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, shift: e.modifiers.shift };
           return;
         }
-        if (hit?.item) {
-          if (e.modifiers.shift) {
-            const var_ = seciliRef.current.includes(hit.item);
-            seciliRef.current = var_ ? seciliRef.current.filter((x) => x !== hit.item) : [...seciliRef.current, hit.item];
-          } else {
-            seciliRef.current = [hit.item];
-          }
-        } else if (!e.modifiers.shift)
-          seciliRef.current = [];
+        const eid = hit.item.parent instanceof import_paper.default.Group && !(hit.item.parent instanceof import_paper.default.Layer) ? hit.item.parent : hit.item;
+        if (e.modifiers.shift) {
+          const var_ = seciliRef.current.includes(eid);
+          seciliRef.current = var_ ? seciliRef.current.filter((x) => x !== eid) : [...seciliRef.current, eid];
+        } else if (!seciliRef.current.includes(eid)) {
+          seciliRef.current = [eid];
+        }
         secimYenile();
-      } else if (a === "süpermateryal") {
-        const path = duvarPath.current;
-        if (path && path.segments.length >= 2) {
-          const ilk = path.firstSegment.point;
-          if (ilk.getDistance(p) <= 12 / view.zoom) {
-            path.closed = true;
-            duvarBas.current = null;
-            duvarPath.current = null;
-            setZincirVar(false);
-            kaydetGecmis();
-            kaydetBelge();
-            return;
-          }
-        }
-        const bas = duvarBas.current;
-        if (!bas) {
-          const hb = import_paper.default.project.hitTest(p, { stroke: true, tolerance: 10 / view.zoom });
-          let basN = p;
-          if (hb && hb.item instanceof import_paper.default.Path && hb.item.data?.duvar && hb.location) {
-            try {
-              const loc = hb.location;
-              const ice = loc.path;
-              const off = loc.offset;
-              if (ice) {
-                const parca = ice.splitAt(off);
-                if (parca) {
-                  basN = parca.firstSegment ? parca.firstSegment.point.clone() : p;
-                }
-              }
-            } catch {}
-          }
-          duvarBas.current = basN;
-          duvarPath.current = new import_paper.default.Path({ segments: [basN], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round", data: { duvar: true } });
-          setZincirVar(true);
-          kaydetGecmis();
-          kaydetBelge();
-          return;
-        }
-        if (path) {
-          path.add(p);
-        } else {
-          duvarPath.current = new import_paper.default.Path({ segments: [bas, p], strokeColor: "#1b1b19", strokeWidth: 10, strokeScaling: false, strokeCap: "round", strokeJoin: "round", data: { duvar: true } });
-        }
-        duvarBas.current = p;
-        kaydetGecmis();
-        kaydetBelge();
+        tutamCiz();
+        tasima = { son: p.clone(), ogesel: seciliRef.current.map((it) => ({ it, p: it.position.clone() })) };
       } else if (a === "eraser") {
-        const hit = import_paper.default.project.hitTest(p, { fill: true, stroke: true, tolerance: 8 / view.zoom });
-        if (hit && hit.item instanceof import_paper.default.Path && hit.location) {
-          cimbiz.current = { item: hit.item, a: hit.location, b: hit.location, surukle: false };
-        } else if (hit) {
-          hit.item.remove();
-          seciliRef.current = [];
+        const hit = import_paper.default.project.hitTest(p, { fill: true, stroke: true, tolerance: 8 / z });
+        if (hit?.item && !hit.item.data?.gecici) {
+          const hedef = hit.item.parent instanceof import_paper.default.Group && !(hit.item.parent instanceof import_paper.default.Layer) ? hit.item.parent : hit.item;
+          hedef.remove();
+          seciliRef.current = seciliRef.current.filter((x) => x !== hedef && x !== hit.item);
           secimYenile();
           kaydetGecmis();
           kaydetBelge();
         }
       } else if (a === "text") {
-        const vp = import_paper.default.view.projectToView(p);
-        const kutu = cvRef.current?.getBoundingClientRect();
-        if (kutu) {
-          setMetinGiris({ x: vp.x + kutu.left, y: vp.y + kutu.top, deger: "" });
-        }
+        const vp = view.projectToView(p);
+        const r = cvRef.current?.getBoundingClientRect();
+        if (r)
+          setMetinGiris({ x: vp.x + r.left, y: vp.y + r.top, deger: "" });
       } else {
-        let it;
-        const rk = cizRenkRef.current, kl = cizKalRef.current / view.zoom;
+        const rk = cizRenkRef.current;
+        const kl = cizKalRef.current / z;
         if (a === "rect") {
-          it = new import_paper.default.Path.Rectangle({ rectangle: new import_paper.default.Rectangle(p.x, p.y, 0, 0), strokeColor: rk, strokeWidth: kl, fillColor: null, data: { duvar: true } });
+          cizen = new import_paper.default.Path.Rectangle({ rectangle: new import_paper.default.Rectangle(p.x, p.y, 0, 0), strokeColor: rk, strokeWidth: kl, fillColor: cizDolguRef.current ? cizDolguRef.current : null });
         } else if (a === "ellipse") {
-          it = new import_paper.default.Path.Ellipse({ rectangle: new import_paper.default.Rectangle(p.x, p.y, 0, 0), strokeColor: rk, strokeWidth: kl, fillColor: null, data: { duvar: true } });
+          cizen = new import_paper.default.Path.Ellipse({ rectangle: new import_paper.default.Rectangle(p.x, p.y, 0, 0), strokeColor: rk, strokeWidth: kl, fillColor: cizDolguRef.current ? cizDolguRef.current : null });
         } else if (a === "line") {
-          it = new import_paper.default.Path.Line({ from: p, to: p, strokeColor: rk, strokeWidth: kl, fillColor: null, data: { duvar: true } });
+          cizen = new import_paper.default.Path.Line({ from: p, to: p, strokeColor: rk, strokeWidth: kl });
+        } else if (a === "arrow") {
+          cizen = new import_paper.default.Path.Line({ from: p, to: p, strokeColor: rk, strokeWidth: kl });
+          cizen.data = { arrow: true };
+        } else if (a === "pen") {
+          serbest = new import_paper.default.Path({ segments: [p], strokeColor: rk, strokeWidth: kl, strokeCap: "round", strokeJoin: "round", fillColor: null });
         } else {
           return;
         }
-        cizenRef.current = it;
-        basRef.current = p;
+        bas = p;
       }
     };
     ta.onMouseDrag = (e) => {
       const a = aracRef.current;
-      if (boslukRef.current) {
-        const v = import_paper.default.view;
-        v.center = v.center.subtract(e.delta.divide(v.zoom));
-        return;
-      }
-      const cz = cimbiz.current;
-      if (a === "eraser" && cz) {
-        const loc = cz.item.getNearestLocation(e.point);
-        if (loc) {
-          cz.b = loc;
-          cz.surukle = true;
-        }
-        return;
-      }
+      const p = e.point;
+      const z = view.zoom;
       if (a === "select") {
         if (kutuRef.current) {
-          kutuRef.current.x1 = e.point.x;
-          kutuRef.current.y1 = e.point.y;
+          kutuRef.current.x1 = p.x;
+          kutuRef.current.y1 = p.y;
           return;
         }
-        const td = tutamDrag.current;
-        if (td && typeof td === "object" && td.tutam === "kolon") {
-          const tdx = td;
-          const it = tdx.item ?? seciliRef.current[tdx.itemIdx];
-          if (it instanceof import_paper.default.Path) {
-            const seg = it.segments[tdx.segId];
-            if (seg) {
-              seg.point = e.point;
-              cerceveCiz();
-              kaydetBelge();
-            }
-          }
-          return;
-        }
-        if (td && typeof td === "object" && td.tutam === "esnet") {
-          const { itemIdx, segId } = td;
-          const it = seciliRef.current[itemIdx];
-          if (it instanceof import_paper.default.Path) {
-            const s0 = it.segments[segId], s1 = it.segments[segId + 1];
-            if (s0 && s1) {
-              const c = e.point;
-              const h1 = s0.point.add(c.subtract(s0.point).multiply(2 / 3));
-              const h2 = s1.point.add(c.subtract(s1.point).multiply(2 / 3));
-              s0.handleOut = h1.subtract(s0.point);
-              s1.handleIn = h2.subtract(s1.point);
-              cerceveCiz();
-              kaydetBelge();
-            }
-          }
-          return;
-        }
-        if (tutamDrag.current && tutamBas.current) {
-          const { p: p0, b } = tutamBas.current;
-          const dx = e.point.x - p0.x, dy = e.point.y - p0.y;
-          const t = tutamDrag.current;
-          const sx = Math.max(0.05, (b.width + (t === "tr" || t === "br" ? dx : -dx)) / Math.max(1, b.width));
-          const sy = Math.max(0.05, (b.height + (t === "bl" || t === "br" ? dy : -dy)) / Math.max(1, b.height));
+        if (tutamAd && tutamRef.current) {
+          const o = tutamRef.current;
+          const bx = tutamAd === "tl" || tutamAd === "bl" ? o.b.left : o.b.right;
+          const by = tutamAd === "tl" || tutamAd === "tr" ? o.b.top : o.b.bottom;
+          const hedefX = tutamAd === "tl" || tutamAd === "bl" ? o.b.left + (p.x - o.b.left) : o.b.left + (p.x - o.b.left);
+          const fw = Math.max(0.05, (tutamAd === "tl" || tutamAd === "bl" ? o.b.right - p.x : p.x - o.b.left) / Math.max(1, o.b.width));
+          const fh = Math.max(0.05, (tutamAd === "tl" || tutamAd === "tr" ? o.b.bottom - p.y : p.y - o.b.top) / Math.max(1, o.b.height));
+          const kx = fw / o.kx, ky = fh / o.ky;
           seciliRef.current.forEach((it) => {
             try {
-              it.scale(sx, t === "tl" || t === "tr" ? sy : sy, it.bounds.center);
+              it.scale(kx, ky, it.bounds.center);
             } catch {}
           });
-          secimYenile();
+          o.kx = fw;
+          o.ky = fh;
+          tutamCiz();
+          kaydetBelge();
           return;
         }
-        if (seciliRef.current.length) {
-          seciliRef.current.forEach((it) => it.translate(e.delta));
-          cerceveCiz();
+        if (tasima) {
+          const d = p.subtract(tasima.son);
+          seciliRef.current.forEach((it) => {
+            try {
+              it.translate(d);
+            } catch {}
+          });
+          tasima.son = p.clone();
+          tutamCiz();
           kaydetBelge();
         }
         return;
       }
-      const it = cizenRef.current;
-      const b = basRef.current;
-      if (!it || !b)
+      if (a === "pen" && serbest) {
+        serbest.add(p);
         return;
-      const x = Math.min(b.x, e.point.x), y = Math.min(b.y, e.point.y);
-      const w = Math.abs(e.point.x - b.x), h = Math.abs(e.point.y - b.y);
+      }
+      if (!cizen || !bas)
+        return;
+      const x = Math.min(bas.x, p.x), y = Math.min(bas.y, p.y);
+      const w = Math.abs(p.x - bas.x), h = Math.abs(p.y - bas.y);
       if (a === "rect" || a === "ellipse") {
-        const oz = { strokeColor: it.strokeColor, strokeWidth: it.strokeWidth, fillColor: it.fillColor };
-        it.remove();
-        const yeni = a === "rect" ? new import_paper.default.Path.Rectangle({ rectangle: new import_paper.default.Rectangle(x, y, w, h), ...oz }) : new import_paper.default.Path.Ellipse({ rectangle: new import_paper.default.Rectangle(x, y, w, h), ...oz });
-        cizenRef.current = yeni;
-      } else if (a === "line") {
+        const oz = { strokeColor: cizen.strokeColor, strokeWidth: cizen.strokeWidth, fillColor: cizen.fillColor };
+        cizen.remove();
+        cizen = a === "rect" ? new import_paper.default.Path.Rectangle({ rectangle: new import_paper.default.Rectangle(x, y, w, h), ...oz }) : new import_paper.default.Path.Ellipse({ rectangle: new import_paper.default.Rectangle(x, y, w, h), ...oz });
+      } else if (a === "line" || a === "arrow") {
         try {
-          it.segments[1].point = e.point;
+          cizen.segments[1].point = p;
         } catch {}
       }
     };
-    ta.onMouseUp = () => {
-      if (kutuRef.current && aracRef.current === "select") {
+    ta.onMouseUp = (e) => {
+      const a = aracRef.current;
+      if (kutuRef.current && a === "select") {
         const k = kutuRef.current;
         kutuRef.current = null;
         const x0 = Math.min(k.x0, k.x1), x1 = Math.max(k.x0, k.x1), y0 = Math.min(k.y0, k.y1), y1 = Math.max(k.y0, k.y1);
         if (x1 - x0 > 4 / view.zoom && y1 - y0 > 4 / view.zoom) {
           const b = new import_paper.default.Rectangle(x0, y0, x1 - x0, y1 - y0);
-          const bulunan = import_paper.default.project.activeLayer.children.filter((it) => it instanceof import_paper.default.Path && it.bounds.intersects(b));
+          const bulunan = import_paper.default.project.activeLayer.children.filter((it) => !it.data?.gecici && it.bounds.intersects(b));
           if (k.shift) {
             for (const it of bulunan)
               if (!seciliRef.current.includes(it))
@@ -51974,49 +51828,50 @@ function Editor(_props) {
           } else
             seciliRef.current = bulunan;
           secimYenile();
-          return;
+          tutamCiz();
+        } else if (!k.shift) {
+          seciliRef.current = [];
+          secimYenile();
+          tutamCiz();
         }
-      }
-      const cz = cimbiz.current;
-      if (aracRef.current === "eraser" && cz) {
-        cimbiz.current = null;
-        try {
-          if (cz.surukle) {
-            const [t1, t2] = cz.a.offset < cz.b.offset ? [cz.a, cz.b] : [cz.b, cz.a];
-            const p1 = cz.item.splitAt(t1.offset);
-            if (p1) {
-              const loc2 = p1.getNearestLocation(t2.point);
-              const p2 = loc2 ? p1.splitAt(loc2.offset) : null;
-              if (p2 && p1.segments.length)
-                p1.remove();
-            }
-            kaydetGecmis();
-            kaydetBelge();
-          }
-        } catch {}
         return;
       }
-      if (tutamDrag.current) {
-        const td = tutamDrag.current;
-        tutamDrag.current = null;
-        tutamBas.current = null;
-        if (td === "kolon" || td && typeof td === "object" && td.tutam === "kolon") {
-          kaydetGecmis();
-          kaydetBelge();
-          return;
-        }
+      if (tutamAd) {
+        tutamAd = null;
+        tutamRef.current = null;
         kaydetGecmis();
         kaydetBelge();
         return;
       }
-      if (aracRef.current === "select") {
+      if (a === "select" && tasima) {
+        tasima = null;
         kaydetGecmis();
         return;
       }
-      if (!cizenRef.current)
+      if (a === "pen" && serbest) {
+        serbest = null;
+        kaydetGecmis();
+        kaydetBelge();
         return;
-      cizenRef.current = null;
-      basRef.current = null;
+      }
+      if (!cizen)
+        return;
+      if (a === "arrow" && bas) {
+        try {
+          const s = cizen.segments[0].point, e2 = cizen.segments[1].point;
+          const yon = e2.subtract(s);
+          const len = yon.length || 1;
+          const birim = yon.divide(len);
+          const dik = new import_paper.default.Point(-birim.y, birim.x);
+          const basU = Math.max(10, cizen.strokeWidth * 3.2);
+          const u1 = e2.subtract(birim.multiply(basU)).add(dik.multiply(basU * 0.45));
+          const u2 = e2.subtract(birim.multiply(basU)).subtract(dik.multiply(basU * 0.45));
+          const uc = new import_paper.default.Path({ segments: [u1, e2, u2], strokeColor: cizen.strokeColor, strokeWidth: cizen.strokeWidth, fillColor: null, strokeCap: "round", strokeJoin: "round" });
+          new import_paper.default.Group([cizen, uc]);
+        } catch {}
+      }
+      cizen = null;
+      bas = null;
       kaydetGecmis();
       kaydetBelge();
     };
@@ -52024,16 +51879,6 @@ function Editor(_props) {
       const tg = e.target?.tagName ?? "";
       if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT")
         return;
-      if (e.key === " ") {
-        boslukRef.current = true;
-        return;
-      }
-      if (e.key === "Escape") {
-        duvarBas.current = null;
-        duvarPath.current = null;
-        setZincirVar(false);
-        return;
-      }
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
       if (mod && k === "z") {
         e.preventDefault();
@@ -52047,29 +51892,51 @@ function Editor(_props) {
         }
         return;
       }
+      if (mod && k === "d") {
+        e.preventDefault();
+        const kopyalar = seciliRef.current.map((s) => {
+          try {
+            return s.clone({ insert: true });
+          } catch {
+            return null;
+          }
+        }).filter(Boolean);
+        kopyalar.forEach((c) => {
+          try {
+            c.translate(new import_paper.default.Point(12, 12));
+          } catch {}
+        });
+        if (kopyalar.length) {
+          seciliRef.current = kopyalar;
+          secimYenile();
+          kaydetGecmis();
+          kaydetBelge();
+        }
+        return;
+      }
       if (k === "delete" || k === "backspace") {
         silRef.current();
         return;
       }
+      if (k === "escape") {
+        tutamAd = null;
+        seciliRef.current = [];
+        secimYenile();
+        return;
+      }
       const a = GRUPLAR.flatMap((g) => g.araclar).find((x) => x.tus.toLowerCase() === k);
       if (a && !mod) {
-        setArac(a.id);
         aracRef.current = a.id;
+        setArac(a.id);
       }
     };
-    const ku = (e) => {
-      if (e.key === " ")
-        boslukRef.current = false;
-    };
     window.addEventListener("keydown", kd);
-    window.addEventListener("keyup", ku);
     const teker = (e) => {
       e.preventDefault();
     };
     cv.addEventListener("wheel", teker, { passive: false });
     return () => {
       window.removeEventListener("keydown", kd);
-      window.removeEventListener("keyup", ku);
       cv.removeEventListener("wheel", teker);
       ta.remove();
       hazirRef.current = false;
@@ -52165,48 +52032,9 @@ function Editor(_props) {
               for (let y = y0;y < k.height; y += step)
                 g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
           }
-          for (const it of seciliRef.current) {
-            if (!(it instanceof import_paper.default.Path))
-              continue;
-            if (!it.data?.duvar)
-              continue;
-            const n = it.segments.length;
-            for (let i = 0;i < n; i++) {
-              const a = v.projectToView(it.segments[i].point);
-              const b = i + 1 < n ? v.projectToView(it.segments[i + 1].point) : null;
-              if (!b)
-                continue;
-              const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-              const nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
-              g.beginPath();
-              g.moveTo(a.x + nx * 5, a.y + ny * 5);
-              g.lineTo(b.x + nx * 5, b.y + ny * 5);
-              g.strokeStyle = "rgba(74,127,192,0.85)";
-              g.lineWidth = 1.2;
-              g.stroke();
-              for (const q of [a, b]) {
-                g.beginPath();
-                g.arc(q.x + nx * 5, q.y + ny * 5, 2, 0, Math.PI * 2);
-                g.fillStyle = "rgba(74,127,192,0.9)";
-                g.fill();
-              }
-            }
-          }
-          if (aracRef.current === "süpermateryal" && duvarBas.current && imlecRef.current) {
-            const a = v.projectToView(duvarBas.current), b = v.projectToView(imlecRef.current);
-            g.save();
-            g.setLineDash([6, 4]);
-            g.strokeStyle = "#ff5da2";
-            g.lineWidth = 1.6;
-            g.beginPath();
-            g.moveTo(a.x, a.y);
-            g.lineTo(b.x, b.y);
-            g.stroke();
-            g.restore();
-          }
           if (kutuRef.current) {
-            const k = kutuRef.current;
-            const a = v.projectToView(new import_paper.default.Point(k.x0, k.y0)), b = v.projectToView(new import_paper.default.Point(k.x1, k.y1));
+            const kk = kutuRef.current;
+            const a = v.projectToView(new import_paper.default.Point(kk.x0, kk.y0)), b = v.projectToView(new import_paper.default.Point(kk.x1, kk.y1));
             g.save();
             g.setLineDash([5, 4]);
             g.strokeStyle = "#4a7fc0";
@@ -52218,37 +52046,7 @@ function Editor(_props) {
             g.stroke();
             g.restore();
           }
-          if (snapSonRef.current) {
-            const vp = v.projectToView(snapSonRef.current);
-            g.beginPath();
-            g.arc(vp.x, vp.y, 9, 0, Math.PI * 2);
-            g.strokeStyle = "#ff5da2";
-            g.lineWidth = 1.6;
-            g.stroke();
-          }
-          for (const it of import_paper.default.project.activeLayer.children) {
-            if (!(it instanceof import_paper.default.Path))
-              continue;
-            const d = it.data;
-            if (!d?.duvar)
-              continue;
-            for (const seg of it.segments) {
-              const vp = v.projectToView(seg.point);
-              g.beginPath();
-              g.arc(vp.x, vp.y, 4.2, 0, Math.PI * 2);
-              g.fillStyle = "#ffffff";
-              g.fill();
-              g.lineWidth = 2;
-              g.strokeStyle = "#1b1b19";
-              g.stroke();
-            }
-          }
-        } catch (err) {
-          if (!window.__izgarahata) {
-            window.__izgarahata = true;
-            console.error("izgara", err);
-          }
-        }
+        } catch {}
       }
       raf = requestAnimationFrame(ciz);
     };
@@ -52259,27 +52057,8 @@ function Editor(_props) {
     };
   }, [acikSayfaId]);
   function aracSec(a) {
-    if (a !== aracRef.current) {
-      duvarBas.current = null;
-      duvarPath.current = null;
-      setZincirVar(false);
-    }
     setArac(a);
     aracRef.current = a;
-  }
-  function snapNokta(pt) {
-    if (!snapRef.current)
-      return pt;
-    const step = 32, R = 8 / Math.max(0.01, import_paper.default.view.zoom);
-    const yumusak = (v) => {
-      const t = Math.round(v / step) * step;
-      const d = Math.abs(t - v);
-      if (d >= R)
-        return v;
-      const k = 1 - d / R;
-      return v + (t - v) * (k * k);
-    };
-    return new import_paper.default.Point(yumusak(pt.x), yumusak(pt.y));
   }
   function boolein(op) {
     const sel = seciliRef.current.filter((x) => x instanceof import_paper.default.Path);
@@ -52599,27 +52378,6 @@ function Editor(_props) {
         yukleniyor && /* @__PURE__ */ jsx_runtime20.jsx("div", {
           className: "geo-svg-yukleniyor",
           children: "Yükleniyor…"
-        }),
-        zincirVar && /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-          className: "geo-zincir-bar",
-          children: [
-            /* @__PURE__ */ jsx_runtime20.jsx("span", {
-              className: "geo-zincir-nokta"
-            }),
-            /* @__PURE__ */ jsx_runtime20.jsx("span", {
-              children: "Süper Materyal zinciri"
-            }),
-            /* @__PURE__ */ jsx_runtime20.jsx("button", {
-              type: "button",
-              className: "geo-btn-prim",
-              onClick: () => {
-                duvarBas.current = null;
-                duvarPath.current = null;
-                setZincirVar(false);
-              },
-              children: "Bitir (Esc)"
-            })
-          ]
         }),
         metinGiris && /* @__PURE__ */ jsx_runtime20.jsx("textarea", {
           className: "geo-df-metin",
@@ -52989,21 +52747,6 @@ function Editor(_props) {
             /* @__PURE__ */ jsx_runtime20.jsxs("div", {
               className: "geo-df-aracgrup",
               children: [
-                /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                  type: "button",
-                  className: "geo-tool",
-                  title: "Izgara yapıştırma",
-                  "aria-label": "Yapıştır",
-                  "data-on": snapAcik ? 1 : 0,
-                  onClick: () => {
-                    const y = !snapAcik;
-                    setSnapAcik(y);
-                    snapRef.current = y;
-                  },
-                  children: /* @__PURE__ */ jsx_runtime20.jsx(Magnet, {
-                    size: 15
-                  })
-                }),
                 /* @__PURE__ */ jsx_runtime20.jsx("button", {
                   type: "button",
                   className: "geo-tool",
