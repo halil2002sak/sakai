@@ -745,28 +745,31 @@ export function Editor(_props: { t?: (k: string) => string }) {
     setAcikDefterId(defterId);
     setDuzenlenen(sayfaId);
   }
-  // ============ KITAPLIK ============
+  // ============ KITAPLIK (raf: dikey kitaplar, sırt ekrana bakar) ============
   if (!acikDefterId) {
     return (
-      <div className="geo-edit geo-svgedit geo-defter">
-        <div className="geo-df-bas">
+      <div className="geo-edit geo-svgedit geo-defter geo-raf">
+        <div className="geo-raf-ust">
           <BookOpen size={16} />
           <span>Kitaplık</span>
-          <span className="geo-df-bas-not">Defterlerin — bir deftere tıkla, aç ve sayfaları arasında gez.</span>
+          <span className="geo-raf-not">Bir deftere tıkla, kapağını aç.</span>
+          <span style={{ flex: 1 }} />
+          <button type="button" className="geo-raf-yeni" onClick={() => D.defterEkle()}><Plus size={15} /> Yeni defter</button>
         </div>
-        <div className="geo-df-kitaplik">
-          {D.defterler.map((d) => (
-            <button key={d.id} type="button" className="geo-df-kart" onClick={() => setAcikDefterId(d.id)} title={d.ad}>
-              <span className="geo-df-kart-sirt" style={{ background: d.renk }} />
-              <span className="geo-df-kart-ad">{d.ad}</span>
-              <span className="geo-df-kart-alt">{d.yapraklar.length} yaprak · {d.yapraklar.length * 2} yüz</span>
-              <span className="geo-df-kart-sayi">{d.yapraklar.length}</span>
-            </button>
-          ))}
-          <button type="button" className="geo-df-kart geo-df-kart-yeni" onClick={() => D.defterEkle()}>
-            <Plus size={22} />
-            <span>Yeni defter</span>
-          </button>
+        <div className="geo-raf-alan">
+          <div className="geo-raf-icerik">
+            {D.defterler.map((d, i) => (
+              <button key={d.id} type="button" className="geo-raf-kitap" style={{ background: d.renk, height: 220 + Math.min(140, d.yapraklar.length * 16) }}
+                onClick={() => { setAcikDefterId(d.id); setKapakAcik(false); setKapakYuz("on"); setYayKonum(0); setDuzenlenen(null); }}
+                title={`${d.ad} — ${d.yapraklar.length} yaprak`}>
+                <span className="geo-raf-sirt-ic">
+                  <span className="geo-raf-sirt-ad">{d.ad}</span>
+                  <span className="geo-raf-sirt-sayi">{d.yapraklar.length * 2}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="geo-raf-tahta" />
         </div>
       </div>
     );
@@ -861,78 +864,16 @@ export function Editor(_props: { t?: (k: string) => string }) {
     setKapakAcik(false); setKapakYuz("on"); setDuzenlenen(null);
   };
   const tekSayfa = !sagSlot;
+  // yaydaki düzenlenen yüz sağda mı solda mı? (kitap buna göre merkeze kayar)
+  const duzTaraf = duzenlenen && solSlot?.tip === "yuz" && solSlot.id === duzenlenen ? "sol" as const
+    : duzenlenen && sagSlot?.tip === "yuz" && sagSlot.id === duzenlenen ? "sag" as const : null;
+  // duzenlenen yüzün yaydaki yeri (yüz numarasi)
+  const duzYuzNo = (acikDefter?.yapraklar.flatMap((y) => [y.on, y.arka]) ?? []).findIndex((s) => s.id === duzenlenen) + 1;
   return (
-    <div className="geo-edit geo-svgedit geo-defter">
-      <div className="geo-df-bas">
-        <button type="button" className="geo-df-geri-btn" onClick={() => { setAcikDefterId(null); setDuzenlenen(null); setYayKonum(0); setKapakAcik(false); setKapakYuz("on"); }}><ChevronLeft size={14} /> Kitaplık</button>
-        <span className="geo-df-bas-ad">{acikDefter?.ad}</span>
-        <span className="geo-df-bas-not">{acikDefter ? acikDefter.yapraklar.length : 0} yaprak · {sayfalar.length} yüz · A4</span>
-        {duzenlenen ? (
-          <>
-            <span className="geo-df-aracayir" />
-            <div className="geo-df-aracbar">
-              {GRUPLAR.map((g) => (
-                <div key={g.ad} className="geo-df-aracgrup" title={g.ad}>
-                  {g.araclar.map((a) => (
-                    <button key={a.id} type="button" className="geo-tool" data-on={arac === a.id ? 1 : 0}
-                      title={`${a.ad} (${a.tus})`} aria-label={a.ad} onClick={() => aracSec(a.id)}>{a.ikon}</button>
-                  ))}
-                </div>
-              ))}
-              <span className="geo-df-aracayir" />
-              <div className="geo-df-aracgrup">
-                <button type="button" className="geo-tool" title="Izgara yapıştırma" aria-label="Yapıştır" data-on={snapAcik ? 1 : 0}
-                  onClick={() => { const y = !snapAcik; setSnapAcik(y); snapRef.current = y; }}><Magnet size={15} /></button>
-                <button type="button" className="geo-tool" title="Geri al (Ctrl+Z)" aria-label="Geri al" onClick={() => {
-                  const idx = gecmisIdx.current - 1;
-                  if (idx < 0 || idx >= gecmisRef.current.length) return;
-                  gecmisIdx.current = idx;
-                  try { paper.project.clear(); paper.project.importJSON(gecmisRef.current[idx]!); } catch { /* */ }
-                }}><Undo2 size={16} /></button>
-                <button type="button" className="geo-tool" title="Yinele (Ctrl+Shift+Z)" aria-label="Yinele" onClick={() => {
-                  const idx = gecmisIdx.current + 1;
-                  if (idx >= gecmisRef.current.length) return;
-                  gecmisIdx.current = idx;
-                  try { paper.project.clear(); paper.project.importJSON(gecmisRef.current[idx]!); } catch { /* */ }
-                }}><Redo2 size={16} /></button>
-              </div>
-              {secim && secim.adet > 0 && (
-                <>
-                  <span className="geo-df-aracayir" />
-                  <div className="geo-df-aracgrup">
-                    <button type="button" className="geo-tool" title="Seçilileri sil (Del)" aria-label="Seçilileri sil" onClick={() => silRef.current()}><Trash2 size={15} /></button>
-                    <button type="button" className="geo-tool" title="Birleştir (2+ seç)" aria-label="Birleştir" data-on={secim.adet >= 2 ? 1 : 0} onClick={() => { if (secim.adet >= 2) boolein("unite"); }}><span className="geo-df-yaz">∪</span></button>
-                    <button type="button" className="geo-tool" title="Çıkar (2+ seç)" aria-label="Çıkar" onClick={() => { if (secim.adet >= 2) boolein("subtract"); }}><span className="geo-df-yaz">−</span></button>
-                    <button type="button" className="geo-tool" title="Kesiştir (2+ seç)" aria-label="Kesiştir" onClick={() => { if (secim.adet >= 2) boolein("intersect"); }}><span className="geo-df-yaz">∩</span></button>
-                    <button type="button" className="geo-tool" title="Dışla (2+ seç)" aria-label="Dışla" onClick={() => { if (secim.adet >= 2) boolein("exclude"); }}><span className="geo-df-yaz">⊥</span></button>
-                  </div>
-                </>
-              )}
-            </div>
-            <span style={{ flex: 1 }} />
-            <button type="button" className="geo-sekme-ekle" title="SVG indir" aria-label="SVG indir" onClick={svgIndir}><Download size={13} /></button>
-            <button type="button" className="geo-sekme-ekle" title="JSON indir" aria-label="JSON indir" onClick={jsonIndir}><FilePlus2 size={13} /></button>
-            <button type="button" className="geo-sekme-ekle" title="SVG içe aktar" aria-label="SVG aç" onClick={svgAc}><FolderOpen size={13} /></button>
-            <button type="button" className="geo-sekme-ekle" title="PNG indir" aria-label="PNG indir" onClick={pngIndir}><ImageIcon size={13} /></button>
-            <button type="button" className="geo-sekme-ekle geo-df-bitir" title="Bitir" aria-label="Bitir" onClick={() => { kaydetYuzSonrasi(); setDuzenlenen(null); }}>✓ Bitir</button>
-          </>
-        ) : (
-          <>
-            <span style={{ flex: 1 }} />
-            <button type="button" className="geo-df-sil" title="Defteri sil" onClick={() => {
-              if (!acikDefter || !confirm(`"${acikDefter.ad}" defteri silinsin mi?`)) return;
-              D.defterSil(acikDefter.id); setAcikDefterId(null);
-            }}><Trash2 size={13} /></button>
-          </>
-        )}
-      </div>
-      {/* masa: duzenlemede sadece aktif yüz merkezde; degilse kapak/kitap */}
+    <div className={`geo-edit geo-svgedit geo-defter ${duzenlenen ? "duz" : ""}`}>
+      {/* masa: yalniz kitap/kapak/yuz — barlar yok, kontroller yuzer */}
       <div className={`geo-df-masa ${duzenlenen ? "duzenleme" : ""}`}>
-        {duzenlenen ? (
-          <div className="geo-df-tek">
-            {duzenleyici}
-          </div>
-        ) : !kapakAcik ? (
+        {!kapakAcik ? (
           <div className="geo-df-kapak-kaplama">
             <button type="button" className={`geo-df-kapak geo-df-kapak-${kapakYuz}`} style={{ background: acikDefter?.renk ?? "#4a7fc0" }}
               onClick={() => { setKapakAcik(true); setYayKonum(kapakYuz === "arka" ? Math.max(0, yaySayisi - 1) : 0); setDuzenlenen(null); }} title="Kapağı aç">
@@ -941,12 +882,11 @@ export function Editor(_props: { t?: (k: string) => string }) {
               {kapakYuz === "on" ? (
                 <>
                   <span className="geo-df-kapak-ad">{acikDefter?.ad}</span>
-                  <span className="geo-df-kapak-alt">{acikDefter ? acikDefter.yapraklar.length : 0} yaprak · {sayfalar.length} yüz · A4</span>
+                  <span className="geo-df-kapak-alt">{acikDefter?.altYazi || `${acikDefter ? acikDefter.yapraklar.length : 0} yaprak · ${sayfalar.length} yüz · A4`}</span>
                 </>
               ) : (
                 <span className="geo-df-kapak-alt">Arka kapak · {acikDefter?.ad}</span>
               )}
-              <span className="geo-df-kapak-ipucu">Kapağı aç</span>
             </button>
             {kapakYuz === "on" && (
               <button type="button" className="geo-df-kapak-cevir" title="Arka kapağı gör"
@@ -954,6 +894,25 @@ export function Editor(_props: { t?: (k: string) => string }) {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
               </button>
             )}
+          </div>
+        ) : duzenlenen ? (
+          /* düzenleme: kitabın yanindaki yuz çizim alanı olur; kitap yuzu merkeze getirecek kadar kayar */
+          <div className={`geo-df-duzkitap ${duzTaraf === "sag" ? "kay-sol" : duzTaraf === "sol" ? "kay-sag" : ""}`}>
+            <div className="geo-df-kasa" style={{ background: acikDefter?.renk ?? "#4a7fc0" }}>
+              <div className="geo-df-acilis">
+                {duzTaraf === "sag" && (
+                  <div className="geo-df-yaprak geo-df-kapakici">
+                    <span className="geo-df-kapakici-ic"><span className="geo-df-kapakici-baslik">Ön kapak içi</span></span>
+                  </div>
+                )}
+                <div className="geo-df-duzyuz">{duzenleyici}</div>
+                {duzTaraf !== "sag" && (
+                  <div className="geo-df-yaprak geo-df-kapakici">
+                    <span className="geo-df-kapakici-ic"><span className="geo-df-kapakici-baslik">Arka kapak içi</span></span>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         ) : sayfalar.length === 0 ? (
           <div className="geo-df-bos">Defter boş — yeni yaprak ekle.</div>
@@ -970,33 +929,64 @@ export function Editor(_props: { t?: (k: string) => string }) {
             <button type="button" className="geo-df-ok" aria-label="Sonraki yay" onClick={ileriTikla}><ChevronRight size={22} /></button>
           </>
         )}
-      </div>
-      {!kapakAcik && (
-        <div className="geo-df-kapakbar">
-          <span>Defter kapalı — kapağa tıkla ya da</span>
-          <button type="button" className="geo-df-geri-btn" onClick={() => { setKapakAcik(true); setYayKonum(0); setDuzenlenen(null); }}>Kapağı aç</button>
-          <button type="button" className="geo-df-geri-btn" onClick={() => setKapakYuz((y) => (y === "on" ? "arka" : "on"))}>{kapakYuz === "on" ? "Arka kapağa çevir" : "Ön kapağa çevir"}</button>
+
+        {/* yüzen kontroller: kitabin üstünde/masanin ustunde */}
+        <button type="button" className="geo-df-yuz-geri" title="Kitaplık" aria-label="Kitaplık"
+          onClick={() => { if (duzenlenen) kaydetYuzSonrasi(); setAcikDefterId(null); setDuzenlenen(null); setYayKonum(0); setKapakAcik(false); setKapakYuz("on"); }}>
+          <ChevronLeft size={16} />
+        </button>
+        <div className="geo-df-ad">
+          <span className="geo-df-ad-ad">{acikDefter?.ad}</span>
+          {duzenlenen ? <span className="geo-df-ad-yuz">Yüz {duzYuzNo}</span> : null}
         </div>
-      )}
-      {kapakAcik && (
-        <div className="geo-df-alt">
-        <button type="button" className="geo-df-geri-btn geo-df-kapat" title="Kapağı kapat" onClick={() => { kaydetYuzSonrasi(); setKapakAcik(false); setKapakYuz("on"); setDuzenlenen(null); setYayKonum(0); }}>Kapağı kapat</button>
-        <span className="geo-df-alt-ay" />
-        {sayfalar.map((x, i) => (
-          <button key={x.id} type="button" className={`geo-df-kucuk ${gorunenIdler.has(x.id) ? "aktif" : ""} ${i === seciliIdx ? "secili" : ""}`} title={`Yüz ${i + 1} · ${i % 2 === 0 ? "ön" : "arka"} yüz`} onClick={() => { setYayKonum(Math.floor((i + 1) / 2)); if (duzenlenen) kaydetYuzSonrasi(); setDuzenlenen(x.id); }}>
-            {x.s.onizleme ? <img src={x.s.onizleme} alt="" draggable={false} /> : <span className="geo-df-kucuk-bos" />}
-            <span>{i + 1}</span>
+        {kapakAcik && !duzenlenen && (
+          <button type="button" className="geo-df-kapat-yuz" title="Kapağı kapat" aria-label="Kapağı kapat"
+            onClick={() => { kaydetYuzSonrasi(); setKapakAcik(false); setKapakYuz("on"); setDuzenlenen(null); setYayKonum(0); }}>
+            <span className="geo-df-kapat-yaz">Kapağı kapat</span>
           </button>
-        ))}
-        <button type="button" className="geo-df-kucuk geo-df-kucuk-ekle" title="Yaprak ekle (ön + arka yüz)" onClick={() => { if (acikDefter) { const yeni = D.yaprakEkle(acikDefter.id); const i = sayfalar.length; setYayKonum(Math.floor((i + 1) / 2)); setDuzenlenen(yeni); } }}><Plus size={15} /></button>
-        {seciliSayfa && acikDefter && (
-          <button type="button" className="geo-df-kucuk geo-df-kucuk-sil" title="Bu yüzün içeriğini temizle (yaprak silinmez)" onClick={() => {
-            if (!acikDefter || !seciliSayfa || !confirm(`Yüz ${seciliIdx + 1} içeriği temizlensin mi? (yaprak ve diğer yüz kalır)`)) return;
-            yuzTemizleB(seciliSayfa.id);
-          }}><Trash2 size={13} /></button>
         )}
-        </div>
-      )}
+        {duzenlenen && (
+          <div className="geo-df-duzbar">
+            {GRUPLAR.map((g) => (
+              <div key={g.ad} className="geo-df-aracgrup" title={g.ad}>
+                {g.araclar.map((a) => (
+                  <button key={a.id} type="button" className="geo-tool" data-on={arac === a.id ? 1 : 0}
+                    title={`${a.ad} (${a.tus})`} aria-label={a.ad} onClick={() => aracSec(a.id)}>{a.ikon}</button>
+                ))}
+              </div>
+            ))}
+            <span className="geo-df-aracayir" />
+            <div className="geo-df-aracgrup">
+              <button type="button" className="geo-tool" title="Izgara yapıştırma" aria-label="Yapıştır" data-on={snapAcik ? 1 : 0}
+                onClick={() => { const y = !snapAcik; setSnapAcik(y); snapRef.current = y; }}><Magnet size={15} /></button>
+              <button type="button" className="geo-tool" title="Geri al (Ctrl+Z)" aria-label="Geri al" onClick={() => {
+                const idx = gecmisIdx.current - 1;
+                if (idx < 0 || idx >= gecmisRef.current.length) return;
+                gecmisIdx.current = idx;
+                try { paper.project.clear(); paper.project.importJSON(gecmisRef.current[idx]!); } catch { /* */ }
+              }}><Undo2 size={16} /></button>
+              <button type="button" className="geo-tool" title="Yinele (Ctrl+Shift+Z)" aria-label="Yinele" onClick={() => {
+                const idx = gecmisIdx.current + 1;
+                if (idx >= gecmisRef.current.length) return;
+                gecmisIdx.current = idx;
+                try { paper.project.clear(); paper.project.importJSON(gecmisRef.current[idx]!); } catch { /* */ }
+              }}><Redo2 size={16} /></button>
+            </div>
+            {secim && secim.adet > 0 && (
+              <div className="geo-df-aracgrup">
+                <button type="button" className="geo-tool" title="Seçilileri sil (Del)" aria-label="Seçilileri sil" onClick={() => silRef.current()}><Trash2 size={15} /></button>
+                <button type="button" className="geo-tool" title="Birleştir (2+ seç)" aria-label="Birleştir" onClick={() => { if (secim.adet >= 2) boolein("unite"); }}><span className="geo-df-yaz">∪</span></button>
+                <button type="button" className="geo-tool" title="Çıkar (2+ seç)" aria-label="Çıkar" onClick={() => { if (secim.adet >= 2) boolein("subtract"); }}><span className="geo-df-yaz">−</span></button>
+                <button type="button" className="geo-tool" title="Kesiştir (2+ seç)" aria-label="Kesiştir" onClick={() => { if (secim.adet >= 2) boolein("intersect"); }}><span className="geo-df-yaz">∩</span></button>
+                <button type="button" className="geo-tool" title="Dışla (2+ seç)" aria-label="Dışla" onClick={() => { if (secim.adet >= 2) boolein("exclude"); }}><span className="geo-df-yaz">⊥</span></button>
+              </div>
+            )}
+            <span className="geo-df-aracayir" />
+            <button type="button" className="geo-tool" title="Yüz içeriğini temizle" aria-label="Yüzü temizle" onClick={() => { if (duzenlenen) { if (confirm("Bu yüzün içeriği temizlensin mi?")) yuzTemizleB(duzenlenen); } }}><Eraser size={15} /></button>
+            <button type="button" className="geo-sekme-ekle geo-df-bitir" title="Bitir" aria-label="Bitir" onClick={() => { kaydetYuzSonrasi(); setDuzenlenen(null); }}>✓ Bitir</button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

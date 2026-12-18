@@ -18,9 +18,16 @@ export type Sayfa = {
 /** bir yaprak = on yuz + arka yuz (ikisi ayri icerik) */
 export type Yaprak = { id: string; on: Sayfa; arka: Sayfa };
 
-export type Defter = { id: string; ad: string; renk: string; yapraklar: Yaprak[] };
+export type Defter = {
+  id: string;
+  ad: string;
+  renk: string;
+  /** kapakta yazı alanları (başlık = ad, alt yazı serbest) */
+  altYazi?: string;
+  yapraklar: Yaprak[];
+};
 
-const RENKLER = ["#4a7fc0", "#e05a5a", "#4caf50", "#f0a030", "#9b59b6", "#22b8cf"];
+const RENKLER = ["#4a7fc0", "#e05a5a", "#4caf50", "#f0a030", "#9b59b6", "#22b8cf", "#e0457b", "#1b1b19"];
 
 function yeniId(onek: string) {
   return `${onek}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -100,6 +107,14 @@ export function useDefterler() {
     setDefterler((ds) => ds.map((d) => (d.id === id ? { ...d, ad } : d)));
   }, []);
 
+  const defterRenk = useCallback((id: string, renk: string) => {
+    setDefterler((ds) => ds.map((d) => (d.id === id ? { ...d, renk } : d)));
+  }, []);
+
+  const defterAltYazi = useCallback((id: string, altYazi: string) => {
+    setDefterler((ds) => ds.map((d) => (d.id === id ? { ...d, altYazi } : d)));
+  }, []);
+
   const defterSil = useCallback((id: string) => {
     setDefterler((ds) => ds.filter((d) => d.id !== id));
   }, []);
@@ -145,5 +160,5 @@ export function useDefterler() {
     }));
   }, []);
 
-  return { defterler, defterEkle, defterAd, defterSil, yaprakEkle, yaprakSil, yuzYaz, yuzTemizle };
+  return { defterler, defterEkle, defterAd, defterRenk, defterAltYazi, defterSil, yaprakEkle, yaprakSil, yuzYaz, yuzTemizle };
 }
