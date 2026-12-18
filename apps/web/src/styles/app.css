@@ -623,6 +623,11 @@
 .geo-df-ok:disabled { opacity: 0.35; cursor: default; }
 
 /* kapak */
+.geo-df-kapak-kaplama {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  padding: 26px; border-radius: 10px; background: var(--panel);
+  border: 1px solid var(--line-2);
+}
 .geo-df-kapak {
   position: relative; width: 300px; height: 420px; flex: none;
   display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 4px;
@@ -631,14 +636,33 @@
 }
 .geo-df-kapak:hover { filter: brightness(1.06); }
 .geo-df-kapak-sirt { position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: rgba(0,0,0,0.22); border-radius: 3px 0 0 3px; }
+.geo-df-kapak-sticker { position: absolute; left: 24px; right: 24px; top: 24px; bottom: 110px; border: 1px dashed rgba(255,255,255,0.35); border-radius: 8px; display: flex; align-items: flex-start; justify-content: center; padding-top: 8px; font-size: 10px; color: rgba(255,255,255,0.5); }
 .geo-df-kapak-ad { font-size: 22px; font-weight: 700; }
 .geo-df-kapak-alt { font-size: 12px; opacity: 0.85; }
 .geo-df-kapak-ipucu { position: absolute; right: 18px; top: 16px; font-size: 11px; padding: 3px 9px; border-radius: 10px; background: rgba(0,0,0,0.22); }
 .geo-df-kapakbar { display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; flex: none; border-top: 1px solid var(--line); background: var(--panel); font-size: 12px; color: var(--muted); }
+.geo-df-kapat { background: var(--panel-3); border-color: var(--line); }
+.geo-df-alt-ay { width: 1px; height: 22px; background: var(--line-2); flex: none; }
 
 /* açık kitap: SABİT iki slot (sayfalar tek kalsa da daralmaz) */
+.geo-df-kasa {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  padding: 16px 22px 18px; border-radius: 8px 8px 6px 6px;
+  min-height: min(78%, 640px);
+}
+.geo-df-kasa-sirt {
+  position: absolute; left: 0; right: 0; top: 0; height: 10px; border-radius: 8px 8px 0 0;
+  background: rgba(0,0,0,0.22); pointer-events: none;
+}
+.geo-df-kasa::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; border-radius: 0 0 6px 6px;
+  background: rgba(0,0,0,0.16); pointer-events: none;
+}
+.geo-df-kasa .geo-df-acilis {
+  height: min(74vh, 610px); width: min(calc(100vw - 200px), 1040px);
+}
 .geo-df-acilis {
-  position: relative; display: flex; align-items: stretch; gap: 2px;
+  position: relative; display: flex; align-items: stretch; gap: 0;
   height: min(78%, 640px); width: min(calc(100% - 140px), 1080px);
 }
 .geo-df-acilis .geo-df-yaprak {

@@ -981,22 +981,29 @@ export function Editor(_props: { t?: (k: string) => string }) {
       {/* masa: sabit iki-slot cerceve; kapak kapaliyken kapak, acilinca yapraklar */}
       <div className="geo-df-masa">
         {!kapakAcik ? (
-          <button type="button" className="geo-df-kapak" style={{ background: acikDefter?.renk ?? "#4a7fc0" }} onClick={() => { setKapakAcik(true); setYayKonum(0); setMasaSecili(null); }} title="Kapağı aç">
-            <span className="geo-df-kapak-sirt" />
-            <span className="geo-df-kapak-ad">{acikDefter?.ad}</span>
-            <span className="geo-df-kapak-alt">{acikDefter ? acikDefter.yapraklar.length : 0} yaprak · {sayfalar.length} yüz · A4</span>
-            <span className="geo-df-kapak-ipucu">Kapağı aç</span>
-          </button>
+          <div className="geo-df-kapak-kaplama">
+            <button type="button" className="geo-df-kapak" style={{ background: acikDefter?.renk ?? "#4a7fc0" }} onClick={() => { setKapakAcik(true); setYayKonum(0); setMasaSecili(null); }} title="Kapağı aç">
+              <span className="geo-df-kapak-sirt" />
+              <span className="geo-df-kapak-sticker" aria-hidden>sticker alanı</span>
+              <span className="geo-df-kapak-ad">{acikDefter?.ad}</span>
+              <span className="geo-df-kapak-alt">{acikDefter ? acikDefter.yapraklar.length : 0} yaprak · {sayfalar.length} yüz · A4</span>
+              <span className="geo-df-kapak-ipucu">Kapağı aç</span>
+            </button>
+          </div>
         ) : sayfalar.length === 0 ? (
           <div className="geo-df-bos">Defter boş — yeni yaprak ekle.</div>
         ) : (
           <>
             <button type="button" className="geo-df-ok" aria-label="Önceki yay" disabled={yIdx <= 0}
               onClick={() => { setYayKonum(Math.max(0, yIdx - 1)); setMasaSecili(null); }}><ChevronLeft size={22} /></button>
-            <div className={`geo-df-acilis ${tekSayfa ? "geo-df-acilis-tek" : ""}`}>
-              {slotKart(solSlot)}
-              {slotKart(sagSlot)}
-            </div>            <button type="button" className="geo-df-ok" aria-label="Sonraki yay" disabled={yIdx >= yaySayisi - 1}
+            <div className="geo-df-kasa" style={{ background: acikDefter?.renk ?? "#4a7fc0" }}>
+              <div className="geo-df-kasa-sirt" />
+              <div className={`geo-df-acilis ${tekSayfa ? "geo-df-acilis-tek" : ""}`}>
+                {slotKart(solSlot)}
+                {slotKart(sagSlot)}
+              </div>
+            </div>
+            <button type="button" className="geo-df-ok" aria-label="Sonraki yay" disabled={yIdx >= yaySayisi - 1}
               onClick={() => { setYayKonum(Math.min(yaySayisi - 1, yIdx + 1)); setMasaSecili(null); }}><ChevronRight size={22} /></button>
           </>
         )}
@@ -1009,6 +1016,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
       )}
       {kapakAcik && (
         <div className="geo-df-alt">
+        <button type="button" className="geo-df-geri-btn geo-df-kapat" title="Kapağı kapat" onClick={() => { setKapakAcik(false); setMasaSecili(null); setYayKonum(0); }}>Kapağı kapat</button>
+        <span className="geo-df-alt-ay" />
         {sayfalar.map((x, i) => (
           <button key={x.id} type="button" className={`geo-df-kucuk ${gorunenIdler.has(x.id) ? "aktif" : ""} ${i === seciliIdx ? "secili" : ""}`} title={`Yüz ${i + 1} · ${i % 2 === 0 ? "ön" : "arka"} yüz`} onClick={() => { setYayKonum(Math.floor((i + 1) / 2)); setMasaSecili(x.id); }}>
             {x.s.onizleme ? <img src={x.s.onizleme} alt="" draggable={false} /> : <span className="geo-df-kucuk-bos" />}

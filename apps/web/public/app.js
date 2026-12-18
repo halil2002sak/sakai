@@ -53183,38 +53183,46 @@ function Editor(_props) {
       }),
       /* @__PURE__ */ jsx_runtime20.jsx("div", {
         className: "geo-df-masa",
-        children: !kapakAcik ? /* @__PURE__ */ jsx_runtime20.jsxs("button", {
-          type: "button",
-          className: "geo-df-kapak",
-          style: { background: acikDefter?.renk ?? "#4a7fc0" },
-          onClick: () => {
-            setKapakAcik(true);
-            setYayKonum(0);
-            setMasaSecili(null);
-          },
-          title: "Kapağı aç",
-          children: [
-            /* @__PURE__ */ jsx_runtime20.jsx("span", {
-              className: "geo-df-kapak-sirt"
-            }),
-            /* @__PURE__ */ jsx_runtime20.jsx("span", {
-              className: "geo-df-kapak-ad",
-              children: acikDefter?.ad
-            }),
-            /* @__PURE__ */ jsx_runtime20.jsxs("span", {
-              className: "geo-df-kapak-alt",
-              children: [
-                acikDefter ? acikDefter.yapraklar.length : 0,
-                " yaprak · ",
-                sayfalar.length,
-                " yüz · A4"
-              ]
-            }),
-            /* @__PURE__ */ jsx_runtime20.jsx("span", {
-              className: "geo-df-kapak-ipucu",
-              children: "Kapağı aç"
-            })
-          ]
+        children: !kapakAcik ? /* @__PURE__ */ jsx_runtime20.jsx("div", {
+          className: "geo-df-kapak-kaplama",
+          children: /* @__PURE__ */ jsx_runtime20.jsxs("button", {
+            type: "button",
+            className: "geo-df-kapak",
+            style: { background: acikDefter?.renk ?? "#4a7fc0" },
+            onClick: () => {
+              setKapakAcik(true);
+              setYayKonum(0);
+              setMasaSecili(null);
+            },
+            title: "Kapağı aç",
+            children: [
+              /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                className: "geo-df-kapak-sirt"
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                className: "geo-df-kapak-sticker",
+                "aria-hidden": true,
+                children: "sticker alanı"
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                className: "geo-df-kapak-ad",
+                children: acikDefter?.ad
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsxs("span", {
+                className: "geo-df-kapak-alt",
+                children: [
+                  acikDefter ? acikDefter.yapraklar.length : 0,
+                  " yaprak · ",
+                  sayfalar.length,
+                  " yüz · A4"
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                className: "geo-df-kapak-ipucu",
+                children: "Kapağı aç"
+              })
+            ]
+          })
         }) : sayfalar.length === 0 ? /* @__PURE__ */ jsx_runtime20.jsx("div", {
           className: "geo-df-bos",
           children: "Defter boş — yeni yaprak ekle."
@@ -53234,13 +53242,21 @@ function Editor(_props) {
               })
             }),
             /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-              className: `geo-df-acilis ${tekSayfa ? "geo-df-acilis-tek" : ""}`,
+              className: "geo-df-kasa",
+              style: { background: acikDefter?.renk ?? "#4a7fc0" },
               children: [
-                slotKart(solSlot),
-                slotKart(sagSlot)
+                /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                  className: "geo-df-kasa-sirt"
+                }),
+                /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                  className: `geo-df-acilis ${tekSayfa ? "geo-df-acilis-tek" : ""}`,
+                  children: [
+                    slotKart(solSlot),
+                    slotKart(sagSlot)
+                  ]
+                })
               ]
             }),
-            "            ",
             /* @__PURE__ */ jsx_runtime20.jsx("button", {
               type: "button",
               className: "geo-df-ok",
@@ -53278,6 +53294,20 @@ function Editor(_props) {
       kapakAcik && /* @__PURE__ */ jsx_runtime20.jsxs("div", {
         className: "geo-df-alt",
         children: [
+          /* @__PURE__ */ jsx_runtime20.jsx("button", {
+            type: "button",
+            className: "geo-df-geri-btn geo-df-kapat",
+            title: "Kapağı kapat",
+            onClick: () => {
+              setKapakAcik(false);
+              setMasaSecili(null);
+              setYayKonum(0);
+            },
+            children: "Kapağı kapat"
+          }),
+          /* @__PURE__ */ jsx_runtime20.jsx("span", {
+            className: "geo-df-alt-ay"
+          }),
           sayfalar.map((x, i) => /* @__PURE__ */ jsx_runtime20.jsxs("button", {
             type: "button",
             className: `geo-df-kucuk ${gorunenIdler.has(x.id) ? "aktif" : ""} ${i === seciliIdx ? "secili" : ""}`,
