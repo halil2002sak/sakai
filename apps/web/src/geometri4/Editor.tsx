@@ -80,6 +80,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const gecmisRef = useRef<string[]>([]);
   const gecmisIdx = useRef(-1);
   const yeniRef = useRef<() => void>(() => {});
+  const silRef = useRef<() => void>(() => {});
   const izgaraRef = useRef<HTMLCanvasElement | null>(null);
   const snapRef = useRef(true);
   const [snapAcik, setSnapAcik] = useState(true);
@@ -156,6 +157,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
     };
     (view as unknown as { __secimYenile: () => void }).__secimYenile = secimYenile;
     yeniRef.current = secimYenile;
+    silRef.current = () => {
+      seciliRef.current.forEach((s) => { try { s.remove(); } catch { /* */ } });
+      seciliRef.current = []; secimYenile(); kaydetGecmis(); kaydetBelge();
+    };
     (view as unknown as { __kaydet: () => void }).__kaydet = kaydetGecmis;
 
     const temizJson = () => paper.project.exportJSON();
@@ -427,10 +432,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
         }
         return;
       }
-      if (k === "delete" || k === "backspace") {
-        seciliRef.current.forEach((s) => s.remove()); seciliRef.current = []; secimYenile();
-        kaydetGecmis(); kaydetBelge(); return;
-      }
+      if (k === "delete" || k === "backspace") { silRef.current(); return; }
       const a = GRUPLAR.flatMap((g) => g.araclar).find((x) => x.tus.toLowerCase() === k);
       if (a && !mod) { setArac(a.id); aracRef.current = a.id; }
     };
@@ -776,123 +778,89 @@ export function Editor(_props: { t?: (k: string) => string }) {
     );
   }
 
-  // ============ DÜZENLEYİCİ (masada aktif yüzün Paper.js tuvali) ============
+  // ============ DÜZENLEYİCİ (masada aktif yüzün Paper.js tuvali) — tek birleşik arayüz ============
   const duzenleyici = (acikDefter && duzYuz) ? (
     <div className="geo-df-duzenle">
-        <div className="geo-svgedit-govde">
-          {solAcik && (
-            <aside className="geo-svg-tools">
-              {GRUPLAR.map((g) => (
-                <div key={g.ad} className="geo-svg-grup">
-                  <div className="geo-svg-grup-ad">{g.ad}</div>
-                  <div className="geo-svg-izgara">
-                    {g.araclar.map((a) => (
-                      <button key={a.id} type="button" className="geo-tool" data-on={arac === a.id ? 1 : 0} title={`${a.ad} (${a.tus})`} aria-label={a.ad} onClick={() => aracSec(a.id)}>{a.ikon}</button>
-                    ))}
-                  </div>
-                </div>
+      <div className="geo-df-aracbar">
+        <div className="geo-df-aracgruplar">
+          {GRUPLAR.map((g) => (
+            <div key={g.ad} className="geo-df-aracgrup" title={g.ad}>
+              {g.araclar.map((a) => (
+                <button key={a.id} type="button" className="geo-tool" data-on={arac === a.id ? 1 : 0}
+                  title={`${a.ad} (${a.tus})`} aria-label={a.ad} onClick={() => aracSec(a.id)}>{a.ikon}</button>
               ))}
-              <div className="geo-svg-izgara geo-svg-alt">
-                <button type="button" className="geo-tool" title="Izgara yapıştırma" aria-label="Yapıştır" data-on={snapAcik ? 1 : 0}
-                  onClick={() => { const y = !snapAcik; setSnapAcik(y); snapRef.current = y; }}><Magnet size={15} /></button>
-                <button type="button" className="geo-tool" title="Geri al (Ctrl+Z)" aria-label="Geri al" onClick={() => {
-                  const idx = gecmisIdx.current - 1;
-                  if (idx < 0 || idx >= gecmisRef.current.length) return;
-                  gecmisIdx.current = idx;
-                  try { paper.project.clear(); paper.project.importJSON(gecmisRef.current[idx]!); } catch { /* */ }
-                }}><Undo2 size={16} /></button>
-                <button type="button" className="geo-tool" title="Yinele (Ctrl+Shift+Z)" aria-label="Yinele" onClick={() => {
-                  const idx = gecmisIdx.current + 1;
-                  if (idx >= gecmisRef.current.length) return;
-                  gecmisIdx.current = idx;
-                  try { paper.project.clear(); paper.project.importJSON(gecmisRef.current[idx]!); } catch { /* */ }
-                }}><Redo2 size={16} /></button>
-              </div>
-            </aside>
+            </div>
+          ))}
+        </div>
+        <span className="geo-df-aracayir" />
+        <div className="geo-df-aracgrup">
+          <button type="button" className="geo-tool" title="Izgara yapıştırma" aria-label="Yapıştır" data-on={snapAcik ? 1 : 0}
+            onClick={() => { const y = !snapAcik; setSnapAcik(y); snapRef.current = y; }}><Magnet size={15} /></button>
+          <button type="button" className="geo-tool" title="Geri al (Ctrl+Z)" aria-label="Geri al" onClick={() => {
+            const idx = gecmisIdx.current - 1;
+            if (idx < 0 || idx >= gecmisRef.current.length) return;
+            gecmisIdx.current = idx;
+            try { paper.project.clear(); paper.project.importJSON(gecmisRef.current[idx]!); } catch { /* */ }
+          }}><Undo2 size={16} /></button>
+          <button type="button" className="geo-tool" title="Yinele (Ctrl+Shift+Z)" aria-label="Yinele" onClick={() => {
+            const idx = gecmisIdx.current + 1;
+            if (idx >= gecmisRef.current.length) return;
+            gecmisIdx.current = idx;
+            try { paper.project.clear(); paper.project.importJSON(gecmisRef.current[idx]!); } catch { /* */ }
+          }}><Redo2 size={16} /></button>
+        </div>
+        <span style={{ flex: 1 }} />
+        <span className="geo-df-aracid">{acikDefter?.ad} · Yüz {(acikDefter?.yapraklar.flatMap((y) => [y.on, y.arka]) ?? []).findIndex((s) => s.id === duzenlenen) + 1}</span>
+        <span className="geo-df-aracgrup">
+          {secim && secim.adet > 0 && (
+            <>
+              <button type="button" className="geo-tool" title="Seçilileri sil (Del)" aria-label="Seçilileri sil"
+                onClick={() => { silRef.current(); }}><Trash2 size={15} /></button>
+              <button type="button" className="geo-tool" title="Birleştir (2+ seç)" aria-label="Birleştir" data-on={secim.adet >= 2 ? 1 : 0}
+                onClick={() => { if (secim.adet >= 2) boolein("unite"); }}><span className="geo-df-yaz">∪</span></button>
+              <button type="button" className="geo-tool" title="Çıkar (2+ seç)" aria-label="Çıkar"
+                onClick={() => { if (secim.adet >= 2) boolein("subtract"); }}><span className="geo-df-yaz">−</span></button>
+              <button type="button" className="geo-tool" title="Kesiştir (2+ seç)" aria-label="Kesiştir"
+                onClick={() => { if (secim.adet >= 2) boolein("intersect"); }}><span className="geo-df-yaz">∩</span></button>
+              <button type="button" className="geo-tool" title="Dışla (2+ seç)" aria-label="Dışla"
+                onClick={() => { if (secim.adet >= 2) boolein("exclude"); }}><span className="geo-df-yaz">⊥</span></button>
+            </>
           )}
-
-          <div className="geo-svgtuval" ref={kapRef}>
-            <canvas ref={cvRef} className="geo-paper-tuval" />
-            <canvas ref={izgaraRef} className="geo-paper-izgara" aria-hidden />
-            {yukleniyor && <div className="geo-svg-yukleniyor">Yükleniyor…</div>}
+        </span>
+      </div>
+      <div className="geo-df-tuval" ref={kapRef}>
+        <canvas ref={cvRef} className="geo-paper-tuval" />
+        <canvas ref={izgaraRef} className="geo-paper-izgara" aria-hidden />
+        {yukleniyor && <div className="geo-svg-yukleniyor">Yükleniyor…</div>}
+        {zincirVar && (
+          <div className="geo-zincir-bar">
+            <span className="geo-zincir-nokta" />
+            <span>Süper Materyal zinciri</span>
+            <button type="button" className="geo-btn-prim" onClick={() => { duvarBas.current = null; duvarPath.current = null; setZincirVar(false); }}>
+              Bitir (Esc)
+            </button>
           </div>
-
-          {sagAcik && (
-            <aside className="geo-svgpanel">
-              <div className="geo-svgpanel-bas">{secim ? `Seçili: ${secim.adet}` : "Özellikler"}</div>
-              {secim ? (
-                <>
-                  <div className="geo-h">Dolgu</div>
-                  <div className="geo-swlari">
-                    {PALETTE.map((c) => (
-                      <button key={c} type="button" className="geo-sw" title={c} style={{ background: c }}
-                        onClick={() => { seciliRef.current.forEach((it) => { try { (it as unknown as { fillColor: string }).fillColor = c; } catch { /* */ } }); yeniRef.current(); }} />
-                    ))}
-                    <button type="button" className="geo-sw geo-sw-yok" title="Dolgu yok"
-                      onClick={() => { seciliRef.current.forEach((it) => { try { (it as unknown as { fillColor: unknown }).fillColor = null; } catch { /* */ } }); yeniRef.current(); }}>∅</button>
-                  </div>
-                  <div className="geo-h">Çizgi</div>
-                  <div className="geo-swlari">
-                    {PALETTE.map((c) => (
-                      <button key={c} type="button" className="geo-sw" title={c} style={{ background: c }}
-                        onClick={() => { seciliRef.current.forEach((it) => { try { (it as unknown as { strokeColor: string }).strokeColor = c; } catch { /* */ } }); yeniRef.current(); }} />
-                    ))}
-                    <button type="button" className="geo-sw geo-sw-yok" title="Çizgi yok"
-                      onClick={() => { seciliRef.current.forEach((it) => { try { (it as unknown as { strokeColor: unknown }).strokeColor = null; } catch { /* */ } }); yeniRef.current(); }}>∅</button>
-                  </div>
-                  <div className="geo-row">
-                    <span className="geo-lbl">Kalınlık</span>
-                    <input className="geo-input" style={{ width: 56 }} type="number" min={0} max={64} step={0.5} value={Math.round(secim.sw * 10) / 10}
-                      onChange={(e) => { const w = Math.max(0, Number(e.target.value) || 0); seciliRef.current.forEach((it) => { try { (it as unknown as { strokeWidth: number }).strokeWidth = w; } catch { /* */ } }); yeniRef.current(); }} />
-                  </div>
-                  {secim.adet >= 2 && (
-                    <>
-                      <div className="geo-h">Shape Builder (Shift+tık ile çoklu seç)</div>
-                      <div className="geo-swlari">
-                        <button type="button" className="geo-btn" onClick={() => boolein("unite")}>Birleştir</button>
-                        <button type="button" className="geo-btn" onClick={() => boolein("subtract")}>Çıkar</button>
-                        <button type="button" className="geo-btn" onClick={() => boolein("intersect")}>Kesiştir</button>
-                        <button type="button" className="geo-btn" onClick={() => boolein("exclude")}>Dışla</button>
-                        <button type="button" className="geo-btn" onClick={ayir}>Ayır</button>
-                      </div>
-                    </>
-                  )}
-                </>
-              ) : (
-                <p className="geo-note">Bir öğe seçince dolgu, çizgi ve kalınlık burada görünür.</p>
-              )}
-            </aside>
-          )}
-
-          {zincirVar && (
-            <div className="geo-zincir-bar">
-              <span className="geo-zincir-nokta" />
-              <span>Süper Materyal zinciri</span>
-              <button type="button" className="geo-btn-prim" onClick={() => { duvarBas.current = null; duvarPath.current = null; setZincirVar(false); }}>
-                Bitir (Esc)
+        )}
+        <div className="geo-zoom-float" ref={zoomListeRef}>
+          {zoomListe && (
+            <div className="geo-zoom-liste" role="listbox" aria-label="Zoom değerleri">
+              <button type="button" className="geo-zoom-sec geo-zoom-sigdir" role="option" onClick={sigdir}>
+                <Maximize2 size={13} /> Ekrana sığdır
               </button>
+              {Array.from({ length: 16 }, (_, i) => (i + 1) * 5).map((p) => (
+                <button key={p} type="button" className="geo-zoom-sec" role="option" aria-selected={zoom === p}
+                  data-on={zoom === p ? 1 : 0} onClick={() => zoomAyarla(p)}>{p}%</button>
+              ))}
             </div>
           )}
-          <div className="geo-zoom-float" ref={zoomListeRef}>
-            {zoomListe && (
-              <div className="geo-zoom-liste" role="listbox" aria-label="Zoom değerleri">
-                <button type="button" className="geo-zoom-sec geo-zoom-sigdir" role="option" onClick={sigdir}>
-                  <Maximize2 size={13} /> Ekrana sığdır
-                </button>
-                {Array.from({ length: 16 }, (_, i) => (i + 1) * 5).map((p) => (
-                  <button key={p} type="button" className="geo-zoom-sec" role="option" aria-selected={zoom === p}
-                    data-on={zoom === p ? 1 : 0} onClick={() => zoomAyarla(p)}>{p}%</button>
-                ))}
-              </div>
-            )}
-            <div className="geo-zoom-grup">
-              <button type="button" className="geo-tool" title="Uzaklaş" aria-label="Uzaklaş" onClick={() => yakinlastir(-1)}><ZoomOut size={15} /></button>
-              <button type="button" className="geo-zoom-yazi" title="Zoom seç" aria-label="Zoom seç" aria-expanded={zoomListe}
-                onClick={() => setZoomListe((y) => !y)}>{zoom}%</button>
-              <button type="button" className="geo-tool" title="Yakınlaş" aria-label="Yakınlaş" onClick={() => yakinlastir(1)}><ZoomIn size={15} /></button>
-            </div>
+          <div className="geo-zoom-grup">
+            <button type="button" className="geo-tool" title="Uzaklaş" aria-label="Uzaklaş" onClick={() => yakinlastir(-1)}><ZoomOut size={15} /></button>
+            <button type="button" className="geo-zoom-yazi" title="Zoom seç" aria-label="Zoom seç" aria-expanded={zoomListe}
+              onClick={() => setZoomListe((y) => !y)}>{zoom}%</button>
+            <button type="button" className="geo-tool" title="Yakınlaş" aria-label="Yakınlaş" onClick={() => yakinlastir(1)}><ZoomIn size={15} /></button>
           </div>
         </div>
+      </div>
     </div>
   ) : null;
 
