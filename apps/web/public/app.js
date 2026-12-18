@@ -51577,8 +51577,10 @@ function Editor(_props) {
   const [snapAcik, setSnapAcik] = import_react20.useState(true);
   const snapAcikRef = import_react20.useRef(true);
   const snapIzRef = import_react20.useRef(null);
-  const snapKilavuzRef = import_react20.useRef({ x: null, y: null });
+  const snapKilavuzRef = import_react20.useRef({ x: [], y: [] });
+  const snapEtiketRef = import_react20.useRef([]);
   const altBasiliRef = import_react20.useRef(false);
+  const shiftBasiliRef = import_react20.useRef(false);
   const kagitRef = import_react20.useRef("noktali");
   const panoRef = import_react20.useRef(null);
   const [cizRenk, setCizRenk] = import_react20.useState(VARSAYILAN_RENK);
@@ -51712,85 +51714,217 @@ function Editor(_props) {
     let serbest = null;
     let tutamAd = null;
     let tasima = null;
-    const snapEksen = (haric) => {
+    const snapTopla = (haric) => {
       const xs = [];
       const ys = [];
       const noktalar = [];
+      const daireMerkez = [];
+      const nesneler = [];
+      xs.push({ deger: 0, guclu: true }, { deger: BOYUT, guclu: true }, { deger: BOYUT / 2, guclu: true });
+      ys.push({ deger: 0, guclu: true }, { deger: BOYUT_H, guclu: true }, { deger: BOYUT_H / 2, guclu: true });
       for (const it of import_paper.default.project.activeLayer.children) {
         if (it.data?.gecici || haric.includes(it))
           continue;
+        nesneler.push(it);
         const b = it.bounds;
-        xs.push(b.left, b.center.x, b.right);
-        ys.push(b.top, b.center.y, b.bottom);
+        xs.push({ deger: b.left, guclu: true }, { deger: b.right, guclu: true }, { deger: b.center.x, guclu: true }, { deger: (b.left + b.center.x) / 2, guclu: false }, { deger: (b.right + b.center.x) / 2, guclu: false });
+        ys.push({ deger: b.top, guclu: true }, { deger: b.bottom, guclu: true }, { deger: b.center.y, guclu: true }, { deger: (b.top + b.center.y) / 2, guclu: false }, { deger: (b.bottom + b.center.y) / 2, guclu: false });
         noktalar.push(b.topLeft, b.topCenter, b.topRight, b.leftCenter, b.center, b.rightCenter, b.bottomLeft, b.bottomCenter, b.bottomRight);
-        if (it instanceof import_paper.default.Path) {
-          for (const s of it.segments) {
-            noktalar.push(s.point);
-            xs.push(s.point.x);
-            ys.push(s.point.y);
+        const yol = (p) => {
+          if (p instanceof import_paper.default.Path) {
+            for (const s of p.segments) {
+              noktalar.push(s.point);
+              xs.push({ deger: s.point.x, guclu: false });
+              ys.push({ deger: s.point.y, guclu: false });
+            }
+            if (p.segments.length === 4 && p.closed)
+              daireMerkez.push(p.bounds.center);
           }
-        }
-        if (it instanceof import_paper.default.Group) {
-          for (const c of it.children) {
-            if (c instanceof import_paper.default.Path)
-              for (const s of c.segments) {
-                noktalar.push(s.point);
-                xs.push(s.point.x);
-                ys.push(s.point.y);
-              }
-          }
-        }
+        };
+        yol(it);
+        if (it instanceof import_paper.default.Group)
+          for (const c of it.children)
+            yol(c);
       }
-      return { xs, ys, noktalar };
+      for (const m of daireMerkez) {
+        xs.push({ deger: m.x, guclu: true });
+        ys.push({ deger: m.y, guclu: true });
+        noktalar.push(m);
+      }
+      return { xs, ys, noktalar, daireMerkez, nesneler };
     };
-    const snapNokta = (p) => {
+    const snapEksen = (xv, adaylar, tol) => {
+      let enZ = null, enG = null;
+      for (const a of adaylar) {
+        const fark = a.deger - xv, d = Math.abs(fark);
+        if (d > tol)
+          continue;
+        if (a.guclu) {
+          if (!enG || d < Math.abs(enG.fark))
+            enG = { deger: a.deger, fark };
+        } else if (!enZ || d < Math.abs(enZ.fark))
+          enZ = { deger: a.deger, fark };
+      }
+      if (enG && enZ)
+        return Math.abs(enG.fark) <= Math.abs(enZ.fark) + 2 ? enG : enZ;
+      return enG ?? enZ;
+    };
+    const snapNokta = (p, haric = []) => {
       if (!snapAcikRef.current || altBasiliRef.current) {
         snapIzRef.current = null;
-        snapKilavuzRef.current = { x: null, y: null };
+        snapKilavuzRef.current = { x: [], y: [] };
+        snapEtiketRef.current = [];
         return p;
       }
       const tol = 12 / view.zoom;
-      const { xs, ys } = snapEksen([]);
+      const { xs, ys, noktalar } = snapTopla(haric);
       let { x, y } = p;
-      let enDX = tol, enDY = tol;
-      let kilX = null, kilY = null;
-      for (const ax of xs) {
-        const d = Math.abs(ax - p.x);
-        if (d < enDX) {
-          enDX = d;
-          x = ax;
-          kilX = ax;
+      const kx = snapEksen(p.x, xs, tol), ky = snapEksen(p.y, ys, tol);
+      let kilX = [], kilY = [];
+      if (kx) {
+        x = kx.deger;
+        kilX.push(kx.deger);
+      }
+      if (ky) {
+        y = ky.deger;
+        kilY.push(ky.deger);
+      }
+      let hedef = null;
+      let enD = tol * 0.9;
+      for (const a of noktalar) {
+        const d = a.getDistance(new import_paper.default.Point(x, y));
+        if (d < enD) {
+          enD = d;
+          hedef = a;
         }
       }
-      for (const ay of ys) {
-        const d = Math.abs(ay - p.y);
-        if (d < enDY) {
-          enDY = d;
-          y = ay;
-          kilY = ay;
-        }
+      if (hedef) {
+        x = hedef.x;
+        y = hedef.y;
+        kilX = [x];
+        kilY = [y];
       }
       const kg = kagitRef.current;
       if (kg === "noktali" || kg === "kareli") {
         const st = 32, gtol = 6 / view.zoom;
-        if (kilX === null) {
+        if (!kx) {
           const tx = Math.round(p.x / st) * st;
           if (Math.abs(tx - p.x) < gtol) {
             x = tx;
-            kilX = tx;
+            kilX = [tx];
           }
         }
-        if (kilY === null) {
+        if (!ky) {
           const ty = Math.round(p.y / st) * st;
           if (Math.abs(ty - p.y) < gtol) {
             y = ty;
-            kilY = ty;
+            kilY = [ty];
           }
         }
       }
-      snapIzRef.current = kilX !== null || kilY !== null ? new import_paper.default.Point(x, y) : null;
+      snapIzRef.current = kilX.length || kilY.length ? new import_paper.default.Point(x, y) : null;
       snapKilavuzRef.current = { x: kilX, y: kilY };
+      snapEtiketRef.current = [];
       return new import_paper.default.Point(x, y);
+    };
+    const snapTasima = (sel, b) => {
+      if (!snapAcikRef.current || altBasiliRef.current)
+        return { kayX: 0, kayY: 0, kilX: [], kilY: [], iz: null };
+      const tol = 12 / view.zoom;
+      const { xs, ys } = snapTopla(sel);
+      const kendX = [b.left, b.center.x, b.right, (b.left + b.center.x) / 2, (b.right + b.center.x) / 2];
+      const kendY = [b.top, b.center.y, b.bottom, (b.top + b.center.y) / 2, (b.bottom + b.center.y) / 2];
+      let kayX = 0, kayY = 0;
+      const kilX = [], kilY = [];
+      let enDX = tol, enDY = tol;
+      for (const k of kendX) {
+        const s = snapEksen(k, xs, tol);
+        if (s && Math.abs(s.fark) < enDX) {
+          enDX = Math.abs(s.fark);
+          kayX = s.fark;
+        }
+      }
+      for (const k of kendY) {
+        const s = snapEksen(k, ys, tol);
+        if (s && Math.abs(s.fark) < enDY) {
+          enDY = Math.abs(s.fark);
+          kayY = s.fark;
+        }
+      }
+      if (kayX !== 0)
+        for (const k of kendX) {
+          const v = k + kayX;
+          if (xs.some((a) => Math.abs(a.deger - v) < 0.01))
+            kilX.push(v);
+        }
+      if (kayY !== 0)
+        for (const k of kendY) {
+          const v = k + kayY;
+          if (ys.some((a) => Math.abs(a.deger - v) < 0.01))
+            kilY.push(v);
+        }
+      const kg = kagitRef.current;
+      if (kg === "noktali" || kg === "kareli") {
+        const st = 32, gtol = 6 / view.zoom;
+        if (kayX === 0) {
+          const tx = Math.round(b.left / st) * st;
+          const d = tx - b.left;
+          if (Math.abs(d) > 0.01 && Math.abs(d) < gtol) {
+            kayX = d;
+            kilX.push(tx);
+          }
+        }
+        if (kayY === 0) {
+          const ty = Math.round(b.top / st) * st;
+          const d = ty - b.top;
+          if (Math.abs(d) > 0.01 && Math.abs(d) < gtol) {
+            kayY = d;
+            kilY.push(ty);
+          }
+        }
+      }
+      const etiketler = [];
+      {
+        const diger = import_paper.default.project.activeLayer.children.filter((it) => !it.data?.gecici && it !== sel[0] && !sel.includes(it) && it.bounds.intersects(new import_paper.default.Rectangle(0, 0, BOYUT, BOYUT)));
+        const sag = diger.filter((it) => {
+          const o = it.bounds;
+          return o.left >= b.right - 1 && o.top < b.bottom && o.bottom > b.top;
+        }).sort((a, c) => a.bounds.left - c.bounds.left);
+        const sol = diger.filter((it) => {
+          const o = it.bounds;
+          return o.right <= b.left + 1 && o.top < b.bottom && o.bottom > b.top;
+        }).sort((a, c) => c.bounds.right - a.bounds.right);
+        if (sag.length && sol.length) {
+          const aK = sol[0].bounds.right, bK = b.left, cK = sag[0].bounds.left;
+          const bosluk1 = bK - aK, bosluk2 = cK - b.right;
+          if (bosluk1 > 4 && bosluk2 > 4 && Math.abs(bosluk1 - bosluk2) < 10) {
+            etiketler.push({ x: (aK + bK) / 2, y: b.center.y, ust: aK, alt: bK });
+          }
+        }
+        const alt = diger.filter((it) => {
+          const o = it.bounds;
+          return o.top >= b.bottom - 1 && o.left < b.right && o.right > b.left;
+        }).sort((a, c) => a.bounds.top - c.bounds.top);
+        const ust = diger.filter((it) => {
+          const o = it.bounds;
+          return o.bottom <= b.top + 1 && o.left < b.right && o.right > b.left;
+        }).sort((a, c) => c.bounds.bottom - a.bounds.bottom);
+        if (alt.length && ust.length) {
+          const bK = b.top, cK = alt[0].bounds.top, aK = ust[0].bounds.bottom;
+          if (bK - aK > 4 && cK - b.bottom > 4 && Math.abs(bK - aK - (cK - b.bottom)) < 10) {
+            etiketler.push({ x: b.center.x, y: (bK + cK) / 2, ust: bK, alt: cK });
+          }
+        }
+      }
+      snapEtiketRef.current = etiketler;
+      let iz = null;
+      if (kilX.length && kilY.length)
+        iz = new import_paper.default.Point(kilX[0], kilY[0]);
+      else if (kilX.length)
+        iz = new import_paper.default.Point(kilX[0], b.center.y);
+      else if (kilY.length)
+        iz = new import_paper.default.Point(b.center.x, kilY[0]);
+      return { kayX, kayY, kilX, kilY, iz };
     };
     const ta = new import_paper.default.Tool;
     ta.onMouseMove = (e) => {
@@ -51884,19 +52018,41 @@ function Editor(_props) {
         }
         if (tutamAd && tutamRef.current) {
           const o = tutamRef.current;
-          const bx = tutamAd === "tl" || tutamAd === "bl" ? o.b.left : o.b.right;
-          const by = tutamAd === "tl" || tutamAd === "tr" ? o.b.top : o.b.bottom;
-          const hedefX = tutamAd === "tl" || tutamAd === "bl" ? o.b.left + (p.x - o.b.left) : o.b.left + (p.x - o.b.left);
-          const fw = Math.max(0.05, (tutamAd === "tl" || tutamAd === "bl" ? o.b.right - p.x : p.x - o.b.left) / Math.max(1, o.b.width));
-          const fh = Math.max(0.05, (tutamAd === "tl" || tutamAd === "tr" ? o.b.bottom - p.y : p.y - o.b.top) / Math.max(1, o.b.height));
-          const kx = fw / o.kx, ky = fh / o.ky;
+          let { x: px, y: py } = p;
+          const kilX = [], kilY = [];
+          if (snapAcikRef.current && !altBasiliRef.current) {
+            const sel = seciliRef.current.filter((x) => Boolean(x.parent));
+            const c = snapTopla(sel);
+            const tol = 12 / view.zoom;
+            const sx = snapEksen(p.x, c.xs, tol), sy = snapEksen(p.y, c.ys, tol);
+            if (sx) {
+              px = sx.deger;
+              kilX.push(sx.deger);
+            }
+            if (sy) {
+              py = sy.deger;
+              kilY.push(sy.deger);
+            }
+          }
+          const fw = Math.max(0.05, (tutamAd === "tl" || tutamAd === "bl" ? o.b.right - px : px - o.b.left) / Math.max(1, o.b.width));
+          const fh = Math.max(0.05, (tutamAd === "tl" || tutamAd === "tr" ? o.b.bottom - py : py - o.b.top) / Math.max(1, o.b.height));
+          let fwS = fw, fhS = fh;
+          if (shiftBasiliRef.current) {
+            const k = Math.max(fw, fh);
+            fwS = k;
+            fhS = k;
+          }
+          const kx = fwS / o.kx, ky = fhS / o.ky;
           seciliRef.current.forEach((it) => {
             try {
               it.scale(kx, ky, it.bounds.center);
             } catch {}
           });
-          o.kx = fw;
-          o.ky = fh;
+          o.kx = fwS;
+          o.ky = fhS;
+          snapKilavuzRef.current = { x: kilX, y: kilY };
+          snapIzRef.current = null;
+          snapEtiketRef.current = [];
           tutamCiz();
           kaydetBelge();
           return;
@@ -51909,71 +52065,26 @@ function Editor(_props) {
             } catch {}
           });
           tasima.son = p.clone();
-          let kilX = null, kilY = null;
-          let iz = null;
-          if (snapAcikRef.current && !altBasiliRef.current) {
-            const sel = seciliRef.current.filter((x) => Boolean(x.parent));
-            if (sel.length) {
-              const b = topBounds();
-              if (b) {
-                const tol = 12 / view.zoom;
-                const { xs, ys } = snapEksen(sel);
-                const kendX = [b.left, b.center.x, b.right], kendY = [b.top, b.center.y, b.bottom];
-                let enDX = tol, enDY = tol;
-                let kayX = 0, kayY = 0;
-                for (const ax of xs)
-                  for (const kx of kendX) {
-                    const dd = ax - kx;
-                    if (dd !== 0 && Math.abs(dd) < enDX) {
-                      enDX = Math.abs(dd);
-                      kayX = dd;
-                      kilX = ax;
-                    }
-                  }
-                for (const ay of ys)
-                  for (const ky of kendY) {
-                    const dd = ay - ky;
-                    if (dd !== 0 && Math.abs(dd) < enDY) {
-                      enDY = Math.abs(dd);
-                      kayY = dd;
-                      kilY = ay;
-                    }
-                  }
-                const kg = kagitRef.current;
-                if ((kg === "noktali" || kg === "kareli") && kilX === null) {
-                  const st = 32, gtol = 6 / view.zoom;
-                  const tx = Math.round(b.left / st) * st;
-                  if (Math.abs(tx - b.left) < gtol && Math.abs(tx - b.left) > 0.01) {
-                    kayX = tx - b.left;
-                    kilX = tx;
-                  }
-                }
-                if ((kg === "noktali" || kg === "kareli") && kilY === null) {
-                  const st = 32, gtol = 6 / view.zoom;
-                  const ty = Math.round(b.top / st) * st;
-                  if (Math.abs(ty - b.top) < gtol && Math.abs(ty - b.top) > 0.01) {
-                    kayY = ty - b.top;
-                    kilY = ty;
-                  }
-                }
-                if (kayX !== 0 || kayY !== 0) {
-                  const kay = new import_paper.default.Point(kayX, kayY);
-                  seciliRef.current.forEach((it) => {
-                    try {
-                      it.translate(kay);
-                    } catch {}
-                  });
-                  tasima.son = tasima.son.add(kay);
-                }
-                if (kilX !== null)
-                  iz = new import_paper.default.Point(kilX, b.center.y);
-                else if (kilY !== null)
-                  iz = new import_paper.default.Point(b.center.x, kilY);
-              }
+          const sel = seciliRef.current.filter((x) => Boolean(x.parent));
+          const b = topBounds();
+          if (sel.length && b) {
+            const s = snapTasima(sel, b);
+            if (s.kayX !== 0 || s.kayY !== 0) {
+              const kay = new import_paper.default.Point(s.kayX, s.kayY);
+              seciliRef.current.forEach((it) => {
+                try {
+                  it.translate(kay);
+                } catch {}
+              });
+              tasima.son = tasima.son.add(kay);
             }
+            snapIzRef.current = s.iz;
+            snapKilavuzRef.current = { x: s.kilX, y: s.kilY };
+          } else {
+            snapIzRef.current = null;
+            snapKilavuzRef.current = { x: [], y: [] };
+            snapEtiketRef.current = [];
           }
-          snapIzRef.current = iz;
-          snapKilavuzRef.current = { x: kilX, y: kilY };
           tutamCiz();
           kaydetBelge();
         }
@@ -51991,13 +52102,28 @@ function Editor(_props) {
         if (bas.getDistance(p) < tol) {
           ep = bas.clone();
           snapIzRef.current = ep;
-          snapKilavuzRef.current = { x: ep.x, y: ep.y };
+          snapKilavuzRef.current = { x: [ep.x], y: [ep.y] };
         } else {
-          ep = snapNokta(p);
+          ep = snapNokta(p, cizen ? [cizen] : []);
         }
       } else {
         snapIzRef.current = null;
-        snapKilavuzRef.current = { x: null, y: null };
+        snapKilavuzRef.current = { x: [], y: [] };
+        snapEtiketRef.current = [];
+      }
+      if (shiftBasiliRef.current && bas) {
+        if (a === "rect" || a === "ellipse") {
+          const dx = ep.x - bas.x, dy = ep.y - bas.y, k = Math.max(Math.abs(dx), Math.abs(dy));
+          ep = new import_paper.default.Point(bas.x + Math.sign(dx || 1) * k, bas.y + Math.sign(dy || 1) * k);
+          snapKilavuzRef.current = { x: [], y: [] };
+        } else if (a === "line" || a === "arrow") {
+          const dx = ep.x - bas.x, dy = ep.y - bas.y;
+          const aci = Math.atan2(dy, dx);
+          const k = Math.hypot(dx, dy);
+          const kilit = Math.round(aci / (Math.PI / 4)) * (Math.PI / 4);
+          ep = new import_paper.default.Point(bas.x + Math.cos(kilit) * k, bas.y + Math.sin(kilit) * k);
+          snapKilavuzRef.current = { x: [], y: [] };
+        }
       }
       const x = Math.min(bas.x, ep.x), y = Math.min(bas.y, ep.y);
       const w = Math.abs(ep.x - bas.x), h = Math.abs(ep.y - bas.y);
@@ -52014,7 +52140,8 @@ function Editor(_props) {
     ta.onMouseUp = (e) => {
       const a = aracRef.current;
       snapIzRef.current = null;
-      snapKilavuzRef.current = { x: null, y: null };
+      snapKilavuzRef.current = { x: [], y: [] };
+      snapEtiketRef.current = [];
       if (kutuRef.current && a === "select") {
         const k = kutuRef.current;
         kutuRef.current = null;
@@ -52080,6 +52207,9 @@ function Editor(_props) {
       if (e.key === "Alt") {
         altBasiliRef.current = true;
         return;
+      }
+      if (e.key === "Shift") {
+        shiftBasiliRef.current = true;
       }
       const tg = e.target?.tagName ?? "";
       if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT")
@@ -52148,6 +52278,8 @@ function Editor(_props) {
     const ku = (e) => {
       if (e.key === "Alt")
         altBasiliRef.current = false;
+      if (e.key === "Shift")
+        shiftBasiliRef.current = false;
     };
     window.addEventListener("keydown", kd);
     window.addEventListener("keyup", ku);
@@ -52318,30 +52450,34 @@ function Editor(_props) {
           }
           {
             const kl = snapKilavuzRef.current;
-            if (kl.x !== null) {
-              const vx = v.projectToView(new import_paper.default.Point(kl.x, 0)).x;
-              g.save();
-              g.strokeStyle = "#ff2d78";
-              g.lineWidth = 1;
-              g.setLineDash([4, 4]);
+            g.save();
+            g.strokeStyle = "#ff2d78";
+            g.lineWidth = 1;
+            g.setLineDash([4, 4]);
+            for (const xv of kl.x) {
+              const vx = v.projectToView(new import_paper.default.Point(xv, 0)).x;
               g.beginPath();
               g.moveTo(Math.round(vx) + 0.5, 0);
               g.lineTo(Math.round(vx) + 0.5, k.height);
               g.stroke();
-              g.restore();
             }
-            if (kl.y !== null) {
-              const vy = v.projectToView(new import_paper.default.Point(0, kl.y)).y;
-              g.save();
-              g.strokeStyle = "#ff2d78";
-              g.lineWidth = 1;
-              g.setLineDash([4, 4]);
+            for (const yv of kl.y) {
+              const vy = v.projectToView(new import_paper.default.Point(0, yv)).y;
               g.beginPath();
               g.moveTo(0, Math.round(vy) + 0.5);
               g.lineTo(k.width, Math.round(vy) + 0.5);
               g.stroke();
-              g.restore();
             }
+            g.restore();
+          }
+          for (const et of snapEtiketRef.current) {
+            const a = v.projectToView(new import_paper.default.Point(et.x, et.y));
+            g.save();
+            g.fillStyle = "#ff2d78";
+            g.beginPath();
+            g.arc(a.x, a.y, 2.5, 0, Math.PI * 2);
+            g.fill();
+            g.restore();
           }
           if (kutuRef.current) {
             const kk = kutuRef.current;
