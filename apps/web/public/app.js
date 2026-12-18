@@ -53028,18 +53028,8 @@ function Editor(_props) {
         ]
       })
     ]
-  }, s.id) : /* @__PURE__ */ jsx_runtime20.jsx("div", {
-    className: "geo-df-yaprak geo-df-yaprak-bos-kart",
-    children: /* @__PURE__ */ jsx_runtime20.jsx("span", {
-      className: "geo-df-bos-yaprak",
-      children: /* @__PURE__ */ jsx_runtime20.jsxs("span", {
-        children: [
-          "Sayfa ",
-          no
-        ]
-      })
-    })
-  }, `bos-${no}`);
+  }, s.id) : null;
+  const tekSayfa = !!solSayfa && !sagSayfa;
   return /* @__PURE__ */ jsx_runtime20.jsxs("div", {
     className: "geo-edit geo-svgedit geo-defter",
     children: [
@@ -53113,7 +53103,7 @@ function Editor(_props) {
               })
             }),
             /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-              className: "geo-df-acilis",
+              className: `geo-df-acilis ${tekSayfa ? "geo-df-acilis-tek" : ""}`,
               children: [
                 sayfaKart(solSayfa, yayIdx * 2 + 1),
                 sayfaKart(sagSayfa, yayIdx * 2 + 2)

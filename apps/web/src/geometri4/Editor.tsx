@@ -925,11 +925,9 @@ export function Editor(_props: { t?: (k: string) => string }) {
       )}
       <span className="geo-df-yaprak-no">Sayfa {no}</span>
     </button>
-  ) : (
-    <div key={`bos-${no}`} className="geo-df-yaprak geo-df-yaprak-bos-kart">
-      <span className="geo-df-bos-yaprak"><span>Sayfa {no}</span></span>
-    </div>
-  );
+  ) : null;
+  // sag slot bos (tek sayfalı defter veya son yayda tek sayfa) -> tek kart ortalı, sırt çizgisi yok
+  const tekSayfa = !!solSayfa && !sagSayfa;
   return (
     <div className="geo-edit geo-svgedit geo-defter">
       <div className="geo-df-bas">
@@ -949,7 +947,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
           <>
             <button type="button" className="geo-df-ok" aria-label="Önceki yay" disabled={yayIdx <= 0}
               onClick={() => { const p = sayfalar[(yayIdx - 1) * 2]; if (p) setMasaSecili(p.id); }}><ChevronLeft size={22} /></button>
-            <div className="geo-df-acilis">
+            <div className={`geo-df-acilis ${tekSayfa ? "geo-df-acilis-tek" : ""}`}>
               {sayfaKart(solSayfa, yayIdx * 2 + 1)}
               {sayfaKart(sagSayfa, yayIdx * 2 + 2)}
             </div>
