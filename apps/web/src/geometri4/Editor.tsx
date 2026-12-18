@@ -4,11 +4,11 @@ import paper from "paper";
 import {
   MousePointer2, PenLine, Square, Circle, Type, Eraser,
   Undo2, Redo2, ZoomIn, ZoomOut, Download, PanelLeft, PanelRight, Maximize2, Magnet,
-  Plus, X, FilePlus2, Image as ImageIcon, FolderOpen, ArrowLeft, ChevronLeft, ChevronRight, Trash2, BookOpen,
+  Plus, X, FilePlus2, Image as ImageIcon, FolderOpen, ArrowLeft, ChevronLeft, ChevronRight, Trash2, BookOpen, Minus,
 } from "lucide-react";
 import { useDefterler, SAYFA_W, SAYFA_H } from "./state/useDefterler";
 
-type Arac = "select" | "süpermateryal" | "rect" | "ellipse" | "text" | "eraser";
+type Arac = "select" | "süpermateryal" | "rect" | "ellipse" | "text" | "line" | "eraser";
 
 const GRUPLAR: { ad: string; araclar: { id: Arac; ad: string; tus: string; ikon: React.ReactNode }[] }[] = [
   { ad: "Seçim", araclar: [{ id: "select", ad: "Seç", tus: "V", ikon: <MousePointer2 size={16} /> }] },
@@ -29,6 +29,7 @@ const GRUPLAR: { ad: string; araclar: { id: Arac; ad: string; tus: string; ikon:
     araclar: [
       { id: "rect", ad: "Dikdörtgen", tus: "R", ikon: <Square size={16} /> },
       { id: "ellipse", ad: "Elips", tus: "E", ikon: <Circle size={16} /> },
+      { id: "line", ad: "Çizgi", tus: "L", ikon: <Minus size={16} /> },
     ],
   },
   { ad: "Sil", araclar: [{ id: "eraser", ad: "Silgi", tus: "X", ikon: <Eraser size={16} /> }] },
@@ -36,7 +37,10 @@ const GRUPLAR: { ad: string; araclar: { id: Arac; ad: string; tus: string; ikon:
 
 const BOYUT = SAYFA_W;
 const BOYUT_H = SAYFA_H;
-const PALETTE = ["#4a7fc0", "#e05a5a", "#4caf50", "#f0a030", "#9b59b6", "#22b8cf", "#1b1b19", "#ffffff"];
+const PALETTE = ["#1b1b19", "#4a7fc0", "#e05a5a", "#4caf50", "#f0a030", "#9b59b6", "#22b8cf", "#7c7972"];
+/** çizim için varsayılan stil: dolgu yok, ince çizgi (tasarım sistemiyle uyumlu) */
+const VARSAYILAN_RENK = "#1b1b19";
+const VARSAYILAN_KALINLIK = 2;
 
 export function Editor(_props: { t?: (k: string) => string }) {
   const D = useDefterler();
@@ -61,6 +65,13 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const aracRef = useRef<Arac>("select");
   const [arac, setArac] = useState<Arac>("select");
   const [zoom, setZoom] = useState(100);
+  // çizim stili: renk + kalınlık (yeni şekillere uygulanır; seçiliyse seçililere)
+  const [cizRenk, setCizRenk] = useState(VARSAYILAN_RENK);
+  const [cizKal, setCizKal] = useState(VARSAYILAN_KALINLIK);
+  const cizRenkRef = useRef(VARSAYILAN_RENK);
+  const cizKalRef = useRef(VARSAYILAN_KALINLIK);
+  // inline metin girişi: yüzeye tıklayınca açılan textarea
+  const [metinGiris, setMetinGiris] = useState<{ x: number; y: number; deger: string; duzenlenen?: paper.PointText } | null>(null);
   const [zoomListe, setZoomListe] = useState(false);
   const zoomListeRef = useRef<HTMLDivElement | null>(null);
   const [secim, setSecim] = useState<{ adet: number; fill: string; stroke: string; sw: number } | null>(null);
@@ -72,6 +83,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
   // defter/sayfa veri yazicilari ref'ten (Paper efekti kapanis taze kalsin)
   const Dref = useRef(D);
   Dref.current = D;
+  cizRenkRef.current = cizRenk;
+  cizKalRef.current = cizKal;
   const seciliRef = useRef<paper.Item[]>([]);
   const cizenRef = useRef<paper.Path | null>(null);
   const basRef = useRef<paper.Point | null>(null);
@@ -201,6 +214,19 @@ export function Editor(_props: { t?: (k: string) => string }) {
       }
       if (boslukRef.current) { sonRef.current = p; return; }
       if (a === "select") {
+        // çift tık: metin varsa inline düzenle (textarea aç)
+        if (((e as unknown as { event?: MouseEvent }).event)?.detail === 2) {
+          const ht = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 8 / view.zoom });
+          const itm = ht?.item;
+          if (itm instanceof paper.PointText) {
+            const vp = paper.view.projectToView(p);
+            const kutu = cvRef.current?.getBoundingClientRect();
+            if (kutu) {
+              setMetinGiris({ x: vp.x + kutu.left, y: vp.y + kutu.top, deger: itm.content, duzenlenen: itm });
+            }
+            return;
+          }
+        }
         // once: materyal dugumu (segment noktasi) yakininda mi? -> dügüm sürükle (seçim gerekmez)
         const tol = 8 / view.zoom;
         let dugum: { item: paper.Path; si: number } | null = null;
@@ -277,18 +303,22 @@ export function Editor(_props: { t?: (k: string) => string }) {
           cimbiz.current = { item: hit.item, a: hit.location, b: hit.location, surukle: false };
         } else if (hit) { hit.item.remove(); seciliRef.current = []; secimYenile(); kaydetGecmis(); kaydetBelge(); }
       } else if (a === "text") {
-        const y = window.prompt("Metin");
-        if (y) {
-          new paper.PointText({ point: p, content: y, fillColor: "#1b1b19", fontSize: 28 / view.zoom, fontFamily: "sans-serif" });
-          kaydetGecmis(); kaydetBelge();
+        // inline metin girişi: prompt yerine yüzeyde textarea aç (view -> ekran koordinatı)
+        const vp = paper.view.projectToView(p);
+        const kutu = cvRef.current?.getBoundingClientRect();
+        if (kutu) {
+          setMetinGiris({ x: vp.x + kutu.left, y: vp.y + kutu.top, deger: "" });
         }
       } else {
-        // cizim araclari
+        // cizim araclari: varsayilan dolgu yok, ince cizgi (tasarim sistemiyle uyumlu)
         let it: paper.Path;
+        const rk = cizRenkRef.current, kl = cizKalRef.current / view.zoom;
         if (a === "rect") {
-          it = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(p.x, p.y, 0, 0), strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, fillColor: "#4a7fc0", data: { duvar: true } });
+          it = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(p.x, p.y, 0, 0), strokeColor: rk, strokeWidth: kl, fillColor: null, data: { duvar: true } });
         } else if (a === "ellipse") {
-          it = new paper.Path.Ellipse({ rectangle: new paper.Rectangle(p.x, p.y, 0, 0), strokeColor: "#1b1b19", strokeWidth: 2 / view.zoom, fillColor: "#4a7fc0", data: { duvar: true } });
+          it = new paper.Path.Ellipse({ rectangle: new paper.Rectangle(p.x, p.y, 0, 0), strokeColor: rk, strokeWidth: kl, fillColor: null, data: { duvar: true } });
+        } else if (a === "line") {
+          it = new paper.Path.Line({ from: p, to: p, strokeColor: rk, strokeWidth: kl, fillColor: null, data: { duvar: true } });
         } else {
           return;
         }
@@ -370,6 +400,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
           ? new paper.Path.Rectangle({ rectangle: new paper.Rectangle(x, y, w, h), ...oz })
           : new paper.Path.Ellipse({ rectangle: new paper.Rectangle(x, y, w, h), ...oz });
         cizenRef.current = yeni;
+      } else if (a === "line") {
+        try { it.segments[1]!.point = e.point; } catch { /* */ }
       }
     };
     ta.onMouseUp = () => {
@@ -745,6 +777,43 @@ export function Editor(_props: { t?: (k: string) => string }) {
     setAcikDefterId(defterId);
     setDuzenlenen(sayfaId);
   }
+  /** inline metin girişini uygula: yeni PointText oluştur ya da mevcutu güncelle */
+  function metinUygula() {
+    const mg = metinGiris;
+    if (!mg) return;
+    const yazi = mg.deger.replace(/\s+$/, "");
+    setMetinGiris(null);
+    if (!yazi) return;
+    try {
+      const kutu = cvRef.current?.getBoundingClientRect();
+      const vp = kutu ? new paper.Point(mg.x - kutu.left, mg.y - kutu.top) : new paper.Point(0, 0);
+      const pt = paper.view.viewToProject(vp);
+      if (mg.duzenlenen) {
+        mg.duzenlenen.content = yazi;
+      } else {
+        const t = new paper.PointText({ point: pt, content: yazi, fillColor: cizRenkRef.current, fontSize: Math.max(14, 20 / paper.view.zoom) * (paper.view.zoom < 0.7 ? 1.4 : 1), fontFamily: "Inter, system-ui, sans-serif", data: { duvar: false } });
+        t.selected = false;
+      }
+      (paper.view as unknown as { __temizJson?: () => string });
+      (paper.view as unknown as { __kaydet?: () => void }).__kaydet?.();
+      (paper.view as unknown as { __kaydetBelge?: () => void }).__kaydetBelge?.();
+    } catch { /* */ }
+  }
+  /** seçili öğelere stil uygula (renk / kalınlık) */
+  function stilUygula(renk?: string, kal?: number) {
+    seciliRef.current.forEach((it) => {
+      try {
+        if (renk !== undefined) {
+          const p = it as unknown as { strokeColor: unknown; fillColor: unknown };
+          p.strokeColor = renk;
+          if (p.fillColor) p.fillColor = renk;
+        }
+        if (kal !== undefined) { (it as unknown as { strokeWidth: number }).strokeWidth = kal / paper.view.zoom; }
+      } catch { /* */ }
+    });
+    yeniRef.current();
+    (paper.view as unknown as { __kaydet?: () => void }).__kaydet?.();
+  }
   // ============ KITAPLIK (raf: dikey kitaplar, sırt ekrana bakar) ============
   if (!acikDefterId) {
     return (
@@ -790,6 +859,22 @@ export function Editor(_props: { t?: (k: string) => string }) {
               Bitir (Esc)
             </button>
           </div>
+        )}
+        {metinGiris && (
+          <textarea
+            className="geo-df-metin"
+            style={{ left: metinGiris.x, top: metinGiris.y }}
+            autoFocus
+            rows={2}
+            value={metinGiris.deger}
+            placeholder="Metin yaz…"
+            onChange={(e) => setMetinGiris((m) => (m ? { ...m, deger: e.target.value } : m))}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") { e.stopPropagation(); setMetinGiris(null); }
+              if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); metinUygula(); }
+            }}
+            onBlur={() => { metinUygula(); }}
+          />
         )}
       </div>
     </div>
@@ -981,6 +1066,21 @@ export function Editor(_props: { t?: (k: string) => string }) {
                 <button type="button" className="geo-tool" title="Dışla (2+ seç)" aria-label="Dışla" onClick={() => { if (secim.adet >= 2) boolein("exclude"); }}><span className="geo-df-yaz">⊥</span></button>
               </div>
             )}
+            <span className="geo-df-aracayir" />
+            <div className="geo-df-aracgrup geo-df-renkler" role="group" aria-label="Çizgi rengi">
+              {PALETTE.map((c) => (
+                <button key={c} type="button" className="geo-df-renk" style={{ background: c }} data-on={cizRenk === c ? 1 : 0}
+                  title={`Renk ${c}`} aria-label={`Renk ${c}`} onClick={() => { setCizRenk(c); cizRenkRef.current = c; if (seciliRef.current.length) stilUygula(c, undefined); }} />
+              ))}
+            </div>
+            <div className="geo-df-aracgrup geo-df-kalinliklar" role="group" aria-label="Çizgi kalınlığı">
+              {[1, 2, 4, 8].map((k) => (
+                <button key={k} type="button" className="geo-df-kalin" data-on={cizKal === k ? 1 : 0}
+                  title={`Kalınlık ${k}px`} aria-label={`Kalınlık ${k}px`} onClick={() => { setCizKal(k); cizKalRef.current = k; if (seciliRef.current.length) stilUygula(undefined, k); }}>
+                  <span style={{ height: k, width: 14, background: "currentColor", borderRadius: k, display: "block" }} />
+                </button>
+              ))}
+            </div>
             <span className="geo-df-aracayir" />
             <button type="button" className="geo-tool" title="Yüz içeriğini temizle" aria-label="Yüzü temizle" onClick={() => { if (duzenlenen) { if (confirm("Bu yüzün içeriği temizlensin mi?")) yuzTemizleB(duzenlenen); } }}><Eraser size={15} /></button>
             <button type="button" className="geo-sekme-ekle geo-df-bitir" title="Bitir" aria-label="Bitir" onClick={() => { kaydetYuzSonrasi(); setDuzenlenen(null); }}>✓ Bitir</button>

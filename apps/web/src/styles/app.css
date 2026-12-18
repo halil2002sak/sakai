@@ -755,6 +755,19 @@
 .geo-df-duzbar .geo-df-bitir { width: auto !important; height: 30px; padding: 0 12px; font-size: 11.5px; font-weight: 600; background: #e8eef8; border: 0; border-radius: 15px; color: var(--text); cursor: pointer; }
 .geo-df-duzbar .geo-df-aracgrup { display: flex; align-items: center; gap: 1px; }
 .geo-df-duzbar .geo-df-yaz { font-size: 15px; line-height: 1; }
+.geo-df-renkler { gap: 3px; }
+.geo-df-renk { width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1px solid var(--line-2); cursor: pointer; }
+.geo-df-renk[data-on="1"] { outline: 2px solid #7fb4ff; outline-offset: 1px; }
+.geo-df-kalinliklar { gap: 2px; }
+.geo-df-kalin { width: 26px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--text); cursor: pointer; padding: 0; }
+.geo-df-kalin:hover { background: var(--panel-2); }
+.geo-df-kalin[data-on="1"] { background: #e8eef8; }
+.geo-df-metin {
+  position: fixed; z-index: 60; min-width: 120px; max-width: 420px;
+  padding: 2px 4px; border: 1px solid #7fb4ff; border-radius: 4px;
+  background: #fff; color: #1b1b19; font-size: 16px; font-family: Inter, system-ui, sans-serif;
+  resize: none; outline: none;
+}
 /* eski duzenleme kurallari (artik kullanilmiyor ama zararsiz) */
 .geo-df-tek {
   position: relative; height: min(84%, 680px); aspect-ratio: 794 / 1123;
