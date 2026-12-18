@@ -158,3 +158,25 @@
 - Test: 56 test / 8 dosya (test/split.test.ts dahil). Doğrulama: bunx tsc --noEmit + bun test + bun run apps/web/build.ts (repo kökünden).
 - Kullanıcı tercihi: önce çizim mantığı; temizlik/rebranding sonra `moonsteer/` klasöründe. Kod adlandırma kararı (TR→EN) henüz verilmedi.
 
+
+
+## 2026-12-18 SON DURUM (Paper.js editör + Süper Materyal) — GÜNCEL
+- **Editör = Paper.js** (MIT, `paper@0.17.0`). SVG-Edit (`@svgedit/svgcanvas`), Excalidraw, tldraw denendi/kaldırıldı (kullanılmıyor; paketleri hâlâ kurulu).
+  - `apps/web/src/geometri4/Editor.tsx` tek dosya (~700 satır): tek `paper.setup(canvas)`, sekme başına **JSON belge** (`sakai_belgeler`: `{belgeler:[{id,ad,svg}],aktifId}`, `state/useBelgeler.ts`); sekme değişimi `exportJSON()` ↔ `importJSON()` (tek live proje, hafif).
+  - **Kritik**: `paper.setup` + overlay rAF efektleri deps `[B.aktif?.id]` — belge gelince yeniden (boş LS ilk açılışta editör ölü kalıyordu). `temizJson` = `exportJSON()` doğrudan (Paper serialize yapısını yanlış varsayıp belgeyi boşaltıyordu).
+- **Süper Materyal**: tek araç (`süpermateryal`, tuş S) — tık-tık zincir, `data.duvar` path (kalın, `strokeScaling:false`, strokeWidth 10). Kolon = **segment noktası** (ayrı item DEĞİL); düğüm halkaları **overlay rAF** (ızgara canvas'ı). İlk noktaya tık = döngü kapanır (`closed`); Esc/araç değişimi/alt ortadaki "Bitir (Esc)" çubuğu zinciri bitirir.
+  - **Snap**: önce var olan materyal düğümleri (12px ekran), yoksa ızgara 32px **sert**; pembe snap halkası (overlay). Magnet aç/kapa (sol).
+  - **Esnetme**: seçili materyalin segment orta karesi → sürükle = kavis (quadratic ctrl → cubic handleOut/In 2/3); kavisliyse kare kontrol noktasında, mavi.
+  - **Tutma çizgisi** (overlay, seçili materyal): duvarın 5px üstünde ince mavi paralel çizgi + uç noktaları. Düğüm sürükleme seçim gerekmez.
+  - **Seçim**: tık (hitTest), Shift+tık çoklu, **lastik kutu** (boş alanda sürükle, kesikli mavi; bırak: kesişenler; Shift=ekle); seçim çerçevesi/köşe tutamak YOK. Sürükle=taşıma; Delete sil; Ctrl+Z / Shift+Z (JSON snapshot geçmişi, 60 adım).
+  - **Silgi**: tık=duvar sil; duvar üzerinde sürükle = **cımbız** (splitAt iki kesim arası sil).
+  - **Shape Builder**: Shift+tık 2+ seç → sağ panel **Birleştir/Çıkar/Kesiştir/Dışla** (unite/subtract/intersect/exclude) + **Ayır** (compound parçaları).
+  - **T-bağlantı**: süpermateryal, var olan duvar gövdesine tık → splitAt + düğüm + zincir oradan başlar.
+  - **Önizleme**: zincirde son kolondan imlece kesikli pembe çizgi.
+  - **Dikdörtgen/Elips**: `data.duvar` (materyal gibi düğümlü). Metin (prompt).
+  - zoom (tekerlek deltaY ölçekli `pow(1.0025,-d)` ±60, düğme 1.08, %5–8000), pan (boşluk+sürükle), sığdır (⤢), sekmeler (+, ×, çift tık ad), boş durum ("Yeni belge"/SVG aç) + yükleniyor geçişi, sol 2 sütunlu araç şeridi (SÜPER MATERYAL/ÇİZİM/ŞEKİLLER/SİL + magnet, geri/yinele), sağ özellik paneli (Dolgu/Çizgi paleti, Kalınlık, Shape Builder), paneller aç/kapa (sol toggle en solda, sağ toggle en sağda), üst şeritte SVG/JSON/PNG indir + SVG aç (importSVG).
+  - **Dışa**: SVG (`exportSVG`), JSON, PNG (canvas.toBlob). Kayıt: `belgeYaz` debounce + 800ms interval.
+  - Izgara: noktalı overlay canvas (rAF, 32px dünya adımı); z-index 3 (tuvalin üstünde), tuval `background: transparent` + `--bg` beyaz.
+- **Kabuk/genel (aynı)**: 7 uygulama (Chat, SVG, Browser, Terminal, Files, Logs, Settings); Electron `app://sakai/`; gateway Bun 8520 — API anahtarı her zaman zorunlu, dış kapı varsayılan kapalı (`x-sakai-internal`), IPC köprüsü (`winApi.gateway`); marka `brand.json`; build çıktısı `app.js` (`naming: "[name].[ext]"`); gölgeler yok; codemode açık.
+- **Temizlik notu**: geometri4 eski dosyaları (Sahne.tsx, input.ts, useDoc/useView, core/*, minimap.ts, sahne-tipler.ts, wasm.ts, crates/geo-core) kullanılmıyor → silinebilir. `geometri2/3`, `styles/legacy.css`, `*.bak` de duruyor.
+- **Test**: 56/56 (8 dosya). Doğrulama: `bunx tsc --noEmit` + `bun test` + `bun run apps/web/build.ts`; Electron CDP 9333 ile görsel probe. Sunucular: `bun run dev` (8520+8522), `bunx electron main.cjs --no-sandbox --remote-debugging-port=9333`. Son commit: `190d380`.
