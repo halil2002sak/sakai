@@ -276,21 +276,27 @@ export function Editor(_props: { t?: (k: string) => string }) {
       const tol = 12 / view.zoom;
       const { xs, ys, noktalar } = snapTopla(haric);
       let x = p.x, y = p.y;
-      const kx = snapEksen(p.x, xs, tol), ky = snapEksen(p.y, ys, tol);
-      let kilX: number[] = [], kilY: number[] = [];
-      if (kx) { x = kx.deger; kilX.push(kx.deger); }
-      if (ky) { y = ky.deger; kilY.push(ky.deger); }
-      // yakın düğüm/köşe noktası: tamamen yapış (daha güçlü)
-      let hedef: paper.Point | null = null; let enD = tol * 0.9;
-      for (const a of noktalar) { const d = a.getDistance(new paper.Point(x, y)); if (d < enD) { enD = d; hedef = a; } }
-      if (hedef) { x = hedef.x; y = hedef.y; kilX = [x]; kilY = [y]; }
-      // ızgara (kağıt noktalı/kareli/axonometrik)
+      const kilX: number[] = [], kilY: number[] = [];
+      // ⚠️ desenli kağıtta desene yapışmak ÖNCELİKLİ (sayfa merkezi/kenarı gibi kuvvetli adaylar
+      // grid'i ezmesin — merkez 561.5 gibi kesirli değerler "kayma" gibi görünüyordu)
       const kg = kagitRef.current;
-      if (kg === "noktali" || kg === "kareli" || kg === "axonometrik") {
-        const st = 32, sty = kg === "axonometrik" ? 32 * 0.8660254 : 32, gtol = 12 / view.zoom;
-        if (!kx) { const tx = Math.round(p.x / st) * st; if (Math.abs(tx - p.x) < gtol) { x = tx; kilX = [tx]; } }
-        if (!ky) { const ty = Math.round(p.y / sty) * sty; if (Math.abs(ty - p.y) < gtol) { y = ty; kilY = [ty]; } }
+      const desenli = kg === "noktali" || kg === "kareli" || kg === "axonometrik";
+      const st = 32, sty = kg === "axonometrik" ? 32 * 0.8660254 : 32;
+      if (desenli) {
+        const tx = Math.round(p.x / st) * st, ty = Math.round(p.y / sty) * sty;
+        if (Math.abs(tx - p.x) < tol) { x = tx; kilX.push(tx); }
+        if (Math.abs(ty - p.y) < tol) { y = ty; kilY.push(ty); }
       }
+      // nesne adayları: desenli kağıtta yalnızca ızgaradan belirgin yakınsa (4px) kazanır
+      const objTol = desenli ? 4 / view.zoom : tol;
+      const kx = snapEksen(p.x, xs, objTol), ky = snapEksen(p.y, ys, objTol);
+      if (kx) { if (Math.abs(kx.deger - x) > 0.01) { x = kx.deger; kilX.length = 0; kilX.push(kx.deger); } }
+      else if (!desenli) { /* grid yok */ }
+      if (ky) { if (Math.abs(ky.deger - y) > 0.01) { y = ky.deger; kilY.length = 0; kilY.push(ky.deger); } }
+      // yakın düğüm/köşe noktası: tamamen yapış (daha güçlü)
+      let hedef: paper.Point | null = null; let enD = (desenli ? 5 : tol * 0.9) / view.zoom;
+      for (const a of noktalar) { const d = a.getDistance(new paper.Point(x, y)); if (d < enD) { enD = d; hedef = a; } }
+      if (hedef) { x = hedef.x; y = hedef.y; kilX.length = 0; kilY.length = 0; kilX.push(x); kilY.push(y); }
       snapIzRef.current = (kilX.length || kilY.length) ? new paper.Point(x, y) : null;
       snapKilavuzRef.current = { x: kilX, y: kilY };
       snapEtiketRef.current = [];
@@ -309,19 +315,23 @@ export function Editor(_props: { t?: (k: string) => string }) {
       const kendY = [b.top, b.center.y, b.bottom, (b.top + b.center.y) / 2, (b.bottom + b.center.y) / 2];
       let kayX = 0, kayY = 0;
       const kilX: number[] = [], kilY: number[] = [];
-      // X: her kendi adayı için yakın bir dış aday ara; en küçük delta kazanır; aynı delta'ya sahip tüm hedefler kılavuz olur
-      let enDX = tol, enDY = tol;
-      for (const k of kendX) { const s = snapEksen(k, xs, tol); if (s && Math.abs(s.fark) < enDX) { enDX = Math.abs(s.fark); kayX = s.fark; } }
-      for (const k of kendY) { const s = snapEksen(k, ys, tol); if (s && Math.abs(s.fark) < enDY) { enDY = Math.abs(s.fark); kayY = s.fark; } }
-      if (kayX !== 0) for (const k of kendX) { const v = k + kayX; if (xs.some((a) => Math.abs(a.deger - v) < 0.01)) kilX.push(v); }
-      if (kayY !== 0) for (const k of kendY) { const v = k + kayY; if (ys.some((a) => Math.abs(a.deger - v) < 0.01)) kilY.push(v); }
-      // ızgara (kağıt noktalı/kareli/axonometrik)
+      // ⚠️ desenli kağıtta ızgara (32px) ÖNCELİKLİ: seçili sınırın sol/üst kenarı ızgaraya yapışır
       const kg = kagitRef.current;
-      if (kg === "noktali" || kg === "kareli" || kg === "axonometrik") {
-        const st = 32, sty = kg === "axonometrik" ? 32 * 0.8660254 : 32, gtol = 12 / view.zoom;
-        if (kayX === 0) { const tx = Math.round(b.left / st) * st; const d = tx - b.left; if (Math.abs(d) > 0.01 && Math.abs(d) < gtol) { kayX = d; kilX.push(tx); } }
-        if (kayY === 0) { const ty = Math.round(b.top / sty) * sty; const d = ty - b.top; if (Math.abs(d) > 0.01 && Math.abs(d) < gtol) { kayY = d; kilY.push(ty); } }
+      const desenli = kg === "noktali" || kg === "kareli" || kg === "axonometrik";
+      const st = 32, sty = kg === "axonometrik" ? 32 * 0.8660254 : 32;
+      if (desenli) {
+        const tx = Math.round(b.left / st) * st, dX = tx - b.left;
+        if (Math.abs(dX) > 0.01 && Math.abs(dX) < tol) { kayX = dX; kilX.push(tx); }
+        const ty = Math.round(b.top / sty) * sty, dY = ty - b.top;
+        if (Math.abs(dY) > 0.01 && Math.abs(dY) < tol) { kayY = dY; kilY.push(ty); }
       }
+      // nesne adayları: desenli kağıtta yalnızca ızgaradan belirgin yakınsa (4px) ezer
+      const objTol = desenli ? 4 / view.zoom : tol;
+      let enDX = objTol, enDY = objTol;
+      for (const k of kendX) { const s = snapEksen(k, xs, objTol); if (s && Math.abs(s.fark) < enDX) { enDX = Math.abs(s.fark); if (!desenli || Math.abs(s.fark) < Math.abs(kayX)) { kayX = s.fark; } } }
+      for (const k of kendY) { const s = snapEksen(k, ys, objTol); if (s && Math.abs(s.fark) < enDY) { enDY = Math.abs(s.fark); if (!desenli || Math.abs(s.fark) < Math.abs(kayY)) { kayY = s.fark; } } }
+      if (kayX !== 0) { kilX.length = 0; for (const k of kendX) { const v = k + kayX; if (xs.some((a) => Math.abs(a.deger - v) < 0.01)) kilX.push(v); } }
+      if (kayY !== 0) { kilY.length = 0; for (const k of kendY) { const v = k + kayY; if (ys.some((a) => Math.abs(a.deger - v) < 0.01)) kilY.push(v); } }
       // eşit aralık: seçili sınırın dışında, aynı sırada duran diğer nesnelerle boşluk eşit mi?
       const etiketler: { x: number; y: number; ust: number; alt: number }[] = [];
       {
