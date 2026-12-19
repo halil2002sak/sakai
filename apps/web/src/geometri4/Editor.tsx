@@ -1,11 +1,8 @@
-// geometri4/Editor.tsx - vektor editor: Paper.js (MIT) — JSON native belge, SVG/PNG disa
+// geometri4/Editor.tsx - defter/kitaplik + vektor editor: Paper.js (vektor) + react-moveable (tutamaçlar)
 import { useEffect, useRef, useState } from "react";
 import paper from "paper";
-import {
-  ZoomIn, ZoomOut, Download, PanelLeft, PanelRight, Maximize2,
-  X, FilePlus2, Image as ImageIcon, FolderOpen, ArrowLeft, ChevronLeft, ChevronRight, BookOpen,
-} from "lucide-react";
-import { useDefterler, BOYUTLAR, KAGIT_SIRA, KAGIT_AD, IZGARA_ADIM, IZGARA_SIRA, IZGARA_AD, MIN_YAPRAK, sayfaOlcusu, type Kagit, type Boyut, type Izgara } from "./state/useDefterler";
+import { ChevronLeft, ChevronRight, Image as ImageIcon } from "lucide-react";
+import { useDefterler, KAGIT_SIRA, IZGARA_ADIM, sayfaOlcusu, type Kagit, type Izgara } from "./state/useDefterler";
 import { overlayDongu } from "./engine/overlay";
 import { Kitaplik } from "./ui/Kitaplik";
 import { AracCubugu } from "./ui/AracCubugu";
@@ -28,7 +25,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [kapakYuz, setKapakYuz] = useState<"on" | "arka">("on");
   const acikDefter = D.defterler.find((d) => d.id === acikDefterId) ?? null;
   // sayfa olcusu defter boyutuna gore (A4 / A5)
-  const boyutTanim = BOYUTLAR[acikDefter?.boyut ?? "A4"];
   const olcu = sayfaOlcusu(acikDefter?.boyut ?? "A4", (acikDefter?.izgara ?? "orta") as Izgara);
   const BOYUT = olcu.w, BOYUT_H = olcu.h;
   const duzYuz = acikDefter?.yapraklar.flatMap((y) => [{ yid: y.id, yuz: "on" as const, s: y.on }, { yid: y.id, yuz: "arka" as const, s: y.arka }]).find((x) => x.s.id === duzenlenen) ?? null;
@@ -43,7 +39,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const [binaMod, setBinaMod] = useState<BinaMod>("birlestir");
   const binaModRef = useRef<BinaMod>("birlestir");
   const [panoVar, setPanoVar] = useState(false);
-  const [zoom, setZoom] = useState(100);
   // snap (nesneler arası yapışma) — varsayılan açık
   const [snapAcik, setSnapAcik] = useState(true);
   const snapAcikRef = useRef(true);
@@ -77,12 +72,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const cizDolguRef = useRef<string | null>(null);
   // inline metin girişi: yüzeye tıklayınca açılan textarea
   const [metinGiris, setMetinGiris] = useState<{ x: number; y: number; deger: string; duzenlenen?: paper.PointText } | null>(null);
-  const [zoomListe, setZoomListe] = useState(false);
-  const zoomListeRef = useRef<HTMLDivElement | null>(null);
   const [secim, setSecim] = useState<{ adet: number; fill: string; stroke: string; sw: number } | null>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
-  const [solAcik, setSolAcik] = useState(true);
-  const [sagAcik, setSagAcik] = useState(true);
   const aktifIdRef = useRef("");
   const hazirRef = useRef(false);
   // defter/sayfa veri yazicilari ref'ten (Paper efekti kapanis taze kalsin)
@@ -130,7 +121,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
       const sol = Math.min(tl.x, br.x), ust = Math.min(tl.y, br.y);
       tutamKatRef.current?.guncelle({ left: sol, top: ust, width: Math.abs(br.x - tl.x), height: Math.abs(br.y - tl.y) });
     };
-    const tutamGuncelle = () => { tutamCiz(); };
     const secimYenile = () => {
       const sel = seciliRef.current.filter((x) => Boolean((x as { parent?: unknown }).parent));
       setSecim(stilOzeti(sel));
@@ -313,7 +303,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
     ta.onMouseDrag = (e: paper.ToolEvent) => {
       const a = aracRef.current;
       const p = e.point;
-      const z = view.zoom;
       if (a === "select") {
         if (kutuRef.current) { kutuRef.current.x1 = p.x; kutuRef.current.y1 = p.y; return; }
         if (tasima) {
@@ -380,7 +369,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
       }
     };
 
-    ta.onMouseUp = (e: paper.ToolEvent) => {
+    ta.onMouseUp = () => {
       const a = aracRef.current;
       // snap göstergesi/kılavuzları bırakınca temizle
       snapIzRef.current = null; snapKilavuzRef.current = { x: [], y: [] }; snapEtiketRef.current = [];
@@ -560,7 +549,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   // --- pencere boyutu
   useEffect(() => {
     const t = kapRef.current; if (!t) return;
-    const ayarla = () => { try { if (hazirRef.current) { paper.view.viewSize = new paper.Size(t.clientWidth, t.clientHeight); const vs = paper.view.viewSize; const z = vs.width && vs.height ? Math.min(vs.width / BOYUT, vs.height / BOYUT_H) : 1; paper.view.zoom = Math.max(0.05, z); paper.view.center = new paper.Point(BOYUT / 2, BOYUT_H / 2); setZoom(Math.round(paper.view.zoom * 100)); } } catch { /* */ } };
+    const ayarla = () => { try { if (hazirRef.current) { paper.view.viewSize = new paper.Size(t.clientWidth, t.clientHeight); const vs = paper.view.viewSize; const z = vs.width && vs.height ? Math.min(vs.width / BOYUT, vs.height / BOYUT_H) : 1; paper.view.zoom = Math.max(0.05, z); paper.view.center = new paper.Point(BOYUT / 2, BOYUT_H / 2); } } catch { /* */ } };
     ayarla();
     const ro = new ResizeObserver(ayarla);
     ro.observe(t);
@@ -600,7 +589,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
         paper.view.zoom = Math.max(0.05, z);
         paper.view.center = new paper.Point(BOYUT / 2, BOYUT_H / 2);
         paper.view.update();
-        setZoom(Math.round(paper.view.zoom * 100));
         // geçmişi bu yüzün yüklenen haliyle başlat (eski yüzün/boş projenin anlık görüntüsü kalmasın)
         gecmisRef.current = [];
         gecmisIdx.current = -1;
@@ -718,86 +706,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
     const sel = seciliRef.current.filter((x) => x instanceof paper.Path || x instanceof paper.CompoundPath) as paper.Path[];
     if (sel.length >= 2) binaUygula(m, sel);
   }
-  /** Bileşik (compound) path'i parçalarına ayır */
-  function ayir() {
-    const sel = seciliRef.current.filter((x) => x instanceof paper.CompoundPath) as paper.CompoundPath[];
-    if (!sel.length) return;
-    const cikti: paper.Item[] = [];
-    for (const c of sel) {
-      try {
-        const parcalar = c.children?.slice() ?? [];
-        for (const p of parcalar) { (p as paper.Path).fillColor = c.fillColor; (p as paper.Path).strokeColor = c.strokeColor; p.insertAbove(c); cikti.push(p); }
-        c.remove();
-      } catch { /* */ }
-    }
-    if (cikti.length) {
-      seciliRef.current = cikti;
-      yeniRef.current();
-      (paper.view as unknown as { __kaydet?: () => void }).__kaydet?.();
-      (paper.view as unknown as { __kaydetBelge?: () => void }).__kaydetBelge?.();
-    }
-  }
-  function yakinlastir(d: number) {
-    const v = paper.view; if (!v) return;
-    v.zoom = Math.max(0.05, Math.min(80, v.zoom * Math.pow(1.08, d)));
-    setZoom(Math.round(v.zoom * 100));
-  }
-  function zoomAyarla(p: number) {
-    const v = paper.view; if (!v) return;
-    v.zoom = Math.max(0.05, Math.min(80, p / 100));
-    v.center = new paper.Point(BOYUT / 2, BOYUT_H / 2);
-    setZoom(Math.round(v.zoom * 100));
-    setZoomListe(false);
-  }
-  function sigdir() {
-    const v = paper.view; if (!v) return;
-    v.zoom = 1; v.center = new paper.Point(BOYUT / 2, BOYUT_H / 2);
-    setZoom(100);
-    setZoomListe(false);
-  }
-  // zoom acilir listesi: disari tikla / Esc kapat
-  useEffect(() => {
-    if (!zoomListe) return;
-    const kapat = (ev: PointerEvent) => {
-      if (!zoomListeRef.current?.contains(ev.target as Node)) setZoomListe(false);
-    };
-    const esc = (ev: KeyboardEvent) => { if (ev.key === "Escape") setZoomListe(false); };
-    document.addEventListener("pointerdown", kapat, true);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", kapat, true);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [zoomListe]);
-  function svgIndir() {
-    const s = paper.project.exportSVG({ asString: true }) as string;
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" })); a.download = "sakai.svg"; a.click();
-  }
-  function svgAc() {
-    const inp = document.createElement("input");
-    inp.type = "file"; inp.accept = ".svg,image/svg+xml";
-    inp.onchange = () => {
-      const f = inp.files?.[0]; if (!f) return;
-      void f.text().then((xml) => {
-        try {
-          const it = paper.project.importSVG(xml, { insert: true, expandShapes: false });
-          if (it) { it.position = new paper.Point(100, 100); }
-          (paper.view as unknown as { __kaydet?: () => void }).__kaydet?.();
-          (paper.view as unknown as { __kaydetBelge?: () => void }).__kaydetBelge?.();
-        } catch (e) { console.error("svgAc", e); }
-      });
-    };
-    inp.click();
-  }
-  function jsonIndir() {
-    const s = (paper.view as unknown as { __temizJson?: () => string }).__temizJson?.() ?? paper.project.exportJSON();
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([s], { type: "application/json" })); a.download = "sakai.json"; a.click();
-  }
-  function pngIndir() {
-    const cv = cvRef.current; if (!cv) return;
-    cv.toBlob((b) => { if (!b) return; const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "sakai.png"; a.click(); }, "image/png");
-  }
-
   /** sayfayi masada 1 tuval (A4) + boslukla kopruleyerek kucuk PNG uretir (pasif onizleme) */
   function onizlemeAl(): Promise<string> {
     return new Promise((resolve) => {
@@ -841,10 +749,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
     setSecim(null); setMetinGiris(null);
     tutamKatRef.current?.guncelle(null);
     if (duzenlenen === sayfaId) { try { paper.project.clear(); setDuzenlenen(null); } catch { /* */ } }
-  }
-  function sayfaAc(defterId: string, sayfaId: string) {
-    setAcikDefterId(defterId);
-    setDuzenlenen(sayfaId);
   }
   /** inline metin girişini uygula: yeni PointText oluştur ya da mevcutu güncelle */
   function metinUygula() {
@@ -1008,13 +912,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const yIdx = Math.min(yayKonum, yaySayisi - 1);
   const solSlot = slotlar[yIdx * 2] ?? null;
   const sagSlot = slotlar[yIdx * 2 + 1] ?? null;
-  const seciliSayfa = duzenlenen ? sayfalar.find((x) => x.id === duzenlenen) ?? null : null;
-  const seciliIdx = seciliSayfa ? sayfalar.indexOf(seciliSayfa) : -1;
-  // yayda gorunen yuzler: alt seritte renkli vurgu
-  const gorunenIdler = new Set<string>([
-    solSlot?.tip === "yuz" ? solSlot.id : "",
-    sagSlot?.tip === "yuz" ? sagSlot.id : "",
-  ].filter(Boolean));
   // bir yuze tıkla -> o yüzü düzenlemeye al (masada doğrudan çizim); zaten düzenleniyorsa çık
   const kartaTikla = (s: { id: string }) => {
     if (duzenlenen === s.id) return;

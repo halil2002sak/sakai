@@ -28,7 +28,7 @@ Tek doğru kaynak: `ANA-FIKIR.md`. Kalıcı hafıza/günlük: `NOTES.md` (uzun; 
   `bunx electron apps/desktop/electron/main.cjs --no-sandbox --remote-debugging-port=9333`
 - `bun run apps/web/build.ts` — `public/app.js (+ style.css) (+ geo_core.wasm)`
 - `bun run desktop:smoke` — açılış smoke testi (`data/desktop/smoke.txt`)
-- Doğrulama: `bunx tsc --noEmit` + `bun test` (**56 test / 8 dosya**) + `bun run apps/web/build.ts`
+- Doğrulama: `bunx tsc --noEmit` + `bun test` (**50 test / 7 dosya**) + `bun run apps/web/build.ts`
 
 ## Güvenlik kararları (bozma)
 - Gateway API anahtarı **her zaman zorunlu** (localhost dahil; yalnız `/health` muaf).
@@ -43,10 +43,10 @@ Tek doğru kaynak: `ANA-FIKIR.md`. Kalıcı hafıza/günlük: `NOTES.md` (uzun; 
 - Kullanıcı uygulamayı kendi kapatırsa/hata görürse once `data/desktop/*.log` bak.
 
 ## Şu an (son durum)
-- Editör = **Paper.js** (JSON native belge, SVG/JSON/PNG dışa); **Süper Materyal** tek araç (duvar=kalın
-  path, kolon=segment düğümü). Ayrıntı: `NOTES.md` son bölüm + `apps/web/src/geometri4/AGENTS.md`.
+- Editör = **defter/kitaplık modeli** + Paper.js (vektör) + react-moveable (tutamaçlar DOM'da).
+  Ayrıntı: `NOTES.md` son bölüm + `apps/web/src/geometri4/AGENTS.md`.
+- Araç seti yenilendi: Seçim / Çizim / Biçimle grupları; Şekil Oluşturucu 4 açık mod (Birleştir/Çıkar/Kesiştir/Dışla);
+  Hizala menüsü; Yapıştır pano doluysa her zaman. Eski geometri2/3 + kullanılmayan modüller + paketler temizlendi.
 - 12 uygulama 7'ye birleştirildi; Electron `app://sakai/`; gateway IPC köprüsü; marka `brand.json`.
-- Sırada: editör kalan eksiği (düğüm ekle/sil, ızgara adımı, metin düzenleme, katman paneli, PNG boyut),
-  eski dosya temizliği (geometri2/3, kullanılmayan geometri4 modülleri, tldraw/excalidraw/svgcanvas
-  paketleri), Electron paketleme, logo, moonsteer fazı.
-- Son kod commit'leri: `190d380` (editör), `07c299e`/`f817279` (NOTES/ANA-FIKIR).
+- Sırada: Electron paketleme, logo, moonsteer fazı; editörde isteğe bağlı (düğüm düzenleme, katman paneli, dışa aktarma).
+- Son commit'ler: `244ddd5` (araç seti), `4c515f0` (hata düzeltmeleri), `7ee2184` (moveable).

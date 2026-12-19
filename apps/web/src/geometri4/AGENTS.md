@@ -1,44 +1,42 @@
-# geometri4 — SVG Editör (Paper.js)
+# geometri4 — Defter/vektör editörü (Paper.js + react-moveable)
 
-Tek dosya: `Editor.tsx` (~700 satır). Motor: **Paper.js** (`paper@0.17.0`, MIT).
-SVG-Edit / Excalidraw / tldraw denendi, kaldırıldı (paketleri kurulu ama kullanılmıyor).
+Kaynak of truth: `Editor.tsx` (akış + JSX), `engine/` (saf mantık), `model/`, `ui/`, `state/`.
+Motor: **Paper.js** (`paper@0.17.0`, MIT). Tutamaçlar: **react-moveable** (DOM katmanı).
+SVG-Edit / Excalidraw / tldraw denendi, kaldırıldı; paketleri ve eski modüller temizlendi.
 
-## Temel
-- `paper.setup(canvas)` tek canlı proje; belgeler `useBelgeler` ile `localStorage["sakai_belgeler"]`
-  (`{belgeler:[{id,ad,svg}],aktifId}`). Sekme değişimi: `exportJSON()` ↔ `importJSON()`.
-- **KRİTİK**: `paper.setup` ve overlay rAF efektlerinin deps'i `[B.aktif?.id]` — belge gelince yeniden
-  başlamalı (boş LS ile ilk açılışta editör ölü kalıyordu). `temizJson = () => paper.project.exportJSON()`.
-- Overlay canvas (`.geo-paper-izgara`): noktalı ızgara (32px dünya), düğüm halkaları, tutma çizgisi,
-  snap halkası, lastik kutu, önizleme çizgisi — hepsi rAF ile (`ciz`).
-- Ölçek: `BOYUT = 1024`; açılışta sığdır; zoom tekerleği `pow(1.0025, -deltaY)` (düğme ×1.08, %5–8000).
-- Kayıt: `belgeYaz` debounce + 800ms interval.
+## Dosyalar
+- `state/useDefterler.ts` — kitaplık verisi `localStorage["sakai_defterler"]`: `Defter{id,ad,renk,altYazi?,boyut?,desen?,izgara?,yapraklar[]}`; `Yaprak{id,on,arka}`; `Sayfa{id,veri,onizleme,kagit?}`. `veri` = Paper `exportJSON()` string ("" = boş), `onizleme` = küçük PNG dataURL ("" = boş). `sayfaOlcusu(boyut,izgara)` sayfa px'ini ızgara adımının katına yuvarlar.
+- `model/araclar.tsx` — `Arac`, `GRUPLAR` (Seçim / Çizim / Biçimle), `BinaMod` + `BINA_MODLAR`, `PALETTE`, varsayılanlar.
+- `engine/snap.ts` — `snapTopla`, `snapEksen`, `snapNokta`, `snapTasima` (bag ile; Paper'a bağımlı ama React'siz).
+- `engine/secim.ts` — `topBounds`, `objeBul` (dolgusuz şekilde contains/kenar yakınlığı), `stilOzeti`.
+- `engine/overlay.ts` — kağıt deseni (noktalı/kareli/çizgili/aksonometrik), kırmızı marj (cilt tarafı), snap izi/kılavuz/etiket, lastik kutu, hover çerçevesi çizen rAF döngüsü (`overlayDongu`).
+- `ui/Tutamlar.tsx` — react-moveable sarmalayıcı: hedef `.geo-tutam-kutu` div'i + 4 köşe + döndürme. Seçim yokken hiç render edilmez. Önemli: `<Moveable>` hedef kutu div'inin **kardeşi** olmalı (çocuğu olursa kontrol jesti başlamaz).
+- `ui/Kitaplik.tsx` — raf, yeni defter formu, sağ tık menüsü, yeniden adlandırma.
+- `ui/AracCubugu.tsx` — alt çubuk: araç grupları, Şekil mod şeridi, snap/kağıt, geri/yinele, seçim işlemleri, Hizala menüsü, renk/kalınlık, temizle, Bitir.
+- `core/wasm.ts` — Rust geo-core WASM köprüsü (app açılışında `wasmHazirla()`); tarayıcıda yedek TS yolları.
 
-## Araçlar (Arac = select|süpermateryal|rect|ellipse|text|eraser)
-Sol 2 sütunlu şerit: SÜPER MATERYAL (S) | ÇİZİM (Metin T) | ŞEKİLLER (Dikdörtgen R, Elips E) | SİL (Silgi X) + magnet, geri/yinele.
-- **Süper Materyal**: tek araç, tık-tık zincir → `data.duvar` path (strokeWidth 10, strokeScaling:false,
-  round). Kolon = **segment noktası** (ayrı item yok). İlk noktaya tık = döngü kapanır; Esc / araç değişimi /
-  "Bitir (Esc)" çubuğu bitirir. Önizleme: son kolondan imlece **kesikli pembe** çizgi.
-- **Snap**: önce var olan materyal düğümleri (12px ekran), yoksa ızgara 32px sert; pembe halka geri bildirimi.
-- **Seçim** (`select`): tık (hitTest), Shift+tık çoklu, boş alanda sürükle = **lastik kutu** (kesikli mavi),
-  sürükle = taşıma; **seçim çerçevesi yok** (sadece düğüm halkaları). Ctrl+Z/Shift+Z (JSON snapshot geçmişi, 60).
-- **Esnetme**: seçili materyalin segment orta karesi sürüklenince quadratic→cubic kavis (handleOut/In 2/3);
-  kavisliyse kare kontrol noktasında mavi.
-- **Düğüm sürükleme**: seçim gerekmez; `tutamDrag` object (item/segId).
-- **Silgi**: tık = duvar sil; duvar üzerinde sürükle = **cımbız** (splitAt iki kesim arası sil).
-- **Shape Builder**: Shift+tık 2+ seç → sağ panel Birleştir/Çıkar/Kesiştir/Dışla (unite/subtract/intersect/exclude)
-  + **Ayır** (compound → alt path'ler).
-- **T-bağlantı**: süpermateryal, var olan duvar gövdesine tık → splitAt + düğüm + zincir oradan başlar.
-- **Dikdörtgen/Elips** → `data.duvar` (materyal gibi düğümlü). **Metin**: prompt ile PathText.
-- Dışa: SVG (`exportSVG`), JSON, PNG (`canvas.toBlob`); içe: SVG dosyası (`importSVG`) — üst şeritte ikonlar.
-- Üst şerit: paneller aç/kapa (sol toggle en solda, sağ toggle en sağda), SVG/JSON/PNG indir, SVG aç,
-  sekmeler (+, ×, çift tık ad).
+## Defter / yay düzeni
+- Yüz sırası: `[ÖN KAPAK İÇİ, Y1.ön, Y1.arka, …, YN.arka, ARKA KAPAK İÇİ]`; yay = 2'li slot çifti.
+- Kapak kapalıyken kapak dışı (ön/arka, çevir butonu); içeride yaylar oklarla; son yaydan sonra arka kapak.
+- Bir yüze tıkla → düzenleme: o slot Paper tuvali + overlay + Tutamlar; diğer yüzler önizleme kartı.
+- `Bitir` / yay değiştirme / kitaplığa dönüş / kapağı kapatma → `kaydetYuzSonrasi()` (veri + PNG önizleme; boş yüz → ikisi de "").
+- Kayıt: `exportJSON()` string doğrudan (çift stringify yok); 800ms otomatik kayıt değişmediyse yazmaz; geçmiş (60 JSON snapshot) yüz yüklenince yüklenen halle başlar.
 
-## Kurallar
-- Kolon ayrı nesne olarak eklenmez; her manipülasyon segment/düğüm/boolean/split üzerinden.
-- `new paper.Group(items)` mevcut item'ları kalıcı olarak gruplar — bounding için kullanma (bounds birleştir).
-- `splitAt(offset)` mutasyon: ikinci parçayı döner. Paper `Tool`'da `onMouseWheel` yok (wheel ayrı listener).
-- `exportJSON()` çıktısı `[[className, data], …]` iç içe dizi (köprü `{layers:[…]}` değil).
-- Eski/kullanılmayan dosyalar: `core/*` (model/wasm hariç), `canvas/input.ts`, `state/useDoc.ts`,
-  `state/useView.ts`, `ui/Sahne.tsx`, `ui/MiniHarita.tsx`, `ui/sahne-tipler.ts` — silinebilir.
-- Arayüz CSS: `styles/app.css` (.geo-paper-tuval z-index 2, .geo-paper-izgara z-index 3 pointer-events:none,
-  .geo-svgtuval background #fff, .geo-svg-tools 72px 2 sütun, .geo-svgpanel 248px, .geo-zoom-float, .geo-zincir-bar).
+## Araçlar
+`select|rect|ellipse|text|line|arrow|pen|eraser|bina|boya` (tuşlar V,T,R,E,L,A,P,X,B,F).
+- **Seç (V)**: tık (hitTest), Shift+tık çoklu, boş alan sürükle = lastik kutu; tutamaçlar Moveable'dan (köşe: ölçekle; üst daire: 5° adım / Shift 1°; içinden sürükle: taşıma; snap motoru devrede).
+- **Metin (T)**: tıklayınca textarea; Enter uygula, Esc iptal; dblclick mevcut yazıyı düzenle.
+- **Dikdörtgen/Elips/Çizgi/Ok/Kalem**: sürükle çiz; Shift = kare/daire/45°.
+- **Şekil Oluşturucu (B)**: 4 mod — `birlestir|cikar|kestir|disla` (gizli Alt yok, mod şeritten seçilir). Canvasa tıkla: noktayı içeren 2+ şekle uygula (`cikar`: üstteki şekli alttakilerin birleşiminden çıkar; `disla`: XOR). 2+ seçim varken aynı mod butonları seçiliye doğrudan uygular (`binaUygula`).
+- **Boya kovası (F)**: noktanın içinde olduğu en üstteki şekli dolgu rengiyle doldur.
+- **Nesne sil (X)**: tıklanan nesneyi siler.
+- **Silgi değil**; nokta silme yok. Dışa aktarma (SVG/PNG/JSON) butonları yok; gerekirse `exportSVG`/`canvas.toBlob` ile eklenir.
+
+## Sık yapılan hatalar (unutma)
+- `paper.project.importJSON()` **yeni katmanı aktif yapar** → import öncesi `activeLayer`'ı sakla (yapıştırmada böyle düzeltildi).
+- `exportJSON()` string döner; `exportJSON({asString:false})` dizi döner (kopyala).
+- `new paper.Group()` projeye eklenmezse görünmez; Layer `Group`'tan türer → seçimde `!(parent instanceof paper.Layer)` kontrolü.
+- Overlay ayrı `<canvas>` (.geo-paper-izgara, pointer-events:none); CSS: `.geo-paper-tuval` z2, `.geo-paper-izgara` z3.
+- Açılış (yay) ölçüsü inline: `aspectRatio` + `height: min(74vh, 610px, calc((100vw - 260px) * H / 2W))` — oran A4/A5 korunur (CSS'te height/width verme).
+- `Tutamlar`'da `e.target.style.transform = ""` (Moveable kutu stilini ezmesin); `yazKutu` sonunda `mvRef.current?.updateRect?.()`.
+- Ensure: `bunx tsc --noEmit`, `bun test` (50 test / 7 dosya), `bun run apps/web/build.ts`.

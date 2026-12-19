@@ -3,7 +3,6 @@
 // bilgi olarak iletilir; motor (boyutlandir / rotAci / snap) Editor'da çalışır, sonra "guncelle"
 // ile yeni kutu ölçüsü bu katmana geri verilir.
 import { useCallback, useRef, useEffect, useState } from "react";
-import { useRef as useR } from "react";
 import Moveable from "react-moveable";
 
 export type KutuEkran = { left: number; top: number; width: number; height: number };

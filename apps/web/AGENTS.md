@@ -11,8 +11,9 @@ Kabuk/uygulama kodları burada. Editör için ayrıca `src/geometri4/AGENTS.md` 
 - `src/i18n.ts` — tüm metinler TR + EN (yeni metin eklerken iki dili de ekle).
 - `src/brand.ts` — `brand.json`'dan okur; sabit marka adı yazma.
 - `src/geometri4/` — Paper.js editör (detay kendi AGENTS.md'sinde).
-- Eski: `geometri2/`, `geometri3/`, geometri4'ün kullanılmayan modülleri (`ui/Sahne.tsx`, `core/*`,
-  `canvas/input.ts`, `state/useDoc.ts`, `state/useView.ts`, `ui/sahne-tipler.ts`, `ui/MiniHarita.tsx`).
+- Temizlendi: `geometri2/`, `geometri3/`, geometri4'ün kullanılmayan modülleri (`ui/Sahne.tsx`, `core/*` (wasm hariç),
+  `canvas/`, `state/useDoc.ts`, `useView.ts`, `useBelgeler.ts`, `ui/sahne-tipler.ts`, `ui/MiniHarita.tsx`) ve
+  tldraw/excalidraw/svgcanvas/polygon-clipping/cmdk/radix paketleri. geometri4 sadece Editor + engine + model + ui + state/useDefterler + core/wasm.
 - `public/index.html` → `/app.js`; build çıktısı `public/app.js` (ad değişirse server/dev kırılır).
 
 ## Stil kuralları
