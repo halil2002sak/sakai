@@ -53211,21 +53211,6 @@ function Editor(_props) {
                 },
                 children: "Yeniden adlandır"
               }),
-              /* @__PURE__ */ jsx_runtime20.jsx("div", {
-                className: "geo-raf-menu-renk",
-                children: PALETTE.map((c) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                  type: "button",
-                  className: "geo-df-renk",
-                  style: { background: c },
-                  "data-on": d.renk === c ? 1 : 0,
-                  title: `Renk ${c}`,
-                  "aria-label": `Renk ${c}`,
-                  onClick: () => {
-                    D.defterRenk(d.id, c);
-                    kapat();
-                  }
-                }, c))
-              }),
               /* @__PURE__ */ jsx_runtime20.jsx("hr", {}),
               /* @__PURE__ */ jsx_runtime20.jsx("button", {
                 type: "button",

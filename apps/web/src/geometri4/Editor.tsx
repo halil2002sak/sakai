@@ -1169,12 +1169,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
           return (
             <div className="geo-raf-menu" style={{ left: rafMenu.x, top: rafMenu.y }} onMouseDown={(e) => e.stopPropagation()}>
               <button type="button" onClick={() => { setRafYenidenAd({ defterId: d.id, ad: d.ad }); kapat(); }}>Yeniden adlandır</button>
-              <div className="geo-raf-menu-renk">
-                {PALETTE.map((c) => (
-                  <button key={c} type="button" className="geo-df-renk" style={{ background: c }} data-on={d.renk === c ? 1 : 0}
-                    title={`Renk ${c}`} aria-label={`Renk ${c}`} onClick={() => { D.defterRenk(d.id, c); kapat(); }} />
-                ))}
-              </div>
               <hr />
               <button type="button" className="tehlike" onClick={() => { if (confirm(`"${d.ad}" defteri silinsin mi?`)) D.defterSil(d.id); kapat(); }}>Defteri sil</button>
             </div>
