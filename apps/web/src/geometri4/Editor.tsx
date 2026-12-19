@@ -4,11 +4,11 @@ import paper from "paper";
 import {
   MousePointer2, PenLine, Square, Circle, Type, Eraser,
   Undo2, Redo2, ZoomIn, ZoomOut, Download, PanelLeft, PanelRight, Maximize2, Magnet,
-  Plus, X, FilePlus2, Image as ImageIcon, FolderOpen, ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Trash2, BookOpen, Minus,
+  Plus, X, FilePlus2, Image as ImageIcon, FolderOpen, ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Trash2, BookOpen, Minus, Combine, PaintBucket,
 } from "lucide-react";
 import { useDefterler, SAYFA_W, SAYFA_H, type Kagit } from "./state/useDefterler";
 
-type Arac = "select" | "rect" | "ellipse" | "text" | "line" | "arrow" | "pen" | "eraser";
+type Arac = "select" | "rect" | "ellipse" | "text" | "line" | "arrow" | "pen" | "eraser" | "bina" | "boya";
 
 const GRUPLAR: { ad: string; araclar: { id: Arac; ad: string; tus: string; ikon: React.ReactNode }[] }[] = [
   { ad: "Seçim", araclar: [{ id: "select", ad: "Seç", tus: "V", ikon: <MousePointer2 size={16} /> }] },
@@ -23,6 +23,8 @@ const GRUPLAR: { ad: string; araclar: { id: Arac; ad: string; tus: string; ikon:
     ],
   },
   { ad: "Kalem", araclar: [{ id: "pen", ad: "Serbest çizgi", tus: "P", ikon: <PenLine size={16} /> }] },
+  { ad: "Şekil Oluşturucu", araclar: [{ id: "bina", ad: "Şekil Oluşturucu", tus: "B", ikon: <Combine size={16} /> }] },
+  { ad: "Boya", araclar: [{ id: "boya", ad: "Boya kovası", tus: "F", ikon: <PaintBucket size={16} /> }] },
   { ad: "Sil", araclar: [{ id: "eraser", ad: "Silgi", tus: "X", ikon: <Eraser size={16} /> }] },
 ];
 
@@ -120,7 +122,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
 
     const kaydetGecmis = () => {
       try {
-        const s = JSON.stringify(paper.project.exportJSON());
+        const s = paper.project.exportJSON();
         const g = gecmisRef.current.slice(0, gecmisIdx.current + 1);
         g.push(s); if (g.length > 60) g.shift();
         gecmisRef.current = g; gecmisIdx.current = g.length - 1;
@@ -153,7 +155,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     const temizJson = () => paper.project.exportJSON();
     (view as unknown as { __temizJson: () => string }).__temizJson = temizJson;
     const kaydetBelge = () => {
-      try { if (aktifIdRef.current) { const [did, sid] = aktifIdRef.current.split("|"); if (did && sid && acikYaprakId) Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", JSON.stringify(temizJson())); } } catch { /* */ }
+      try { if (aktifIdRef.current) { const [did, sid] = aktifIdRef.current.split("|"); if (did && sid && acikYaprakId) Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", temizJson()); } } catch { /* */ }
     };
     (view as unknown as { __kaydetBelge: () => void }).__kaydetBelge = kaydetBelge;
     (view as unknown as { __kaydet?: () => void }).__kaydet = kaydetGecmis;
@@ -250,7 +252,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
       // ızgara (kağıt noktalı/kareli)
       const kg = kagitRef.current;
       if ((kg === "noktali" || kg === "kareli")) {
-        const st = 32, gtol = 6 / view.zoom;
+        const st = 32, gtol = 12 / view.zoom;
         if (!kx) { const tx = Math.round(p.x / st) * st; if (Math.abs(tx - p.x) < gtol) { x = tx; kilX = [tx]; } }
         if (!ky) { const ty = Math.round(p.y / st) * st; if (Math.abs(ty - p.y) < gtol) { y = ty; kilY = [ty]; } }
       }
@@ -281,7 +283,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
       // ızgara (kağıt noktalı/kareli)
       const kg = kagitRef.current;
       if ((kg === "noktali" || kg === "kareli")) {
-        const st = 32, gtol = 6 / view.zoom;
+        const st = 32, gtol = 12 / view.zoom;
         if (kayX === 0) { const tx = Math.round(b.left / st) * st; const d = tx - b.left; if (Math.abs(d) > 0.01 && Math.abs(d) < gtol) { kayX = d; kilX.push(tx); } }
         if (kayY === 0) { const ty = Math.round(b.top / st) * st; const d = ty - b.top; if (Math.abs(d) > 0.01 && Math.abs(d) < gtol) { kayY = d; kilY.push(ty); } }
       }
@@ -367,6 +369,56 @@ export function Editor(_props: { t?: (k: string) => string }) {
           hedef.remove();
           seciliRef.current = seciliRef.current.filter((x) => x !== hedef && x !== hit.item);
           secimYenile(); kaydetGecmis(); kaydetBelge();
+        }
+      } else if (a === "boya") {
+        // Boya kovası: noktanın içinde olduğu en üstteki şekli mevcut renkle doldur
+        const adaylar = paper.project.activeLayer.children.filter((it) => !it.data?.gecici && (it instanceof paper.Path || it instanceof paper.CompoundPath));
+        let hedef: paper.Item | null = null;
+        for (const it of adaylar) {
+          try { if ((it as unknown as { contains?: (pt: paper.Point) => boolean }).contains?.(p)) hedef = it; } catch { /* */ }
+        }
+        if (hedef) {
+          const rk = cizRenkRef.current;
+          try { (hedef as unknown as { fillColor: string }).fillColor = rk; } catch { /* */ }
+          seciliRef.current = [hedef];
+          secimYenile(); tutamCiz(); kaydetGecmis(); kaydetBelge();
+        }
+      } else if (a === "bina") {
+        // Şekil Oluşturucu (Inkscape/Illustrator mantığı): seçili 2+ kapalı şekilde
+        // tıklanan bölgedeki şekiller birleşir; Alt+tıkla → kesişim bölgesini çıkar
+        const secili = (seciliRef.current.length ? seciliRef.current : paper.project.activeLayer.children).filter((x) => (x instanceof paper.Path || x instanceof paper.CompoundPath) && !x.data?.gecici) as paper.Path[];
+        const icinde = secili.filter((it) => {
+          try { return (it as unknown as { contains?: (pt: paper.Point) => boolean }).contains?.(p) ?? false; } catch { return false; }
+        });
+        if (icinde.length >= 2) {
+          try {
+            if (altBasiliRef.current) {
+              // kesişim bölgesini hepsinden çıkar
+              const kes = icinde[0]!.clone({ insert: false }) as paper.Path;
+              let k: paper.Path = kes;
+              for (const s of icinde.slice(1)) { const n = k.intersect(s, { insert: false }) as paper.Path; if (n) k = n; }
+              if (k && k !== kes) kes.remove();
+              for (const s of icinde) { try { s.subtract(k, { insert: true }); } catch { /* */ } }
+              try { k.remove(); } catch { /* */ }
+              secimYenile(); tutamCiz(); kaydetGecmis(); kaydetBelge();
+            } else {
+              // birleştir (union), orijinalleri kaldır, birleşik sonucu seç
+              let b: paper.Path = icinde[0]!;
+              try {
+                for (const s of icinde.slice(1)) { const n = b.unite(s, { insert: false }) as paper.Path; if (n) b = n; }
+              } catch { /* */ }
+              if (b && !icinde.includes(b)) {
+                b.strokeColor = icinde[0]!.strokeColor; b.strokeWidth = icinde[0]!.strokeWidth;
+                if (icinde[0]!.fillColor) b.fillColor = icinde[0]!.fillColor;
+              }
+              // birleşik sonuç projeye eklenmemiş olabilir (insert:false) — ekle
+              if (b && !b.parent) paper.project.activeLayer.addChild(b);
+              for (const s of icinde) { try { s.remove(); } catch { /* */ } }
+              seciliRef.current = seciliRef.current.filter((x) => !icinde.includes(x as unknown as paper.Path));
+              if (b) seciliRef.current = [b, ...seciliRef.current];
+              secimYenile(); tutamCiz(); kaydetGecmis(); kaydetBelge();
+            }
+          } catch (er) { console.error("bina", er); }
         }
       } else if (a === "text") {
         const sp = snapNokta(p);
@@ -636,7 +688,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     const id = window.setInterval(() => {
       try {
         const [did, sid] = aktifIdRef.current.split("|");
-        if (did && sid && acikYaprakId) Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", JSON.stringify(paper.project.exportJSON()));
+        if (did && sid && acikYaprakId) Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", paper.project.exportJSON());
       } catch { /* */ }
     }, 800);
     return () => window.clearInterval(id);
@@ -826,7 +878,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     inp.click();
   }
   function jsonIndir() {
-    const s = (paper.view as unknown as { __temizJson?: () => string }).__temizJson?.() ?? JSON.stringify(paper.project.exportJSON());
+    const s = (paper.view as unknown as { __temizJson?: () => string }).__temizJson?.() ?? paper.project.exportJSON();
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([s], { type: "application/json" })); a.download = "sakai.json"; a.click();
   }
   function pngIndir() {
@@ -852,7 +904,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   function kaydetYuzSonrasi() {
     if (!acikDefterId || !acikYaprakId) return;
     try {
-      const veri = JSON.stringify(paper.project.exportJSON());
+      const veri = paper.project.exportJSON();
       void onizlemeAl().then((onizleme) => Dref.current.yuzYaz(acikDefterId, acikYaprakId, acikYuz ?? "on", veri, onizleme));
     } catch { /* */ }
   }
@@ -937,7 +989,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     const sel = seciliRef.current.filter((x) => Boolean((x as { parent?: unknown }).parent));
     if (!sel.length) return;
     try {
-      const cocuklar = sel.map((it) => { try { return it.exportJSON(); } catch { return null; } }).filter(Boolean);
+      const cocuklar = sel.map((it) => { try { return it.exportJSON({ asString: false } as unknown as { asString: boolean }); } catch { return null; } }).filter(Boolean);
       panoRef.current = JSON.stringify([["Layer", { applyMatrix: true, children: cocuklar }]]);
     } catch { /* */ }
   }

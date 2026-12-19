@@ -32586,8 +32586,23 @@ var __iconData16 = {
 };
 __iconData16.node;
 var Circle = createLucideIcon(__iconData16);
-// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/copy.mjs
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/combine.mjs
 var __iconData17 = {
+  name: "combine",
+  size: 24,
+  node: [
+    ["path", { d: "M14 3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1", key: "1l7d7l" }],
+    ["path", { d: "M19 3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1", key: "9955pe" }],
+    ["path", { d: "m7 15 3 3", key: "4hkfgk" }],
+    ["path", { d: "m7 21 3-3H5a2 2 0 0 1-2-2v-2", key: "1xljwe" }],
+    ["rect", { x: "14", y: "14", width: "7", height: "7", rx: "1", key: "1cdgtw" }],
+    ["rect", { x: "3", y: "3", width: "7", height: "7", rx: "1", key: "zi3rio" }]
+  ]
+};
+__iconData17.node;
+var Combine = createLucideIcon(__iconData17);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/copy.mjs
+var __iconData18 = {
   name: "copy",
   size: 24,
   node: [
@@ -32595,10 +32610,10 @@ var __iconData17 = {
     ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
   ]
 };
-__iconData17.node;
-var Copy = createLucideIcon(__iconData17);
+__iconData18.node;
+var Copy = createLucideIcon(__iconData18);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/eraser.mjs
-var __iconData18 = {
+var __iconData19 = {
   name: "eraser",
   size: 24,
   node: [
@@ -32612,10 +32627,10 @@ var __iconData18 = {
     ["path", { d: "m5.082 11.09 8.828 8.828", key: "1wx5vj" }]
   ]
 };
-__iconData18.node;
-var Eraser = createLucideIcon(__iconData18);
+__iconData19.node;
+var Eraser = createLucideIcon(__iconData19);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/external-link.mjs
-var __iconData19 = {
+var __iconData20 = {
   name: "external-link",
   size: 24,
   node: [
@@ -32624,10 +32639,10 @@ var __iconData19 = {
     ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
   ]
 };
-__iconData19.node;
-var ExternalLink = createLucideIcon(__iconData19);
+__iconData20.node;
+var ExternalLink = createLucideIcon(__iconData20);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/file.mjs
-var __iconData20 = {
+var __iconData21 = {
   name: "file",
   size: 24,
   node: [
@@ -32641,10 +32656,10 @@ var __iconData20 = {
     ["path", { d: "M14 2v5a1 1 0 0 0 1 1h5", key: "wfsgrz" }]
   ]
 };
-__iconData20.node;
-var File2 = createLucideIcon(__iconData20);
+__iconData21.node;
+var File2 = createLucideIcon(__iconData21);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/folder-open.mjs
-var __iconData21 = {
+var __iconData22 = {
   name: "folder-open",
   size: 24,
   node: [
@@ -32657,10 +32672,10 @@ var __iconData21 = {
     ]
   ]
 };
-__iconData21.node;
-var FolderOpen = createLucideIcon(__iconData21);
+__iconData22.node;
+var FolderOpen = createLucideIcon(__iconData22);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/folder.mjs
-var __iconData22 = {
+var __iconData23 = {
   name: "folder",
   size: 24,
   node: [
@@ -32673,10 +32688,10 @@ var __iconData22 = {
     ]
   ]
 };
-__iconData22.node;
-var Folder = createLucideIcon(__iconData22);
+__iconData23.node;
+var Folder = createLucideIcon(__iconData23);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/globe.mjs
-var __iconData23 = {
+var __iconData24 = {
   name: "globe",
   size: 24,
   node: [
@@ -32685,10 +32700,10 @@ var __iconData23 = {
     ["path", { d: "M2 12h20", key: "9i4pu4" }]
   ]
 };
-__iconData23.node;
-var Globe = createLucideIcon(__iconData23);
+__iconData24.node;
+var Globe = createLucideIcon(__iconData24);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/image.mjs
-var __iconData24 = {
+var __iconData25 = {
   name: "image",
   size: 24,
   node: [
@@ -32697,10 +32712,10 @@ var __iconData24 = {
     ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
   ]
 };
-__iconData24.node;
-var Image = createLucideIcon(__iconData24);
+__iconData25.node;
+var Image = createLucideIcon(__iconData25);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/info.mjs
-var __iconData25 = {
+var __iconData26 = {
   name: "info",
   size: 24,
   node: [
@@ -32709,10 +32724,10 @@ var __iconData25 = {
     ["path", { d: "M12 8h.01", key: "e9boi3" }]
   ]
 };
-__iconData25.node;
-var Info = createLucideIcon(__iconData25);
+__iconData26.node;
+var Info = createLucideIcon(__iconData26);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/lock.mjs
-var __iconData26 = {
+var __iconData27 = {
   name: "lock",
   size: 24,
   node: [
@@ -32720,10 +32735,10 @@ var __iconData26 = {
     ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
   ]
 };
-__iconData26.node;
-var Lock = createLucideIcon(__iconData26);
+__iconData27.node;
+var Lock = createLucideIcon(__iconData27);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/magnet.mjs
-var __iconData27 = {
+var __iconData28 = {
   name: "magnet",
   size: 24,
   node: [
@@ -32738,10 +32753,10 @@ var __iconData27 = {
     ["path", { d: "m5 8 4 4", key: "j6kj7e" }]
   ]
 };
-__iconData27.node;
-var Magnet = createLucideIcon(__iconData27);
+__iconData28.node;
+var Magnet = createLucideIcon(__iconData28);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/message-square.mjs
-var __iconData28 = {
+var __iconData29 = {
   name: "message-square",
   size: 24,
   node: [
@@ -32754,18 +32769,18 @@ var __iconData28 = {
     ]
   ]
 };
-__iconData28.node;
-var MessageSquare = createLucideIcon(__iconData28);
+__iconData29.node;
+var MessageSquare = createLucideIcon(__iconData29);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/minus.mjs
-var __iconData29 = {
+var __iconData30 = {
   name: "minus",
   size: 24,
   node: [["path", { d: "M5 12h14", key: "1ays0h" }]]
 };
-__iconData29.node;
-var Minus = createLucideIcon(__iconData29);
+__iconData30.node;
+var Minus = createLucideIcon(__iconData30);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/mouse-pointer-2.mjs
-var __iconData30 = {
+var __iconData31 = {
   name: "mouse-pointer-2",
   size: 24,
   node: [
@@ -32778,10 +32793,35 @@ var __iconData30 = {
     ]
   ]
 };
-__iconData30.node;
-var MousePointer2 = createLucideIcon(__iconData30);
+__iconData31.node;
+var MousePointer2 = createLucideIcon(__iconData31);
+// node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/paint-bucket.mjs
+var __iconData32 = {
+  name: "paint-bucket",
+  size: 24,
+  node: [
+    ["path", { d: "M11 7 6 2", key: "1jwth8" }],
+    ["path", { d: "M18.992 12H2.041", key: "xw1gg" }],
+    [
+      "path",
+      {
+        d: "M21.145 18.38A3.34 3.34 0 0 1 20 16.5a3.3 3.3 0 0 1-1.145 1.88c-.575.46-.855 1.02-.855 1.595A2 2 0 0 0 20 22a2 2 0 0 0 2-2.025c0-.58-.285-1.13-.855-1.595",
+        key: "1nkol4"
+      }
+    ],
+    [
+      "path",
+      {
+        d: "m8.5 4.5 2.148-2.148a1.205 1.205 0 0 1 1.704 0l7.296 7.296a1.205 1.205 0 0 1 0 1.704l-7.592 7.592a3.615 3.615 0 0 1-5.112 0l-3.888-3.888a3.615 3.615 0 0 1 0-5.112L5.67 7.33",
+        key: "1nk1rd"
+      }
+    ]
+  ]
+};
+__iconData32.node;
+var PaintBucket = createLucideIcon(__iconData32);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData31 = {
+var __iconData33 = {
   name: "plus",
   size: 24,
   node: [
@@ -32789,10 +32829,10 @@ var __iconData31 = {
     ["path", { d: "M12 5v14", key: "s699le" }]
   ]
 };
-__iconData31.node;
-var Plus = createLucideIcon(__iconData31);
+__iconData33.node;
+var Plus = createLucideIcon(__iconData33);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/redo-2.mjs
-var __iconData32 = {
+var __iconData34 = {
   name: "redo-2",
   size: 24,
   node: [
@@ -32800,10 +32840,10 @@ var __iconData32 = {
     ["path", { d: "M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13", key: "130331" }]
   ]
 };
-__iconData32.node;
-var Redo2 = createLucideIcon(__iconData32);
+__iconData34.node;
+var Redo2 = createLucideIcon(__iconData34);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
-var __iconData33 = {
+var __iconData35 = {
   name: "rotate-cw",
   size: 24,
   node: [
@@ -32811,10 +32851,10 @@ var __iconData33 = {
     ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
   ]
 };
-__iconData33.node;
-var RotateCw = createLucideIcon(__iconData33);
+__iconData35.node;
+var RotateCw = createLucideIcon(__iconData35);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/save.mjs
-var __iconData34 = {
+var __iconData36 = {
   name: "save",
   size: 24,
   node: [
@@ -32829,10 +32869,10 @@ var __iconData34 = {
     ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7", key: "t51u73" }]
   ]
 };
-__iconData34.node;
-var Save = createLucideIcon(__iconData34);
+__iconData36.node;
+var Save = createLucideIcon(__iconData36);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/scroll-text.mjs
-var __iconData35 = {
+var __iconData37 = {
   name: "scroll-text",
   size: 24,
   node: [
@@ -32848,10 +32888,10 @@ var __iconData35 = {
     ]
   ]
 };
-__iconData35.node;
-var ScrollText = createLucideIcon(__iconData35);
+__iconData37.node;
+var ScrollText = createLucideIcon(__iconData37);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData36 = {
+var __iconData38 = {
   name: "search",
   size: 24,
   node: [
@@ -32859,10 +32899,10 @@ var __iconData36 = {
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
   ]
 };
-__iconData36.node;
-var Search = createLucideIcon(__iconData36);
+__iconData38.node;
+var Search = createLucideIcon(__iconData38);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/settings-2.mjs
-var __iconData37 = {
+var __iconData39 = {
   name: "settings-2",
   size: 24,
   node: [
@@ -32872,18 +32912,18 @@ var __iconData37 = {
     ["circle", { cx: "7", cy: "7", r: "3", key: "dfmy0x" }]
   ]
 };
-__iconData37.node;
-var Settings2 = createLucideIcon(__iconData37);
+__iconData39.node;
+var Settings2 = createLucideIcon(__iconData39);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/square.mjs
-var __iconData38 = {
+var __iconData40 = {
   name: "square",
   size: 24,
   node: [["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]]
 };
-__iconData38.node;
-var Square = createLucideIcon(__iconData38);
+__iconData40.node;
+var Square = createLucideIcon(__iconData40);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/terminal.mjs
-var __iconData39 = {
+var __iconData41 = {
   name: "terminal",
   size: 24,
   node: [
@@ -32891,10 +32931,10 @@ var __iconData39 = {
     ["path", { d: "m4 17 6-6-6-6", key: "1yngyt" }]
   ]
 };
-__iconData39.node;
-var Terminal = createLucideIcon(__iconData39);
+__iconData41.node;
+var Terminal = createLucideIcon(__iconData41);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/type.mjs
-var __iconData40 = {
+var __iconData42 = {
   name: "type",
   size: 24,
   node: [
@@ -32903,10 +32943,10 @@ var __iconData40 = {
     ["path", { d: "M9 20h6", key: "s66wpe" }]
   ]
 };
-__iconData40.node;
-var Type = createLucideIcon(__iconData40);
+__iconData42.node;
+var Type = createLucideIcon(__iconData42);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/undo-2.mjs
-var __iconData41 = {
+var __iconData43 = {
   name: "undo-2",
   size: 24,
   node: [
@@ -32914,10 +32954,10 @@ var __iconData41 = {
     ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11", key: "1hiwst" }]
   ]
 };
-__iconData41.node;
-var Undo2 = createLucideIcon(__iconData41);
+__iconData43.node;
+var Undo2 = createLucideIcon(__iconData43);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/video.mjs
-var __iconData42 = {
+var __iconData44 = {
   name: "video",
   size: 24,
   node: [
@@ -32931,10 +32971,10 @@ var __iconData42 = {
     ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2", key: "158x01" }]
   ]
 };
-__iconData42.node;
-var Video = createLucideIcon(__iconData42);
+__iconData44.node;
+var Video = createLucideIcon(__iconData44);
 // node_modules/.bun/lucide-react@1.90.0+adfdc4fce95a09e5/node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData43 = {
+var __iconData45 = {
   name: "x",
   size: 24,
   node: [
@@ -32942,8 +32982,8 @@ var __iconData43 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData43.node;
-var X = createLucideIcon(__iconData43);
+__iconData45.node;
+var X = createLucideIcon(__iconData45);
 // apps/web/src/icons.tsx
 var jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var s = 1.7;
@@ -51548,6 +51588,12 @@ var GRUPLAR = [
   { ad: "Kalem", araclar: [{ id: "pen", ad: "Serbest çizgi", tus: "P", ikon: /* @__PURE__ */ jsx_runtime20.jsx(PenLine, {
     size: 16
   }) }] },
+  { ad: "Şekil Oluşturucu", araclar: [{ id: "bina", ad: "Şekil Oluşturucu", tus: "B", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Combine, {
+    size: 16
+  }) }] },
+  { ad: "Boya", araclar: [{ id: "boya", ad: "Boya kovası", tus: "F", ikon: /* @__PURE__ */ jsx_runtime20.jsx(PaintBucket, {
+    size: 16
+  }) }] },
   { ad: "Sil", araclar: [{ id: "eraser", ad: "Silgi", tus: "X", ikon: /* @__PURE__ */ jsx_runtime20.jsx(Eraser, {
     size: 16
   }) }] }
@@ -51625,7 +51671,7 @@ function Editor(_props) {
     const view = import_paper.default.view;
     const kaydetGecmis = () => {
       try {
-        const s = JSON.stringify(import_paper.default.project.exportJSON());
+        const s = import_paper.default.project.exportJSON();
         const g = gecmisRef.current.slice(0, gecmisIdx.current + 1);
         g.push(s);
         if (g.length > 60)
@@ -51674,7 +51720,7 @@ function Editor(_props) {
         if (aktifIdRef.current) {
           const [did, sid] = aktifIdRef.current.split("|");
           if (did && sid && acikYaprakId)
-            Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", JSON.stringify(temizJson()));
+            Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", temizJson());
         }
       } catch {}
     };
@@ -51806,7 +51852,7 @@ function Editor(_props) {
       }
       const kg = kagitRef.current;
       if (kg === "noktali" || kg === "kareli") {
-        const st = 32, gtol = 6 / view.zoom;
+        const st = 32, gtol = 12 / view.zoom;
         if (!kx) {
           const tx = Math.round(p.x / st) * st;
           if (Math.abs(tx - p.x) < gtol) {
@@ -51865,7 +51911,7 @@ function Editor(_props) {
         }
       const kg = kagitRef.current;
       if (kg === "noktali" || kg === "kareli") {
-        const st = 32, gtol = 6 / view.zoom;
+        const st = 32, gtol = 12 / view.zoom;
         if (kayX === 0) {
           const tx = Math.round(b.left / st) * st;
           const d = tx - b.left;
@@ -51977,6 +52023,93 @@ function Editor(_props) {
           secimYenile();
           kaydetGecmis();
           kaydetBelge();
+        }
+      } else if (a === "boya") {
+        const adaylar = import_paper.default.project.activeLayer.children.filter((it) => !it.data?.gecici && (it instanceof import_paper.default.Path || it instanceof import_paper.default.CompoundPath));
+        let hedef = null;
+        for (const it of adaylar) {
+          try {
+            if (it.contains?.(p))
+              hedef = it;
+          } catch {}
+        }
+        if (hedef) {
+          const rk = cizRenkRef.current;
+          try {
+            hedef.fillColor = rk;
+          } catch {}
+          seciliRef.current = [hedef];
+          secimYenile();
+          tutamCiz();
+          kaydetGecmis();
+          kaydetBelge();
+        }
+      } else if (a === "bina") {
+        const secili = (seciliRef.current.length ? seciliRef.current : import_paper.default.project.activeLayer.children).filter((x) => (x instanceof import_paper.default.Path || x instanceof import_paper.default.CompoundPath) && !x.data?.gecici);
+        const icinde = secili.filter((it) => {
+          try {
+            return it.contains?.(p) ?? false;
+          } catch {
+            return false;
+          }
+        });
+        if (icinde.length >= 2) {
+          try {
+            if (altBasiliRef.current) {
+              const kes = icinde[0].clone({ insert: false });
+              let k = kes;
+              for (const s of icinde.slice(1)) {
+                const n = k.intersect(s, { insert: false });
+                if (n)
+                  k = n;
+              }
+              if (k && k !== kes)
+                kes.remove();
+              for (const s of icinde) {
+                try {
+                  s.subtract(k, { insert: true });
+                } catch {}
+              }
+              try {
+                k.remove();
+              } catch {}
+              secimYenile();
+              tutamCiz();
+              kaydetGecmis();
+              kaydetBelge();
+            } else {
+              let b = icinde[0];
+              try {
+                for (const s of icinde.slice(1)) {
+                  const n = b.unite(s, { insert: false });
+                  if (n)
+                    b = n;
+                }
+              } catch {}
+              if (b && !icinde.includes(b)) {
+                b.strokeColor = icinde[0].strokeColor;
+                b.strokeWidth = icinde[0].strokeWidth;
+                if (icinde[0].fillColor)
+                  b.fillColor = icinde[0].fillColor;
+              }
+              if (b && !b.parent)
+                import_paper.default.project.activeLayer.addChild(b);
+              for (const s of icinde) {
+                try {
+                  s.remove();
+                } catch {}
+              }
+              seciliRef.current = seciliRef.current.filter((x) => !icinde.includes(x));
+              if (b)
+                seciliRef.current = [b, ...seciliRef.current];
+              secimYenile();
+              tutamCiz();
+              kaydetGecmis();
+              kaydetBelge();
+            }
+          } catch (er) {
+            console.error("bina", er);
+          }
         }
       } else if (a === "text") {
         const sp = snapNokta(p);
@@ -52368,7 +52501,7 @@ function Editor(_props) {
       try {
         const [did, sid] = aktifIdRef.current.split("|");
         if (did && sid && acikYaprakId)
-          Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", JSON.stringify(import_paper.default.project.exportJSON()));
+          Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", import_paper.default.project.exportJSON());
       } catch {}
     }, 800);
     return () => window.clearInterval(id);
@@ -52626,7 +52759,7 @@ function Editor(_props) {
     inp.click();
   }
   function jsonIndir() {
-    const s = import_paper.default.view.__temizJson?.() ?? JSON.stringify(import_paper.default.project.exportJSON());
+    const s = import_paper.default.view.__temizJson?.() ?? import_paper.default.project.exportJSON();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([s], { type: "application/json" }));
     a.download = "sakai.json";
@@ -52671,7 +52804,7 @@ function Editor(_props) {
     if (!acikDefterId || !acikYaprakId)
       return;
     try {
-      const veri = JSON.stringify(import_paper.default.project.exportJSON());
+      const veri = import_paper.default.project.exportJSON();
       onizlemeAl().then((onizleme) => Dref.current.yuzYaz(acikDefterId, acikYaprakId, acikYuz ?? "on", veri, onizleme));
     } catch {}
   }
@@ -52780,7 +52913,7 @@ function Editor(_props) {
     try {
       const cocuklar = sel.map((it) => {
         try {
-          return it.exportJSON();
+          return it.exportJSON({ asString: false });
         } catch {
           return null;
         }
