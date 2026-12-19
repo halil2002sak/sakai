@@ -51428,17 +51428,22 @@ var import_paper = __toESM(require_paper_full(), 1);
 // apps/web/src/geometri4/state/useDefterler.ts
 var import_react19 = __toESM(require_react(), 1);
 var LS = "sakai_defterler";
-var SAYFA_W = 794;
-var SAYFA_H = 1123;
+var BOYUTLAR = {
+  A4: { w: 794, h: 1123, ad: "A4 · 210×297" },
+  A5: { w: 559, h: 794, ad: "A5 · 148×210" }
+};
+var KAGIT_SIRA = ["noktali", "kareli", "cizgili", "axonometrik", "bos"];
+var KAGIT_AD = { noktali: "Noktalı", kareli: "Kareli", cizgili: "Çizgili", axonometrik: "Aksonometrik", bos: "Boş" };
+var MIN_YAPRAK = 1;
 var RENKLER = ["#4a7fc0", "#e05a5a", "#4caf50", "#f0a030", "#9b59b6", "#22b8cf", "#e0457b", "#1b1b19"];
 function yeniId(onek) {
   return `${onek}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
-function bosSayfa() {
-  return { id: yeniId("s"), veri: "", onizleme: "", kagit: "noktali" };
+function bosSayfa(kagit = "noktali") {
+  return { id: yeniId("s"), veri: "", onizleme: "", kagit };
 }
-function bosYaprak() {
-  return { id: yeniId("y"), on: bosSayfa(), arka: bosSayfa() };
+function bosYaprak(kagit = "noktali") {
+  return { id: yeniId("y"), on: bosSayfa(kagit), arka: bosSayfa(kagit) };
 }
 function eskiDonustur(d) {
   if (!d || typeof d !== "object")
@@ -51446,19 +51451,19 @@ function eskiDonustur(d) {
   const o = d;
   if (!o.id || !o.ad)
     return null;
-  if (Array.isArray(o.yapraklar))
-    return o;
+  if (Array.isArray(o.yapraklar)) {
+    const de = o;
+    while (de.yapraklar.length < MIN_YAPRAK)
+      de.yapraklar.push(bosYaprak(de.desen ?? "noktali"));
+    return de;
+  }
   const sayfalar = Array.isArray(o.sayfalar) ? o.sayfalar : [];
   const yapraklar = [];
   for (let i = 0;i < sayfalar.length; i += 2) {
-    yapraklar.push({
-      id: yeniId("y"),
-      on: sayfalar[i] ?? bosSayfa(),
-      arka: sayfalar[i + 1] ?? bosSayfa()
-    });
+    yapraklar.push({ id: yeniId("y"), on: sayfalar[i] ?? bosSayfa(), arka: sayfalar[i + 1] ?? bosSayfa() });
   }
-  if (!yapraklar.length)
-    yapraklar.push(bosYaprak());
+  while (yapraklar.length < MIN_YAPRAK)
+    yapraklar.push(bosYaprak(o.desen ?? "noktali"));
   return { id: o.id, ad: o.ad, renk: o.renk ?? RENKLER[0], yapraklar };
 }
 function oku() {
@@ -51487,12 +51492,20 @@ function useDefterler() {
     }, 250);
     return () => window.clearTimeout(t);
   }, [defterler]);
-  const defterEkle = import_react19.useCallback((ad) => {
+  const defterEkle = import_react19.useCallback((secenek) => {
+    const desen = secenek?.desen ?? "noktali";
+    const sayi = Math.max(MIN_YAPRAK, Math.min(40, Math.round(secenek?.yaprakSayisi ?? MIN_YAPRAK)));
+    const yapraklar = [];
+    for (let i = 0;i < sayi; i++)
+      yapraklar.push(bosYaprak(desen));
     const d = {
       id: yeniId("d"),
-      ad: ad?.trim() || `Defter ${defterler.length + 1}`,
-      renk: RENKLER[defterler.length % RENKLER.length],
-      yapraklar: [bosYaprak()]
+      ad: secenek?.ad?.trim() || `Defter ${defterler.length + 1}`,
+      altYazi: secenek?.aciklama?.trim() || undefined,
+      renk: secenek?.renk || RENKLER[defterler.length % RENKLER.length],
+      boyut: secenek?.boyut ?? "A4",
+      desen,
+      yapraklar
     };
     setDefterler((ds) => [...ds, d]);
     return d.id;
@@ -51510,12 +51523,17 @@ function useDefterler() {
     setDefterler((ds) => ds.filter((d) => d.id !== id));
   }, []);
   const yaprakEkle = import_react19.useCallback((defterId) => {
-    const y = bosYaprak();
+    const d0 = defterler.find((d) => d.id === defterId);
+    const y = bosYaprak(d0?.desen ?? "noktali");
     setDefterler((ds) => ds.map((d) => d.id === defterId ? { ...d, yapraklar: [...d.yapraklar, y] } : d));
     return y.on.id;
-  }, []);
+  }, [defterler]);
   const yaprakSil = import_react19.useCallback((defterId, yaprakId) => {
-    setDefterler((ds) => ds.map((d) => d.id === defterId ? { ...d, yapraklar: d.yapraklar.filter((y) => y.id !== yaprakId) } : d));
+    setDefterler((ds) => ds.map((d) => {
+      if (d.id !== defterId)
+        return d;
+      return { ...d, yapraklar: d.yapraklar.filter((y) => y.id !== yaprakId) };
+    }));
   }, []);
   const yuzYaz = import_react19.useCallback((defterId, yaprakId, yuz, veri, onizleme) => {
     setDefterler((ds) => ds.map((d) => {
@@ -51551,7 +51569,7 @@ function useDefterler() {
         yapraklar: d.yapraklar.map((y) => {
           if (y.id !== yaprakId)
             return y;
-          return { ...y, [yuz]: { ...bosSayfa(), id: y[yuz].id, kagit: y[yuz].kagit } };
+          return { ...y, [yuz]: { ...bosSayfa(y[yuz].kagit ?? d.desen ?? "noktali"), id: y[yuz].id, kagit: y[yuz].kagit } };
         })
       };
     }));
@@ -51598,8 +51616,6 @@ var GRUPLAR = [
     size: 16
   }) }] }
 ];
-var BOYUT = SAYFA_W;
-var BOYUT_H = SAYFA_H;
 var PALETTE = ["#1b1b19", "#4a7fc0", "#e05a5a", "#4caf50", "#f0a030", "#9b59b6", "#22b8cf", "#7c7972"];
 var VARSAYILAN_RENK = "#1b1b19";
 var VARSAYILAN_KALINLIK = 2;
@@ -51610,7 +51626,12 @@ function Editor(_props) {
   const [yayKonum, setYayKonum] = import_react20.useState(0);
   const [kapakAcik, setKapakAcik] = import_react20.useState(false);
   const [kapakYuz, setKapakYuz] = import_react20.useState("on");
+  const [defterForm, setDefterForm] = import_react20.useState(null);
+  const [rafMenu, setRafMenu] = import_react20.useState(null);
+  const [rafYenidenAd, setRafYenidenAd] = import_react20.useState(null);
   const acikDefter = D.defterler.find((d) => d.id === acikDefterId) ?? null;
+  const boyutTanim = BOYUTLAR[acikDefter?.boyut ?? "A4"];
+  const { w: BOYUT, h: BOYUT_H } = boyutTanim;
   const duzYuz = acikDefter?.yapraklar.flatMap((y) => [{ yid: y.id, yuz: "on", s: y.on }, { yid: y.id, yuz: "arka", s: y.arka }]).find((x) => x.s.id === duzenlenen) ?? null;
   const acikYaprakId = duzYuz?.yid ?? null;
   const acikYuz = duzYuz?.yuz ?? null;
@@ -51650,7 +51671,7 @@ function Editor(_props) {
   cizRenkRef.current = cizRenk;
   cizKalRef.current = cizKal;
   snapAcikRef.current = snapAcik;
-  kagitRef.current = duzYuz?.s.kagit ?? "noktali";
+  kagitRef.current = duzYuz?.s.kagit ?? acikDefter?.desen ?? "noktali";
   const seciliRef = import_react20.useRef([]);
   const cizenRef = import_react20.useRef(null);
   const basRef = import_react20.useRef(null);
@@ -51751,6 +51772,10 @@ function Editor(_props) {
         k.data = { tutam: ["tl", "tr", "bl", "br"][i] };
         tutamGrp.addChild(k);
       }
+      const rx = b.center.x, ry = b.top - 22 / z;
+      const r = new import_paper.default.Path.Circle({ center: new import_paper.default.Point(rx, ry), radius: 5 / z, fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 1.5 / z });
+      r.data = { tutam: "rot" };
+      tutamGrp.addChild(r);
     };
     const tutamGuncelle = () => {
       tutamCiz();
@@ -52005,8 +52030,47 @@ function Editor(_props) {
       return { kayX, kayY, kilX, kilY, iz };
     };
     const ta = new import_paper.default.Tool;
+    let binaHover = [];
+    let binaOrij = new Map;
+    const binaHoverTemizle = () => {
+      for (const it of binaHover) {
+        try {
+          const o = binaOrij.get(it);
+          if (o !== undefined)
+            it.strokeColor = o;
+        } catch {}
+      }
+      binaHover = [];
+      binaOrij.clear();
+    };
     ta.onMouseMove = (e) => {
       if (boslukRef.current) {}
+      if (aracRef.current === "bina") {
+        try {
+          const secili = (seciliRef.current.length ? seciliRef.current : import_paper.default.project.activeLayer.children).filter((x) => (x instanceof import_paper.default.Path || x instanceof import_paper.default.CompoundPath) && !x.data?.gecici);
+          const icinde = secili.filter((it) => {
+            try {
+              return it.contains?.(e.point) ?? false;
+            } catch {
+              return false;
+            }
+          });
+          const ayni = icinde.length === binaHover.length && icinde.every((it) => binaHover.includes(it));
+          if (!ayni) {
+            binaHoverTemizle();
+            binaHover = icinde;
+            if (icinde.length >= 2) {
+              for (const it of icinde) {
+                try {
+                  binaOrij.set(it, it.strokeColor);
+                  it.strokeColor = new import_paper.default.Color("#e05a5a");
+                } catch {}
+              }
+            }
+          }
+        } catch {}
+      } else if (binaHover.length)
+        binaHoverTemizle();
     };
     ta.onMouseDown = (e) => {
       const a = aracRef.current;
@@ -52182,6 +52246,25 @@ function Editor(_props) {
         }
         if (tutamAd && tutamRef.current) {
           const o = tutamRef.current;
+          if (tutamAd === "rot") {
+            const merkez = o.b.center;
+            const aci = Math.atan2(p.y - merkez.y, p.x - merkez.x);
+            const derece = aci * 180 / Math.PI + 90;
+            const adim = shiftBasiliRef.current ? 1 : 5;
+            const yuv = Math.round(derece / adim) * adim;
+            const fark = yuv - (o.aciSon ?? 0);
+            if (Math.abs(fark) >= 0.01) {
+              seciliRef.current.forEach((it) => {
+                try {
+                  it.rotate(fark, merkez);
+                } catch {}
+              });
+              o.aciSon = yuv;
+              kaydetBelge();
+            }
+            tutamCiz();
+            return;
+          }
           let { x: px, y: py } = p;
           const kilX = [], kilY = [];
           if (snapAcikRef.current && !altBasiliRef.current) {
@@ -52461,7 +52544,7 @@ function Editor(_props) {
         import_paper.default.project?.clear();
       } catch {}
     };
-  }, [acikSayfaId]);
+  }, [acikSayfaId, acikDefter?.boyut]);
   import_react20.useEffect(() => {
     const t = kapRef.current;
     if (!t)
@@ -52482,7 +52565,7 @@ function Editor(_props) {
     const ro = new ResizeObserver(ayarla);
     ro.observe(t);
     return () => ro.disconnect();
-  }, []);
+  }, [acikDefter?.boyut]);
   import_react20.useEffect(() => {
     if (!duzenlenen) {
       aktifIdRef.current = "";
@@ -52524,7 +52607,7 @@ function Editor(_props) {
       setYukleniyor(false);
     }, 120);
     return () => window.clearTimeout(tm);
-  }, [acikSayfaId, acikDefterId]);
+  }, [acikSayfaId, acikDefterId, acikDefter?.boyut]);
   import_react20.useEffect(() => {
     if (!acikSayfaId)
       return;
@@ -52616,12 +52699,14 @@ function Editor(_props) {
             if (kenar > 4) {
               const p0 = v.projectToView(new import_paper.default.Point(0, 0));
               const p1 = v.projectToView(new import_paper.default.Point(BOYUT, BOYUT_H));
+              const sol = acikYuz !== "arka";
+              const xCizgi = sol ? p0.x + kenar : p1.x - kenar;
               g.save();
               g.strokeStyle = "rgba(224,90,90,0.75)";
               g.lineWidth = 1;
               g.beginPath();
-              g.moveTo(Math.round(p0.x + kenar) + 0.5, p0.y);
-              g.lineTo(Math.round(p0.x + kenar) + 0.5, p1.y);
+              g.moveTo(Math.round(xCizgi) + 0.5, p0.y);
+              g.lineTo(Math.round(xCizgi) + 0.5, p1.y);
               g.stroke();
               g.restore();
             }
@@ -52850,8 +52935,6 @@ function Editor(_props) {
         resolve("");
         return;
       }
-      g.fillStyle = "#ffffff";
-      g.fillRect(0, 0, cv.width, cv.height);
       const src = cvRef.current;
       if (src) {
         try {
@@ -53013,8 +53096,6 @@ function Editor(_props) {
       import_paper.default.view.__kaydet?.();
     } catch {}
   }
-  const KAGIT_SIRA = ["noktali", "kareli", "cizgili", "axonometrik", "bos"];
-  const KAGIT_AD = { noktali: "Noktalı", kareli: "Kareli", cizgili: "Çizgili", axonometrik: "Aksonometrik", bos: "Boş" };
   function kagitDegistir() {
     if (!acikDefterId || !acikYaprakId || !duzYuz)
       return;
@@ -53023,6 +53104,7 @@ function Editor(_props) {
     D.yuzKagit(acikDefterId, acikYaprakId, acikYuz ?? "on", yeni);
   }
   if (!acikDefterId) {
+    const form = defterForm;
     return /* @__PURE__ */ jsx_runtime20.jsxs("div", {
       className: "geo-edit geo-svgedit geo-defter geo-raf",
       children: [
@@ -53037,7 +53119,7 @@ function Editor(_props) {
             }),
             /* @__PURE__ */ jsx_runtime20.jsx("span", {
               className: "geo-raf-not",
-              children: "Bir deftere tıkla, kapağını aç."
+              children: "Bir deftere tıkla, kapağını aç. Sağ tık: işlemler."
             }),
             /* @__PURE__ */ jsx_runtime20.jsx("span", {
               style: { flex: 1 }
@@ -53045,7 +53127,7 @@ function Editor(_props) {
             /* @__PURE__ */ jsx_runtime20.jsxs("button", {
               type: "button",
               className: "geo-raf-yeni",
-              onClick: () => D.defterEkle(),
+              onClick: () => setDefterForm({ ad: "", aciklama: "", renk: PALETTE[1], boyut: "A4", desen: "noktali", yaprak: MIN_YAPRAK }),
               children: [
                 /* @__PURE__ */ jsx_runtime20.jsx(Plus, {
                   size: 15
@@ -53057,40 +53139,297 @@ function Editor(_props) {
         }),
         /* @__PURE__ */ jsx_runtime20.jsxs("div", {
           className: "geo-raf-alan",
+          onClick: () => setRafMenu(null),
           children: [
-            /* @__PURE__ */ jsx_runtime20.jsx("div", {
+            /* @__PURE__ */ jsx_runtime20.jsxs("div", {
               className: "geo-raf-icerik",
-              children: D.defterler.map((d, i) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
-                type: "button",
-                className: "geo-raf-kitap",
-                style: { background: d.renk, height: 220 + Math.min(140, d.yapraklar.length * 16) },
-                onClick: () => {
-                  setAcikDefterId(d.id);
-                  setKapakAcik(false);
-                  setKapakYuz("on");
-                  setYayKonum(0);
-                  setDuzenlenen(null);
-                },
-                title: `${d.ad} — ${d.yapraklar.length} yaprak`,
-                children: /* @__PURE__ */ jsx_runtime20.jsxs("span", {
-                  className: "geo-raf-sirt-ic",
+              children: [
+                D.defterler.map((d) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                  type: "button",
+                  className: "geo-raf-kitap",
+                  style: { background: d.renk, height: 220 + Math.min(140, d.yapraklar.length * 16) },
+                  "data-boyut": d.boyut ?? "A4",
+                  "data-desen": d.desen ?? "noktali",
+                  onClick: () => {
+                    setAcikDefterId(d.id);
+                    setKapakAcik(false);
+                    setKapakYuz("on");
+                    setYayKonum(0);
+                    setDuzenlenen(null);
+                  },
+                  onContextMenu: (e) => {
+                    e.preventDefault();
+                    setRafMenu({ defterId: d.id, x: e.clientX, y: e.clientY });
+                  },
+                  title: `${d.ad} · ${d.yapraklar.length} yaprak · ${d.boyut ?? "A4"} · ${KAGIT_AD[d.desen ?? "noktali"]}`,
+                  children: /* @__PURE__ */ jsx_runtime20.jsxs("span", {
+                    className: "geo-raf-sirt-ic",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                        className: "geo-raf-sirt-ad",
+                        children: d.ad
+                      }),
+                      /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                        className: "geo-raf-sirt-sayi",
+                        children: d.yapraklar.length * 2
+                      })
+                    ]
+                  })
+                }, d.id)),
+                D.defterler.length === 0 && /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                  className: "geo-raf-bos",
                   children: [
-                    /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                      className: "geo-raf-sirt-ad",
-                      children: d.ad
+                    "Henüz defter yok — ",
+                    /* @__PURE__ */ jsx_runtime20.jsx("b", {
+                      children: "+ Yeni defter"
                     }),
-                    /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                      className: "geo-raf-sirt-sayi",
-                      children: d.yapraklar.length * 2
-                    })
+                    " ile başla."
                   ]
                 })
-              }, d.id))
+              ]
             }),
             /* @__PURE__ */ jsx_runtime20.jsx("div", {
               className: "geo-raf-tahta"
             })
           ]
+        }),
+        rafMenu && (() => {
+          const d = D.defterler.find((x) => x.id === rafMenu.defterId);
+          if (!d)
+            return null;
+          const kapat = () => setRafMenu(null);
+          return /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+            className: "geo-raf-menu",
+            style: { left: rafMenu.x, top: rafMenu.y },
+            onMouseDown: (e) => e.stopPropagation(),
+            children: [
+              /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                type: "button",
+                onClick: () => {
+                  setRafYenidenAd({ defterId: d.id, ad: d.ad });
+                  kapat();
+                },
+                children: "Yeniden adlandır"
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                className: "geo-raf-menu-renk",
+                children: PALETTE.map((c) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                  type: "button",
+                  className: "geo-df-renk",
+                  style: { background: c },
+                  "data-on": d.renk === c ? 1 : 0,
+                  title: `Renk ${c}`,
+                  "aria-label": `Renk ${c}`,
+                  onClick: () => {
+                    D.defterRenk(d.id, c);
+                    kapat();
+                  }
+                }, c))
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsx("hr", {}),
+              /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                type: "button",
+                className: "tehlike",
+                onClick: () => {
+                  if (confirm(`"${d.ad}" defteri silinsin mi?`))
+                    D.defterSil(d.id);
+                  kapat();
+                },
+                children: "Defteri sil"
+              })
+            ]
+          });
+        })(),
+        rafYenidenAd && /* @__PURE__ */ jsx_runtime20.jsx("div", {
+          className: "geo-raf-modal",
+          onClick: () => setRafYenidenAd(null),
+          children: /* @__PURE__ */ jsx_runtime20.jsxs("form", {
+            className: "geo-raf-kart",
+            onClick: (e) => e.stopPropagation(),
+            onSubmit: (e) => {
+              e.preventDefault();
+              const y = rafYenidenAd.ad.trim();
+              if (y)
+                D.defterAd(rafYenidenAd.defterId, y);
+              setRafYenidenAd(null);
+            },
+            children: [
+              /* @__PURE__ */ jsx_runtime20.jsx("h3", {
+                children: "Defteri yeniden adlandır"
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsxs("label", {
+                children: [
+                  "Ad",
+                  /* @__PURE__ */ jsx_runtime20.jsx("input", {
+                    autoFocus: true,
+                    value: rafYenidenAd.ad,
+                    onChange: (e) => setRafYenidenAd({ ...rafYenidenAd, ad: e.target.value }),
+                    maxLength: 40
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                className: "geo-raf-form-btn",
+                children: [
+                  /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                    type: "button",
+                    className: "geo-df-geri-btn",
+                    onClick: () => setRafYenidenAd(null),
+                    children: "Vazgeç"
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                    type: "submit",
+                    className: "geo-df-bitir",
+                    children: "Tamam"
+                  })
+                ]
+              })
+            ]
+          })
+        }),
+        form && /* @__PURE__ */ jsx_runtime20.jsx("div", {
+          className: "geo-raf-modal",
+          onClick: () => setDefterForm(null),
+          children: /* @__PURE__ */ jsx_runtime20.jsxs("form", {
+            className: "geo-raf-kart",
+            onClick: (e) => e.stopPropagation(),
+            onSubmit: (e) => {
+              e.preventDefault();
+              D.defterEkle({ ad: form.ad, aciklama: form.aciklama, renk: form.renk, boyut: form.boyut, desen: form.desen, yaprakSayisi: form.yaprak });
+              setDefterForm(null);
+            },
+            children: [
+              /* @__PURE__ */ jsx_runtime20.jsx("h3", {
+                children: "Yeni defter"
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsxs("label", {
+                children: [
+                  "Ad",
+                  /* @__PURE__ */ jsx_runtime20.jsx("input", {
+                    autoFocus: true,
+                    value: form.ad,
+                    placeholder: `Defter ${D.defterler.length + 1}`,
+                    onChange: (e) => setDefterForm({ ...form, ad: e.target.value }),
+                    maxLength: 40
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsxs("label", {
+                children: [
+                  "Açıklama (kapak alt yazısı)",
+                  /* @__PURE__ */ jsx_runtime20.jsx("input", {
+                    value: form.aciklama,
+                    placeholder: "isteğe bağlı",
+                    onChange: (e) => setDefterForm({ ...form, aciklama: e.target.value }),
+                    maxLength: 60
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                className: "geo-raf-form-satir",
+                children: [
+                  /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                    children: [
+                      /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                        className: "geo-raf-form-lbl",
+                        children: "Renk"
+                      }),
+                      /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                        className: "geo-raf-form-renkler",
+                        children: PALETTE.map((c) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                          type: "button",
+                          className: "geo-df-renk",
+                          style: { background: c },
+                          "data-on": form.renk === c ? 1 : 0,
+                          title: `Renk ${c}`,
+                          "aria-label": `Renk ${c}`,
+                          onClick: () => setDefterForm({ ...form, renk: c })
+                        }, c))
+                      })
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                    children: [
+                      /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                        className: "geo-raf-form-lbl",
+                        children: "Boyut"
+                      }),
+                      /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                        className: "geo-raf-form-sec",
+                        children: ["A4", "A5"].map((b) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                          type: "button",
+                          "data-on": form.boyut === b ? 1 : 0,
+                          onClick: () => setDefterForm({ ...form, boyut: b }),
+                          children: BOYUTLAR[b].ad
+                        }, b))
+                      })
+                    ]
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                className: "geo-raf-form-satir",
+                children: [
+                  /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                    children: [
+                      /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                        className: "geo-raf-form-lbl",
+                        children: "Yaprak deseni"
+                      }),
+                      /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                        className: "geo-raf-form-sec",
+                        children: KAGIT_SIRA.map((k) => /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                          type: "button",
+                          "data-on": form.desen === k ? 1 : 0,
+                          onClick: () => setDefterForm({ ...form, desen: k }),
+                          children: KAGIT_AD[k]
+                        }, k))
+                      })
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                    children: [
+                      /* @__PURE__ */ jsx_runtime20.jsxs("span", {
+                        className: "geo-raf-form-lbl",
+                        children: [
+                          "Yaprak sayısı (min ",
+                          MIN_YAPRAK,
+                          ")"
+                        ]
+                      }),
+                      /* @__PURE__ */ jsx_runtime20.jsx("input", {
+                        type: "number",
+                        min: MIN_YAPRAK,
+                        max: 40,
+                        value: form.yaprak,
+                        onChange: (e) => setDefterForm({ ...form, yaprak: Math.max(MIN_YAPRAK, Math.min(40, Number(e.target.value) || MIN_YAPRAK)) })
+                      })
+                    ]
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsx("p", {
+                className: "geo-raf-form-not",
+                children: "Boyut, desen ve yaprak sayısı defter oluşturulunca değiştirilemez."
+              }),
+              /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                className: "geo-raf-form-btn",
+                children: [
+                  /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                    type: "button",
+                    className: "geo-df-geri-btn",
+                    onClick: () => setDefterForm(null),
+                    children: "Vazgeç"
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsx("button", {
+                    type: "submit",
+                    className: "geo-df-bitir",
+                    children: "Oluştur"
+                  })
+                ]
+              })
+            ]
+          })
         })
       ]
     });
@@ -53165,6 +53504,7 @@ function Editor(_props) {
   const sayfaKart = (s, no) => /* @__PURE__ */ jsx_runtime20.jsxs("button", {
     type: "button",
     className: `geo-df-yaprak ${duzenlenen === s.id ? "secili" : ""}`,
+    "data-kagit": s.kagit ?? acikDefter?.desen ?? "noktali",
     title: duzenlenen === s.id ? "Düzenleniyor" : "Düzenlemek için tıkla",
     onClick: () => kartaTikla(s),
     children: [
@@ -53275,11 +53615,6 @@ function Editor(_props) {
                 /* @__PURE__ */ jsx_runtime20.jsx("span", {
                   className: "geo-df-kapak-sirt"
                 }),
-                /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                  className: "geo-df-kapak-sticker",
-                  "aria-hidden": true,
-                  children: kapakYuz === "on" ? "sticker alanı" : "arka kapak · sticker alanı"
-                }),
                 kapakYuz === "on" ? /* @__PURE__ */ jsx_runtime20.jsxs(jsx_runtime20.Fragment, {
                   children: [
                     /* @__PURE__ */ jsx_runtime20.jsx("span", {
@@ -53355,6 +53690,7 @@ function Editor(_props) {
                 }),
                 /* @__PURE__ */ jsx_runtime20.jsxs("div", {
                   className: `geo-df-acilis ${tekSayfa ? "geo-df-acilis-tek" : ""}`,
+                  style: { aspectRatio: `${2 * BOYUT} / ${BOYUT_H}` },
                   children: [
                     slotKart(solSlot, "sol"),
                     slotKart(sagSlot, "sag")
@@ -53460,12 +53796,12 @@ function Editor(_props) {
                 /* @__PURE__ */ jsx_runtime20.jsx("button", {
                   type: "button",
                   className: "geo-tool geo-df-kagit",
-                  title: `Kağıt: ${KAGIT_AD[duzYuz?.s.kagit ?? "noktali"]} — tıkla, değiştir`,
+                  title: `Kağıt: ${KAGIT_AD[duzYuz?.s.kagit ?? acikDefter?.desen ?? "noktali"]} — tıkla, değiştir`,
                   "aria-label": "Kağıt türü",
                   onClick: kagitDegistir,
                   children: /* @__PURE__ */ jsx_runtime20.jsx("span", {
                     className: "geo-df-yaz",
-                    children: (duzYuz?.s.kagit ?? "noktali") === "noktali" ? "⋮" : duzYuz?.s.kagit === "kareli" ? "▦" : duzYuz?.s.kagit === "cizgili" ? "≡" : duzYuz?.s.kagit === "axonometrik" ? "◈" : "▢"
+                    children: (duzYuz?.s.kagit ?? acikDefter?.desen ?? "noktali") === "noktali" ? "⋮" : (duzYuz?.s.kagit ?? acikDefter?.desen) === "kareli" ? "▦" : (duzYuz?.s.kagit ?? acikDefter?.desen) === "cizgili" ? "≡" : (duzYuz?.s.kagit ?? acikDefter?.desen) === "axonometrik" ? "◈" : "▢"
                   })
                 })
               ]

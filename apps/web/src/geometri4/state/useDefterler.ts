@@ -1,13 +1,26 @@
-// geometri4/state/useDefterler.ts - kitaplik/defter: defter = YAPRAKLAR; her yaprak 2 yuz (on + arka), A4 (px)
+// geometri4/state/useDefterler.ts - kitaplik/defter: defter = YAPRAKLAR; her yaprak 2 yuz (on + arka)
 import { useCallback, useEffect, useState } from "react";
 
 const LS = "sakai_defterler";
 
-/** A4 @ 96dpi — yuz olcusu (dunya birimi = px) */
+/** A4 @ 96dpi — varsayilan sayfa olcusu (dunya birimi = px) */
 export const SAYFA_W = 794;
 export const SAYFA_H = 1123;
 
+/** defter boyutlari (px, 96dpi) */
+export type Boyut = "A4" | "A5";
+export const BOYUTLAR: Record<Boyut, { w: number; h: number; ad: string }> = {
+  A4: { w: 794, h: 1123, ad: "A4 · 210×297" },
+  A5: { w: 559, h: 794, ad: "A5 · 148×210" },
+};
+
 export type Kagit = "bos" | "noktali" | "kareli" | "cizgili" | "axonometrik";
+
+export const KAGIT_SIRA: Kagit[] = ["noktali", "kareli", "cizgili", "axonometrik", "bos"];
+export const KAGIT_AD: Record<Kagit, string> = { noktali: "Noktalı", kareli: "Kareli", cizgili: "Çizgili", axonometrik: "Aksonometrik", bos: "Boş" };
+
+/** bir defterde en az yaprak sayisi */
+export const MIN_YAPRAK = 1;
 
 export type Sayfa = {
   id: string;
@@ -15,7 +28,7 @@ export type Sayfa = {
   veri: string;
   /** pasif yuz onizlemesi (data:image/png) */
   onizleme: string;
-  /** kagit turu (izgara gorunumu) — varsayilan noktali */
+  /** kagit turu — yoksa defter deseni kullanilir */
   kagit?: Kagit;
 };
 
@@ -25,9 +38,13 @@ export type Yaprak = { id: string; on: Sayfa; arka: Sayfa };
 export type Defter = {
   id: string;
   ad: string;
-  renk: string;
-  /** kapakta yazı alanları (başlık = ad, alt yazı serbest) */
+  /** kapakta kucuk alt yazi (serbest) */
   altYazi?: string;
+  renk: string;
+  /** defter boyutu (default A4) — olustururken secilir */
+  boyut?: Boyut;
+  /** yaprak deseni (default noktali) — olustururken secilir */
+  desen?: Kagit;
   yapraklar: Yaprak[];
 };
 
@@ -37,15 +54,13 @@ function yeniId(onek: string) {
   return `${onek}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function bosSayfa(): Sayfa {
-  return { id: yeniId("s"), veri: "", onizleme: "", kagit: "noktali" };
+export function bosSayfa(kagit: Kagit = "noktali"): Sayfa {
+  return { id: yeniId("s"), veri: "", onizleme: "", kagit };
 }
 
-/** yuzun kagit turunu degistir */
-
 /** bir yaprak = 2 yuz (bos) */
-export function bosYaprak(): Yaprak {
-  return { id: yeniId("y"), on: bosSayfa(), arka: bosSayfa() };
+export function bosYaprak(kagit: Kagit = "noktali"): Yaprak {
+  return { id: yeniId("y"), on: bosSayfa(kagit), arka: bosSayfa(kagit) };
 }
 
 /** defterin tum yuzleri soldan saga (yaprak on, yaprak arka, ...) */
@@ -58,19 +73,20 @@ export function yuzler(defter: Defter): Sayfa[] {
 /** eski sayfa-listesi bicimini yapraklara cevir (uyumluluk) */
 function eskiDonustur(d: unknown): Defter | null {
   if (!d || typeof d !== "object") return null;
-  const o = d as { id?: string; ad?: string; renk?: string; sayfalar?: Sayfa[]; yapraklar?: Yaprak[] };
+  const o = d as { id?: string; ad?: string; renk?: string; sayfalar?: Sayfa[]; yapraklar?: Yaprak[]; boyut?: Boyut; desen?: Kagit; altYazi?: string };
   if (!o.id || !o.ad) return null;
-  if (Array.isArray(o.yapraklar)) return o as Defter;
+  if (Array.isArray(o.yapraklar)) {
+    const de = o as Defter;
+    // min yaprak kuralini gecerli kil
+    while (de.yapraklar.length < MIN_YAPRAK) de.yapraklar.push(bosYaprak(de.desen ?? "noktali"));
+    return de;
+  }
   const sayfalar = Array.isArray(o.sayfalar) ? o.sayfalar : [];
   const yapraklar: Yaprak[] = [];
   for (let i = 0; i < sayfalar.length; i += 2) {
-    yapraklar.push({
-      id: yeniId("y"),
-      on: sayfalar[i] ?? bosSayfa(),
-      arka: sayfalar[i + 1] ?? bosSayfa(),
-    });
+    yapraklar.push({ id: yeniId("y"), on: sayfalar[i] ?? bosSayfa(), arka: sayfalar[i + 1] ?? bosSayfa() });
   }
-  if (!yapraklar.length) yapraklar.push(bosYaprak());
+  while (yapraklar.length < MIN_YAPRAK) yapraklar.push(bosYaprak(o.desen ?? "noktali"));
   return { id: o.id, ad: o.ad, renk: o.renk ?? RENKLER[0]!, yapraklar };
 }
 
@@ -97,13 +113,20 @@ export function useDefterler() {
     return () => window.clearTimeout(t);
   }, [defterler]);
 
-  /** yeni defter: 1 yaprak (on + arka yuz) */
-  const defterEkle = useCallback((ad?: string) => {
+  /** yeni defter: boyut + desen + yaprak sayisi (min 3) — sonradan degismez */
+  const defterEkle = useCallback((secenek?: { ad?: string; aciklama?: string; renk?: string; boyut?: Boyut; desen?: Kagit; yaprakSayisi?: number }) => {
+    const desen: Kagit = secenek?.desen ?? "noktali";
+    const sayi = Math.max(MIN_YAPRAK, Math.min(40, Math.round(secenek?.yaprakSayisi ?? MIN_YAPRAK)));
+    const yapraklar: Yaprak[] = [];
+    for (let i = 0; i < sayi; i++) yapraklar.push(bosYaprak(desen));
     const d: Defter = {
       id: yeniId("d"),
-      ad: ad?.trim() || `Defter ${defterler.length + 1}`,
-      renk: RENKLER[defterler.length % RENKLER.length]!,
-      yapraklar: [bosYaprak()],
+      ad: secenek?.ad?.trim() || `Defter ${defterler.length + 1}`,
+      altYazi: secenek?.aciklama?.trim() || undefined,
+      renk: secenek?.renk || RENKLER[defterler.length % RENKLER.length]!,
+      boyut: secenek?.boyut ?? "A4",
+      desen,
+      yapraklar,
     };
     setDefterler((ds) => [...ds, d]);
     return d.id;
@@ -127,14 +150,18 @@ export function useDefterler() {
 
   /** yeni yaprak (2 yuz) ekler; yeni yaprağin on yuz id'sini doner */
   const yaprakEkle = useCallback((defterId: string) => {
-    const y = bosYaprak();
+    const d0 = defterler.find((d) => d.id === defterId);
+    const y = bosYaprak(d0?.desen ?? "noktali");
     setDefterler((ds) => ds.map((d) => (d.id === defterId ? { ...d, yapraklar: [...d.yapraklar, y] } : d)));
     return y.on.id;
-  }, []);
+  }, [defterler]);
 
-  /** yaprağı (iki yuzu birden) sil */
+  /** yapraga (iki yuzu birden) sil */
   const yaprakSil = useCallback((defterId: string, yaprakId: string) => {
-    setDefterler((ds) => ds.map((d) => (d.id === defterId ? { ...d, yapraklar: d.yapraklar.filter((y) => y.id !== yaprakId) } : d)));
+    setDefterler((ds) => ds.map((d) => {
+      if (d.id !== defterId) return d;
+      return { ...d, yapraklar: d.yapraklar.filter((y) => y.id !== yaprakId) };
+    }));
   }, []);
 
   /** yuz icerigi (+ onizleme) yaz — yaprakId + on/arka */
@@ -171,7 +198,7 @@ export function useDefterler() {
         ...d,
         yapraklar: d.yapraklar.map((y) => {
           if (y.id !== yaprakId) return y;
-          return { ...y, [yuz]: { ...bosSayfa(), id: y[yuz].id, kagit: y[yuz].kagit } };
+          return { ...y, [yuz]: { ...bosSayfa(y[yuz].kagit ?? d.desen ?? "noktali"), id: y[yuz].id, kagit: y[yuz].kagit } };
         }),
       };
     }));

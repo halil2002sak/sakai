@@ -691,7 +691,6 @@
 }
 .geo-df-kapak-cevir:hover { background: var(--panel-3); }
 .geo-df-kapak-sirt { position: absolute; left: 0; top: 0; bottom: 0; width: 18px; background: rgba(0,0,0,0.22); border-radius: 4px 0 0 4px; }
-.geo-df-kapak-sticker { position: absolute; left: 34px; right: 26px; top: 26px; bottom: 130px; border: 1px dashed rgba(255,255,255,0.35); border-radius: 10px; display: flex; align-items: flex-start; justify-content: center; padding-top: 10px; font-size: 11px; color: rgba(255,255,255,0.5); }
 .geo-df-kapak-ad { font-size: 26px; font-weight: 700; }
 .geo-df-kapak-alt { font-size: 13px; opacity: 0.85; }
 .geo-df-kapak-ipucu { position: absolute; right: 22px; top: 20px; font-size: 12px; padding: 4px 11px; border-radius: 12px; background: rgba(0,0,0,0.22); }
@@ -832,7 +831,7 @@
 }
 .geo-df-acilis {
   position: relative; display: flex; align-items: stretch; gap: 0;
-  height: min(78%, 640px); width: min(calc(100% - 140px), 1080px);
+  height: min(74%, 640px); width: auto; max-width: min(calc(100% - 140px), 1080px);
 }
 .geo-df-acilis .geo-df-yaprak {
   height: 100%; flex: 1 1 0; min-width: 0;
@@ -896,3 +895,52 @@
 .geo-df-yol-ay { color: var(--muted); }
 .geo-df-yol-yuz { color: var(--muted); font-size: 11px; }
 .geo-df-geri { color: var(--accent, #4a7fc0); }
+
+/* ===== Kitaplık: yeni defter formu, sağ tık menüsü ===== */
+.geo-raf-bos { padding: 40px 20px; color: var(--muted); font-size: 12px; }
+.geo-raf-bos b { color: var(--text); font-weight: 600; }
+.geo-raf-menu {
+  position: fixed; z-index: 80; min-width: 170px; padding: 5px;
+  background: var(--panel); border: 1px solid var(--line-2); border-radius: 10px;
+  display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--text);
+}
+.geo-raf-menu > button {
+  text-align: left; padding: 7px 10px; border: 0; border-radius: 7px;
+  background: transparent; color: var(--text); cursor: pointer; font-size: 12px;
+}
+.geo-raf-menu > button:hover { background: var(--panel-3); }
+.geo-raf-menu > button.tehlike:hover { background: var(--bad-bg); color: var(--bad); }
+.geo-raf-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+.geo-raf-menu-renk { display: flex; gap: 4px; padding: 4px 8px; }
+.geo-raf-modal {
+  position: fixed; inset: 0; z-index: 90; background: rgba(20, 20, 20, .35);
+  display: grid; place-items: center; padding: 20px;
+}
+.geo-raf-kart {
+  width: min(480px, 100%); max-height: 90vh; overflow: auto; background: var(--panel);
+  border: 1px solid var(--line-2); border-radius: 14px; padding: 18px 20px;
+  display: flex; flex-direction: column; gap: 12px; color: var(--text);
+}
+.geo-raf-kart h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.geo-raf-kart label { display: flex; flex-direction: column; gap: 5px; font-size: 11px; color: var(--muted); }
+.geo-raf-kart input:not([type=number]) {
+  height: 30px; padding: 0 9px; border: 1px solid var(--line-2); border-radius: 7px;
+  background: var(--bg-2); color: var(--text); font-size: 12.5px; outline: none;
+}
+.geo-raf-kart input:focus { border-color: var(--accent); }
+.geo-raf-kart input[type=number] {
+  width: 78px; height: 28px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 7px;
+  background: var(--bg-2); color: var(--text); font-size: 12.5px;
+}
+.geo-raf-form-satir { display: flex; gap: 18px; flex-wrap: wrap; }
+.geo-raf-form-lbl { display: block; font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+.geo-raf-form-renkler { display: flex; gap: 5px; flex-wrap: wrap; }
+.geo-raf-form-renkler .geo-df-renk { width: 18px; height: 18px; }
+.geo-raf-form-sec { display: flex; gap: 4px; flex-wrap: wrap; }
+.geo-raf-form-sec button {
+  height: 26px; padding: 0 9px; border: 1px solid var(--line-2); border-radius: 7px;
+  background: var(--panel-2); color: var(--muted); font-size: 11px; cursor: pointer;
+}
+.geo-raf-form-sec button[data-on="1"] { background: #e8eef8; color: var(--text); border-color: #7fb4ff; }
+.geo-raf-form-not { margin: 0; font-size: 10.5px; color: var(--faint); }
+.geo-raf-form-btn { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
