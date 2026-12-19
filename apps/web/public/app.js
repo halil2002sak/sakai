@@ -52359,19 +52359,9 @@ function AracCubugu(props) {
           })
         ]
       }),
-      p.secim && p.secim.adet > 0 && /* @__PURE__ */ jsx_runtime22.jsxs("div", {
+      p.secim && p.secim.adet >= 2 && /* @__PURE__ */ jsx_runtime22.jsxs("div", {
         className: "geo-df-aracgrup",
         children: [
-          /* @__PURE__ */ jsx_runtime22.jsx("button", {
-            type: "button",
-            className: "geo-tool",
-            title: "Seçilileri sil (Del)",
-            "aria-label": "Seçilileri sil",
-            onClick: p.sil,
-            children: /* @__PURE__ */ jsx_runtime22.jsx(Trash, {
-              size: 15
-            })
-          }),
           /* @__PURE__ */ jsx_runtime22.jsx("button", {
             type: "button",
             className: "geo-tool",
@@ -67903,6 +67893,7 @@ function Editor(_props) {
   const hoverRef = import_react24.useRef(null);
   const tutamKatRef = import_react24.useRef(null);
   const tutamOlayRef = import_react24.useRef(() => {});
+  const gecmisGitRef = import_react24.useRef(() => {});
   const snapKilavuzRef = import_react24.useRef({ x: [], y: [] });
   const snapEtiketRef = import_react24.useRef([]);
   const altBasiliRef = import_react24.useRef(false);
@@ -67957,11 +67948,24 @@ function Editor(_props) {
       } catch {}
     };
     kaydetGecmis();
+    const topBounds2 = () => topBounds(seciliRef.current);
+    const tutamCiz = () => {
+      const b = topBounds2();
+      if (!b) {
+        tutamKatRef.current?.guncelle(null);
+        return;
+      }
+      const tl = view.projectToView(b.topLeft), br = view.projectToView(b.bottomRight);
+      const sol = Math.min(tl.x, br.x), ust = Math.min(tl.y, br.y);
+      tutamKatRef.current?.guncelle({ left: sol, top: ust, width: Math.abs(br.x - tl.x), height: Math.abs(br.y - tl.y) });
+    };
+    const tutamGuncelle = () => {
+      tutamCiz();
+    };
     const secimYenile = () => {
       const sel = seciliRef.current.filter((x) => Boolean(x.parent));
       setSecim(stilOzeti(sel));
-      if (!sel.length)
-        tutamKatRef.current?.guncelle(null);
+      tutamCiz();
     };
     view.__secimYenile = secimYenile;
     yeniRef.current = secimYenile;
@@ -67989,21 +67993,21 @@ function Editor(_props) {
     };
     view.__kaydetBelge = kaydetBelge;
     view.__kaydet = kaydetGecmis;
-    const topBounds2 = () => topBounds(seciliRef.current);
-    const tutamCiz = () => {
-      const b = topBounds2();
-      if (!b) {
-        tutamKatRef.current?.guncelle(null);
-        return;
-      }
-      const tl = view.projectToView(b.topLeft), br = view.projectToView(b.bottomRight);
-      const sol = Math.min(tl.x, br.x), ust = Math.min(tl.y, br.y);
-      tutamKatRef.current?.guncelle({ left: sol, top: ust, width: Math.abs(br.x - tl.x), height: Math.abs(br.y - tl.y) });
-    };
-    const tutamGuncelle = () => {
-      tutamCiz();
-    };
     const objeBul2 = (p) => objeBul(p);
+    const gecmisGit = (idx) => {
+      if (idx < 0 || idx >= gecmisRef.current.length)
+        return;
+      gecmisIdx.current = idx;
+      try {
+        import_paper4.default.project.clear();
+        import_paper4.default.project.importJSON(gecmisRef.current[idx]);
+      } catch {}
+      seciliRef.current = [];
+      hoverRef.current = null;
+      kutuRef.current = null;
+      yeniRef.current();
+    };
+    gecmisGitRef.current = gecmisGit;
     let bas = null;
     let cizen = null;
     let serbest = null;
@@ -68108,6 +68112,7 @@ function Editor(_props) {
         if (hedef) {
           hedef.remove();
           seciliRef.current = seciliRef.current.filter((x) => x !== hedef);
+          hoverRef.current = null;
           secimYenile();
           kaydetGecmis();
           kaydetBelge();
@@ -68540,14 +68545,7 @@ function Editor(_props) {
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
       if (mod && k === "z") {
         e.preventDefault();
-        const idx = mod && e.shiftKey ? gecmisIdx.current + 1 : gecmisIdx.current - 1;
-        if (idx >= 0 && idx < gecmisRef.current.length) {
-          gecmisIdx.current = idx;
-          try {
-            import_paper4.default.project.clear();
-            import_paper4.default.project.importJSON(gecmisRef.current[idx]);
-          } catch {}
-        }
+        gecmisGit(mod && e.shiftKey ? gecmisIdx.current + 1 : gecmisIdx.current - 1);
         return;
       }
       if (mod && k === "c") {
@@ -68677,8 +68675,16 @@ function Editor(_props) {
         import_paper4.default.view.center = new import_paper4.default.Point(BOYUT / 2, BOYUT_H / 2);
         import_paper4.default.view.update();
         setZoom(Math.round(import_paper4.default.view.zoom * 100));
+        gecmisRef.current = [];
+        gecmisIdx.current = -1;
+        import_paper4.default.view.__kaydet?.();
       } catch {}
       seciliRef.current = [];
+      hoverRef.current = null;
+      kutuRef.current = null;
+      setSecim(null);
+      setMetinGiris(null);
+      tutamKatRef.current?.guncelle(null);
       setYukleniyor(false);
     }, 120);
     return () => window.clearTimeout(tm);
@@ -68686,11 +68692,17 @@ function Editor(_props) {
   import_react24.useEffect(() => {
     if (!acikSayfaId)
       return;
+    let son = duzYuz?.s.veri ?? "";
     const id = window.setInterval(() => {
       try {
         const [did, sid] = aktifIdRef.current.split("|");
-        if (did && sid && acikYaprakId)
-          Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", jsonAl());
+        if (!did || !sid || !acikYaprakId)
+          return;
+        const j = jsonAl();
+        if (j === son)
+          return;
+        son = j;
+        Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", j);
       } catch {}
     }, 800);
     return () => window.clearInterval(id);
@@ -68878,12 +68890,25 @@ function Editor(_props) {
       resolve(cv.toDataURL("image/png"));
     });
   }
+  function projeBos() {
+    try {
+      const l = import_paper4.default.project.activeLayer;
+      return !l || l.children.filter((c) => !c.data?.gecici).length === 0;
+    } catch {
+      return true;
+    }
+  }
   function kaydetYuzSonrasi() {
     if (!acikDefterId || !acikYaprakId)
       return;
     try {
+      const yuz = acikYuz ?? "on";
+      if (projeBos()) {
+        Dref.current.yuzYaz(acikDefterId, acikYaprakId, yuz, "", "");
+        return;
+      }
       const veri = jsonAl();
-      onizlemeAl().then((onizleme) => Dref.current.yuzYaz(acikDefterId, acikYaprakId, acikYuz ?? "on", veri, onizleme));
+      onizlemeAl().then((onizleme) => Dref.current.yuzYaz(acikDefterId, acikYaprakId, yuz, veri, onizleme));
     } catch {}
   }
   function yuzTemizleB(sayfaId) {
@@ -68894,6 +68919,12 @@ function Editor(_props) {
       return;
     const yuz = y.on.id === sayfaId ? "on" : "arka";
     D.yuzTemizle(acikDefter.id, y.id, yuz);
+    seciliRef.current = [];
+    hoverRef.current = null;
+    kutuRef.current = null;
+    setSecim(null);
+    setMetinGiris(null);
+    tutamKatRef.current?.guncelle(null);
     if (duzenlenen === sayfaId) {
       try {
         import_paper4.default.project.clear();
@@ -69003,31 +69034,28 @@ function Editor(_props) {
     if (!panoRef.current)
       return;
     try {
+      const akt = import_paper4.default.project.activeLayer;
       const dizi = JSON.parse(panoRef.current);
       import_paper4.default.project.importJSON(dizi);
       const yeniKatman = import_paper4.default.project.layers[import_paper4.default.project.layers.length - 1];
-      if (!yeniKatman)
+      if (!yeniKatman || yeniKatman === akt)
         return;
-      const akt = import_paper4.default.project.activeLayer;
       const sec = [];
       for (const c of [...yeniKatman.children]) {
         try {
           c.translate(new import_paper4.default.Point(12, 12));
-          const son = akt.children[akt.children.length - 1];
-          if (son)
-            c.insertAbove(son);
-          else
-            akt.addChild(c);
+          akt.addChild(c);
           sec.push(c);
         } catch {}
       }
       try {
-        if (yeniKatman !== akt)
-          yeniKatman.remove();
+        yeniKatman.remove();
       } catch {}
+      akt.activate();
       seciliRef.current = sec;
       yeniRef.current();
       import_paper4.default.view.__kaydet?.();
+      import_paper4.default.view.__kaydetBelge?.();
     } catch {}
   }
   function kagitDegistir() {
@@ -69194,6 +69222,8 @@ function Editor(_props) {
     return sayfaKart(sl.s, sl.no);
   };
   const ileriTikla = () => {
+    if (duzenlenen)
+      kaydetYuzSonrasi();
     if (yIdx < yaySayisi - 1) {
       setYayKonum(yIdx + 1);
       setDuzenlenen(null);
@@ -69204,6 +69234,8 @@ function Editor(_props) {
     setDuzenlenen(null);
   };
   const geriTikla = () => {
+    if (duzenlenen)
+      kaydetYuzSonrasi();
     if (yIdx > 0) {
       setYayKonum(yIdx - 1);
       setDuzenlenen(null);
@@ -69245,7 +69277,7 @@ function Editor(_props) {
                     }),
                     /* @__PURE__ */ jsx_runtime24.jsx("span", {
                       className: "geo-df-kapak-alt",
-                      children: acikDefter?.altYazi || `${acikDefter ? acikDefter.yapraklar.length : 0} yaprak · ${sayfalar.length} yüz · A4`
+                      children: acikDefter?.altYazi || `${acikDefter ? acikDefter.yapraklar.length : 0} yaprak · ${sayfalar.length} yüz · ${acikDefter?.boyut ?? "A4"}`
                     })
                   ]
                 }) : /* @__PURE__ */ jsx_runtime24.jsxs("span", {
@@ -69312,7 +69344,11 @@ function Editor(_props) {
                 }),
                 /* @__PURE__ */ jsx_runtime24.jsxs("div", {
                   className: `geo-df-acilis ${tekSayfa ? "geo-df-acilis-tek" : ""}`,
-                  style: { aspectRatio: `${2 * BOYUT} / ${BOYUT_H}` },
+                  style: {
+                    aspectRatio: `${2 * BOYUT} / ${BOYUT_H}`,
+                    height: `min(74vh, 610px, calc((100vw - 260px) * ${BOYUT_H} / ${2 * BOYUT}))`,
+                    width: "auto"
+                  },
                   children: [
                     slotKart(solSlot, "sol"),
                     slotKart(sagSlot, "sag")
@@ -69390,26 +69426,8 @@ function Editor(_props) {
           kagit: duzYuz?.s.kagit ?? acikDefter?.desen ?? "noktali",
           kagitDegistir,
           secim,
-          geriAl: () => {
-            const idx = gecmisIdx.current - 1;
-            if (idx < 0 || idx >= gecmisRef.current.length)
-              return;
-            gecmisIdx.current = idx;
-            try {
-              import_paper4.default.project.clear();
-              import_paper4.default.project.importJSON(gecmisRef.current[idx]);
-            } catch {}
-          },
-          yinele: () => {
-            const idx = gecmisIdx.current + 1;
-            if (idx >= gecmisRef.current.length)
-              return;
-            gecmisIdx.current = idx;
-            try {
-              import_paper4.default.project.clear();
-              import_paper4.default.project.importJSON(gecmisRef.current[idx]);
-            } catch {}
-          },
+          geriAl: () => gecmisGitRef.current(gecmisIdx.current - 1),
+          yinele: () => gecmisGitRef.current(gecmisIdx.current + 1),
           sil: () => silRef.current(),
           kopyala,
           yapistir,

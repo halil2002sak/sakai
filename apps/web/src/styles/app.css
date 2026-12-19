@@ -826,12 +826,11 @@
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; border-radius: 0 0 6px 6px;
   background: rgba(0,0,0,0.16); pointer-events: none;
 }
-.geo-df-kasa .geo-df-acilis {
-  height: min(74vh, 610px); width: min(calc(100vw - 200px), 1040px);
-}
+/* açılış ölçüsü JSX'te inline gelir: aspect-ratio + height formülü (oran her zaman korunur) */
+.geo-df-kasa .geo-df-acilis { flex: none; }
 .geo-df-acilis {
   position: relative; display: flex; align-items: stretch; gap: 0;
-  height: min(74%, 640px); width: auto; max-width: min(calc(100% - 140px), 1080px);
+  width: auto;
 }
 .geo-df-acilis .geo-df-yaprak {
   height: 100%; flex: 1 1 0; min-width: 0;

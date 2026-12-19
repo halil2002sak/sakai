@@ -71,9 +71,8 @@ export function AracCubugu(props: {
           <button type="button" className="geo-tool" title="Alta hizala" aria-label="Alta hizala" onClick={() => p.hizala("alt")}><span className="geo-df-yaz">⤓</span></button>
         </div>
       )}
-      {p.secim && p.secim.adet > 0 && (
+      {p.secim && p.secim.adet >= 2 && (
         <div className="geo-df-aracgrup">
-          <button type="button" className="geo-tool" title="Seçilileri sil (Del)" aria-label="Seçilileri sil" onClick={p.sil}><Trash2 size={15} /></button>
           <button type="button" className="geo-tool" title="Birleştir (2+ seç)" aria-label="Birleştir" onClick={() => { if (p.secim!.adet >= 2) p.boolein("unite"); }}><span className="geo-df-yaz">∪</span></button>
           <button type="button" className="geo-tool" title="Çıkar (2+ seç)" aria-label="Çıkar" onClick={() => { if (p.secim!.adet >= 2) p.boolein("subtract"); }}><span className="geo-df-yaz">−</span></button>
           <button type="button" className="geo-tool" title="Kesiştir (2+ seç)" aria-label="Kesiştir" onClick={() => { if (p.secim!.adet >= 2) p.boolein("intersect"); }}><span className="geo-df-yaz">∩</span></button>

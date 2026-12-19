@@ -52,6 +52,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const tutamKatRef = useRef<TutamKatmani | null>(null);
   /** Moveable olay işleyicisi (setup effect'te tanımlanır) */
   const tutamOlayRef = useRef<(o: unknown) => void>(() => {});
+  /** geri al / yinele (setup effect'te tanımlanır) */
+  const gecmisGitRef = useRef<(idx: number) => void>(() => {});
   /** kılavuz çizgileri: x'li her satır dikey çizgi (tam yükseklik), y'li her satır yatay çizgi */
   const snapKilavuzRef = useRef<{ x: number[]; y: number[] }>({ x: [], y: [] });
   /** eşit aralık etiketleri: { a, b } dünya koordinatı, ortasında mm/sayı yazısı */
@@ -115,10 +117,20 @@ export function Editor(_props: { t?: (k: string) => string }) {
     kaydetGecmis();
 
     // --- seçim katmanı (tutamaçlar DOM'da: ui/Tutamlar) ---
+    const topBounds = (): paper.Rectangle | null => topBoundsHaric(seciliRef.current);
+    /** seçim kutusunu ekran koordinatına (view px) çevir ve DOM tutamaç katmanına ver */
+    const tutamCiz = () => {
+      const b = topBounds();
+      if (!b) { tutamKatRef.current?.guncelle(null); return; }
+      const tl = view.projectToView(b.topLeft), br = view.projectToView(b.bottomRight);
+      const sol = Math.min(tl.x, br.x), ust = Math.min(tl.y, br.y);
+      tutamKatRef.current?.guncelle({ left: sol, top: ust, width: Math.abs(br.x - tl.x), height: Math.abs(br.y - tl.y) });
+    };
+    const tutamGuncelle = () => { tutamCiz(); };
     const secimYenile = () => {
       const sel = seciliRef.current.filter((x) => Boolean((x as { parent?: unknown }).parent));
       setSecim(stilOzeti(sel));
-      if (!sel.length) tutamKatRef.current?.guncelle(null);
+      tutamCiz();
     };
     (view as unknown as { __secimYenile: () => void }).__secimYenile = secimYenile;
     yeniRef.current = secimYenile;
@@ -135,17 +147,19 @@ export function Editor(_props: { t?: (k: string) => string }) {
     (view as unknown as { __kaydetBelge: () => void }).__kaydetBelge = kaydetBelge;
     (view as unknown as { __kaydet?: () => void }).__kaydet = kaydetGecmis;
 
-    const topBounds = (): paper.Rectangle | null => topBoundsHaric(seciliRef.current);
-    /** seçim kutusunu ekran koordinatına (view px) çevir ve DOM tutamaç katmanına ver */
-    const tutamCiz = () => {
-      const b = topBounds();
-      if (!b) { tutamKatRef.current?.guncelle(null); return; }
-      const tl = view.projectToView(b.topLeft), br = view.projectToView(b.bottomRight);
-      const sol = Math.min(tl.x, br.x), ust = Math.min(tl.y, br.y);
-      tutamKatRef.current?.guncelle({ left: sol, top: ust, width: Math.abs(br.x - tl.x), height: Math.abs(br.y - tl.y) });
-    };
-    const tutamGuncelle = () => { tutamCiz(); };
     const objeBul = (p: paper.Point): paper.Item | null => objeBulHaric(p);
+
+    /** geri al / yinele: geçmişteki JSON anlık görüntüsünü yükle, seçimi temizle, tutamaçları gizle */
+    const gecmisGit = (idx: number) => {
+      if (idx < 0 || idx >= gecmisRef.current.length) return;
+      gecmisIdx.current = idx;
+      try { paper.project.clear(); paper.project.importJSON(gecmisRef.current[idx]!); } catch { /* */ }
+      seciliRef.current = [];
+      hoverRef.current = null;
+      kutuRef.current = null;
+      yeniRef.current(); // secimYenile -> setSecim + tutamCiz (gizler)
+    };
+    gecmisGitRef.current = gecmisGit;
 
     let bas: paper.Point | null = null;
     let cizen: paper.Path | null = null;
@@ -240,6 +254,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
         if (hedef) {
           hedef.remove();
           seciliRef.current = seciliRef.current.filter((x) => x !== hedef);
+          hoverRef.current = null;
           secimYenile(); kaydetGecmis(); kaydetBelge();
         }
       } else if (a === "boya") {
@@ -532,11 +547,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
       if (mod && k === "z") {
         e.preventDefault();
-        const idx = mod && e.shiftKey ? gecmisIdx.current + 1 : gecmisIdx.current - 1;
-        if (idx >= 0 && idx < gecmisRef.current.length) {
-          gecmisIdx.current = idx;
-          try { paper.project.clear(); paper.project.importJSON(gecmisRef.current[idx]!); } catch { /* */ }
-        }
+        gecmisGit(mod && e.shiftKey ? gecmisIdx.current + 1 : gecmisIdx.current - 1);
         return;
       }
       if (mod && k === "c") { e.preventDefault(); kopyala(); return; }
@@ -615,21 +626,35 @@ export function Editor(_props: { t?: (k: string) => string }) {
         paper.view.center = new paper.Point(BOYUT / 2, BOYUT_H / 2);
         paper.view.update();
         setZoom(Math.round(paper.view.zoom * 100));
+        // geçmişi bu yüzün yüklenen haliyle başlat (eski yüzün/boş projenin anlık görüntüsü kalmasın)
+        gecmisRef.current = [];
+        gecmisIdx.current = -1;
+        (paper.view as unknown as { __kaydet?: () => void }).__kaydet?.();
       } catch { /* */ }
       seciliRef.current = [];
+      hoverRef.current = null;
+      kutuRef.current = null;
+      setSecim(null);
+      setMetinGiris(null);
+      tutamKatRef.current?.guncelle(null);
       setYukleniyor(false);
     }, 120);
     return () => window.clearTimeout(tm);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [acikSayfaId, acikDefterId, acikDefter?.boyut]);
 
-  // --- gunluk kaydet (800ms) — arka planda sessiz
+  // --- gunluk kaydet (800ms) — arka planda sessiz (değişmediyse yazma)
   useEffect(() => {
     if (!acikSayfaId) return;
+    let son = duzYuz?.s.veri ?? "";
     const id = window.setInterval(() => {
       try {
         const [did, sid] = aktifIdRef.current.split("|");
-        if (did && sid && acikYaprakId) Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", jsonAl());
+        if (!did || !sid || !acikYaprakId) return;
+        const j = jsonAl();
+        if (j === son) return;
+        son = j;
+        Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", j);
       } catch { /* */ }
     }, 800);
     return () => window.clearInterval(id);
@@ -775,12 +800,22 @@ export function Editor(_props: { t?: (k: string) => string }) {
       resolve(cv.toDataURL("image/png"));
     });
   }
+  /** projede (seçim dışı) hiç öğe yok mu? */
+  function projeBos(): boolean {
+    try {
+      const l = paper.project.activeLayer;
+      return !l || l.children.filter((c) => !c.data?.gecici).length === 0;
+    } catch { return true; }
+  }
   /** yuz icerigi + onizleme anlik kaydet (yuz degistirirken / bitirirken) */
   function kaydetYuzSonrasi() {
     if (!acikDefterId || !acikYaprakId) return;
     try {
+      const yuz = acikYuz ?? "on";
+      // boş yüz: veri/önizleme "" kalsın (kart "Boş — düzenlemek için tıkla" göstersin)
+      if (projeBos()) { Dref.current.yuzYaz(acikDefterId, acikYaprakId, yuz, "", ""); return; }
       const veri = jsonAl();
-      void onizlemeAl().then((onizleme) => Dref.current.yuzYaz(acikDefterId, acikYaprakId, acikYuz ?? "on", veri, onizleme));
+      void onizlemeAl().then((onizleme) => Dref.current.yuzYaz(acikDefterId, acikYaprakId, yuz, veri, onizleme));
     } catch { /* */ }
   }
   /** yuz icerigini temizle (yaprak + diger yuz kalir) */
@@ -790,6 +825,9 @@ export function Editor(_props: { t?: (k: string) => string }) {
     if (!y) return;
     const yuz = y.on.id === sayfaId ? "on" : "arka";
     D.yuzTemizle(acikDefter.id, y.id, yuz);
+    seciliRef.current = []; hoverRef.current = null; kutuRef.current = null;
+    setSecim(null); setMetinGiris(null);
+    tutamKatRef.current?.guncelle(null);
     if (duzenlenen === sayfaId) { try { paper.project.clear(); setDuzenlenen(null); } catch { /* */ } }
   }
   function sayfaAc(defterId: string, sayfaId: string) {
@@ -872,24 +910,25 @@ export function Editor(_props: { t?: (k: string) => string }) {
   function yapistir() {
     if (!panoRef.current) return;
     try {
+      const akt = paper.project.activeLayer; // ⚠️ importJSON yeni katmanı aktif yapar — önce sakla
       const dizi = JSON.parse(panoRef.current) as unknown;
       paper.project.importJSON(dizi as unknown as string);
       const yeniKatman = paper.project.layers[paper.project.layers.length - 1];
-      if (!yeniKatman) return;
-      const akt = paper.project.activeLayer;
+      if (!yeniKatman || yeniKatman === akt) return;
       const sec: paper.Item[] = [];
       for (const c of [...yeniKatman.children]) {
         try {
           c.translate(new paper.Point(12, 12));
-          const son = akt.children[akt.children.length - 1];
-          if (son) c.insertAbove(son); else akt.addChild(c);
+          akt.addChild(c);
           sec.push(c);
         } catch { /* */ }
       }
-      try { if (yeniKatman !== akt) yeniKatman.remove(); } catch { /* */ }
+      try { yeniKatman.remove(); } catch { /* */ }
+      akt.activate();
       seciliRef.current = sec;
       yeniRef.current();
       (paper.view as unknown as { __kaydet?: () => void }).__kaydet?.();
+      (paper.view as unknown as { __kaydetBelge?: () => void }).__kaydetBelge?.();
     } catch { /* */ }
   }
   /** kağıt türünü sıradaki türe geçir */
@@ -1003,10 +1042,12 @@ export function Editor(_props: { t?: (k: string) => string }) {
   };
   // ileri: son yaydan sonra arka kapak disi (kitap kapanir)
   const ileriTikla = () => {
+    if (duzenlenen) kaydetYuzSonrasi(); // düzenlenen yüzü önizlemesiyle kaydet
     if (yIdx < yaySayisi - 1) { setYayKonum(yIdx + 1); setDuzenlenen(null); return; }
     setKapakAcik(false); setKapakYuz("arka"); setDuzenlenen(null);
   };
   const geriTikla = () => {
+    if (duzenlenen) kaydetYuzSonrasi();
     if (yIdx > 0) { setYayKonum(yIdx - 1); setDuzenlenen(null); return; }
     setKapakAcik(false); setKapakYuz("on"); setDuzenlenen(null);
   };
@@ -1026,7 +1067,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
               {kapakYuz === "on" ? (
                 <>
                   <span className="geo-df-kapak-ad">{acikDefter?.ad}</span>
-                  <span className="geo-df-kapak-alt">{acikDefter?.altYazi || `${acikDefter ? acikDefter.yapraklar.length : 0} yaprak · ${sayfalar.length} yüz · A4`}</span>
+                  <span className="geo-df-kapak-alt">{acikDefter?.altYazi || `${acikDefter ? acikDefter.yapraklar.length : 0} yaprak · ${sayfalar.length} yüz · ${acikDefter?.boyut ?? "A4"}`}</span>
                 </>
               ) : (
                 <span className="geo-df-kapak-alt">Arka kapak · {acikDefter?.ad}</span>
@@ -1046,7 +1087,12 @@ export function Editor(_props: { t?: (k: string) => string }) {
             <button type="button" className="geo-df-ok" aria-label="Önceki yay" onClick={geriTikla}><ChevronLeft size={22} /></button>
             <div className="geo-df-kasa" style={{ background: acikDefter?.renk ?? "#4a7fc0" }}>
               <div className="geo-df-kasa-sirt" />
-              <div className={`geo-df-acilis ${tekSayfa ? "geo-df-acilis-tek" : ""}`} style={{ aspectRatio: `${2 * BOYUT} / ${BOYUT_H}` }}>
+              <div className={`geo-df-acilis ${tekSayfa ? "geo-df-acilis-tek" : ""}`}
+                style={{
+                  aspectRatio: `${2 * BOYUT} / ${BOYUT_H}`,
+                  height: `min(74vh, 610px, calc((100vw - 260px) * ${BOYUT_H} / ${2 * BOYUT}))`,
+                  width: "auto",
+                }}>
                 {slotKart(solSlot, "sol")}
                 {slotKart(sagSlot, "sag")}
               </div>
@@ -1079,18 +1125,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
             kagit={(duzYuz?.s.kagit ?? acikDefter?.desen ?? "noktali") as Kagit}
             kagitDegistir={kagitDegistir}
             secim={secim}
-            geriAl={() => {
-              const idx = gecmisIdx.current - 1;
-              if (idx < 0 || idx >= gecmisRef.current.length) return;
-              gecmisIdx.current = idx;
-              try { paper.project.clear(); paper.project.importJSON(gecmisRef.current[idx]!); } catch { /* */ }
-            }}
-            yinele={() => {
-              const idx = gecmisIdx.current + 1;
-              if (idx >= gecmisRef.current.length) return;
-              gecmisIdx.current = idx;
-              try { paper.project.clear(); paper.project.importJSON(gecmisRef.current[idx]!); } catch { /* */ }
-            }}
+            geriAl={() => gecmisGitRef.current(gecmisIdx.current - 1)}
+            yinele={() => gecmisGitRef.current(gecmisIdx.current + 1)}
             sil={() => silRef.current()}
             kopyala={kopyala}
             yapistir={yapistir}
