@@ -69,6 +69,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const snapAcikRef = useRef(true);
   /** snap hedef göstergesi (halka/artı) — dünya koordinatı */
   const snapIzRef = useRef<paper.Point | null>(null);
+  /** seçim aracı hover öğesi (overlay vurgusu için) */
+  const hoverRef = useRef<paper.Item | null>(null);
+  /** seçim tutamaç grubu (export dışı: kayda girmesin) */
+  const tutamGrpRef = useRef<paper.Group | null>(null);
   /** kılavuz çizgileri: x'li her satır dikey çizgi (tam yükseklik), y'li her satır yatay çizgi */
   const snapKilavuzRef = useRef<{ x: number[]; y: number[] }>({ x: [], y: [] });
   /** eşit aralık etiketleri: { a, b } dünya koordinatı, ortasında mm/sayı yazısı */
@@ -130,7 +134,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
 
     const kaydetGecmis = () => {
       try {
-        const s = paper.project.exportJSON();
+        const s = jsonAl();
         const g = gecmisRef.current.slice(0, gecmisIdx.current + 1);
         g.push(s); if (g.length > 60) g.shift();
         gecmisRef.current = g; gecmisIdx.current = g.length - 1;
@@ -141,6 +145,9 @@ export function Editor(_props: { t?: (k: string) => string }) {
     // --- seçim tutamaçları (köşe kareleri) — sadece seçim varken
     const tutamGrp = new paper.Group();
     tutamGrp.data = { gecici: true };
+    // tutam grubu projeye eklenmezse görünmez (sadece hit-test edilir)
+    try { paper.project.activeLayer.addChild(tutamGrp); } catch { /* */ }
+    tutamGrpRef.current = tutamGrp;
     const secimYenile = () => {
       try { tutamGrp.removeChildren(); } catch { /* */ }
       const sel = seciliRef.current.filter((x) => Boolean((x as { parent?: unknown }).parent));
@@ -160,7 +167,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
       seciliRef.current = []; secimYenile(); kaydetGecmis(); kaydetBelge();
     };
 
-    const temizJson = () => paper.project.exportJSON();
+    const temizJson = () => jsonAl();
     (view as unknown as { __temizJson: () => string }).__temizJson = temizJson;
     const kaydetBelge = () => {
       try { if (aktifIdRef.current) { const [did, sid] = aktifIdRef.current.split("|"); if (did && sid && acikYaprakId) Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", temizJson()); } } catch { /* */ }
@@ -186,13 +193,17 @@ export function Editor(_props: { t?: (k: string) => string }) {
       const kose: [number, number][] = [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]];
       for (let i = 0; i < 4; i++) {
         const [x, y] = kose[i]!;
-        const k = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(x - 4 / z, y - 4 / z, 8 / z, 8 / z), fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 1.5 / z });
+        const k = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(x - 5 / z, y - 5 / z, 10 / z, 10 / z), fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 2 / z });
         k.data = { tutam: ["tl", "tr", "bl", "br"][i] };
         tutamGrp.addChild(k);
       }
-      // döndürme tutamacı: üst-orta noktanın 22px üstünde yuvarlak
-      const rx = b.center.x, ry = b.top - 22 / z;
-      const r = new paper.Path.Circle({ center: new paper.Point(rx, ry), radius: 5 / z, fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 1.5 / z });
+      // döndürme tutamacı: üst-orta noktanın 26px üstünde yuvarlak + bağlantı çizgisi
+      const rx = b.center.x, ry = b.top - 26 / z;
+      const cizgi = new paper.Path.Line(new paper.Point(b.center.x, b.top), new paper.Point(rx, ry));
+      cizgi.strokeColor = new paper.Color("#4a7fc0"); cizgi.strokeWidth = 1 / z; cizgi.opacity = 0.5;
+      cizgi.data = { tutam: "rot" };
+      tutamGrp.addChild(cizgi);
+      const r = new paper.Path.Circle({ center: new paper.Point(rx, ry), radius: 6 / z, fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 2 / z });
       r.data = { tutam: "rot" };
       tutamGrp.addChild(r);
     };
@@ -381,6 +392,27 @@ export function Editor(_props: { t?: (k: string) => string }) {
     };
     ta.onMouseMove = (e: paper.ToolEvent) => {
       if (boslukRef.current) { /* pan yok (sabit yüz) */ }
+      if (aracRef.current === "select") {
+        // hover geri bildirimi: imlecin altındaki öğe (tutamaçlar dahil)
+        let h: paper.Item | null = null;
+        let cur = "default";
+        try {
+          const ht = tutamGrp.hitTest(e.point, { fill: true, stroke: true, tolerance: 8 / view.zoom });
+          if (ht?.item?.data?.tutam) {
+            h = ht.item;
+            const t = String(ht.item.data.tutam);
+            cur = t === "rot" ? "grab" : (t === "tl" || t === "br") ? "nwse-resize" : "nesw-resize";
+          } else {
+            h = objeBul(e.point);
+            if (h) cur = "pointer";
+          }
+        } catch { /* */ }
+        hoverRef.current = h;
+        cvRef.current?.style.setProperty("cursor", cur);
+      } else {
+        hoverRef.current = null;
+        cvRef.current?.style.setProperty("cursor", "crosshair");
+      }
       if (aracRef.current === "bina") {
         try {
           const secili = (seciliRef.current.length ? seciliRef.current : paper.project.activeLayer.children).filter((x) => (x instanceof paper.Path || x instanceof paper.CompoundPath) && !x.data?.gecici) as paper.Path[];
@@ -403,7 +435,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
       const z = view.zoom;
       if (a === "select") {
         // tutamaçlar
-        const ht = tutamGrp.hitTest(p, { fill: true, tolerance: 8 / z });
+        const ht = tutamGrp.hitTest(p, { fill: true, stroke: true, tolerance: 8 / z });
         if (ht?.item?.data?.tutam) {
           tutamAd = String(ht.item.data.tutam);
           const tb = topBounds();
@@ -777,7 +809,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     const id = window.setInterval(() => {
       try {
         const [did, sid] = aktifIdRef.current.split("|");
-        if (did && sid && acikYaprakId) Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", paper.project.exportJSON());
+        if (did && sid && acikYaprakId) Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", jsonAl());
       } catch { /* */ }
     }, 800);
     return () => window.clearInterval(id);
@@ -893,6 +925,36 @@ export function Editor(_props: { t?: (k: string) => string }) {
             g.beginPath(); g.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
             g.fill(); g.stroke(); g.restore();
           }
+          // seçili öğelerin çerçevesi (mavi kesikli) — dolgusuz şekilde nerede olduğu görünsün
+          {
+            const sel = seciliRef.current.filter((x) => Boolean((x as { parent?: unknown }).parent));
+            if (sel.length) {
+              let bb: paper.Rectangle | null = null;
+              for (const it of sel) { try { bb = bb ? bb.unite(it.bounds) : it.bounds.clone(); } catch { /* */ } }
+              if (bb) {
+                const a = v.projectToView(bb.topLeft), b = v.projectToView(bb.bottomRight);
+                g.save(); g.strokeStyle = "#4a7fc0"; g.lineWidth = 1.2; g.setLineDash([6, 4]);
+                g.strokeRect(Math.round(a.x) + 0.5, Math.round(a.y) + 0.5, Math.round(b.x - a.x), Math.round(b.y - a.y));
+                g.restore();
+              }
+            }
+          }
+          // hover önizleme: imlecin altındaki şekil (seçili değilse) açık mavi kesikli kutu
+          {
+            const hv = hoverRef.current;
+            const sel = seciliRef.current;
+            let hedef: paper.Item | null = hv;
+            if (hedef && (sel.includes(hedef) || (hedef.parent && sel.includes(hedef.parent)))) hedef = null;
+            if (hedef && !hedef.data?.gecici && !(hedef instanceof paper.Group)) {
+              try {
+                const b = hedef.bounds;
+                const a = v.projectToView(b.topLeft), bb = v.projectToView(b.bottomRight);
+                g.save(); g.strokeStyle = "rgba(74,127,192,0.55)"; g.lineWidth = 1; g.setLineDash([4, 3]);
+                g.strokeRect(Math.round(a.x) + 0.5, Math.round(a.y) + 0.5, Math.round(bb.x - a.x), Math.round(bb.y - a.y));
+                g.restore();
+              } catch { /* */ }
+            }
+          }
         } catch { /* */ }
       }
       raf = requestAnimationFrame(ciz);
@@ -902,8 +964,17 @@ export function Editor(_props: { t?: (k: string) => string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [acikSayfaId]);
 
+  /** projeyi JSON'a cevir — seçim tutamaç grubu hariç (kayda girmesin) */
+  function jsonAl(): string {
+    const tg = tutamGrpRef.current;
+    let eklendi = false;
+    try { if (tg && tg.parent) { tg.remove(); eklendi = true; } } catch { /* */ }
+    try { return paper.project.exportJSON(); } finally { try { if (eklendi && tg) paper.project.activeLayer.addChild(tg); } catch { /* */ } }
+  }
   function aracSec(a: Arac) {
     setArac(a); aracRef.current = a;
+    hoverRef.current = null;
+    cvRef.current?.style.setProperty("cursor", a === "select" ? "default" : "crosshair");
   }
   function boolein(op: "unite" | "subtract" | "intersect" | "exclude") {
     const sel = seciliRef.current.filter((x) => x instanceof paper.Path) as paper.Path[];
@@ -1021,7 +1092,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   function kaydetYuzSonrasi() {
     if (!acikDefterId || !acikYaprakId) return;
     try {
-      const veri = paper.project.exportJSON();
+      const veri = jsonAl();
       void onizlemeAl().then((onizleme) => Dref.current.yuzYaz(acikDefterId, acikYaprakId, acikYuz ?? "on", veri, onizleme));
     } catch { /* */ }
   }

@@ -51656,6 +51656,8 @@ function Editor(_props) {
   const [snapAcik, setSnapAcik] = import_react20.useState(true);
   const snapAcikRef = import_react20.useRef(true);
   const snapIzRef = import_react20.useRef(null);
+  const hoverRef = import_react20.useRef(null);
+  const tutamGrpRef = import_react20.useRef(null);
   const snapKilavuzRef = import_react20.useRef({ x: [], y: [] });
   const snapEtiketRef = import_react20.useRef([]);
   const altBasiliRef = import_react20.useRef(false);
@@ -51706,7 +51708,7 @@ function Editor(_props) {
     const view = import_paper.default.view;
     const kaydetGecmis = () => {
       try {
-        const s = import_paper.default.project.exportJSON();
+        const s = jsonAl();
         const g = gecmisRef.current.slice(0, gecmisIdx.current + 1);
         g.push(s);
         if (g.length > 60)
@@ -51718,6 +51720,10 @@ function Editor(_props) {
     kaydetGecmis();
     const tutamGrp = new import_paper.default.Group;
     tutamGrp.data = { gecici: true };
+    try {
+      import_paper.default.project.activeLayer.addChild(tutamGrp);
+    } catch {}
+    tutamGrpRef.current = tutamGrp;
     const secimYenile = () => {
       try {
         tutamGrp.removeChildren();
@@ -51748,7 +51754,7 @@ function Editor(_props) {
       kaydetGecmis();
       kaydetBelge();
     };
-    const temizJson = () => import_paper.default.project.exportJSON();
+    const temizJson = () => jsonAl();
     view.__temizJson = temizJson;
     const kaydetBelge = () => {
       try {
@@ -51782,12 +51788,18 @@ function Editor(_props) {
       const kose = [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]];
       for (let i = 0;i < 4; i++) {
         const [x, y] = kose[i];
-        const k = new import_paper.default.Path.Rectangle({ rectangle: new import_paper.default.Rectangle(x - 4 / z, y - 4 / z, 8 / z, 8 / z), fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 1.5 / z });
+        const k = new import_paper.default.Path.Rectangle({ rectangle: new import_paper.default.Rectangle(x - 5 / z, y - 5 / z, 10 / z, 10 / z), fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 2 / z });
         k.data = { tutam: ["tl", "tr", "bl", "br"][i] };
         tutamGrp.addChild(k);
       }
-      const rx = b.center.x, ry = b.top - 22 / z;
-      const r = new import_paper.default.Path.Circle({ center: new import_paper.default.Point(rx, ry), radius: 5 / z, fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 1.5 / z });
+      const rx = b.center.x, ry = b.top - 26 / z;
+      const cizgi = new import_paper.default.Path.Line(new import_paper.default.Point(b.center.x, b.top), new import_paper.default.Point(rx, ry));
+      cizgi.strokeColor = new import_paper.default.Color("#4a7fc0");
+      cizgi.strokeWidth = 1 / z;
+      cizgi.opacity = 0.5;
+      cizgi.data = { tutam: "rot" };
+      tutamGrp.addChild(cizgi);
+      const r = new import_paper.default.Path.Circle({ center: new import_paper.default.Point(rx, ry), radius: 6 / z, fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 2 / z });
       r.data = { tutam: "rot" };
       tutamGrp.addChild(r);
     };
@@ -52068,6 +52080,27 @@ function Editor(_props) {
     };
     ta.onMouseMove = (e) => {
       if (boslukRef.current) {}
+      if (aracRef.current === "select") {
+        let h = null;
+        let cur = "default";
+        try {
+          const ht = tutamGrp.hitTest(e.point, { fill: true, stroke: true, tolerance: 8 / view.zoom });
+          if (ht?.item?.data?.tutam) {
+            h = ht.item;
+            const t = String(ht.item.data.tutam);
+            cur = t === "rot" ? "grab" : t === "tl" || t === "br" ? "nwse-resize" : "nesw-resize";
+          } else {
+            h = objeBul(e.point);
+            if (h)
+              cur = "pointer";
+          }
+        } catch {}
+        hoverRef.current = h;
+        cvRef.current?.style.setProperty("cursor", cur);
+      } else {
+        hoverRef.current = null;
+        cvRef.current?.style.setProperty("cursor", "crosshair");
+      }
       if (aracRef.current === "bina") {
         try {
           const secili = (seciliRef.current.length ? seciliRef.current : import_paper.default.project.activeLayer.children).filter((x) => (x instanceof import_paper.default.Path || x instanceof import_paper.default.CompoundPath) && !x.data?.gecici);
@@ -52100,7 +52133,7 @@ function Editor(_props) {
       let p = e.point;
       const z = view.zoom;
       if (a === "select") {
-        const ht = tutamGrp.hitTest(p, { fill: true, tolerance: 8 / z });
+        const ht = tutamGrp.hitTest(p, { fill: true, stroke: true, tolerance: 8 / z });
         if (ht?.item?.data?.tutam) {
           tutamAd = String(ht.item.data.tutam);
           const tb = topBounds();
@@ -52638,7 +52671,7 @@ function Editor(_props) {
       try {
         const [did, sid] = aktifIdRef.current.split("|");
         if (did && sid && acikYaprakId)
-          Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", import_paper.default.project.exportJSON());
+          Dref.current.yuzYaz(did, acikYaprakId, acikYuz ?? "on", jsonAl());
       } catch {}
     }, 800);
     return () => window.clearInterval(id);
@@ -52795,6 +52828,45 @@ function Editor(_props) {
             g.stroke();
             g.restore();
           }
+          {
+            const sel = seciliRef.current.filter((x) => Boolean(x.parent));
+            if (sel.length) {
+              let bb = null;
+              for (const it of sel) {
+                try {
+                  bb = bb ? bb.unite(it.bounds) : it.bounds.clone();
+                } catch {}
+              }
+              if (bb) {
+                const a = v.projectToView(bb.topLeft), b = v.projectToView(bb.bottomRight);
+                g.save();
+                g.strokeStyle = "#4a7fc0";
+                g.lineWidth = 1.2;
+                g.setLineDash([6, 4]);
+                g.strokeRect(Math.round(a.x) + 0.5, Math.round(a.y) + 0.5, Math.round(b.x - a.x), Math.round(b.y - a.y));
+                g.restore();
+              }
+            }
+          }
+          {
+            const hv = hoverRef.current;
+            const sel = seciliRef.current;
+            let hedef = hv;
+            if (hedef && (sel.includes(hedef) || hedef.parent && sel.includes(hedef.parent)))
+              hedef = null;
+            if (hedef && !hedef.data?.gecici && !(hedef instanceof import_paper.default.Group)) {
+              try {
+                const b = hedef.bounds;
+                const a = v.projectToView(b.topLeft), bb = v.projectToView(b.bottomRight);
+                g.save();
+                g.strokeStyle = "rgba(74,127,192,0.55)";
+                g.lineWidth = 1;
+                g.setLineDash([4, 3]);
+                g.strokeRect(Math.round(a.x) + 0.5, Math.round(a.y) + 0.5, Math.round(bb.x - a.x), Math.round(bb.y - a.y));
+                g.restore();
+              } catch {}
+            }
+          }
         } catch {}
       }
       raf = requestAnimationFrame(ciz);
@@ -52805,9 +52877,29 @@ function Editor(_props) {
       cancelAnimationFrame(raf);
     };
   }, [acikSayfaId]);
+  function jsonAl() {
+    const tg = tutamGrpRef.current;
+    let eklendi = false;
+    try {
+      if (tg && tg.parent) {
+        tg.remove();
+        eklendi = true;
+      }
+    } catch {}
+    try {
+      return import_paper.default.project.exportJSON();
+    } finally {
+      try {
+        if (eklendi && tg)
+          import_paper.default.project.activeLayer.addChild(tg);
+      } catch {}
+    }
+  }
   function aracSec(a) {
     setArac(a);
     aracRef.current = a;
+    hoverRef.current = null;
+    cvRef.current?.style.setProperty("cursor", a === "select" ? "default" : "crosshair");
   }
   function boolein(op) {
     const sel = seciliRef.current.filter((x) => x instanceof import_paper.default.Path);
@@ -52971,7 +53063,7 @@ function Editor(_props) {
     if (!acikDefterId || !acikYaprakId)
       return;
     try {
-      const veri = import_paper.default.project.exportJSON();
+      const veri = jsonAl();
       onizlemeAl().then((onizleme) => Dref.current.yuzYaz(acikDefterId, acikYaprakId, acikYuz ?? "on", veri, onizleme));
     } catch {}
   }
