@@ -149,7 +149,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
     try { paper.project.activeLayer.addChild(tutamGrp); } catch { /* */ }
     tutamGrpRef.current = tutamGrp;
     const secimYenile = () => {
-      try { tutamGrp.removeChildren(); } catch { /* */ }
       const sel = seciliRef.current.filter((x) => Boolean((x as { parent?: unknown }).parent));
       const it = sel[0] as unknown as { fillColor?: paper.Color | null; strokeColor?: paper.Color | null; strokeWidth?: number } | undefined;
       setSecim(sel.length ? {
@@ -158,7 +157,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
         stroke: it?.strokeColor ? String((it.strokeColor as paper.Color).toCSS(true)) : "",
         sw: Number(it?.strokeWidth ?? 0) || 0,
       } : null);
-      if (!sel.length) { secimKutuRef.current.boyut = null; return; }
+      if (!sel.length) { secimKutuRef.current.boyut = null; tutamGoster(false); return; }
     };
     (view as unknown as { __secimYenile: () => void }).__secimYenile = secimYenile;
     yeniRef.current = secimYenile;
@@ -183,29 +182,56 @@ export function Editor(_props: { t?: (k: string) => string }) {
       for (const it of sel.slice(1)) b = b.unite(it.bounds);
       return b;
     };
-    /** seçim köşe tutamaçları — sadece görsel + sürükleme için (yasak değil, gizli katman) */
+    /** seçim köşe tutamaçları — sabit 7 nesne, her seferinde yeniden yaratılmaz (iz/performans) */
+    const TUTAM_ADLAR = ["tl", "tr", "bl", "br"] as const;
+    const tutamSekil: paper.Item[] = [];
+    const tutamZ = () => (view.zoom || 1);
+    const tutamOlustur = () => {
+      for (let i = 0; i < 4; i++) {
+        const k = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(0, 0, 10, 10), fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 2 });
+        k.data = { tutam: TUTAM_ADLAR[i] };
+        tutamGrp.addChild(k); tutamSekil.push(k);
+      }
+      const cizgi = new paper.Path.Line(new paper.Point(0, 0), new paper.Point(0, 0));
+      cizgi.strokeColor = new paper.Color("#4a7fc0"); cizgi.strokeWidth = 1; cizgi.opacity = 0.5; cizgi.data = { tutam: "rot" };
+      tutamGrp.addChild(cizgi); tutamSekil.push(cizgi);
+      const r = new paper.Path.Circle({ center: new paper.Point(0, 0), radius: 6, fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 2 });
+      r.data = { tutam: "rot" };
+      tutamGrp.addChild(r); tutamSekil.push(r);
+    };
+    tutamOlustur();
+    let tutamGorunur = true;
+    const tutamGoster = (g: boolean) => {
+      if (tutamGorunur === g) return;
+      tutamGorunur = g;
+      tutamGrp.visible = g;
+    };
+    tutamGoster(false);
     const tutamCiz = () => {
-      try { tutamGrp.removeChildren(); } catch { /* */ }
       const b = topBounds();
       secimKutuRef.current.boyut = b;
-      if (!b) return;
-      const z = view.zoom;
+      if (!b) { tutamGoster(false); return; }
+      tutamGoster(true);
+      const z = tutamZ();
       const kose: [number, number][] = [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]];
       for (let i = 0; i < 4; i++) {
         const [x, y] = kose[i]!;
-        const k = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(x - 5 / z, y - 5 / z, 10 / z, 10 / z), fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 2 / z });
-        k.data = { tutam: ["tl", "tr", "bl", "br"][i] };
-        tutamGrp.addChild(k);
+        const k = tutamSekil[i] as paper.Path;
+        k.bounds = new paper.Rectangle(x - 5 / z, y - 5 / z, 10 / z, 10 / z);
+        k.strokeWidth = 2 / z;
       }
-      // döndürme tutamacı: üst-orta noktanın 26px üstünde yuvarlak + bağlantı çizgisi
       const rx = b.center.x, ry = b.top - 26 / z;
-      const cizgi = new paper.Path.Line(new paper.Point(b.center.x, b.top), new paper.Point(rx, ry));
-      cizgi.strokeColor = new paper.Color("#4a7fc0"); cizgi.strokeWidth = 1 / z; cizgi.opacity = 0.5;
-      cizgi.data = { tutam: "rot" };
-      tutamGrp.addChild(cizgi);
-      const r = new paper.Path.Circle({ center: new paper.Point(rx, ry), radius: 6 / z, fillColor: "#ffffff", strokeColor: "#4a7fc0", strokeWidth: 2 / z });
-      r.data = { tutam: "rot" };
-      tutamGrp.addChild(r);
+      const cizgi = tutamSekil[4] as paper.Path;
+      cizgi.removeSegments();
+      cizgi.add(new paper.Point(b.center.x, b.top), new paper.Point(rx, ry));
+      cizgi.strokeWidth = 1 / z;
+      const r = tutamSekil[5] as paper.Path;
+      r.position = new paper.Point(rx, ry);
+      // yarıçapı ekran 6px'e sabitle (zoom değişirse ölçeklenir)
+      const mevcutR = r.bounds.width / 2 || 1;
+      const istenenR = 6 / z;
+      if (Math.abs(mevcutR - istenenR) > 0.001) r.scale(istenenR / mevcutR, new paper.Point(rx, ry));
+      r.strokeWidth = 2 / z;
     };
     /** seçim görünürken tutamaçları sürekli güncelle (taşıma/boyut değişiminde) */
     const tutamGuncelle = () => { tutamCiz(); };
