@@ -9,7 +9,7 @@ import { useDefterler, BOYUTLAR, KAGIT_SIRA, KAGIT_AD, IZGARA_ADIM, IZGARA_SIRA,
 import { overlayDongu } from "./engine/overlay";
 import { Kitaplik } from "./ui/Kitaplik";
 import { AracCubugu } from "./ui/AracCubugu";
-import { GRUPLAR, VARSAYILAN_RENK, VARSAYILAN_KALINLIK, type Arac } from "./model/araclar";
+import { GRUPLAR, VARSAYILAN_RENK, VARSAYILAN_KALINLIK, type Arac, type BinaMod } from "./model/araclar";
 import { snapTopla as snapToplaHaric, snapEksen, snapNokta as snapNoktaHaric, snapTasima as snapTasimaHaric, type SnapBaglam } from "./engine/snap";
 import { objeBul as objeBulHaric, topBounds as topBoundsHaric, stilOzeti } from "./engine/secim";
 import { Tutamlar, type TutamKatmani } from "./ui/Tutamlar";
@@ -40,6 +40,9 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const cvRef = useRef<HTMLCanvasElement | null>(null);
   const aracRef = useRef<Arac>("select");
   const [arac, setArac] = useState<Arac>("select");
+  const [binaMod, setBinaMod] = useState<BinaMod>("birlestir");
+  const binaModRef = useRef<BinaMod>("birlestir");
+  const [panoVar, setPanoVar] = useState(false);
   const [zoom, setZoom] = useState(100);
   // snap (nesneler arası yapışma) — varsayılan açık
   const [snapAcik, setSnapAcik] = useState(true);
@@ -87,6 +90,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   Dref.current = D;
   cizRenkRef.current = cizRenk;
   cizKalRef.current = cizKal;
+  binaModRef.current = binaMod;
   snapAcikRef.current = snapAcik;
   kagitRef.current = (duzYuz?.s.kagit ?? acikDefter?.desen ?? "noktali") as Kagit;
   izgaraAdimRef.current = IZGARA_ADIM[(acikDefter?.izgara ?? "orta") as Izgara] ?? 32;
@@ -271,42 +275,13 @@ export function Editor(_props: { t?: (k: string) => string }) {
           secimYenile(); tutamCiz(); kaydetGecmis(); kaydetBelge();
         }
       } else if (a === "bina") {
-        // Şekil Oluşturucu (Inkscape/Illustrator mantığı): seçili 2+ kapalı şekilde
-        // tıklanan bölgedeki şekiller birleşir; Alt+tıkla → kesişim bölgesini çıkar
-        const secili = (seciliRef.current.length ? seciliRef.current : paper.project.activeLayer.children).filter((x) => (x instanceof paper.Path || x instanceof paper.CompoundPath) && !x.data?.gecici) as paper.Path[];
+        // Şekil Oluşturucu: seçili moda göre (Birleştir/Çıkar/Kesiştir/Dışla) tıklanan noktadaki şekillere uygula
+        const secili = (seciliRef.current.length ? seciliRef.current : paper.project.activeLayer.children)
+          .filter((x) => (x instanceof paper.Path || x instanceof paper.CompoundPath) && !x.data?.gecici) as paper.Path[];
         const icinde = secili.filter((it) => {
           try { return (it as unknown as { contains?: (pt: paper.Point) => boolean }).contains?.(p) ?? false; } catch { return false; }
         });
-        if (icinde.length >= 2) {
-          try {
-            if (altBasiliRef.current) {
-              // kesişim bölgesini hepsinden çıkar
-              const kes = icinde[0]!.clone({ insert: false }) as paper.Path;
-              let k: paper.Path = kes;
-              for (const s of icinde.slice(1)) { const n = k.intersect(s, { insert: false }) as paper.Path; if (n) k = n; }
-              if (k && k !== kes) kes.remove();
-              for (const s of icinde) { try { s.subtract(k, { insert: true }); } catch { /* */ } }
-              try { k.remove(); } catch { /* */ }
-              secimYenile(); tutamCiz(); kaydetGecmis(); kaydetBelge();
-            } else {
-              // birleştir (union), orijinalleri kaldır, birleşik sonucu seç
-              let b: paper.Path = icinde[0]!;
-              try {
-                for (const s of icinde.slice(1)) { const n = b.unite(s, { insert: false }) as paper.Path; if (n) b = n; }
-              } catch { /* */ }
-              if (b && !icinde.includes(b)) {
-                b.strokeColor = icinde[0]!.strokeColor; b.strokeWidth = icinde[0]!.strokeWidth;
-                if (icinde[0]!.fillColor) b.fillColor = icinde[0]!.fillColor;
-              }
-              // birleşik sonuç projeye eklenmemiş olabilir (insert:false) — ekle
-              if (b && !b.parent) paper.project.activeLayer.addChild(b);
-              for (const s of icinde) { try { s.remove(); } catch { /* */ } }
-              seciliRef.current = seciliRef.current.filter((x) => !icinde.includes(x as unknown as paper.Path));
-              if (b) seciliRef.current = [b, ...seciliRef.current];
-              secimYenile(); tutamCiz(); kaydetGecmis(); kaydetBelge();
-            }
-          } catch (er) { console.error("bina", er); }
-        }
+        if (icinde.length >= 2) binaUygula(binaModRef.current, icinde);
       } else if (a === "text") {
         const sp = snapNokta(p);
         const vp = view.projectToView(sp);
@@ -688,23 +663,60 @@ export function Editor(_props: { t?: (k: string) => string }) {
     hoverRef.current = null;
     cvRef.current?.style.setProperty("cursor", a === "select" ? "default" : "crosshair");
   }
-  function boolein(op: "unite" | "subtract" | "intersect" | "exclude") {
-    const sel = seciliRef.current.filter((x) => x instanceof paper.Path) as paper.Path[];
-    if (sel.length < 2) return;
+  /** Şekil Oluşturucu: verilen şekillere seçili modu uygula → tek sonuç seç */
+  function binaUygula(mod: BinaMod, sekiller: paper.Path[]): boolean {
+    if (sekiller.length < 2) return false;
     try {
-      const sonuc = op === "subtract" ? (sel[0] as paper.Path)[op](sel[1]!, { insert: true })
-        : op === "intersect" ? (sel[0] as paper.Path).intersect(sel.slice(1), { insert: true })
-        : op === "unite" ? (sel[0] as paper.Path).unite(sel.slice(1), { insert: true })
-        : (sel[0] as paper.Path).exclude(sel.slice(1), { insert: true });
-      if (!sonuc) return;
-      // sonuc tek path/compound olabilir; bazi path'ler sonucta kalabilir — kaldir
-      sel.slice(1).forEach((s) => { try { s.remove(); } catch { /* */ } });
-      // unite sonrasi ilk path sonuca donusmus olabilir
-      seciliRef.current = [sonuc as unknown as paper.Item];
+      const alt = sekiller[0]!;
+      const stil = { strokeColor: alt.strokeColor, strokeWidth: alt.strokeWidth, fillColor: alt.fillColor };
+      let sonuc: paper.Path | null = null;
+      if (mod === "birlestir") {
+        let b: paper.Path = alt;
+        for (const s of sekiller.slice(1)) { const n = b.unite(s, { insert: false }) as paper.Path; if (n) b = n; }
+        sonuc = b;
+      } else if (mod === "kestir") {
+        let b: paper.Path = alt.clone({ insert: false }) as paper.Path;
+        let bos = false;
+        for (const s of sekiller.slice(1)) {
+          const n = b.intersect(s, { insert: false }) as paper.Path | null;
+          if (!n) { bos = true; break; }
+          b = n;
+        }
+        if (!bos) sonuc = b;
+      } else if (mod === "cikar") {
+        // üstteki (en son) şekli, alttakilerin birleşiminden çıkar
+        const ust = sekiller[sekiller.length - 1]!;
+        const altlar = sekiller.slice(0, -1);
+        let b: paper.Path = altlar[0]!;
+        for (const s of altlar.slice(1)) { const n = b.unite(s, { insert: false }) as paper.Path; if (n) b = n; }
+        sonuc = b.subtract(ust, { insert: false }) as paper.Path | null;
+      } else {
+        // disla: XOR
+        let b: paper.Path = alt;
+        for (const s of sekiller.slice(1)) { const n = b.exclude(s, { insert: false }) as paper.Path; if (n) b = n; }
+        sonuc = b;
+      }
+      if (!sonuc) return false;
+      if (!sonuc.parent) paper.project.activeLayer.addChild(sonuc);
+      try {
+        sonuc.strokeColor = stil.strokeColor;
+        sonuc.strokeWidth = stil.strokeWidth;
+        if (stil.fillColor) sonuc.fillColor = stil.fillColor;
+      } catch { /* */ }
+      for (const s of sekiller) { if (s !== sonuc) { try { s.remove(); } catch { /* */ } } }
+      seciliRef.current = [sonuc];
       yeniRef.current();
       (paper.view as unknown as { __kaydet?: () => void }).__kaydet?.();
       (paper.view as unknown as { __kaydetBelge?: () => void }).__kaydetBelge?.();
-    } catch (e) { console.error("boolein", e); }
+      return true;
+    } catch (e) { console.error("bina", e); return false; }
+  }
+  /** Şekil modu butonu: modu seç; 2+ seçili varsa seçili şekillere hemen uygula */
+  function binaModSec(m: BinaMod) {
+    setBinaMod(m);
+    binaModRef.current = m;
+    const sel = seciliRef.current.filter((x) => x instanceof paper.Path || x instanceof paper.CompoundPath) as paper.Path[];
+    if (sel.length >= 2) binaUygula(m, sel);
   }
   /** Bileşik (compound) path'i parçalarına ayır */
   function ayir() {
@@ -870,6 +882,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     });
     yeniRef.current();
     (paper.view as unknown as { __kaydet?: () => void }).__kaydet?.();
+    (paper.view as unknown as { __kaydetBelge?: () => void }).__kaydetBelge?.();
   }
   /** seçili nesneleri hizala (2+ seçim): sol/orta/sağ/üst/orta/alt */
   function hizala(yon: "sol" | "ortaY" | "sag" | "ust" | "ortaX" | "alt") {
@@ -890,12 +903,13 @@ export function Editor(_props: { t?: (k: string) => string }) {
     }
     yeniRef.current();
     (paper.view as unknown as { __kaydet?: () => void }).__kaydet?.();
-    (paper.view as unknown as { __secimYenile?: () => void }).__secimYenile?.();
+    (paper.view as unknown as { __kaydetBelge?: () => void }).__kaydetBelge?.();
   }
   /** z sırası: seçiliyi öne getir / arkaya gönder */
   function zSira(yon: "one" | "arka") {
     seciliRef.current.forEach((it) => { try { if (yon === "one") it.bringToFront(); else it.sendToBack(); } catch { /* */ } });
     (paper.view as unknown as { __kaydet?: () => void }).__kaydet?.();
+    (paper.view as unknown as { __kaydetBelge?: () => void }).__kaydetBelge?.();
   }
   /** seçilileri panoya kopyala (exportJSON çıktısı) */
   function kopyala() {
@@ -904,6 +918,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
     try {
       const cocuklar = sel.map((it) => { try { return it.exportJSON({ asString: false } as unknown as { asString: boolean }); } catch { return null; } }).filter(Boolean);
       panoRef.current = JSON.stringify([["Layer", { applyMatrix: true, children: cocuklar }]]);
+      setPanoVar(true);
     } catch { /* */ }
   }
   /** panodan yapıştır (12px kaydırılmış, seçili olur) */
@@ -1133,7 +1148,9 @@ export function Editor(_props: { t?: (k: string) => string }) {
             oneGetir={() => zSira("one")}
             arkayaGonder={() => zSira("arka")}
             hizala={hizala}
-            boolein={boolein}
+            binaMod={binaMod}
+            binaModSec={binaModSec}
+            panoVar={panoVar}
             cizRenk={cizRenk}
             renkSec={(c) => { setCizRenk(c); cizRenkRef.current = c; if (seciliRef.current.length) stilUygula(c, undefined); }}
             cizKal={cizKal}

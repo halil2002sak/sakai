@@ -746,7 +746,7 @@
   position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 40;
   display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px;
   border-radius: 20px; background: var(--panel); border: 1px solid var(--line-2);
-  overflow-x: auto; max-width: calc(100% - 40px);
+  overflow: visible; max-width: calc(100% - 40px); white-space: nowrap;
 }
 .geo-df-duzbar .geo-tool { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0; }
 .geo-df-duzbar .geo-tool:hover { background: var(--panel-2); color: var(--text); }
@@ -951,3 +951,17 @@
 /* Moveable kontrol kutusu hedefin kardeşi: kutu içi tıklamalar tuvale geçsin, kontroller tıklanabilir olsun */
 .geo-df-tuval .moveable-control-box { pointer-events: none; }
 .geo-df-tuval .moveable-control { pointer-events: auto; }
+
+/* --- Şekil Oluşturucu mod şeridi (ayraçlı) --- */
+.geo-df-duzbar .geo-df-binamodlar {
+  padding-left: 5px; margin-left: 1px; border-left: 1px solid var(--line-2);
+}
+.geo-df-duzbar .geo-df-binamodlar .geo-tool { font-size: 15px; }
+
+/* --- Hizala açılır menüsü (çubuğun üstünde 3x2) --- */
+.geo-df-hizala { position: relative; display: flex; align-items: center; }
+.geo-df-hizala-menu {
+  position: absolute; bottom: calc(100% + 10px); right: -6px; z-index: 50;
+  display: grid; grid-template-columns: repeat(3, 30px); gap: 2px; padding: 4px;
+  border-radius: 10px; background: var(--panel); border: 1px solid var(--line-2);
+}

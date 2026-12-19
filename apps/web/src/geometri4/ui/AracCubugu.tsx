@@ -1,9 +1,22 @@
-// geometri4/ui/AracCubugu.tsx — düzenleme araç çubuğu (araçlar, snap, kağıt, geçmiş, hizalama, renk/kalınlık, bitir)
-import { Magnet, Undo2, Redo2, Trash2, X } from "lucide-react";
-import { GRUPLAR, PALETTE, type Arac } from "../model/araclar";
+// geometri4/ui/AracCubugu.tsx — düzenleme araç çubuğu
+// Düzen: [Seçim] [Çizim] [Biçimle] → [Şekil Oluşturucu modları] | [Yapıştırma · Kâğıt] [Geri/Yinele]
+//        [Seçiliye işlem: Sil · Kopyala · Öne · Arkaya · Hizala ▾] [Yapıştır] | [Renk] [Kalınlık] | [Temizle] [✓ Bitir]
+import { useEffect, useRef, useState } from "react";
+import { Magnet, Undo2, Redo2, Trash2, X, AlignCenterHorizontal } from "lucide-react";
+import { GRUPLAR, PALETTE, BINA_MODLAR, type Arac, type BinaMod } from "../model/araclar";
 import { KAGIT_AD, type Kagit } from "../state/useDefterler";
 
 export type SecimOzet = { adet: number; fill: string; stroke: string; sw: number } | null;
+type HizaYon = "sol" | "ortaY" | "sag" | "ust" | "ortaX" | "alt";
+
+const HIZALAR: { yon: HizaYon; ad: string; simge: string }[] = [
+  { yon: "sol", ad: "Sola hizala", simge: "⇤" },
+  { yon: "ortaY", ad: "Yatay ortala", simge: "⇔" },
+  { yon: "sag", ad: "Sağa hizala", simge: "⇥" },
+  { yon: "ust", ad: "Üste hizala", simge: "⤒" },
+  { yon: "ortaX", ad: "Dikey ortala", simge: "⇕" },
+  { yon: "alt", ad: "Alta hizala", simge: "⤓" },
+];
 
 export function AracCubugu(props: {
   arac: Arac;
@@ -13,6 +26,11 @@ export function AracCubugu(props: {
   kagit: Kagit;
   kagitDegistir: () => void;
   secim: SecimOzet;
+  binaMod: BinaMod;
+  /** modu seç; 2+ seçili varsa seçiliye hemen uygular */
+  binaModSec: (m: BinaMod) => void;
+  /** panoda kopyalanmış öğe var mı */
+  panoVar: boolean;
   geriAl: () => void;
   yinele: () => void;
   sil: () => void;
@@ -20,8 +38,7 @@ export function AracCubugu(props: {
   yapistir: () => void;
   oneGetir: () => void;
   arkayaGonder: () => void;
-  hizala: (yon: "sol" | "ortaY" | "sag" | "ust" | "ortaX" | "alt") => void;
-  boolein: (op: "unite" | "subtract" | "intersect" | "exclude") => void;
+  hizala: (yon: HizaYon) => void;
   cizRenk: string;
   renkSec: (c: string) => void;
   cizKal: number;
@@ -31,16 +48,50 @@ export function AracCubugu(props: {
 }) {
   const p = props;
   const kagitIkon = (k: Kagit) => (k === "noktali" ? "⋮" : k === "kareli" ? "▦" : k === "cizgili" ? "≡" : k === "axonometrik" ? "◈" : "▢");
+  const secimVar = Boolean(p.secim && p.secim.adet > 0);
+  const coklu = Boolean(p.secim && p.secim.adet >= 2);
+
+  // --- Hizala açılır menüsü (dışarı tık / Esc kapat)
+  const [hizalaAcik, setHizalaAcik] = useState(false);
+  const hizalaRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!hizalaAcik) return;
+    const kapat = (ev: PointerEvent) => { if (!hizalaRef.current?.contains(ev.target as Node)) setHizalaAcik(false); };
+    const esc = (ev: KeyboardEvent) => { if (ev.key === "Escape") setHizalaAcik(false); };
+    document.addEventListener("pointerdown", kapat, true);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", kapat, true);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [hizalaAcik]);
+  // seçim bittiğinde menü açık kalmasın
+  useEffect(() => { if (!coklu) setHizalaAcik(false); }, [coklu]);
+
   return (
     <div className="geo-df-duzbar">
       {GRUPLAR.map((g) => (
-        <div key={g.ad} className="geo-df-aracgrup" title={g.ad}>
+        <div key={g.ad} className="geo-df-aracgrup" role="group" aria-label={g.ad} title={g.ad}>
           {g.araclar.map((a) => (
             <button key={a.id} type="button" className="geo-tool" data-on={p.arac === a.id ? 1 : 0}
               title={`${a.ad} (${a.tus})`} aria-label={a.ad} onClick={() => p.aracSec(a.id)}>{a.ikon}</button>
           ))}
         </div>
       ))}
+
+      {/* Şekil Oluşturucu modları: araç seçiliyken ya da 2+ seçim varken görünür */}
+      {(p.arac === "bina" || coklu) && (
+        <div className="geo-df-aracgrup geo-df-binamodlar" role="group" aria-label="Şekil Oluşturucu modu"
+          title={coklu ? "Şekil modu — seçili şekillere uygula" : "Şekil oluşturucu modu"}>
+          {BINA_MODLAR.map((m) => (
+            <button key={m.id} type="button" className="geo-tool geo-df-modbtn" data-on={p.binaMod === m.id ? 1 : 0}
+              title={`${m.ad} — ${m.ipucu}`} aria-label={m.ad} onClick={() => p.binaModSec(m.id)}>
+              <span className="geo-df-yaz">{m.simge}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       <span className="geo-df-aracayir" />
       <div className="geo-df-aracgrup">
         <button type="button" className="geo-tool" title="Yapıştırma (snap) — Aç/Kapa" aria-label="Yapıştırma" data-on={p.snapAcik ? 1 : 0}
@@ -52,33 +103,35 @@ export function AracCubugu(props: {
         <button type="button" className="geo-tool" title="Geri al (Ctrl+Z)" aria-label="Geri al" onClick={p.geriAl}><Undo2 size={16} /></button>
         <button type="button" className="geo-tool" title="Yinele (Ctrl+Shift+Z)" aria-label="Yinele" onClick={p.yinele}><Redo2 size={16} /></button>
       </div>
-      {p.secim && p.secim.adet > 0 && (
+
+      {secimVar && (
         <div className="geo-df-aracgrup">
           <button type="button" className="geo-tool" title="Seçilileri sil (Del)" aria-label="Seçilileri sil" onClick={p.sil}><Trash2 size={15} /></button>
           <button type="button" className="geo-tool" title="Kopyala (Ctrl+C)" aria-label="Kopyala" onClick={p.kopyala}><span className="geo-df-yaz">⧉</span></button>
-          <button type="button" className="geo-tool" title="Yapıştır (Ctrl+V)" aria-label="Yapıştır" onClick={p.yapistir}><span className="geo-df-yaz">📋</span></button>
           <button type="button" className="geo-tool" title="Öne getir" aria-label="Öne getir" onClick={p.oneGetir}><span className="geo-df-yaz">↑</span></button>
           <button type="button" className="geo-tool" title="Arkaya gönder" aria-label="Arkaya gönder" onClick={p.arkayaGonder}><span className="geo-df-yaz">↓</span></button>
+          {coklu && (
+            <div className="geo-df-hizala" ref={hizalaRef}>
+              <button type="button" className="geo-tool" title="Hizala" aria-label="Hizala" data-on={hizalaAcik ? 1 : 0}
+                onClick={() => setHizalaAcik((v) => !v)}><AlignCenterHorizontal size={16} /></button>
+              {hizalaAcik && (
+                <div className="geo-df-hizala-menu" role="menu" aria-label="Hizalama yönü">
+                  {HIZALAR.map((h) => (
+                    <button key={h.yon} type="button" className="geo-tool" role="menuitem" title={h.ad} aria-label={h.ad}
+                      onClick={() => { p.hizala(h.yon); setHizalaAcik(false); }}><span className="geo-df-yaz">{h.simge}</span></button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
-      {p.secim && p.secim.adet >= 2 && (
+      {p.panoVar && (
         <div className="geo-df-aracgrup">
-          <button type="button" className="geo-tool" title="Sola hizala" aria-label="Sola hizala" onClick={() => p.hizala("sol")}><span className="geo-df-yaz">⇤</span></button>
-          <button type="button" className="geo-tool" title="Yatay ortala" aria-label="Yatay ortala" onClick={() => p.hizala("ortaY")}><span className="geo-df-yaz">⇔</span></button>
-          <button type="button" className="geo-tool" title="Sağa hizala" aria-label="Sağa hizala" onClick={() => p.hizala("sag")}><span className="geo-df-yaz">⇥</span></button>
-          <button type="button" className="geo-tool" title="Üste hizala" aria-label="Üste hizala" onClick={() => p.hizala("ust")}><span className="geo-df-yaz">⤒</span></button>
-          <button type="button" className="geo-tool" title="Dikey ortala" aria-label="Dikey ortala" onClick={() => p.hizala("ortaX")}><span className="geo-df-yaz">⇕</span></button>
-          <button type="button" className="geo-tool" title="Alta hizala" aria-label="Alta hizala" onClick={() => p.hizala("alt")}><span className="geo-df-yaz">⤓</span></button>
+          <button type="button" className="geo-tool" title="Yapıştır (Ctrl+V)" aria-label="Yapıştır" onClick={p.yapistir}><span className="geo-df-yaz">📋</span></button>
         </div>
       )}
-      {p.secim && p.secim.adet >= 2 && (
-        <div className="geo-df-aracgrup">
-          <button type="button" className="geo-tool" title="Birleştir (2+ seç)" aria-label="Birleştir" onClick={() => { if (p.secim!.adet >= 2) p.boolein("unite"); }}><span className="geo-df-yaz">∪</span></button>
-          <button type="button" className="geo-tool" title="Çıkar (2+ seç)" aria-label="Çıkar" onClick={() => { if (p.secim!.adet >= 2) p.boolein("subtract"); }}><span className="geo-df-yaz">−</span></button>
-          <button type="button" className="geo-tool" title="Kesiştir (2+ seç)" aria-label="Kesiştir" onClick={() => { if (p.secim!.adet >= 2) p.boolein("intersect"); }}><span className="geo-df-yaz">∩</span></button>
-          <button type="button" className="geo-tool" title="Dışla (2+ seç)" aria-label="Dışla" onClick={() => { if (p.secim!.adet >= 2) p.boolein("exclude"); }}><span className="geo-df-yaz">⊥</span></button>
-        </div>
-      )}
+
       <span className="geo-df-aracayir" />
       <div className="geo-df-aracgrup geo-df-renkler" role="group" aria-label="Çizgi rengi">
         {PALETTE.map((c) => (
