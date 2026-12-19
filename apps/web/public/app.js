@@ -51432,6 +51432,16 @@ var BOYUTLAR = {
   A4: { w: 794, h: 1123, ad: "A4 · 210×297" },
   A5: { w: 559, h: 794, ad: "A5 · 148×210" }
 };
+var IZGARA_ADIM = { kucuk: 24, orta: 32, buyuk: 48 };
+var IZGARA_SIRA = ["kucuk", "orta", "buyuk"];
+var IZGARA_AD = { kucuk: "Küçük", orta: "Orta", buyuk: "Büyük" };
+function sayfaOlcusu(boyut = "A4", izgara = "orta") {
+  const st = IZGARA_ADIM[izgara] ?? 32;
+  const oran = BOYUTLAR[boyut] ?? BOYUTLAR.A4;
+  const h = Math.max(st, Math.round(oran.h / st) * st);
+  const w = Math.max(st, Math.round(oran.w / oran.h * h / st) * st);
+  return { w, h };
+}
 var KAGIT_SIRA = ["noktali", "kareli", "cizgili", "axonometrik", "bos"];
 var KAGIT_AD = { noktali: "Noktalı", kareli: "Kareli", cizgili: "Çizgili", axonometrik: "Aksonometrik", bos: "Boş" };
 var MIN_YAPRAK = 1;
@@ -51505,6 +51515,7 @@ function useDefterler() {
       renk: secenek?.renk || RENKLER[defterler.length % RENKLER.length],
       boyut: secenek?.boyut ?? "A4",
       desen,
+      izgara: secenek?.izgara ?? "orta",
       yapraklar
     };
     setDefterler((ds) => [...ds, d]);
@@ -51631,7 +51642,8 @@ function Editor(_props) {
   const [rafYenidenAd, setRafYenidenAd] = import_react20.useState(null);
   const acikDefter = D.defterler.find((d) => d.id === acikDefterId) ?? null;
   const boyutTanim = BOYUTLAR[acikDefter?.boyut ?? "A4"];
-  const { w: BOYUT, h: BOYUT_H } = boyutTanim;
+  const olcu = sayfaOlcusu(acikDefter?.boyut ?? "A4", acikDefter?.izgara ?? "orta");
+  const { w: BOYUT, h: BOYUT_H } = olcu;
   const duzYuz = acikDefter?.yapraklar.flatMap((y) => [{ yid: y.id, yuz: "on", s: y.on }, { yid: y.id, yuz: "arka", s: y.arka }]).find((x) => x.s.id === duzenlenen) ?? null;
   const acikYaprakId = duzYuz?.yid ?? null;
   const acikYuz = duzYuz?.yuz ?? null;
@@ -51649,6 +51661,7 @@ function Editor(_props) {
   const altBasiliRef = import_react20.useRef(false);
   const shiftBasiliRef = import_react20.useRef(false);
   const kagitRef = import_react20.useRef("noktali");
+  const izgaraAdimRef = import_react20.useRef(32);
   const panoRef = import_react20.useRef(null);
   const [cizRenk, setCizRenk] = import_react20.useState(VARSAYILAN_RENK);
   const [cizKal, setCizKal] = import_react20.useState(VARSAYILAN_KALINLIK);
@@ -51672,6 +51685,7 @@ function Editor(_props) {
   cizKalRef.current = cizKal;
   snapAcikRef.current = snapAcik;
   kagitRef.current = duzYuz?.s.kagit ?? acikDefter?.desen ?? "noktali";
+  izgaraAdimRef.current = IZGARA_ADIM[acikDefter?.izgara ?? "orta"] ?? 32;
   const seciliRef = import_react20.useRef([]);
   const cizenRef = import_react20.useRef(null);
   const basRef = import_react20.useRef(null);
@@ -51885,7 +51899,7 @@ function Editor(_props) {
       const kilX = [], kilY = [];
       const kg = kagitRef.current;
       const desenli = kg === "noktali" || kg === "kareli" || kg === "axonometrik";
-      const st = 32, sty = kg === "axonometrik" ? 32 * 0.8660254 : 32;
+      const st = izgaraAdimRef.current, sty = kg === "axonometrik" ? st * 0.8660254 : st;
       if (desenli) {
         const tx = Math.round(p.x / st) * st, ty = Math.round(p.y / sty) * sty;
         if (Math.abs(tx - p.x) < tol) {
@@ -51946,7 +51960,7 @@ function Editor(_props) {
       const kilX = [], kilY = [];
       const kg = kagitRef.current;
       const desenli = kg === "noktali" || kg === "kareli" || kg === "axonometrik";
-      const st = 32, sty = kg === "axonometrik" ? 32 * 0.8660254 : 32;
+      const st = izgaraAdimRef.current, sty = kg === "axonometrik" ? st * 0.8660254 : st;
       if (desenli) {
         const tx = Math.round(b.left / st) * st, dX = tx - b.left;
         if (Math.abs(dX) > 0.01 && Math.abs(dX) < tol) {
@@ -52649,7 +52663,7 @@ function Editor(_props) {
         try {
           const v = import_paper.default.view;
           const kg = kagitRef.current;
-          const step = 32 * v.zoom;
+          const step = izgaraAdimRef.current * v.zoom;
           const o = v.projectToView(new import_paper.default.Point(0, 0));
           if (kg === "noktali") {
             if (step >= 8) {
@@ -53136,7 +53150,7 @@ function Editor(_props) {
             /* @__PURE__ */ jsx_runtime20.jsxs("button", {
               type: "button",
               className: "geo-raf-yeni",
-              onClick: () => setDefterForm({ ad: "", aciklama: "", renk: PALETTE[1], boyut: "A4", desen: "noktali", yaprak: MIN_YAPRAK }),
+              onClick: () => setDefterForm({ ad: "", aciklama: "", renk: PALETTE[1], boyut: "A4", desen: "noktali", izgara: "orta", yaprak: MIN_YAPRAK }),
               children: [
                 /* @__PURE__ */ jsx_runtime20.jsx(Plus, {
                   size: 15
@@ -53289,7 +53303,7 @@ function Editor(_props) {
             onClick: (e) => e.stopPropagation(),
             onSubmit: (e) => {
               e.preventDefault();
-              D.defterEkle({ ad: form.ad, aciklama: form.aciklama, renk: form.renk, boyut: form.boyut, desen: form.desen, yaprakSayisi: form.yaprak });
+              D.defterEkle({ ad: form.ad, aciklama: form.aciklama, renk: form.renk, boyut: form.boyut, desen: form.desen, izgara: form.izgara, yaprakSayisi: form.yaprak });
               setDefterForm(null);
             },
             children: [
@@ -53378,6 +53392,28 @@ function Editor(_props) {
                           onClick: () => setDefterForm({ ...form, desen: k }),
                           children: KAGIT_AD[k]
                         }, k))
+                      })
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime20.jsxs("div", {
+                    children: [
+                      /* @__PURE__ */ jsx_runtime20.jsx("span", {
+                        className: "geo-raf-form-lbl",
+                        children: "Desen boyutu"
+                      }),
+                      /* @__PURE__ */ jsx_runtime20.jsx("div", {
+                        className: "geo-raf-form-sec",
+                        children: IZGARA_SIRA.map((z) => /* @__PURE__ */ jsx_runtime20.jsxs("button", {
+                          type: "button",
+                          "data-on": form.izgara === z ? 1 : 0,
+                          onClick: () => setDefterForm({ ...form, izgara: z }),
+                          children: [
+                            IZGARA_AD[z],
+                            " (",
+                            IZGARA_ADIM[z],
+                            "px)"
+                          ]
+                        }, z))
                       })
                     ]
                   }),

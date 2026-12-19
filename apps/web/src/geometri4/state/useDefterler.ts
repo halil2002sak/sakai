@@ -7,12 +7,30 @@ const LS = "sakai_defterler";
 export const SAYFA_W = 794;
 export const SAYFA_H = 1123;
 
-/** defter boyutlari (px, 96dpi) */
+/** defter boyutlari (kağıt oranlari) */
 export type Boyut = "A4" | "A5";
 export const BOYUTLAR: Record<Boyut, { w: number; h: number; ad: string }> = {
   A4: { w: 794, h: 1123, ad: "A4 · 210×297" },
   A5: { w: 559, h: 794, ad: "A5 · 148×210" },
 };
+
+/** desen kutusu (ızgarа) buyuklugu — px adimi */
+export type Izgara = "kucuk" | "orta" | "buyuk";
+export const IZGARA_ADIM: Record<Izgara, number> = { kucuk: 24, orta: 32, buyuk: 48 };
+export const IZGARA_SIRA: Izgara[] = ["kucuk", "orta", "buyuk"];
+export const IZGARA_AD: Record<Izgara, string> = { kucuk: "Küçük", orta: "Orta", buyuk: "Büyük" };
+
+/**
+ * Sayfa px olcusu: kağıt oranini koruyarak izgara adiminin TAM KATINA yuvarlanir.
+ * Böylece kutular sıfıra sıfır dağılır (kenarda kesirli kutu kalmaz).
+ */
+export function sayfaOlcusu(boyut: Boyut = "A4", izgara: Izgara = "orta"): { w: number; h: number } {
+  const st = IZGARA_ADIM[izgara] ?? 32;
+  const oran = BOYUTLAR[boyut] ?? BOYUTLAR.A4;
+  const h = Math.max(st, Math.round(oran.h / st) * st);
+  const w = Math.max(st, Math.round((oran.w / oran.h) * h / st) * st);
+  return { w, h };
+}
 
 export type Kagit = "bos" | "noktali" | "kareli" | "cizgili" | "axonometrik";
 
@@ -45,6 +63,8 @@ export type Defter = {
   boyut?: Boyut;
   /** yaprak deseni (default noktali) — olustururken secilir */
   desen?: Kagit;
+  /** desen kutusu boyu (default orta = 32px) — olustururken secilir */
+  izgara?: Izgara;
   yapraklar: Yaprak[];
 };
 
@@ -114,7 +134,7 @@ export function useDefterler() {
   }, [defterler]);
 
   /** yeni defter: boyut + desen + yaprak sayisi (min 3) — sonradan degismez */
-  const defterEkle = useCallback((secenek?: { ad?: string; aciklama?: string; renk?: string; boyut?: Boyut; desen?: Kagit; yaprakSayisi?: number }) => {
+  const defterEkle = useCallback((secenek?: { ad?: string; aciklama?: string; renk?: string; boyut?: Boyut; desen?: Kagit; izgara?: Izgara; yaprakSayisi?: number }) => {
     const desen: Kagit = secenek?.desen ?? "noktali";
     const sayi = Math.max(MIN_YAPRAK, Math.min(40, Math.round(secenek?.yaprakSayisi ?? MIN_YAPRAK)));
     const yapraklar: Yaprak[] = [];
@@ -126,6 +146,7 @@ export function useDefterler() {
       renk: secenek?.renk || RENKLER[defterler.length % RENKLER.length]!,
       boyut: secenek?.boyut ?? "A4",
       desen,
+      izgara: secenek?.izgara ?? "orta",
       yapraklar,
     };
     setDefterler((ds) => [...ds, d]);

@@ -6,7 +6,7 @@ import {
   Undo2, Redo2, ZoomIn, ZoomOut, Download, PanelLeft, PanelRight, Maximize2, Magnet,
   Plus, X, FilePlus2, Image as ImageIcon, FolderOpen, ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Trash2, BookOpen, Minus, Combine, PaintBucket,
 } from "lucide-react";
-import { useDefterler, BOYUTLAR, KAGIT_SIRA, KAGIT_AD, MIN_YAPRAK, type Kagit, type Boyut } from "./state/useDefterler";
+import { useDefterler, BOYUTLAR, KAGIT_SIRA, KAGIT_AD, IZGARA_ADIM, IZGARA_SIRA, IZGARA_AD, MIN_YAPRAK, sayfaOlcusu, type Kagit, type Boyut, type Izgara } from "./state/useDefterler";
 
 type Arac = "select" | "rect" | "ellipse" | "text" | "line" | "arrow" | "pen" | "eraser" | "bina" | "boya";
 
@@ -46,13 +46,14 @@ export function Editor(_props: { t?: (k: string) => string }) {
   // kapak kapaliyken hangi dis yuz gorunur: on kapak | arka kapak
   const [kapakYuz, setKapakYuz] = useState<"on" | "arka">("on");
   // kitaplik: yeni defter formu (modal kart) + sag tik menüsü
-  const [defterForm, setDefterForm] = useState<{ ad: string; aciklama: string; renk: string; boyut: Boyut; desen: Kagit; yaprak: number } | null>(null);
+  const [defterForm, setDefterForm] = useState<{ ad: string; aciklama: string; renk: string; boyut: Boyut; desen: Kagit; izgara: Izgara; yaprak: number } | null>(null);
   const [rafMenu, setRafMenu] = useState<{ defterId: string; x: number; y: number } | null>(null);
   const [rafYenidenAd, setRafYenidenAd] = useState<{ defterId: string; ad: string } | null>(null);
   const acikDefter = D.defterler.find((d) => d.id === acikDefterId) ?? null;
   // sayfa olcusu defter boyutuna gore (A4 / A5)
   const boyutTanim = BOYUTLAR[acikDefter?.boyut ?? "A4"];
-  const BOYUT = boyutTanim.w, BOYUT_H = boyutTanim.h;
+  const olcu = sayfaOlcusu(acikDefter?.boyut ?? "A4", (acikDefter?.izgara ?? "orta") as Izgara);
+  const BOYUT = olcu.w, BOYUT_H = olcu.h;
   const duzYuz = acikDefter?.yapraklar.flatMap((y) => [{ yid: y.id, yuz: "on" as const, s: y.on }, { yid: y.id, yuz: "arka" as const, s: y.arka }]).find((x) => x.s.id === duzenlenen) ?? null;
   // aktif yuzun yaprak id'si + on/arka
   const acikYaprakId = duzYuz?.yid ?? null;
@@ -77,6 +78,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   /** Shift basılıyken boyutlandırmada oran kilidi (kare/daire) */
   const shiftBasiliRef = useRef(false);
   const kagitRef = useRef<Kagit>("noktali");
+  const izgaraAdimRef = useRef<number>(32);
   // kopyala/yapıştır panosu (JSON dizi)
   const panoRef = useRef<string | null>(null);
   // çizim stili: renk + kalınlık (yeni şekillere uygulanır; seçiliyse seçililere)
@@ -105,6 +107,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   cizKalRef.current = cizKal;
   snapAcikRef.current = snapAcik;
   kagitRef.current = (duzYuz?.s.kagit ?? acikDefter?.desen ?? "noktali") as Kagit;
+  izgaraAdimRef.current = IZGARA_ADIM[(acikDefter?.izgara ?? "orta") as Izgara] ?? 32;
   const seciliRef = useRef<paper.Item[]>([]);
   const cizenRef = useRef<paper.Path | null>(null);
   const basRef = useRef<paper.Point | null>(null);
@@ -281,7 +284,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
       // grid'i ezmesin — merkez 561.5 gibi kesirli değerler "kayma" gibi görünüyordu)
       const kg = kagitRef.current;
       const desenli = kg === "noktali" || kg === "kareli" || kg === "axonometrik";
-      const st = 32, sty = kg === "axonometrik" ? 32 * 0.8660254 : 32;
+      const st = izgaraAdimRef.current, sty = kg === "axonometrik" ? st * 0.8660254 : st;
       if (desenli) {
         const tx = Math.round(p.x / st) * st, ty = Math.round(p.y / sty) * sty;
         if (Math.abs(tx - p.x) < tol) { x = tx; kilX.push(tx); }
@@ -318,7 +321,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
       // ⚠️ desenli kağıtta ızgara (32px) ÖNCELİKLİ: seçili sınırın sol/üst kenarı ızgaraya yapışır
       const kg = kagitRef.current;
       const desenli = kg === "noktali" || kg === "kareli" || kg === "axonometrik";
-      const st = 32, sty = kg === "axonometrik" ? 32 * 0.8660254 : 32;
+      const st = izgaraAdimRef.current, sty = kg === "axonometrik" ? st * 0.8660254 : st;
       if (desenli) {
         const tx = Math.round(b.left / st) * st, dX = tx - b.left;
         if (Math.abs(dX) > 0.01 && Math.abs(dX) < tol) { kayX = dX; kilX.push(tx); }
@@ -795,7 +798,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
         try {
           const v = paper.view;
           const kg = kagitRef.current;
-          const step = 32 * v.zoom;
+          const step = izgaraAdimRef.current * v.zoom;
           const o = v.projectToView(new paper.Point(0, 0));
           if (kg === "noktali") {
             if (step >= 8) {
@@ -1148,7 +1151,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
           <span>Kitaplık</span>
           <span className="geo-raf-not">Bir deftere tıkla, kapağını aç. Sağ tık: işlemler.</span>
           <span style={{ flex: 1 }} />
-          <button type="button" className="geo-raf-yeni" onClick={() => setDefterForm({ ad: "", aciklama: "", renk: PALETTE[1]!, boyut: "A4", desen: "noktali", yaprak: MIN_YAPRAK })}><Plus size={15} /> Yeni defter</button>
+          <button type="button" className="geo-raf-yeni" onClick={() => setDefterForm({ ad: "", aciklama: "", renk: PALETTE[1]!, boyut: "A4", desen: "noktali", izgara: "orta", yaprak: MIN_YAPRAK })}><Plus size={15} /> Yeni defter</button>
         </div>
         <div className="geo-raf-alan" onClick={() => setRafMenu(null)}>
           <div className="geo-raf-icerik">
@@ -1204,7 +1207,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
           <div className="geo-raf-modal" onClick={() => setDefterForm(null)}>
             <form className="geo-raf-kart" onClick={(e) => e.stopPropagation()} onSubmit={(e) => {
               e.preventDefault();
-              D.defterEkle({ ad: form.ad, aciklama: form.aciklama, renk: form.renk, boyut: form.boyut, desen: form.desen, yaprakSayisi: form.yaprak });
+              D.defterEkle({ ad: form.ad, aciklama: form.aciklama, renk: form.renk, boyut: form.boyut, desen: form.desen, izgara: form.izgara, yaprakSayisi: form.yaprak });
               setDefterForm(null);
             }}>
               <h3>Yeni defter</h3>
@@ -1235,6 +1238,14 @@ export function Editor(_props: { t?: (k: string) => string }) {
                   <div className="geo-raf-form-sec">
                     {KAGIT_SIRA.map((k) => (
                       <button key={k} type="button" data-on={form.desen === k ? 1 : 0} onClick={() => setDefterForm({ ...form, desen: k })}>{KAGIT_AD[k]}</button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <span className="geo-raf-form-lbl">Desen boyutu</span>
+                  <div className="geo-raf-form-sec">
+                    {IZGARA_SIRA.map((z) => (
+                      <button key={z} type="button" data-on={form.izgara === z ? 1 : 0} onClick={() => setDefterForm({ ...form, izgara: z })}>{IZGARA_AD[z]} ({IZGARA_ADIM[z]}px)</button>
                     ))}
                   </div>
                 </div>
