@@ -52327,13 +52327,30 @@ function Editor(_props) {
             const sel = seciliRef.current.filter((x) => Boolean(x.parent));
             const c = snapTopla(sel);
             const tol = 12 / view.zoom;
-            const sx = snapEksen(p.x, c.xs, tol), sy = snapEksen(p.y, c.ys, tol);
-            if (sx) {
+            const kg = kagitRef.current;
+            const desenli = kg === "noktali" || kg === "kareli" || kg === "axonometrik";
+            const st = izgaraAdimRef.current, sty = kg === "axonometrik" ? st * 0.8660254 : st;
+            if (desenli) {
+              const tx = Math.round(p.x / st) * st, ty = Math.round(p.y / sty) * sty;
+              if (Math.abs(tx - p.x) < tol) {
+                px = tx;
+                kilX.push(tx);
+              }
+              if (Math.abs(ty - p.y) < tol) {
+                py = ty;
+                kilY.push(ty);
+              }
+            }
+            const objTol = desenli ? 4 / view.zoom : tol;
+            const sx = snapEksen(p.x, c.xs, objTol), sy = snapEksen(p.y, c.ys, objTol);
+            if (sx && Math.abs(sx.deger - px) > 0.01) {
               px = sx.deger;
+              kilX.length = 0;
               kilX.push(sx.deger);
             }
-            if (sy) {
+            if (sy && Math.abs(sy.deger - py) > 0.01) {
               py = sy.deger;
+              kilY.length = 0;
               kilY.push(sy.deger);
             }
           }
@@ -52346,9 +52363,10 @@ function Editor(_props) {
             fhS = k;
           }
           const kx = fwS / o.kx, ky = fhS / o.ky;
+          const karsi = new import_paper.default.Point(tutamAd === "tl" || tutamAd === "bl" ? o.b.right : o.b.left, tutamAd === "tl" || tutamAd === "tr" ? o.b.bottom : o.b.top);
           seciliRef.current.forEach((it) => {
             try {
-              it.scale(kx, ky, it.bounds.center);
+              it.scale(kx, ky, karsi);
             } catch {}
           });
           o.kx = fwS;
