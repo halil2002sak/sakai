@@ -31435,6 +31435,7 @@ async function saglik(gateway) {
 }
 var havuz = {
   modeller: (g) => al(g, "/sakai/v1/pools/models"),
+  yenile: (g) => yaz(g, "/sakai/v1/models/refresh", {}),
   saglayicilar: (g) => al(g, "/sakai/v1/pools/providers"),
   sayi: (g, tur) => al(g, `/sakai/v1/pools/${tur}`)
 };
@@ -31608,6 +31609,11 @@ var en = {
   default: "Default",
   "models.title": "Models",
   "models.hint": "Turn models on or off. Set a reasoning budget per model.",
+  "models.autoHint": "Tiers are derived from tags automatically: fast → Low, strong → High, others → Medium.",
+  "models.refresh": "Refresh from providers",
+  "models.refreshing": "Scanning…",
+  "models.refreshed": "models updated",
+  "models.refreshErrors": "errors",
   "models.search": "Search models",
   "purposes.title": "Purposes",
   "purposes.subtitle": "Every provider model is loaded. A purpose only uses the models you assign.",
@@ -31938,6 +31944,11 @@ var tr = {
   default: "Varsayılan",
   "models.title": "Modeller",
   "models.hint": "Modelleri aç veya kapat. Her modele muhakeme bütçesi ver.",
+  "models.autoHint": "Seviyeler etiketlerden otomatik atanır: fast → Düşük, strong → Yüksek, diğerleri → Orta.",
+  "models.refresh": "Sağlayıcıdan yenile",
+  "models.refreshing": "Taranıyor…",
+  "models.refreshed": "model güncellendi",
+  "models.refreshErrors": "hatalar",
   "models.search": "Model ara",
   "purposes.title": "Görevler",
   "purposes.subtitle": "Tüm sağlayıcı modelleri yüklenir. Bir görev yalnız burada atadığın modelleri kullanır.",
@@ -33374,6 +33385,23 @@ function ModelsPanel(props) {
   const { t } = props;
   const [ara, setAra] = import_react5.useState("");
   const [secili, setSecili] = import_react5.useState(new Set);
+  const [taraniyor, setTaraniyor] = import_react5.useState(false);
+  const [taramaNot, setTaramaNot] = import_react5.useState("");
+  async function yenile() {
+    if (taraniyor)
+      return;
+    setTaraniyor(true);
+    setTaramaNot("");
+    try {
+      const r = await havuz.yenile(props.gateway);
+      const hatalar = (r.providers ?? []).filter((p) => p.error).map((p) => `${p.id}: ${p.error}`);
+      setTaramaNot(`${r.count} ${t("models.refreshed")}` + (hatalar.length ? ` · ${t("models.refreshErrors")}: ${hatalar.join("; ")}` : ""));
+      props.onChanged?.();
+    } catch (e) {
+      setTaramaNot(`${t("msg.error")}: ${e.message}`);
+    }
+    setTaraniyor(false);
+  }
   const gorunen = import_react5.useMemo(() => {
     const q = ara.trim().toLowerCase();
     if (!q)
@@ -33438,8 +33466,22 @@ function ModelsPanel(props) {
               " ",
               t("models.enabled")
             ]
+          }),
+          /* @__PURE__ */ jsx_runtime3.jsx(Btn, {
+            size: "sm",
+            disabled: taraniyor,
+            onClick: () => void yenile(),
+            children: taraniyor ? t("models.refreshing") : t("models.refresh")
           })
         ]
+      }),
+      /* @__PURE__ */ jsx_runtime3.jsx("p", {
+        className: "grup-not",
+        children: t("models.autoHint")
+      }),
+      taramaNot && /* @__PURE__ */ jsx_runtime3.jsx("p", {
+        className: "grup-not",
+        children: taramaNot
       }),
       props.duzenle && /* @__PURE__ */ jsx_runtime3.jsxs("div", {
         className: "model-arac",
@@ -71140,6 +71182,8 @@ ${SAKAI_BILGI}`,
                     mod: ayarMod,
                     onMod: ayarModSec,
                     models: /* @__PURE__ */ jsx_runtime31.jsx(ModelsPanel, {
+                      gateway,
+                      onChanged: () => setYenile((n) => n + 1),
                       models: modeller,
                       off: kapali,
                       onOff: kapat,

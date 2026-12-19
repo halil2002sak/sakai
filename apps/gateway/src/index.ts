@@ -47,15 +47,32 @@ if (!pools.models.length) {
 const models: ModelDef[] = [];
 let sakai: Sakai;
 
-function modelleriKur() {
-  const tierOf = new Map<string, Level>();
-  for (const [lv, grup] of Object.entries(tiers.tiers)) {
-    for (const ref of grup.models) tierOf.set(ref, lv as Level);
+function etiketTier(tags?: string[]): Level {
+  // "Sistem 1" (fast: hizli/refleks) -> low, "Sistem 2" (strong: derin) -> high; ikisi de/neither -> medium
+  const g = tags ?? [];
+  const strong = g.includes("strong");
+  const fast = g.includes("fast");
+  if (strong && !fast) return "high";
+  if (fast && !strong) return "low";
+  return "medium";
+}
+
+/** tier gruplari ETIKETLERDEN turetilir (elle model listesi tutulmaz; sadece modality ayarlari tiers.json'da kalir) */
+function tierleriKur() {
+  for (const k of ["low", "medium", "high"] as Level[]) {
+    if (!tiers.tiers[k]) tiers.tiers[k] = { models: [] };
+    tiers.tiers[k]!.models = [];
   }
+  for (const m of pools.models) {
+    const lv = m.tier ?? etiketTier(m.tags);
+    tiers.tiers[lv]!.models.push(m.ref);
+  }
+}
 
+function modelleriKur() {
+  tierleriKur();
   models.length = 0;
-  for (const m of pools.models) models.push({ ...m, tier: m.tier ?? tierOf.get(m.ref) });
-
+  for (const m of pools.models) models.push({ ...m, tier: m.tier ?? etiketTier(m.tags) });
   sakai = new Sakai({
     providers: pools.providers,
     models,
@@ -323,6 +340,7 @@ async function anahtarYaz(env: string, deger: string) {
 }
 
 async function havuzYaz() {
+  tierleriKur();
   await dosyaYaz(`${POOLS_DIR}/providers.json`, {
     format: "sakai/pools/providers/1",
     providers: pools.providers,
@@ -332,18 +350,6 @@ async function havuzYaz() {
     models: pools.models,
   });
   await dosyaYaz(`${POOLS_DIR}/tiers.json`, tiers);
-}
-
-function tierTemizle(id: string) {
-  for (const grup of Object.values(tiers.tiers)) {
-    grup.models = grup.models.filter((r) => !r.startsWith(`${id}/`));
-  }
-}
-
-function tierAta(m: ModelTarama) {
-  const lv: Level = m.tags?.includes("strong") ? "high" : m.tags?.includes("fast") ? "low" : "medium";
-  const grup = tiers.tiers[lv] ?? (tiers.tiers[lv] = { models: [] });
-  if (!grup.models.includes(m.ref)) grup.models.push(m.ref);
 }
 
 async function saglayiciKaydet(req: Request): Promise<Response> {
@@ -393,11 +399,9 @@ async function saglayiciKaydet(req: Request): Promise<Response> {
 
   try {
     const liste = await tara(yeni, process.env[keyEnv]!);
-    tierTemizle(id);
     const kalan = pools.models.filter((m) => m.provider !== id);
     pools.models.length = 0;
     pools.models.push(...kalan, ...liste);
-    for (const m of liste) tierAta(m);
     sayi = liste.length;
   } catch (e) {
     taramaHatasi = (e as Error).message;
@@ -437,7 +441,6 @@ async function saglayiciSil(id: string): Promise<Response> {
   const kalan = pools.models.filter((m) => m.provider !== id);
   pools.models.length = 0;
   pools.models.push(...kalan);
-  tierTemizle(id);
 
   await havuzYaz();
   modelleriKur();
@@ -473,6 +476,31 @@ async function saglayiciTest(req: Request, id?: string): Promise<Response> {
   } catch (e) {
     return json({ ok: false, message: (e as Error).message });
   }
+}
+
+/** Tum saglayicilarin /models listesini tazele, models.json + tierleri yeniden kur */
+async function modelleriYenile(): Promise<Response> {
+  const sonuc: { id: string; count?: number; error?: string }[] = [];
+  for (const p of pools.providers) {
+    const key = p.keyEnv ? process.env[p.keyEnv] ?? "" : "";
+    if (!key) {
+      sonuc.push({ id: p.id, error: `anahtar yok: ${p.keyEnv ?? "-"}` });
+      continue;
+    }
+    try {
+      const liste = await tara(p, key);
+      const kalan = pools.models.filter((m) => m.provider !== p.id);
+      pools.models.length = 0;
+      pools.models.push(...kalan, ...liste);
+      sonuc.push({ id: p.id, count: liste.length });
+    } catch (e) {
+      sonuc.push({ id: p.id, error: (e as Error).message });
+    }
+  }
+  pools.models.sort((a, b) => a.ref.localeCompare(b.ref));
+  await havuzYaz();
+  modelleriKur();
+  return json({ ok: true, providers: sonuc, count: pools.models.length });
 }
 
 // --- thread kaydi ---
@@ -1060,6 +1088,9 @@ export async function handle(req: Request): Promise<Response> {
       }
     }
   }
+
+  // model havuzunu saglayicilardan yenile (openai-uyumlu /models)
+  if (yol === "/sakai/v1/models/refresh" && req.method === "POST") return modelleriYenile();
 
   // saglayicilar: ekle / sil / test
   if (parca[0] === "sakai" && parca[1] === "v1" && parca[2] === "providers") {

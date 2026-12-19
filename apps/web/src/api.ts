@@ -203,8 +203,16 @@ export async function saglik(gateway: string): Promise<boolean> {
   }
 }
 
+export type ModelYenile = {
+  ok: boolean;
+  count: number;
+  providers: { id: string; count?: number; error?: string }[];
+};
+
 export const havuz = {
   modeller: (g: string) => al<{ count: number; items: ModelSatir[] }>(g, "/sakai/v1/pools/models"),
+  /** tum saglayicilarin /models listesini tazele (openai-uyumlu) */
+  yenile: (g: string) => yaz<ModelYenile>(g, "/sakai/v1/models/refresh", {}),
   saglayicilar: (g: string) =>
     al<{ count: number; items: SaglayiciSatir[] }>(g, "/sakai/v1/pools/providers"),
   sayi: (g: string, tur: string) => al<{ count: number }>(g, `/sakai/v1/pools/${tur}`),

@@ -680,6 +680,8 @@ export function App() {
               onMod={ayarModSec}
               models={
                 <ModelsPanel
+                  gateway={gateway}
+                  onChanged={() => setYenile((n) => n + 1)}
                   models={modeller}
                   off={kapali}
                   onOff={kapat}

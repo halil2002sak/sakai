@@ -1,6 +1,6 @@
 // models.tsx - tum modeller tek panelde
 import { useMemo, useState } from "react";
-import type { Level, ModelSatir, TiersInfo } from "./api";
+import { havuz, type Level, type ModelSatir, type TiersInfo } from "./api";
 import { Check, Search } from "./icons";
 import { Btn, Segmented, Switch } from "./ui";
 const SIRA: { id: Level; key: string }[] = [
@@ -25,6 +25,8 @@ function providerOf(ref: string): string {
 }
 
 export function ModelsPanel(props: {
+  gateway: string;
+  onChanged?: () => void;
   models: ModelSatir[];
   off: Record<string, boolean>;
   onOff: (ref: string, off: boolean) => void;
@@ -37,6 +39,26 @@ export function ModelsPanel(props: {
   const { t } = props;
   const [ara, setAra] = useState("");
   const [secili, setSecili] = useState<Set<string>>(new Set());
+  const [taraniyor, setTaraniyor] = useState(false);
+  const [taramaNot, setTaramaNot] = useState("");
+
+  async function yenile() {
+    if (taraniyor) return;
+    setTaraniyor(true);
+    setTaramaNot("");
+    try {
+      const r = await havuz.yenile(props.gateway);
+      const hatalar = (r.providers ?? []).filter((p) => p.error).map((p) => `${p.id}: ${p.error}`);
+      setTaramaNot(
+        `${r.count} ${t("models.refreshed")}` +
+          (hatalar.length ? ` · ${t("models.refreshErrors")}: ${hatalar.join("; ")}` : ""),
+      );
+      props.onChanged?.();
+    } catch (e) {
+      setTaramaNot(`${t("msg.error")}: ${(e as Error).message}`);
+    }
+    setTaraniyor(false);
+  }
 
   const gorunen = useMemo(() => {
     const q = ara.trim().toLowerCase();
@@ -97,7 +119,12 @@ export function ModelsPanel(props: {
         <span className="ara-sayi">
           {acik}/{toplam} {t("models.enabled")}
         </span>
+        <Btn size="sm" disabled={taraniyor} onClick={() => void yenile()}>
+          {taraniyor ? t("models.refreshing") : t("models.refresh")}
+        </Btn>
       </div>
+      <p className="grup-not">{t("models.autoHint")}</p>
+      {taramaNot && <p className="grup-not">{taramaNot}</p>}
 
       {props.duzenle && (
         <div className="model-arac">
