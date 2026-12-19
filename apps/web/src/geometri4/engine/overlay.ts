@@ -12,7 +12,6 @@ export type OverlayDurum = {
   snapKilavuz: { x: number[]; y: number[] };
   snapEtiket: { x: number; y: number; ust: number; alt: number }[];
   kutu: { x0: number; y0: number; x1: number; y1: number } | null;
-  secili: paper.Item[];
   hover: paper.Item | null;
 };
 
@@ -122,26 +121,9 @@ export function overlayCiz(k: HTMLCanvasElement, d: OverlayDurum): void {
         g.beginPath(); g.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
         g.fill(); g.stroke(); g.restore();
       }
-      // seçili öğelerin çerçevesi (mavi kesikli) — dolgusuz şekilde nerede olduğu görünsün
-      {
-        const sel = d.secili.filter((x) => Boolean((x as { parent?: unknown }).parent));
-        if (sel.length) {
-          let bb: paper.Rectangle | null = null;
-          for (const it of sel) { try { bb = bb ? bb.unite(it.bounds) : it.bounds.clone(); } catch { /* */ } }
-          if (bb) {
-            const a = v.projectToView(bb.topLeft), b = v.projectToView(bb.bottomRight);
-            g.save(); g.strokeStyle = "#4a7fc0"; g.lineWidth = 1.2; g.setLineDash([6, 4]);
-            g.strokeRect(Math.round(a.x) + 0.5, Math.round(a.y) + 0.5, Math.round(b.x - a.x), Math.round(b.y - a.y));
-            g.restore();
-          }
-        }
-      }
       // hover önizleme: imlecin altındaki şekil (seçili değilse) açık mavi kesikli kutu
       {
-        const hv = d.hover;
-        const sel = d.secili;
-        let hedef: paper.Item | null = hv;
-        if (hedef && (sel.includes(hedef) || (hedef.parent && sel.includes(hedef.parent)))) hedef = null;
+        const hedef: paper.Item | null = d.hover;
         if (hedef && !hedef.data?.gecici && !(hedef instanceof paper.Group)) {
           try {
             const b = hedef.bounds;
