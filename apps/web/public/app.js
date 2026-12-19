@@ -51760,6 +51760,38 @@ function Editor(_props) {
     let serbest = null;
     let tutamAd = null;
     let tasima = null;
+    const objeBul = (p) => {
+      const tol = 6 / view.zoom;
+      const hit = import_paper.default.project.hitTest(p, { fill: true, stroke: true, tolerance: tol });
+      let hedef = hit?.item ?? null;
+      if (hedef?.data?.gecici)
+        hedef = null;
+      const layer = import_paper.default.project.activeLayer;
+      if (!hedef) {
+        for (let i = layer.children.length - 1;i >= 0; i--) {
+          const it = layer.children[i];
+          if (it.data?.gecici)
+            continue;
+          if (!(it instanceof import_paper.default.Path || it instanceof import_paper.default.CompoundPath))
+            continue;
+          try {
+            const c = it;
+            if (c.contains?.(p)) {
+              hedef = it;
+              break;
+            }
+            const loc = it.getNearestLocation?.(p);
+            if (loc && loc.point.getDistance(p) <= tol * 2.2) {
+              hedef = it;
+              break;
+            }
+          } catch {}
+        }
+      }
+      if (hedef && hedef.parent instanceof import_paper.default.Group && !(hedef.parent instanceof import_paper.default.Layer))
+        hedef = hedef.parent;
+      return hedef;
+    };
     const snapTopla = (haric) => {
       const xs = [];
       const ys = [];
@@ -51851,8 +51883,8 @@ function Editor(_props) {
         kilY = [y];
       }
       const kg = kagitRef.current;
-      if (kg === "noktali" || kg === "kareli") {
-        const st = 32, gtol = 12 / view.zoom;
+      if (kg === "noktali" || kg === "kareli" || kg === "axonometrik") {
+        const st = 32, sty = kg === "axonometrik" ? 32 * 0.8660254 : 32, gtol = 12 / view.zoom;
         if (!kx) {
           const tx = Math.round(p.x / st) * st;
           if (Math.abs(tx - p.x) < gtol) {
@@ -51861,7 +51893,7 @@ function Editor(_props) {
           }
         }
         if (!ky) {
-          const ty = Math.round(p.y / st) * st;
+          const ty = Math.round(p.y / sty) * sty;
           if (Math.abs(ty - p.y) < gtol) {
             y = ty;
             kilY = [ty];
@@ -51910,8 +51942,8 @@ function Editor(_props) {
             kilY.push(v);
         }
       const kg = kagitRef.current;
-      if (kg === "noktali" || kg === "kareli") {
-        const st = 32, gtol = 12 / view.zoom;
+      if (kg === "noktali" || kg === "kareli" || kg === "axonometrik") {
+        const st = 32, sty = kg === "axonometrik" ? 32 * 0.8660254 : 32, gtol = 12 / view.zoom;
         if (kayX === 0) {
           const tx = Math.round(b.left / st) * st;
           const d = tx - b.left;
@@ -51921,7 +51953,7 @@ function Editor(_props) {
           }
         }
         if (kayY === 0) {
-          const ty = Math.round(b.top / st) * st;
+          const ty = Math.round(b.top / sty) * sty;
           const d = ty - b.top;
           if (Math.abs(d) > 0.01 && Math.abs(d) < gtol) {
             kayY = d;
@@ -51999,12 +52031,12 @@ function Editor(_props) {
             return;
           }
         }
-        const hit = import_paper.default.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / z });
-        if (!hit?.item) {
+        const hit = objeBul(p);
+        if (!hit) {
           kutuRef.current = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, shift: e.modifiers.shift };
           return;
         }
-        const eid = hit.item.parent instanceof import_paper.default.Group && !(hit.item.parent instanceof import_paper.default.Layer) ? hit.item.parent : hit.item;
+        const eid = hit;
         if (e.modifiers.shift) {
           const var_ = seciliRef.current.includes(eid);
           seciliRef.current = var_ ? seciliRef.current.filter((x) => x !== eid) : [...seciliRef.current, eid];
@@ -52015,11 +52047,10 @@ function Editor(_props) {
         tutamCiz();
         tasima = { son: p.clone(), ogesel: seciliRef.current.map((it) => ({ it, p: it.position.clone() })) };
       } else if (a === "eraser") {
-        const hit = import_paper.default.project.hitTest(p, { fill: true, stroke: true, tolerance: 8 / z });
-        if (hit?.item && !hit.item.data?.gecici) {
-          const hedef = hit.item.parent instanceof import_paper.default.Group && !(hit.item.parent instanceof import_paper.default.Layer) ? hit.item.parent : hit.item;
+        const hedef = objeBul(p);
+        if (hedef) {
           hedef.remove();
-          seciliRef.current = seciliRef.current.filter((x) => x !== hedef && x !== hit.item);
+          seciliRef.current = seciliRef.current.filter((x) => x !== hedef);
           secimYenile();
           kaydetGecmis();
           kaydetBelge();
@@ -52564,6 +52595,36 @@ function Editor(_props) {
               }
               g.stroke();
             }
+          } else if (kg === "axonometrik") {
+            if (step >= 10) {
+              const dy = step * 0.8660254;
+              const x0 = (o.x % step + step) % step;
+              const y0 = (o.y % dy + dy) % dy;
+              g.fillStyle = "rgba(0,0,0,0.22)";
+              for (let y = y0 - dy;y < k.height + dy; y += dy) {
+                const satir = Math.round((y + o.y) / dy);
+                const kaydir = (satir % 2 + 2) % 2 === 0 ? 0 : step / 2;
+                for (let x = x0 - step + kaydir;x < k.width + step; x += step) {
+                  if (x >= -1 && y >= -1)
+                    g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+                }
+              }
+            }
+          }
+          {
+            const kenar = 26 * v.zoom;
+            if (kenar > 4) {
+              const p0 = v.projectToView(new import_paper.default.Point(0, 0));
+              const p1 = v.projectToView(new import_paper.default.Point(BOYUT, BOYUT_H));
+              g.save();
+              g.strokeStyle = "rgba(224,90,90,0.75)";
+              g.lineWidth = 1;
+              g.beginPath();
+              g.moveTo(Math.round(p0.x + kenar) + 0.5, p0.y);
+              g.lineTo(Math.round(p0.x + kenar) + 0.5, p1.y);
+              g.stroke();
+              g.restore();
+            }
           }
           if (snapIzRef.current) {
             const sp = v.projectToView(snapIzRef.current);
@@ -52952,8 +53013,8 @@ function Editor(_props) {
       import_paper.default.view.__kaydet?.();
     } catch {}
   }
-  const KAGIT_SIRA = ["noktali", "kareli", "cizgili", "bos"];
-  const KAGIT_AD = { noktali: "Noktalı", kareli: "Kareli", cizgili: "Çizgili", bos: "Boş" };
+  const KAGIT_SIRA = ["noktali", "kareli", "cizgili", "axonometrik", "bos"];
+  const KAGIT_AD = { noktali: "Noktalı", kareli: "Kareli", cizgili: "Çizgili", axonometrik: "Aksonometrik", bos: "Boş" };
   function kagitDegistir() {
     if (!acikDefterId || !acikYaprakId || !duzYuz)
       return;
@@ -53191,7 +53252,6 @@ function Editor(_props) {
     setDuzenlenen(null);
   };
   const tekSayfa = !sagSlot;
-  const duzTaraf = duzenlenen && solSlot?.tip === "yuz" && solSlot.id === duzenlenen ? "sol" : duzenlenen && sagSlot?.tip === "yuz" && sagSlot.id === duzenlenen ? "sag" : null;
   const duzYuzNo = (acikDefter?.yapraklar.flatMap((y) => [y.on, y.arka]) ?? []).findIndex((s) => s.id === duzenlenen) + 1;
   return /* @__PURE__ */ jsx_runtime20.jsx("div", {
     className: `geo-edit geo-svgedit geo-defter ${duzenlenen ? "duz" : ""}`,
@@ -53272,41 +53332,6 @@ function Editor(_props) {
               })
             })
           ]
-        }) : duzenlenen ? /* @__PURE__ */ jsx_runtime20.jsx("div", {
-          className: `geo-df-duzkitap ${duzTaraf === "sag" ? "kay-sol" : duzTaraf === "sol" ? "kay-sag" : ""}`,
-          children: /* @__PURE__ */ jsx_runtime20.jsx("div", {
-            className: "geo-df-kasa",
-            style: { background: acikDefter?.renk ?? "#4a7fc0" },
-            children: /* @__PURE__ */ jsx_runtime20.jsxs("div", {
-              className: "geo-df-acilis",
-              children: [
-                duzTaraf === "sag" && /* @__PURE__ */ jsx_runtime20.jsx("div", {
-                  className: "geo-df-yaprak geo-df-kapakici",
-                  children: /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                    className: "geo-df-kapakici-ic",
-                    children: /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                      className: "geo-df-kapakici-baslik",
-                      children: "Ön kapak içi"
-                    })
-                  })
-                }),
-                /* @__PURE__ */ jsx_runtime20.jsx("div", {
-                  className: "geo-df-duzyuz",
-                  children: duzenleyici
-                }),
-                duzTaraf !== "sag" && /* @__PURE__ */ jsx_runtime20.jsx("div", {
-                  className: "geo-df-yaprak geo-df-kapakici",
-                  children: /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                    className: "geo-df-kapakici-ic",
-                    children: /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                      className: "geo-df-kapakici-baslik",
-                      children: "Arka kapak içi"
-                    })
-                  })
-                })
-              ]
-            })
-          })
         }) : sayfalar.length === 0 ? /* @__PURE__ */ jsx_runtime20.jsx("div", {
           className: "geo-df-bos",
           children: "Defter boş — yeni yaprak ekle."
@@ -53440,7 +53465,7 @@ function Editor(_props) {
                   onClick: kagitDegistir,
                   children: /* @__PURE__ */ jsx_runtime20.jsx("span", {
                     className: "geo-df-yaz",
-                    children: (duzYuz?.s.kagit ?? "noktali") === "noktali" ? "⋮" : duzYuz?.s.kagit === "kareli" ? "▦" : duzYuz?.s.kagit === "cizgili" ? "≡" : "▢"
+                    children: (duzYuz?.s.kagit ?? "noktali") === "noktali" ? "⋮" : duzYuz?.s.kagit === "kareli" ? "▦" : duzYuz?.s.kagit === "cizgili" ? "≡" : duzYuz?.s.kagit === "axonometrik" ? "◈" : "▢"
                   })
                 })
               ]

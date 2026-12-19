@@ -7,7 +7,7 @@ const LS = "sakai_defterler";
 export const SAYFA_W = 794;
 export const SAYFA_H = 1123;
 
-export type Kagit = "bos" | "noktali" | "kareli" | "cizgili";
+export type Kagit = "bos" | "noktali" | "kareli" | "cizgili" | "axonometrik";
 
 export type Sayfa = {
   id: string;

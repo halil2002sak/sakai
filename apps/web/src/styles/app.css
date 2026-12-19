@@ -804,8 +804,14 @@
 .geo-df-tuval .geo-zoom-float { right: 8px; bottom: 8px; }
 .geo-df-tuval .geo-zincir-bar { left: 50%; transform: translateX(-50%); bottom: 12px; }
 .geo-df-bitir { width: auto !important; padding: 0 8px; gap: 4px; font-size: 11px; font-weight: 600; }
-.geo-df-masa.duzenleme .geo-df-kasa { padding: 6px; min-height: 0; }
-.geo-df-masa.duzenleme .geo-df-acilis { height: min(80vh, 660px); width: min(calc(100vw - 140px), 1100px); }
+/* düzenleme modu normal yay görünümüyle aynı: ekstra ölçü/padding yok */
+.geo-df-duzslot {
+  position: relative; flex: 1 1 0; min-width: 0; height: 100%;
+  background: #fff; overflow: hidden; border-radius: 2px;
+  outline: 2px solid #7fb4ff; outline-offset: -2px;
+}
+.geo-df-duzslot .geo-df-duzenle,
+.geo-df-duzenle { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
 
 /* açık kitap: SABİT iki slot (sayfalar tek kalsa da daralmaz) */
 .geo-df-kasa {

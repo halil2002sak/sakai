@@ -192,6 +192,31 @@ export function Editor(_props: { t?: (k: string) => string }) {
     let tutamAd: string | null = null;
     let tasima: { son: paper.Point; ogesel: { it: paper.Item; p: paper.Point }[] } | null = null;
 
+    /** seçim/hit için nokta-bulucu: dolgusuz şekillerin içine tıklamayı da yakalar */
+    const objeBul = (p: paper.Point): paper.Item | null => {
+      const tol = 6 / view.zoom;
+      const hit = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: tol });
+      let hedef: paper.Item | null = hit?.item ?? null;
+      if (hedef?.data?.gecici) hedef = null;
+      // dolgusuz kapalı şekillerde hitTest dönmeyebilir → contains / kenara yakınlık
+      const layer = paper.project.activeLayer;
+      if (!hedef) {
+        for (let i = layer.children.length - 1; i >= 0; i--) {
+          const it = layer.children[i]!;
+          if (it.data?.gecici) continue;
+          if (!(it instanceof paper.Path || it instanceof paper.CompoundPath)) continue;
+          try {
+            const c = it as unknown as { contains?: (pt: paper.Point) => boolean };
+            if (c.contains?.(p)) { hedef = it; break; }
+            const loc = (it as unknown as { getNearestLocation?: (pt: paper.Point) => { point: paper.Point } | null }).getNearestLocation?.(p);
+            if (loc && loc.point.getDistance(p) <= tol * 2.2) { hedef = it; break; }
+          } catch { /* */ }
+        }
+      }
+      if (hedef && hedef.parent instanceof paper.Group && !(hedef.parent instanceof paper.Layer)) hedef = hedef.parent;
+      return hedef;
+    };
+
     // ================= SNAP MOTORU =================
     // Adaylar: nesnelerin X/Y eksenleri (köşe/kenar/merkez), düğüm uçları, sayfa kenarları,
     // daire merkezleri (kuvvetli), kağıt ızgarası. Tolerans 12px (ekran), düğüm uçları 16px.
@@ -249,12 +274,12 @@ export function Editor(_props: { t?: (k: string) => string }) {
       let hedef: paper.Point | null = null; let enD = tol * 0.9;
       for (const a of noktalar) { const d = a.getDistance(new paper.Point(x, y)); if (d < enD) { enD = d; hedef = a; } }
       if (hedef) { x = hedef.x; y = hedef.y; kilX = [x]; kilY = [y]; }
-      // ızgara (kağıt noktalı/kareli)
+      // ızgara (kağıt noktalı/kareli/axonometrik)
       const kg = kagitRef.current;
-      if ((kg === "noktali" || kg === "kareli")) {
-        const st = 32, gtol = 12 / view.zoom;
+      if (kg === "noktali" || kg === "kareli" || kg === "axonometrik") {
+        const st = 32, sty = kg === "axonometrik" ? 32 * 0.8660254 : 32, gtol = 12 / view.zoom;
         if (!kx) { const tx = Math.round(p.x / st) * st; if (Math.abs(tx - p.x) < gtol) { x = tx; kilX = [tx]; } }
-        if (!ky) { const ty = Math.round(p.y / st) * st; if (Math.abs(ty - p.y) < gtol) { y = ty; kilY = [ty]; } }
+        if (!ky) { const ty = Math.round(p.y / sty) * sty; if (Math.abs(ty - p.y) < gtol) { y = ty; kilY = [ty]; } }
       }
       snapIzRef.current = (kilX.length || kilY.length) ? new paper.Point(x, y) : null;
       snapKilavuzRef.current = { x: kilX, y: kilY };
@@ -280,12 +305,12 @@ export function Editor(_props: { t?: (k: string) => string }) {
       for (const k of kendY) { const s = snapEksen(k, ys, tol); if (s && Math.abs(s.fark) < enDY) { enDY = Math.abs(s.fark); kayY = s.fark; } }
       if (kayX !== 0) for (const k of kendX) { const v = k + kayX; if (xs.some((a) => Math.abs(a.deger - v) < 0.01)) kilX.push(v); }
       if (kayY !== 0) for (const k of kendY) { const v = k + kayY; if (ys.some((a) => Math.abs(a.deger - v) < 0.01)) kilY.push(v); }
-      // ızgara (kağıt noktalı/kareli)
+      // ızgara (kağıt noktalı/kareli/axonometrik)
       const kg = kagitRef.current;
-      if ((kg === "noktali" || kg === "kareli")) {
-        const st = 32, gtol = 12 / view.zoom;
+      if (kg === "noktali" || kg === "kareli" || kg === "axonometrik") {
+        const st = 32, sty = kg === "axonometrik" ? 32 * 0.8660254 : 32, gtol = 12 / view.zoom;
         if (kayX === 0) { const tx = Math.round(b.left / st) * st; const d = tx - b.left; if (Math.abs(d) > 0.01 && Math.abs(d) < gtol) { kayX = d; kilX.push(tx); } }
-        if (kayY === 0) { const ty = Math.round(b.top / st) * st; const d = ty - b.top; if (Math.abs(d) > 0.01 && Math.abs(d) < gtol) { kayY = d; kilY.push(ty); } }
+        if (kayY === 0) { const ty = Math.round(b.top / sty) * sty; const d = ty - b.top; if (Math.abs(d) > 0.01 && Math.abs(d) < gtol) { kayY = d; kilY.push(ty); } }
       }
       // eşit aralık: seçili sınırın dışında, aynı sırada duran diğer nesnelerle boşluk eşit mi?
       const etiketler: { x: number; y: number; ust: number; alt: number }[] = [];
@@ -347,12 +372,12 @@ export function Editor(_props: { t?: (k: string) => string }) {
             return;
           }
         }
-        const hit = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 6 / z });
-        if (!hit?.item) {
+        const hit = objeBul(p);
+        if (!hit) {
           kutuRef.current = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, shift: e.modifiers.shift };
           return;
         }
-        const eid = hit.item.parent instanceof paper.Group && !(hit.item.parent instanceof paper.Layer) ? hit.item.parent : hit.item;
+        const eid = hit;
         if (e.modifiers.shift) {
           const var_ = seciliRef.current.includes(eid);
           seciliRef.current = var_ ? seciliRef.current.filter((x) => x !== eid) : [...seciliRef.current, eid];
@@ -363,11 +388,10 @@ export function Editor(_props: { t?: (k: string) => string }) {
         tutamCiz();
         tasima = { son: p.clone(), ogesel: seciliRef.current.map((it) => ({ it, p: it.position.clone() })) };
       } else if (a === "eraser") {
-        const hit = paper.project.hitTest(p, { fill: true, stroke: true, tolerance: 8 / z });
-        if (hit?.item && !hit.item.data?.gecici) {
-          const hedef = hit.item.parent instanceof paper.Group && !(hit.item.parent instanceof paper.Layer) ? hit.item.parent : hit.item;
+        const hedef = objeBul(p);
+        if (hedef) {
           hedef.remove();
-          seciliRef.current = seciliRef.current.filter((x) => x !== hedef && x !== hit.item);
+          seciliRef.current = seciliRef.current.filter((x) => x !== hedef);
           secimYenile(); kaydetGecmis(); kaydetBelge();
         }
       } else if (a === "boya") {
@@ -734,6 +758,31 @@ export function Editor(_props: { t?: (k: string) => string }) {
               for (let y = y0; y < k.height; y += step) { g.moveTo(0, Math.round(y) + 0.5); g.lineTo(k.width, Math.round(y) + 0.5); }
               g.stroke();
             }
+          } else if (kg === "axonometrik") {
+            // izometrik noktalı kağıt: satır aralığı step*√3/2, satırlar kaydırmalı (step/2)
+            if (step >= 10) {
+              const dy = step * 0.8660254;
+              const x0 = ((o.x % step) + step) % step;
+              const y0 = ((o.y % dy) + dy) % dy;
+              g.fillStyle = "rgba(0,0,0,0.22)";
+              for (let y = y0 - dy; y < k.height + dy; y += dy) {
+                const satir = Math.round((y + o.y) / dy);
+                const kaydir = ((satir % 2) + 2) % 2 === 0 ? 0 : step / 2;
+                for (let x = x0 - step + kaydir; x < k.width + step; x += step) {
+                  if (x >= -1 && y >= -1) g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+                }
+              }
+            }
+          }
+          // okul defteri kenar çizgisi: solda dikey kırmızı marj çizgisi (sol kenardan içerde)
+          {
+            const kenar = 26 * v.zoom;
+            if (kenar > 4) {
+              const p0 = v.projectToView(new paper.Point(0, 0));
+              const p1 = v.projectToView(new paper.Point(BOYUT, BOYUT_H));
+              g.save(); g.strokeStyle = "rgba(224,90,90,0.75)"; g.lineWidth = 1;
+              g.beginPath(); g.moveTo(Math.round(p0.x + kenar) + 0.5, p0.y); g.lineTo(Math.round(p0.x + kenar) + 0.5, p1.y); g.stroke(); g.restore();
+            }
           }
           // snap göstergesi: hedef nokta çarpı + halka
           if (snapIzRef.current) {
@@ -1018,8 +1067,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
     } catch { /* */ }
   }
   /** kağıt türünü sıradaki türe geçir */
-  const KAGIT_SIRA: Kagit[] = ["noktali", "kareli", "cizgili", "bos"];
-  const KAGIT_AD: Record<Kagit, string> = { noktali: "Noktalı", kareli: "Kareli", cizgili: "Çizgili", bos: "Boş" };
+  const KAGIT_SIRA: Kagit[] = ["noktali", "kareli", "cizgili", "axonometrik", "bos"];
+  const KAGIT_AD: Record<Kagit, string> = { noktali: "Noktalı", kareli: "Kareli", cizgili: "Çizgili", axonometrik: "Aksonometrik", bos: "Boş" };
   function kagitDegistir() {
     if (!acikDefterId || !acikYaprakId || !duzYuz) return;
     const k = (duzYuz.s.kagit ?? "noktali") as Kagit;
@@ -1153,9 +1202,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   };
   const tekSayfa = !sagSlot;
   // yaydaki düzenlenen yüz sağda mı solda mı? (kitap buna göre merkeze kayar)
-  const duzTaraf = duzenlenen && solSlot?.tip === "yuz" && solSlot.id === duzenlenen ? "sol" as const
-    : duzenlenen && sagSlot?.tip === "yuz" && sagSlot.id === duzenlenen ? "sag" as const : null;
-  // duzenlenen yüzün yaydaki yeri (yüz numarasi)
+  // (eski duzTaraf kaldirildi: duzenleme modu normal yay ile ayni gorunum kullanir)  // duzenlenen yüzün yaydaki yeri (yüz numarasi)
   const duzYuzNo = (acikDefter?.yapraklar.flatMap((y) => [y.on, y.arka]) ?? []).findIndex((s) => s.id === duzenlenen) + 1;
   return (
     <div className={`geo-edit geo-svgedit geo-defter ${duzenlenen ? "duz" : ""}`}>
@@ -1182,25 +1229,6 @@ export function Editor(_props: { t?: (k: string) => string }) {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
               </button>
             )}
-          </div>
-        ) : duzenlenen ? (
-          /* düzenleme: kitabın yanindaki yuz çizim alanı olur; kitap yuzu merkeze getirecek kadar kayar */
-          <div className={`geo-df-duzkitap ${duzTaraf === "sag" ? "kay-sol" : duzTaraf === "sol" ? "kay-sag" : ""}`}>
-            <div className="geo-df-kasa" style={{ background: acikDefter?.renk ?? "#4a7fc0" }}>
-              <div className="geo-df-acilis">
-                {duzTaraf === "sag" && (
-                  <div className="geo-df-yaprak geo-df-kapakici">
-                    <span className="geo-df-kapakici-ic"><span className="geo-df-kapakici-baslik">Ön kapak içi</span></span>
-                  </div>
-                )}
-                <div className="geo-df-duzyuz">{duzenleyici}</div>
-                {duzTaraf !== "sag" && (
-                  <div className="geo-df-yaprak geo-df-kapakici">
-                    <span className="geo-df-kapakici-ic"><span className="geo-df-kapakici-baslik">Arka kapak içi</span></span>
-                  </div>
-                )}
-              </div>
-            </div>
           </div>
         ) : sayfalar.length === 0 ? (
           <div className="geo-df-bos">Defter boş — yeni yaprak ekle.</div>
@@ -1248,7 +1276,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
               <button type="button" className="geo-tool" title="Yapıştırma (snap) — Aç/Kapa" aria-label="Yapıştırma" data-on={snapAcik ? 1 : 0}
                 onClick={() => setSnapAcik((v) => !v)}><Magnet size={15} /></button>
               <button type="button" className="geo-tool geo-df-kagit" title={`Kağıt: ${KAGIT_AD[(duzYuz?.s.kagit ?? "noktali") as Kagit]} — tıkla, değiştir`} aria-label="Kağıt türü"
-                onClick={kagitDegistir}><span className="geo-df-yaz">{((duzYuz?.s.kagit ?? "noktali") === "noktali" ? "⋮" : (duzYuz?.s.kagit === "kareli" ? "▦" : (duzYuz?.s.kagit === "cizgili" ? "≡" : "▢")))}</span></button>
+                onClick={kagitDegistir}><span className="geo-df-yaz">{((duzYuz?.s.kagit ?? "noktali") === "noktali" ? "⋮" : (duzYuz?.s.kagit === "kareli" ? "▦" : (duzYuz?.s.kagit === "cizgili" ? "≡" : (duzYuz?.s.kagit === "axonometrik" ? "◈" : "▢"))))}</span></button>
             </div>
             <div className="geo-df-aracgrup">
               <button type="button" className="geo-tool" title="Geri al (Ctrl+Z)" aria-label="Geri al" onClick={() => {
