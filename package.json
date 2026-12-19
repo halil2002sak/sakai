@@ -52,6 +52,7 @@
     "polygon-clipping": "^0.15.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-moveable": "^0.56.0",
     "tldraw": "^5.7.0"
   }
 }

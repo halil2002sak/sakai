@@ -945,29 +945,10 @@
 .geo-raf-form-not { margin: 0; font-size: 10.5px; color: var(--faint); }
 .geo-raf-form-btn { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 
-/* --- seçim tutamaçları (DOM katmanı — Paper projesine girmez) --- */
+/* --- seçim tutamaçları (react-moveable; DOM katmanı — Paper projesine girmez) --- */
 .geo-tutam-kutu {
-  position: absolute; z-index: 20; pointer-events: none;
-  border: 1.5px dashed var(--accent, #4a7fc0); box-sizing: border-box;
+  position: absolute; z-index: 20; pointer-events: none; box-sizing: border-box;
 }
-.geo-tutam-ic { position: absolute; inset: 0; }
-.geo-tutam {
-  position: absolute; width: 10px; height: 10px; margin: -5px;
-  background: var(--panel, #fff); border: 2px solid var(--accent, #4a7fc0);
-  box-sizing: border-box; pointer-events: auto; touch-action: none;
-  transform: translate(0, 0);
-}
-.geo-tutam-tl { left: 0; top: 0; }
-.geo-tutam-tr { left: 100%; top: 0; }
-.geo-tutam-bl { left: 0; top: 100%; }
-.geo-tutam-br { left: 100%; top: 100%; }
-.geo-tutam-cizgi {
-  position: absolute; left: 50%; top: -26px; width: 1px; height: 26px;
-  background: rgba(74, 127, 192, 0.5); transform: translateX(-0.5px);
-  pointer-events: none;
-}
-.geo-tutam-rot {
-  position: absolute; left: 50%; top: -32px; width: 12px; height: 12px; margin-left: -6px;
-  border-radius: 50%; background: var(--panel, #fff); border: 2px solid var(--accent, #4a7fc0);
-  box-sizing: border-box; pointer-events: auto; cursor: grab; touch-action: none;
-}
+/* Moveable kontrol kutusu hedefin kardeşi: kutu içi tıklamalar tuvale geçsin, kontroller tıklanabilir olsun */
+.geo-df-tuval .moveable-control-box { pointer-events: none; }
+.geo-df-tuval .moveable-control { pointer-events: auto; }

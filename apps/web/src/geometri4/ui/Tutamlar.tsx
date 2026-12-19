@@ -1,17 +1,21 @@
 // geometri4/ui/Tutamlar.tsx — seçim kutusu + tutamaçlar (DOM katmanı; Paper'a hiç girmez)
-// Kutu/tutamaçlar ekran koordinatında div'lerdir. Sürükleme pointer olaylarıyla başlatılır;
-// motor (boyutlandir / rotAci) Editor tarafında çalışır ve bu katmana yeni kutu ölçüsü "guncelle" ile verilir.
-import { useEffect, useRef } from "react";
+// react-moveable ile: kutu = target div (ekran koordinatında). Moveable'ın olayları Editor'a ham
+// bilgi olarak iletilir; motor (boyutlandir / rotAci / snap) Editor'da çalışır, sonra "guncelle"
+// ile yeni kutu ölçüsü bu katmana geri verilir.
+import { useCallback, useRef, useEffect, useState } from "react";
+import { useRef as useR } from "react";
+import Moveable from "react-moveable";
 
 export type KutuEkran = { left: number; top: number; width: number; height: number };
-export type TutamId = "tl" | "tr" | "bl" | "br" | "rot";
 
-const KOSELER: { id: "tl" | "tr" | "bl" | "br"; cr: string; style: React.CSSProperties }[] = [
-  { id: "tl", cr: "nwse", style: { left: 0, top: 0 } },
-  { id: "tr", cr: "nesw", style: { right: 0, top: 0 } },
-  { id: "bl", cr: "nesw", style: { left: 0, bottom: 0 } },
-  { id: "br", cr: "nwse", style: { right: 0, bottom: 0 } },
-];
+/** Moveable → Editor'e iletilen ham olay bilgileri (ekran px / derece) */
+export type TutamOlay =
+  | { tip: "resizeStart" }
+  | { tip: "resize"; width: number; height: number; direction: number[] }
+  | { tip: "resizeEnd" }
+  | { tip: "rotateStart" }
+  | { tip: "rotate"; aci: number }
+  | { tip: "rotateEnd" };
 
 export type TutamKatmani = {
   /** seçim kutusunu ekran koordinatıyla göster/güncelle; null → gizle */
@@ -20,45 +24,80 @@ export type TutamKatmani = {
 
 export function Tutamlar(props: {
   katRef: React.MutableRefObject<TutamKatmani | null>;
-  onDown: (e: React.PointerEvent, id: TutamId) => void;
+  onOlay: (o: TutamOlay) => void;
 }) {
-  const { katRef, onDown } = props;
+  const { katRef, onOlay } = props;
   const kutuRef = useRef<HTMLDivElement | null>(null);
-  const icRef = useRef<HTMLDivElement | null>(null);
+  const mvRef = useRef<Moveable | null>(null);
+  // Moveable, target ref'i dolu olunca monte edilmeli (ilk render'da ref henüz null)
+  const [hazir, setHazir] = useState(false);
+  useEffect(() => { setHazir(true); }, []);
+  // seçim yokken Moveable hiç render edilmez (kontrol kutusu görünmez)
+  const [gorunur, setGorunur] = useState(false);
+  /** Moveable'ın kutu üzerine yazdığı stil mirasını engellemek için kendi ölçümüz */
+  const olcuRef = useRef<KutuEkran | null>(null);
+
+  const yazKutu = useCallback((k: KutuEkran | null) => {
+    const el = kutuRef.current;
+    if (!el) return;
+    olcuRef.current = k;
+    if (!k) {
+      el.style.display = "none";
+      setGorunur(false);
+      return;
+    }
+    el.style.display = "block";
+    setGorunur(true);
+    el.style.left = `${k.left}px`;
+    el.style.top = `${k.top}px`;
+    el.style.width = `${k.width}px`;
+    el.style.height = `${k.height}px`;
+    // Moveable'ın transform'u bizim yazdığımız konumu ezmesin: olayiçinde sıfırlayacağız
+    mvRef.current?.updateRect?.();
+  }, []);
 
   useEffect(() => {
-    const guncelle = (k: KutuEkran | null) => {
-      const el = kutuRef.current, ic = icRef.current;
-      if (!el || !ic) return;
-      if (!k) { el.style.display = "none"; return; }
-      el.style.display = "block";
-      el.style.left = `${k.left}px`;
-      el.style.top = `${k.top}px`;
-      el.style.width = `${k.width}px`;
-      el.style.height = `${k.height}px`;
-      ic.style.display = "block";
-    };
-    katRef.current = { guncelle };
-    guncelle(null);
+    katRef.current = { guncelle: yazKutu };
+    yazKutu(null);
     return () => { katRef.current = null; };
-  }, [katRef]);
+  }, [katRef, yazKutu]);
 
-  const tut = (id: TutamId) => (e: React.PointerEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    onDown(e, id);
-  };
+  const bosMu = () => olcuRef.current === null;
 
   return (
-    <div ref={kutuRef} className="geo-tutam-kutu" style={{ display: "none" }}>
-      <div ref={icRef} className="geo-tutam-ic">
-        {KOSELER.map((k) => (
-          <div key={k.id} className={`geo-tutam geo-tutam-${k.id}`} style={{ ...k.style, cursor: `${k.cr}-resize` }}
-            data-tutam={k.id} onPointerDown={tut(k.id)} />
-        ))}
-        <div className="geo-tutam-cizgi" />
-        <div className="geo-tutam-rot" data-tutam="rot" onPointerDown={tut("rot")} />
-      </div>
-    </div>
+    <>
+    <div ref={kutuRef} className="geo-tutam-kutu" style={{ display: "none" }} />
+    {hazir && gorunur && (
+      <Moveable
+        ref={mvRef}
+        target={kutuRef}
+        container={null}
+        origin={false}
+        edge={true}
+        draggable={false}
+        resizable={true}
+        rotatable={true}
+        keepRatio={false}
+        throttleDrag={0}
+        throttleResize={0}
+        throttleRotate={0}
+        pinchable={false}
+        onResizeStart={() => { if (!bosMu()) onOlay({ tip: "resizeStart" }); }}
+        onResize={(e) => {
+          if (bosMu()) return;
+          onOlay({ tip: "resize", width: e.width, height: e.height, direction: e.direction });
+          e.target.style.transform = "";
+        }}
+        onResizeEnd={() => { onOlay({ tip: "resizeEnd" }); }}
+        onRotateStart={() => { if (!bosMu()) onOlay({ tip: "rotateStart" }); }}
+        onRotate={(e) => {
+          if (bosMu()) return;
+          onOlay({ tip: "rotate", aci: e.rotation });
+          e.target.style.transform = "";
+        }}
+        onRotateEnd={() => { onOlay({ tip: "rotateEnd" }); }}
+      />
+    )}
+    </>
   );
 }

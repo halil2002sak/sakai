@@ -1,7 +1,6 @@
 // geometri4/engine/secim.ts — seçim/tutamaç yardımcıları (saf hesap; tutamaç DOM'da: ui/Tutamlar.tsx)
 import paper from "paper";
 
-export type TutamAd = "tl" | "tr" | "bl" | "br" | "rot";
 
 /** seçili öğelerin birleşik sınırı */
 export function topBounds(secili: paper.Item[]): paper.Rectangle | null {
@@ -47,31 +46,4 @@ export function stilOzeti(sel: paper.Item[]): { adet: number; fill: string; stro
     stroke: it?.strokeColor ? String(it.strokeColor.toCSS(true)) : "",
     sw: Number(it?.strokeWidth ?? 0) || 0,
   };
-}
-
-/** döndürme açısı: sınır merkezine göre imlecin açısı (derece), yuvarlanmış */
-export function rotAci(p: paper.Point, merkez: paper.Point, adim: number): number {
-  const aci = Math.atan2(p.y - merkez.y, p.x - merkez.x);
-  const derece = ((aci * 180) / Math.PI) + 90; // tutamak üstte başlar
-  return Math.round(derece / adim) * adim;
-}
-
-/** karşı köşe: tutamak sürüklenirken sabit kalan nokta */
-export function karsiKose(ad: TutamAd, b: paper.Rectangle): paper.Point {
-  return new paper.Point((ad === "tl" || ad === "bl") ? b.right : b.left, (ad === "tl" || ad === "tr") ? b.bottom : b.top);
-}
-
-/** tutamak sürükleme: hedef dikdörtgen oranı → ölçek katsayıları */
-export function boyutlandir(
-  ad: TutamAd,
-  o: { b: paper.Rectangle; kx: number; ky: number },
-  px: number,
-  py: number,
-  shift: boolean,
-): { kx: number; ky: number; yeniX: number; yeniY: number } {
-  const fw = Math.max(0.05, (ad === "tl" || ad === "bl" ? (o.b.right - px) : (px - o.b.left)) / Math.max(1, o.b.width));
-  const fh = Math.max(0.05, (ad === "tl" || ad === "tr" ? (o.b.bottom - py) : (py - o.b.top)) / Math.max(1, o.b.height));
-  let fwS = fw, fhS = fh;
-  if (shift) { const k = Math.max(fw, fh); fwS = k; fhS = k; }
-  return { kx: fwS / o.kx, ky: fhS / o.ky, yeniX: fwS, yeniY: fhS };
 }

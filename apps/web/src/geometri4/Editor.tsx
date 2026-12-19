@@ -11,8 +11,8 @@ import { Kitaplik } from "./ui/Kitaplik";
 import { AracCubugu } from "./ui/AracCubugu";
 import { GRUPLAR, VARSAYILAN_RENK, VARSAYILAN_KALINLIK, type Arac } from "./model/araclar";
 import { snapTopla as snapToplaHaric, snapEksen, snapNokta as snapNoktaHaric, snapTasima as snapTasimaHaric, type SnapBaglam } from "./engine/snap";
-import { objeBul as objeBulHaric, topBounds as topBoundsHaric, stilOzeti, rotAci, karsiKose, boyutlandir, type TutamAd } from "./engine/secim";
-import { Tutamlar, type TutamKatmani, type TutamId } from "./ui/Tutamlar";
+import { objeBul as objeBulHaric, topBounds as topBoundsHaric, stilOzeti } from "./engine/secim";
+import { Tutamlar, type TutamKatmani } from "./ui/Tutamlar";
 
 export function Editor(_props: { t?: (k: string) => string }) {
   const D = useDefterler();
@@ -50,8 +50,8 @@ export function Editor(_props: { t?: (k: string) => string }) {
   const hoverRef = useRef<paper.Item | null>(null);
   /** tutamaç katmanı arayüzü (DOM: ui/Tutamlar) */
   const tutamKatRef = useRef<TutamKatmani | null>(null);
-  /** DOM tutamaç sürükleme başlatıcı (setup effect'te tanımlanır) */
-  const tutamDownRef = useRef<(ev: React.PointerEvent, id: TutamId) => void>(() => {});
+  /** Moveable olay işleyicisi (setup effect'te tanımlanır) */
+  const tutamOlayRef = useRef<(o: unknown) => void>(() => {});
   /** kılavuz çizgileri: x'li her satır dikey çizgi (tam yükseklik), y'li her satır yatay çizgi */
   const snapKilavuzRef = useRef<{ x: number[]; y: number[] }>({ x: [], y: [] });
   /** eşit aralık etiketleri: { a, b } dünya koordinatı, ortasında mm/sayı yazısı */
@@ -429,72 +429,100 @@ export function Editor(_props: { t?: (k: string) => string }) {
       kaydetGecmis(); kaydetBelge();
     };
 
-    /** DOM tutamaç sürüklemesi: pointer → dünya koordinatı → ölçekle/döndür (snap + geçmiş paylaşılır) */
-    const tutamSurukle = (ev: React.PointerEvent, id: TutamId) => {
+    /** Moveable olayları → Paper (taşıma/ölçekleme/döndürme). Ekran px ↔ dünya: / view.zoom */
+    type TOlay =
+      | { tip: "resizeStart" } | { tip: "resize"; width: number; height: number; direction: number[] } | { tip: "resizeEnd" }
+      | { tip: "rotateStart" } | { tip: "rotate"; aci: number } | { tip: "rotateEnd" };
+    let tRes: { b: paper.Rectangle; kx: number; ky: number; basEkran: { w: number; h: number }; sabit: paper.Point } | null = null;
+    let tRot: { merkez: paper.Point; son: number } | null = null;
+    const tutamOlay = (ev: TOlay) => {
       if (aracRef.current !== "select") return;
-      const kutu = cvRef.current;
-      const tb = topBounds();
-      if (!kutu || !tb) return;
-      const o: { b: paper.Rectangle; kx: number; ky: number; aciSon: number } = { b: tb.clone(), kx: 1, ky: 1, aciSon: 0 };
-      const dunya = (cx: number, cy: number): paper.Point => {
-        const r = kutu.getBoundingClientRect();
-        return view.viewToProject(new paper.Point(cx - r.left, cy - r.top));
-      };
-      const bitir = () => {
-        window.removeEventListener("pointermove", hareket);
-        window.removeEventListener("pointerup", bitir);
-        window.removeEventListener("pointercancel", bitir);
-        ev.preventDefault();
-        kaydetGecmis();
-        kaydetBelge();
-      };
-      const hareket = (e: PointerEvent) => {
-        const p = dunya(e.clientX, e.clientY);
-        if (id === "rot") {
-          const merkez = o.b.center;
-          const adim = shiftBasiliRef.current ? 1 : 5;
-          const yuv = rotAci(p, merkez, adim);
-          const fark = yuv - (o.aciSon ?? 0);
-          if (Math.abs(fark) >= 0.01) {
-            seciliRef.current.forEach((it) => { try { it.rotate(fark, merkez); } catch { /* */ } });
-            o.aciSon = yuv;
-          }
-          tutamCiz(); kaydetBelge();
-          return;
-        }
-        // boyutlandırmada kenar snap'i: desenli kağıtta izgaraya (öncelikli), ayrıca nesnelere
-        let px = p.x, py = p.y;
+      const z = view.zoom || 1;
+      if (ev.tip === "resizeStart") {
+        const tb = topBounds();
+        if (!tb) return;
+        const tl = view.projectToView(tb.topLeft), br = view.projectToView(tb.bottomRight);
+        tRes = { b: tb.clone(), kx: 1, ky: 1, basEkran: { w: Math.abs(br.x - tl.x), h: Math.abs(br.y - tl.y) }, sabit: new paper.Point(tb.left, tb.top) };
+        return;
+      }
+      if (ev.tip === "resize" && tRes) {
+        const r = tRes;
+        const dw = ev.width / z, dh = ev.height / z; // ekran hedef → dünya hedef
+        const dx = ev.direction[0] ?? 0, dy = ev.direction[1] ?? 0;
+        // yön: +1 = sağ/alt kenar (sol/üst sabit), -1 = sol/üst kenar (sağ/alt sabit), 0 = o eksen değişmiyor
+        let x0 = r.b.left, x1 = r.b.right, y0 = r.b.top, y1 = r.b.bottom;
+        if (dx > 0) x1 = r.b.left + dw; else if (dx < 0) x0 = r.b.right - dw;
+        if (dy > 0) y1 = r.b.top + dh; else if (dy < 0) y0 = r.b.bottom - dh;
+        // snap: oynayan kenar grid/nesne adayına yapışsın
         const kilX: number[] = [], kilY: number[] = [];
         if (snapAcikRef.current && !altBasiliRef.current) {
           const sel = seciliRef.current.filter((x) => Boolean((x as { parent?: unknown }).parent));
           const c = snapTopla(sel);
-          const tol = 12 / view.zoom;
+          const tol = 12 / z;
           const kg = kagitRef.current;
           const desenli = kg === "noktali" || kg === "kareli" || kg === "axonometrik";
           const st = izgaraAdimRef.current, sty = kg === "axonometrik" ? st * 0.8660254 : st;
-          if (desenli) {
-            const tx = Math.round(p.x / st) * st, ty = Math.round(p.y / sty) * sty;
-            if (Math.abs(tx - p.x) < tol) { px = tx; kilX.push(tx); }
-            if (Math.abs(ty - p.y) < tol) { py = ty; kilY.push(ty); }
+          const objTol = desenli ? 4 / z : tol;
+          if (dx !== 0) {
+            let px = dx > 0 ? x1 : x0;
+            if (desenli) { const tx = Math.round(px / st) * st; if (Math.abs(tx - px) < tol) { px = tx; kilX.push(tx); } }
+            const sx2 = snapEksen(px, c.xs, objTol);
+            if (sx2 && Math.abs(sx2.deger - px) < objTol && !(kilX.length && Math.abs(sx2.deger - px) > tol)) { px = sx2.deger; kilX.length = 0; kilX.push(px); }
+            if (dx > 0) x1 = px; else x0 = px;
           }
-          const objTol = desenli ? 4 / view.zoom : tol;
-          const sx = snapEksen(p.x, c.xs, objTol), sy = snapEksen(p.y, c.ys, objTol);
-          if (sx && Math.abs(sx.deger - px) > 0.01) { px = sx.deger; kilX.length = 0; kilX.push(sx.deger); }
-          if (sy && Math.abs(sy.deger - py) > 0.01) { py = sy.deger; kilY.length = 0; kilY.push(sy.deger); }
+          if (dy !== 0) {
+            let py = dy > 0 ? y1 : y0;
+            if (desenli) { const ty = Math.round(py / sty) * sty; if (Math.abs(ty - py) < tol) { py = ty; kilY.push(ty); } }
+            const sy2 = snapEksen(py, c.ys, objTol);
+            if (sy2 && Math.abs(sy2.deger - py) < objTol && !(kilY.length && Math.abs(sy2.deger - py) > tol)) { py = sy2.deger; kilY.length = 0; kilY.push(py); }
+            if (dy > 0) y1 = py; else y0 = py;
+          }
         }
-        const { kx, ky, yeniX, yeniY } = boyutlandir(id as TutamAd, o, px, py, shiftBasiliRef.current);
-        const karsi = karsiKose(id as TutamAd, o.b);
-        seciliRef.current.forEach((it) => { try { it.scale(kx, ky, karsi); } catch { /* */ } });
-        o.kx = yeniX; o.ky = yeniY;
+        // Shift: oran kilidi (kare) — büyük orana göre
+        if (shiftBasiliRef.current && dx !== 0 && dy !== 0) {
+          const kw = Math.abs(x1 - x0), kh = Math.abs(y1 - y0);
+          const k = Math.max(kw, kh);
+          if (dx > 0) x1 = x0 + k; else x0 = x1 - k;
+          if (dy > 0) y1 = y0 + k; else y0 = y1 - k;
+        }
+        const hedefW = Math.max(1, Math.abs(x1 - x0)), hedefH = Math.max(1, Math.abs(y1 - y0));
+        const kx = hedefW / Math.max(1, r.b.width), ky = hedefH / Math.max(1, r.b.height);
+        const kxAdim = kx / r.kx, kyAdim = ky / r.ky;
+        // sabit köşe: yönün karşı tarafı
+        const sabitX = dx > 0 ? r.b.left : dx < 0 ? r.b.right : r.b.left;
+        const sabitY = dy > 0 ? r.b.top : dy < 0 ? r.b.bottom : r.b.top;
+        const sabit = new paper.Point(sabitX, sabitY);
+        seciliRef.current.forEach((it) => { try { it.scale(kxAdim, kyAdim, sabit); } catch { /* */ } });
+        r.kx = kx; r.ky = ky;
         snapKilavuzRef.current = { x: kilX, y: kilY };
         snapIzRef.current = null; snapEtiketRef.current = [];
         tutamCiz(); kaydetBelge();
-      };
-      window.addEventListener("pointermove", hareket);
-      window.addEventListener("pointerup", bitir);
-      window.addEventListener("pointercancel", bitir);
+        return;
+      }
+      if (ev.tip === "resizeEnd") { tRes = null; snapKilavuzRef.current = { x: [], y: [] }; snapIzRef.current = null; kaydetGecmis(); kaydetBelge(); return; }
+
+      if (ev.tip === "rotateStart") {
+        const tb = topBounds();
+        if (!tb) return;
+        tRot = { merkez: tb.center.clone(), son: 0 };
+        return;
+      }
+      if (ev.tip === "rotate" && tRot) {
+        // 5° adım (Shift → 1°) — eski davranış
+        const adim = shiftBasiliRef.current ? 1 : 5;
+        const hedef = Math.round(ev.aci / adim) * adim;
+        const fark = hedef - tRot.son;
+        if (Math.abs(fark) >= 0.01) {
+          seciliRef.current.forEach((it) => { try { it.rotate(fark, tRot!.merkez); } catch { /* */ } });
+          tRot.son = hedef;
+        }
+        tutamCiz(); kaydetBelge();
+        return;
+      }
+      if (ev.tip === "rotateEnd") { tRot = null; snapKilavuzRef.current = { x: [], y: [] }; snapIzRef.current = null; kaydetGecmis(); kaydetBelge(); return; }
     };
-    tutamDownRef.current = tutamSurukle;
+
+    tutamOlayRef.current = tutamOlay as unknown as (o: unknown) => void;
 
     const kd = (e: KeyboardEvent) => {
       if (e.key === "Alt") { altBasiliRef.current = true; return; }
@@ -907,7 +935,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
             onBlur={() => { metinUygula(); }}
           />
         )}
-        {duzenlenen && <Tutamlar katRef={tutamKatRef} onDown={(ev, id) => tutamDownRef.current(ev, id)} />}
+        {duzenlenen && <Tutamlar katRef={tutamKatRef} onOlay={(o) => tutamOlayRef.current(o)} />}
       </div>
     </div>
   ) : null;
