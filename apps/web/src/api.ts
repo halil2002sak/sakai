@@ -44,26 +44,37 @@ export async function* gwAkisVer(
     const id = `ak-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const kuyruk: string[] = [];
     let bit = false;
+    let hata: Error | null = null;
     let uyandir: (() => void) | null = null;
     const tetik = () => { const u = uyandir; uyandir = null; u?.(); };
-    const dinle = w.gwAkis(id, (parca) => { kuyruk.push(parca); tetik(); }, () => { bit = true; tetik(); });
-    const r = await w.gateway({
-      method: "POST",
-      yol,
-      body,
-      headers: { "content-type": "application/json", ...yetkiBasliklari() },
-      akisId: id,
-    });
-    if (r.durum < 200 || r.durum >= 300) {
-      dinle();
-      throw new Error(r.metin || `HTTP ${r.durum}`);
-    }
+    const bekci = () => { bit = true; tetik(); };
+    const dinle = w.gwAkis(id, (parca) => { kuyruk.push(parca); tetik(); }, bekci);
+    // istegi baslat; bitmesini bekleme — parcalar IPC ile kuyruga akar
+    // (eski hata: `await w.gateway(...)` tum akis bitene kadar bekliyordu → streaming calismiyordu)
+    void w
+      .gateway({
+        method: "POST",
+        yol,
+        body,
+        headers: { "content-type": "application/json", ...yetkiBasliklari() },
+        akisId: id,
+      })
+      .then((r) => {
+        if (r.durum < 200 || r.durum >= 300) hata = new Error(r.metin || `HTTP ${r.durum}`);
+        else if (r.metin) kuyruk.push(r.metin);
+        bekci();
+      })
+      .catch((e: unknown) => {
+        hata = e instanceof Error ? e : new Error(String(e));
+        bekci();
+      });
     try {
       while (true) {
         if (kuyruk.length) { yield kuyruk.shift()!; continue; }
         if (bit) break;
         await new Promise<void>((res) => { uyandir = res; });
       }
+      if (hata) throw hata;
     } finally {
       dinle();
     }

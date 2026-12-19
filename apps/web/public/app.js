@@ -31338,30 +31338,37 @@ async function* gwAkisVer(gateway, yol, body) {
     const id = `ak-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const kuyruk = [];
     let bit = false;
+    let hata = null;
     let uyandir = null;
     const tetik = () => {
       const u = uyandir;
       uyandir = null;
       u?.();
     };
+    const bekci = () => {
+      bit = true;
+      tetik();
+    };
     const dinle = w.gwAkis(id, (parca) => {
       kuyruk.push(parca);
       tetik();
-    }, () => {
-      bit = true;
-      tetik();
-    });
-    const r = await w.gateway({
+    }, bekci);
+    w.gateway({
       method: "POST",
       yol,
       body,
       headers: { "content-type": "application/json", ...yetkiBasliklari() },
       akisId: id
+    }).then((r) => {
+      if (r.durum < 200 || r.durum >= 300)
+        hata = new Error(r.metin || `HTTP ${r.durum}`);
+      else if (r.metin)
+        kuyruk.push(r.metin);
+      bekci();
+    }).catch((e) => {
+      hata = e instanceof Error ? e : new Error(String(e));
+      bekci();
     });
-    if (r.durum < 200 || r.durum >= 300) {
-      dinle();
-      throw new Error(r.metin || `HTTP ${r.durum}`);
-    }
     try {
       while (true) {
         if (kuyruk.length) {
@@ -31374,6 +31381,8 @@ async function* gwAkisVer(gateway, yol, body) {
           uyandir = res;
         });
       }
+      if (hata)
+        throw hata;
     } finally {
       dinle();
     }
@@ -31590,6 +31599,7 @@ var en = {
   "effort.low": "3k",
   "effort.medium": "5k",
   "effort.high": "8k",
+  "turns.auto": "Off (fast)",
   "turns.low": "2",
   "turns.medium": "4",
   "turns.high": "6",
@@ -31701,6 +31711,7 @@ var en = {
   "msg.copy": "copy",
   "msg.retry": "regenerate",
   "msg.empty": "(empty answer)",
+  "msg.latest": "Latest message",
   "msg.error": "error",
   "events.title": "Events",
   "logs.tab.activity": "Activity",
@@ -31918,6 +31929,7 @@ var tr = {
   "effort.low": "3k",
   "effort.medium": "5k",
   "effort.high": "8k",
+  "turns.auto": "Kapalı (hızlı)",
   "turns.low": "2",
   "turns.medium": "4",
   "turns.high": "6",
@@ -32029,6 +32041,7 @@ var tr = {
   "msg.copy": "kopyala",
   "msg.retry": "yeniden üret",
   "msg.empty": "(boş cevap)",
+  "msg.latest": "En son mesaj",
   "msg.error": "hata",
   "events.title": "Olaylar",
   "logs.tab.activity": "Etkinlik",
@@ -40066,11 +40079,11 @@ var purify_default = createDOMPurify();
 // apps/web/src/markdown.tsx
 var jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
 P.setOptions({ gfm: true, breaks: true });
-function Markdown({ text, t }) {
+var Markdown = import_react12.memo(function Markdown({ text, t }) {
   const ref = import_react12.useRef(null);
-  const html = purify_default.sanitize(P.parse(text, { async: false }), {
+  const html = import_react12.useMemo(() => purify_default.sanitize(P.parse(text, { async: false }), {
     USE_PROFILES: { html: true }
-  });
+  }), [text]);
   import_react12.useEffect(() => {
     const el = ref.current;
     if (!el)
@@ -40101,7 +40114,7 @@ function Markdown({ text, t }) {
     ref,
     dangerouslySetInnerHTML: { __html: html }
   });
-}
+});
 
 // apps/web/src/chat.tsx
 var jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
@@ -40111,18 +40124,137 @@ function metinOf(m) {
 function kisa2(ref) {
   return ref.replace(/^[^/]+\//, "");
 }
+var MesajSatir = import_react13.memo(function MesajSatir(props) {
+  const { m, index, t } = props;
+  const yazi = import_react13.useMemo(() => metinOf(m), [m]);
+  const medya = import_react13.useMemo(() => m.content.filter((b) => b.type !== "text"), [m]);
+  const [kopyalandi, setKopyalandi] = import_react13.useState(false);
+  const kopyala = () => {
+    navigator.clipboard.writeText(yazi).then(() => {
+      setKopyalandi(true);
+      window.setTimeout(() => setKopyalandi(false), 1200);
+    });
+  };
+  const bekliyor = !yazi && !medya.length;
+  return /* @__PURE__ */ jsx_runtime13.jsxs("div", {
+    className: `mesaj ${m.role === "user" ? "ben" : "model"}`,
+    children: [
+      m.role === "assistant" && (m.meta?.model || m.meta?.ms != null) && /* @__PURE__ */ jsx_runtime13.jsxs("div", {
+        className: "mesaj-ust",
+        children: [
+          m.meta?.model && /* @__PURE__ */ jsx_runtime13.jsx("span", {
+            className: "mesaj-model",
+            children: kisa2(m.meta.model)
+          }),
+          m.meta?.ms != null && /* @__PURE__ */ jsx_runtime13.jsxs("span", {
+            className: "mesaj-sure",
+            children: [
+              (m.meta.ms / 1000).toFixed(1),
+              " sn"
+            ]
+          })
+        ]
+      }),
+      /* @__PURE__ */ jsx_runtime13.jsxs("div", {
+        className: "mesaj-govde",
+        children: [
+          medya.length > 0 && /* @__PURE__ */ jsx_runtime13.jsx("div", {
+            className: "mesaj-medya",
+            children: medya.map((b, i) => {
+              if (b.type === "image")
+                return /* @__PURE__ */ jsx_runtime13.jsx("img", {
+                  src: b.url,
+                  alt: t("attach.image"),
+                  className: "mesaj-resim"
+                }, i);
+              if (b.type === "video")
+                return /* @__PURE__ */ jsx_runtime13.jsx("video", {
+                  src: b.url,
+                  controls: true,
+                  className: "mesaj-video"
+                }, i);
+              if (b.type === "audio")
+                return /* @__PURE__ */ jsx_runtime13.jsx("audio", {
+                  src: b.url,
+                  controls: true,
+                  className: "mesaj-ses"
+                }, i);
+              return null;
+            })
+          }),
+          yazi ? /* @__PURE__ */ jsx_runtime13.jsx(Markdown, {
+            text: yazi,
+            t
+          }) : null,
+          bekliyor && /* @__PURE__ */ jsx_runtime13.jsx("span", {
+            className: "mesaj-bos",
+            children: t("msg.empty")
+          })
+        ]
+      }),
+      m.role === "assistant" && /* @__PURE__ */ jsx_runtime13.jsxs("div", {
+        className: "mesaj-eylem",
+        children: [
+          yazi && /* @__PURE__ */ jsx_runtime13.jsx("button", {
+            type: "button",
+            onClick: kopyala,
+            children: kopyalandi ? t("md.copied") : t("msg.copy")
+          }),
+          props.sonMu && !props.mesgul && /* @__PURE__ */ jsx_runtime13.jsx("button", {
+            type: "button",
+            onClick: () => props.onRetry(index),
+            children: t("msg.retry")
+          }),
+          m.meta && /* @__PURE__ */ jsx_runtime13.jsx("button", {
+            type: "button",
+            className: "why-btn",
+            onClick: () => props.onWhy(index),
+            children: t("why.button")
+          })
+        ]
+      })
+    ]
+  });
+});
 function ChatPane(props) {
   const { gateway, t, threadId } = props;
   const [mesajlar, setMesajlar] = import_react13.useState([]);
+  const [akisDurum, setAkisDurum] = import_react13.useState(null);
   const [girdi, setGirdi] = import_react13.useState(props.taslak ?? "");
   const [ekler, setEkler] = import_react13.useState([]);
   const [ekleAcik, setEkleAcik] = import_react13.useState(false);
   const [gecen, setGecen] = import_react13.useState(0);
   const [mesgul, setMesgul] = import_react13.useState(false);
+  const [asagida, setAsagida] = import_react13.useState(true);
   const sonRef = import_react13.useRef(null);
   const dosyaRef = import_react13.useRef(null);
   const girdiRef = import_react13.useRef(null);
   const atlaRef = import_react13.useRef(null);
+  const akisRef = import_react13.useRef(null);
+  const rafRef = import_react13.useRef(0);
+  const yapistiRef = import_react13.useRef(true);
+  const mesajlarRef = import_react13.useRef(mesajlar);
+  const mesgulRef = import_react13.useRef(mesgul);
+  const propsRef = import_react13.useRef(props);
+  const calistirRef = import_react13.useRef(async () => {});
+  mesajlarRef.current = mesajlar;
+  mesgulRef.current = mesgul;
+  propsRef.current = props;
+  const akisYay = import_react13.useCallback(() => {
+    if (rafRef.current)
+      return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0;
+      const a = akisRef.current;
+      if (!a)
+        return;
+      setAkisDurum({ metin: a.metin, arac: a.arac, bas: a.bas, model: a.model });
+    });
+  }, []);
+  import_react13.useEffect(() => () => {
+    if (rafRef.current)
+      cancelAnimationFrame(rafRef.current);
+  }, []);
   import_react13.useEffect(() => {
     if (!threadId) {
       setMesajlar([]);
@@ -40145,7 +40277,7 @@ function ChatPane(props) {
     }).catch((e) => {
       if (iptal)
         return;
-      props.onEvent(`thread load: ${e.message}`);
+      propsRef.current.onEvent(`thread load: ${e.message}`);
     });
     return () => {
       iptal = true;
@@ -40153,9 +40285,11 @@ function ChatPane(props) {
   }, [threadId, gateway]);
   import_react13.useEffect(() => {
     const d = sonRef.current;
-    if (d)
+    if (!d)
+      return;
+    if (yapistiRef.current)
       d.scrollTop = d.scrollHeight;
-  }, [mesajlar]);
+  }, [mesajlar, akisDurum]);
   import_react13.useEffect(() => {
     if (!mesgul) {
       setGecen(0);
@@ -40164,19 +40298,41 @@ function ChatPane(props) {
     const z = setInterval(() => setGecen((g) => g + 1), 1000);
     return () => clearInterval(z);
   }, [mesgul]);
+  import_react13.useEffect(() => {
+    const el = girdiRef.current;
+    if (!el)
+      return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+  }, [girdi]);
+  const kaydirma = () => {
+    const d = sonRef.current;
+    if (!d)
+      return;
+    const yakin = d.scrollHeight - d.scrollTop - d.clientHeight < 80;
+    yapistiRef.current = yakin;
+    setAsagida((o) => o === yakin ? o : yakin);
+  };
+  const enAlta = () => {
+    const d = sonRef.current;
+    if (d)
+      d.scrollTop = d.scrollHeight;
+    yapistiRef.current = true;
+    setAsagida(true);
+  };
   function dosyaAl(e) {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f)
       return;
     if (f.size > 8000000) {
-      props.onEvent("error: image over 8 MB");
+      propsRef.current.onEvent("error: image over 8 MB");
       return;
     }
     const okuyucu = new FileReader;
     okuyucu.onload = () => {
       setEkler((a) => [...a, { type: "image", url: String(okuyucu.result) }]);
-      props.onEvent(`image attached: ${Math.round(f.size / 1024)} KB`);
+      propsRef.current.onEvent(`image attached: ${Math.round(f.size / 1024)} KB`);
     };
     okuyucu.readAsDataURL(f);
   }
@@ -40186,28 +40342,26 @@ function ChatPane(props) {
       return;
     setEkler((a) => [...a, { type: kind, url: v.trim() }]);
   }
-  function goster(m) {
-    const etiket = m.content.filter((b) => b.type !== "text").map((b) => b.type === "image" ? "[image]" : b.type === "video" ? "[video]" : "[audio]").join(" ");
-    return [etiket, metinOf(m)].filter(Boolean).join(`
-`);
-  }
   const etkin = (v) => v === "auto" ? props.ayar.tier === "auto" ? "medium" : props.ayar.tier : v;
   async function calistir(gecmis, kullanici, regen = false) {
     let tid = threadId;
     if (!tid) {
       const yeni = await threadApi.olustur(gateway).catch((e) => {
-        props.onEvent(`thread error: ${e.message}`);
+        propsRef.current.onEvent(`thread error: ${e.message}`);
         return null;
       });
       if (!yeni)
         return;
       tid = yeni.id;
       atlaRef.current = yeni.id;
-      props.onThread(yeni.id);
+      propsRef.current.onThread(yeni.id);
     }
     setMesgul(true);
-    setMesajlar([...gecmis, kullanici, { role: "assistant", content: [] }]);
-    let toplam = "";
+    yapistiRef.current = true;
+    setAsagida(true);
+    setMesajlar([...gecmis, kullanici]);
+    akisRef.current = { metin: "", arac: "", bas: Date.now(), model: "" };
+    setAkisDurum({ metin: "", arac: "", bas: akisRef.current.bas, model: "" });
     try {
       for await (const ev of akis(gateway, {
         version: "v1",
@@ -40215,79 +40369,77 @@ function ChatPane(props) {
         session: tid,
         threadId: tid,
         stream: true,
-        instructions: props.ayar.instructions,
+        instructions: propsRef.current.ayar.instructions,
         reasoning: {
-          tier: props.ayar.tier,
-          effort: etkin(props.ayar.effort),
-          rounds: etkin(props.ayar.rounds),
-          modality: props.ayar.medya,
-          ...Object.keys(props.ayar.perModel).length ? { perModel: props.ayar.perModel } : {},
-          ...props.ayar.enabled?.length ? { enabled: props.ayar.enabled } : {},
-          ...props.ayar.bolt ? { judge: true } : {}
+          tier: propsRef.current.ayar.tier,
+          effort: etkin(propsRef.current.ayar.effort),
+          ...propsRef.current.ayar.rounds !== "auto" ? { rounds: propsRef.current.ayar.rounds } : {},
+          modality: propsRef.current.ayar.medya,
+          ...Object.keys(propsRef.current.ayar.perModel).length ? { perModel: propsRef.current.ayar.perModel } : {},
+          ...propsRef.current.ayar.enabled?.length ? { enabled: propsRef.current.ayar.enabled } : {},
+          ...propsRef.current.ayar.bolt ? { judge: true } : {}
         },
         messages: [...gecmis, kullanici],
         ...regen ? { regen: true } : {}
       })) {
+        const a = akisRef.current;
+        if (!a)
+          break;
         if (ev.type === "start") {
           const ad = `${ev.provider}/${ev.native}`;
-          props.onPick(ad);
-          props.onInfo([
+          a.model = ad;
+          akisYay();
+          propsRef.current.onPick(ad);
+          propsRef.current.onInfo([
             `gateway: ${gateway}`,
             `model: ${ad}`,
-            `intelligence: ${props.ayar.tier} | reasoning: ${props.ayar.effort} | passes: ${props.ayar.rounds}`,
-            `modality: ${props.ayar.medya ? "on" : "off"} | pick: ${props.ayar.bolt ? "judge" : "auto"}`,
+            `intelligence: ${propsRef.current.ayar.tier} | reasoning: ${propsRef.current.ayar.effort} | passes: ${propsRef.current.ayar.rounds}`,
+            `modality: ${propsRef.current.ayar.medya ? "on" : "off"} | pick: ${propsRef.current.ayar.bolt ? "judge" : "auto"}`,
             `session: ${tid.slice(0, 8)}`
           ].join(`
 `));
-          props.onEvent(`started: ${ad}`);
+          propsRef.current.onEvent(`started: ${ad}`);
         } else if (ev.type === "text") {
-          toplam += ev.text;
-          setMesajlar((g) => {
-            const k = [...g];
-            k[k.length - 1] = { role: "assistant", content: [{ type: "text", text: toplam }] };
-            return k;
-          });
+          a.metin += ev.text;
+          akisYay();
         } else if (ev.type === "tool") {
-          props.onEvent(`tool ${ev.phase}: ${ev.name ?? ev.index}`);
-        } else if (ev.type === "done") {
-          if (ev.meta) {
-            const meta = ev.meta;
-            setMesajlar((g) => {
-              const k = [...g];
-              const son = k[k.length - 1];
-              if (son && son.role === "assistant")
-                k[k.length - 1] = { ...son, meta };
-              return k;
-            });
+          if (ev.phase === "start") {
+            a.arac = ev.name ?? `araç ${ev.index}`;
+            akisYay();
           }
-          props.onEvent(`done: ${ev.finish} | ${ev.usage.input}->${ev.usage.output}`);
-          props.onThreads();
+          propsRef.current.onEvent(`tool ${ev.phase}: ${ev.name ?? ev.index}`);
+        } else if (ev.type === "done") {
+          if (ev.meta)
+            a.meta = ev.meta;
+          propsRef.current.onEvent(`done: ${ev.finish} | ${ev.usage.input}->${ev.usage.output}`);
+          propsRef.current.onThreads();
         } else if (ev.type === "error") {
           throw new Error(ev.error.message);
         }
       }
-      if (!toplam) {
-        setMesajlar((g) => {
-          const k = [...g];
-          k[k.length - 1] = {
-            role: "assistant",
-            content: [{ type: "text", text: t("msg.empty") }]
-          };
-          return k;
-        });
-      }
+      const a = akisRef.current;
+      const metin = a?.metin ?? "";
+      const sonMetin = metin.trim() ? metin : t("msg.empty");
+      const meta = a?.meta;
+      setMesajlar((g) => [
+        ...g,
+        { role: "assistant", content: [{ type: "text", text: sonMetin }], ...meta ? { meta } : {} }
+      ]);
     } catch (e) {
       const m = `${t("msg.error")}: ${e.message}`;
-      setMesajlar((g) => {
-        const k = [...g];
-        k[k.length - 1] = { role: "assistant", content: [{ type: "text", text: m }] };
-        return k;
-      });
-      props.onEvent(m);
+      setMesajlar((g) => [...g, { role: "assistant", content: [{ type: "text", text: m }] }]);
+      propsRef.current.onEvent(m);
     } finally {
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = 0;
+      }
+      akisRef.current = null;
+      setAkisDurum(null);
       setMesgul(false);
     }
   }
+  calistirRef.current = calistir;
   async function gonder() {
     const metin = girdi.trim();
     if (!metin && !ekler.length || mesgul)
@@ -40300,30 +40452,39 @@ function ChatPane(props) {
     setGirdi("");
     setEkleAcik(false);
     setEkler([]);
+    yapistiRef.current = true;
+    setAsagida(true);
     await calistir(gecmis, kullanici);
   }
-  async function yenidenUret() {
-    if (mesgul)
+  const yenidenUretSatir = import_react13.useCallback((_i) => {
+    if (mesgulRef.current)
       return;
+    const ms = mesajlarRef.current;
     let i = -1;
-    for (let j = mesajlar.length - 1;j >= 0; j--) {
-      if (mesajlar[j].role === "user") {
+    for (let j = ms.length - 1;j >= 0; j--) {
+      if (ms[j].role === "user") {
         i = j;
         break;
       }
     }
     if (i < 0)
       return;
-    await calistir(mesajlar.slice(0, i), mesajlar[i], true);
-  }
+    calistirRef.current(ms.slice(0, i), ms[i], true);
+  }, []);
+  const whyAc = import_react13.useCallback((i) => {
+    propsRef.current.onWhy(mesajlarRef.current, i);
+    propsRef.current.onOpenLog();
+  }, []);
   const saat = new Date().getHours();
   const selamKey = saat < 5 ? "night" : saat < 12 ? "morning" : saat < 18 ? "afternoon" : saat < 23 ? "evening" : "night";
   const selam = `${t(`home.${selamKey}`)}${props.ayar.isim ? `, ${props.ayar.isim}` : ""}`;
   const ev = !threadId || mesajlar.length === 0;
+  const akisVar = Boolean(akisDurum);
   return /* @__PURE__ */ jsx_runtime13.jsxs("main", {
     className: `sohbet ${ev ? "ev" : ""}`,
     children: [
-      ev && /* @__PURE__ */ jsx_runtime13.jsxs(jsx_runtime13.Fragment, {
+      ev && /* @__PURE__ */ jsx_runtime13.jsxs("div", {
+        className: "ev-ic",
         children: [
           /* @__PURE__ */ jsx_runtime13.jsxs("div", {
             className: "ev-bas",
@@ -40384,73 +40545,83 @@ function ChatPane(props) {
           })
         ]
       }),
-      !ev && /* @__PURE__ */ jsx_runtime13.jsx("div", {
+      !ev && /* @__PURE__ */ jsx_runtime13.jsxs("div", {
         className: "mesajlar",
         ref: sonRef,
-        children: mesajlar.map((m, i) => {
-          const yazi = goster(m);
-          const bekliyor = !yazi && mesgul && i === mesajlar.length - 1;
-          return /* @__PURE__ */ jsx_runtime13.jsxs("div", {
-            className: `mesaj ${m.role === "user" ? "ben" : "model"}`,
+        onScroll: kaydirma,
+        children: [
+          mesajlar.map((m, i) => /* @__PURE__ */ jsx_runtime13.jsx(MesajSatir, {
+            m,
+            index: i,
+            t,
+            sonMu: i === mesajlar.length - 1 && !akisVar,
+            mesgul,
+            onRetry: yenidenUretSatir,
+            onWhy: whyAc
+          }, i)),
+          akisDurum && /* @__PURE__ */ jsx_runtime13.jsxs("div", {
+            className: "mesaj model akis",
             children: [
               /* @__PURE__ */ jsx_runtime13.jsxs("div", {
-                className: "mesaj-kim",
+                className: "mesaj-ust",
                 children: [
-                  m.role === "user" ? t("msg.you") : t("msg.model"),
-                  m.role === "assistant" && m.meta?.model && /* @__PURE__ */ jsx_runtime13.jsxs("span", {
+                  /* @__PURE__ */ jsx_runtime13.jsxs("span", {
                     className: "mesaj-model",
                     children: [
-                      " · ",
-                      kisa2(m.meta.model)
+                      akisDurum.model ? `${kisa2(akisDurum.model)} · ` : "",
+                      akisDurum.arac ? `⚙ ${akisDurum.arac}` : `${t("status.thinking")}…`
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime13.jsxs("span", {
+                    className: "mesaj-sure",
+                    children: [
+                      gecen,
+                      " sn"
                     ]
                   })
                 ]
               }),
               /* @__PURE__ */ jsx_runtime13.jsx("div", {
                 className: "mesaj-govde",
-                children: bekliyor ? /* @__PURE__ */ jsx_runtime13.jsxs("span", {
+                children: akisDurum.metin ? /* @__PURE__ */ jsx_runtime13.jsxs("div", {
+                  className: "md akis-metin",
+                  children: [
+                    akisDurum.metin,
+                    /* @__PURE__ */ jsx_runtime13.jsx("span", {
+                      className: "imlec",
+                      "aria-hidden": true
+                    })
+                  ]
+                }) : /* @__PURE__ */ jsx_runtime13.jsxs("span", {
                   className: "bekle",
                   children: [
                     /* @__PURE__ */ jsx_runtime13.jsx("span", {
                       className: "nokta-nabiz"
                     }),
-                    t("status.thinking"),
-                    " ",
-                    gecen,
-                    "s"
+                    /* @__PURE__ */ jsx_runtime13.jsx("span", {
+                      children: akisDurum.arac || t("status.thinking")
+                    }),
+                    /* @__PURE__ */ jsx_runtime13.jsxs("span", {
+                      className: "bekle-sure",
+                      children: [
+                        gecen,
+                        " sn"
+                      ]
+                    })
                   ]
-                }) : /* @__PURE__ */ jsx_runtime13.jsx(Markdown, {
-                  text: yazi,
-                  t
                 })
-              }),
-              m.role === "assistant" && !bekliyor && /* @__PURE__ */ jsx_runtime13.jsxs("div", {
-                className: "mesaj-eylem",
-                children: [
-                  yazi && /* @__PURE__ */ jsx_runtime13.jsx("button", {
-                    type: "button",
-                    onClick: () => void navigator.clipboard.writeText(yazi),
-                    children: t("msg.copy")
-                  }),
-                  i === mesajlar.length - 1 && !mesgul && /* @__PURE__ */ jsx_runtime13.jsx("button", {
-                    type: "button",
-                    onClick: () => void yenidenUret(),
-                    children: t("msg.retry")
-                  }),
-                  m.meta && /* @__PURE__ */ jsx_runtime13.jsx("button", {
-                    type: "button",
-                    className: "why-btn",
-                    onClick: () => {
-                      props.onWhy(mesajlar, i);
-                      props.onOpenLog();
-                    },
-                    children: t("why.button")
-                  })
-                ]
               })
             ]
-          }, i);
-        })
+          })
+        ]
+      }),
+      !ev && !asagida && /* @__PURE__ */ jsx_runtime13.jsx("button", {
+        type: "button",
+        className: "mesaj-asagi",
+        title: t("msg.latest"),
+        "aria-label": t("msg.latest"),
+        onClick: enAlta,
+        children: "↓"
       }),
       /* @__PURE__ */ jsx_runtime13.jsx("form", {
         className: `yaz ${ev ? "buyuk" : ""}`,
@@ -40482,7 +40653,7 @@ function ChatPane(props) {
             /* @__PURE__ */ jsx_runtime13.jsx("textarea", {
               ref: girdiRef,
               className: "girdi-alani",
-              rows: 2,
+              rows: 1,
               value: girdi,
               placeholder: t("composer.placeholder"),
               onChange: (e) => setGirdi(e.target.value),
@@ -69938,15 +70109,29 @@ function useThreads(gateway, arsiv, olay) {
 
 // apps/web/src/shell/useAyarlar.ts
 var import_react30 = __toESM(require_react(), 1);
+function hizliVarsayilan() {
+  try {
+    if (localStorage.getItem("sakai_hiz_v2"))
+      return;
+    localStorage.setItem("sakai_hiz_v2", "1");
+    const rounds = localStorage.getItem("sakai_rounds");
+    if (rounds === null || oku2("sakai_rounds", "") === "low")
+      yaz2("sakai_rounds", "auto");
+    const bolts = localStorage.getItem("sakai_bolts");
+    if (bolts === null || oku2("sakai_bolts", false) === true)
+      yaz2("sakai_bolts", false);
+  } catch {}
+}
 function useAyarlar() {
+  hizliVarsayilan();
   const [dil, setDil] = import_react30.useState(() => oku2("sakai_lang", "en"));
   const [ozelTemalar, setOzelTemalar] = import_react30.useState(() => temalariOku(oku2("sakai_temalar", [])));
   const [temaId, setTemaId] = import_react30.useState(() => localStorage.getItem("sakai_tema") ?? (osAcikTema() ? "paper" : "graphite"));
   const [tier, setTier] = import_react30.useState(() => oku2("sakai_tier", "auto"));
   const [effort, setEffort] = import_react30.useState(() => oku2("sakai_effort", "low"));
-  const [rounds, setRounds] = import_react30.useState(() => oku2("sakai_rounds", "low"));
+  const [rounds, setRounds] = import_react30.useState(() => oku2("sakai_rounds", "auto"));
   const [medya, setMedya] = import_react30.useState(() => oku2("sakai_medya", true));
-  const [boltSec, setBoltSec] = import_react30.useState(() => oku2("sakai_bolts", true));
+  const [boltSec, setBoltSec] = import_react30.useState(() => oku2("sakai_bolts", false));
   const [kapali, setKapali] = import_react30.useState(() => oku2("sakai_kapali", {}));
   const [perModel, setPerModel] = import_react30.useState(() => oku2("sakai_perModel", {}));
   const [ai, setAi] = import_react30.useState(() => oku2("sakai_ai", true));
@@ -71209,7 +71394,7 @@ ${SAKAI_BILGI}`,
                 value: rounds,
                 options: ["auto", "low", "medium", "high"].map((lv) => ({
                   value: lv,
-                  label: lv === "auto" ? t("level.auto") : t(`turns.${lv}`)
+                  label: t(`turns.${lv}`)
                 })),
                 onChange: (v) => secildi(v, setRounds, "sakai_rounds")
               }),

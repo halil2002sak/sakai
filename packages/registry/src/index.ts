@@ -74,12 +74,16 @@ const CODE_WORDS = ["```", " kod", "fonksiyon", "function", "script", "hata", "b
 const HEAVY_WORDS = ["mimari", "analiz", "refactor", "plan", "tasarim", "optimiz"];
 
 function tagOf(req: SakaiRequest): string {
+  // Etiket yalniz SON kullanici mesajina gore belirlenir (eski "kod" kelimesi butun sohbeti koddan cikarmasin)
   let metin = "";
-  for (const m of req.messages) {
+  for (let i = req.messages.length - 1; i >= 0; i--) {
+    const m = req.messages[i]!;
+    if (m.role !== "user") continue;
     for (const b of m.content) {
       if (b.type === "text") metin += b.text + "\n";
       else if (b.type !== "toolCall") return "vision";
     }
+    break;
   }
   if (req.tools?.length) return "tools";
 
@@ -90,7 +94,7 @@ function tagOf(req: SakaiRequest): string {
   return "fast";
 }
 
-export function pick(reg: Registry, req: SakaiRequest): Resolved | SakaiError {
+export function pickSirali(reg: Registry, req: SakaiRequest): Resolved[] | SakaiError {
   const need = needsOf(req);
   const enabled = req.reasoning?.enabled;
   const tier = req.reasoning?.tier;
@@ -114,12 +118,18 @@ export function pick(reg: Registry, req: SakaiRequest): Resolved | SakaiError {
     }
   }
 
+  const sirali: Resolved[] = [];
+  const ekle = (i: Resolved) => { if (!sirali.includes(i)) sirali.push(i); };
   for (const t of [tagOf(req), "strong", "long", "fast"]) {
-    const bulunan = uygun.find((i) => i.model.tags?.includes(t));
-    if (bulunan) return bulunan;
+    for (const i of uygun) if (i.model.tags?.includes(t)) ekle(i);
   }
+  for (const i of uygun) ekle(i);
+  return sirali;
+}
 
-  return uygun[0]!;
+export function pick(reg: Registry, req: SakaiRequest): Resolved | SakaiError {
+  const s = pickSirali(reg, req);
+  return Array.isArray(s) ? s[0]! : s;
 }
 
 /** Siklet icindeki aday model listesi (karar vericiye gosterilir). */

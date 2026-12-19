@@ -924,7 +924,7 @@ export function App() {
             value={rounds}
             options={(["auto", "low", "medium", "high"] as Secim[]).map((lv) => ({
               value: lv,
-              label: lv === "auto" ? t("level.auto") : t(`turns.${lv}`),
+              label: t(`turns.${lv}`),
             }))}
             onChange={(v) => secildi(v, setRounds, "sakai_rounds")}
           />

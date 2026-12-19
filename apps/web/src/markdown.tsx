@@ -1,15 +1,19 @@
-// markdown.tsx - guvenli markdown + kod bloklarinda kopyala
-import { useEffect, useRef } from "react";
+// markdown.tsx - guvenli markdown + kod bloklarinda kopyala (memoized: ayni metin yeniden parse edilmez)
+import { memo, useEffect, useMemo, useRef } from "react";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 
 marked.setOptions({ gfm: true, breaks: true });
 
-export function Markdown({ text, t }: { text: string; t: (k: string) => string }) {
+export const Markdown = memo(function Markdown({ text, t }: { text: string; t: (k: string) => string }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const html = DOMPurify.sanitize(marked.parse(text, { async: false }), {
-    USE_PROFILES: { html: true },
-  });
+  const html = useMemo(
+    () =>
+      DOMPurify.sanitize(marked.parse(text, { async: false }), {
+        USE_PROFILES: { html: true },
+      }),
+    [text],
+  );
 
   useEffect(() => {
     const el = ref.current;
@@ -35,4 +39,4 @@ export function Markdown({ text, t }: { text: string; t: (k: string) => string }
   }, [html, t]);
 
   return <div className="md" ref={ref} dangerouslySetInnerHTML={{ __html: html }} />;
-}
+});

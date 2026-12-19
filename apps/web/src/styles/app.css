@@ -965,3 +965,71 @@
   display: grid; grid-template-columns: repeat(3, 30px); gap: 2px; padding: 4px;
   border-radius: 10px; background: var(--panel); border: 1px solid var(--line-2);
 }
+
+/* --- sohbet 2.0 (chat.tsx) --- */
+.sohbet { position: relative; }
+.sohbet.ev { padding: 28px 24px 26px; gap: 4px; }
+.ev-ic { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 720px; }
+.sohbet.ev .ev-bas { margin-bottom: 4px; }
+.sohbet.ev .ev-selam { font-size: 30px; font-weight: 650; letter-spacing: -0.4px; }
+.sohbet.ev .ev-not { font-size: 13.5px; margin-top: 6px; }
+.sohbet.ev .ev-pano { width: 100%; max-width: 720px; display: flex; flex-direction: column; }
+.ev-hizli { margin-top: 22px; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ev-hizli button { height: 76px; padding: 12px 14px; gap: 8px; border-radius: 12px; background: var(--panel); color: var(--text); font-weight: 500; font-size: 12.5px; }
+.ev-hizli button:hover { background: var(--panel-3); }
+.ev-bolum { margin-top: 22px; }
+.ev-oturumlar { gap: 4px; }
+.ev-oturumlar button { padding: 9px 12px; border-radius: 10px; background: var(--panel); }
+.ev-oturumlar button:hover { background: var(--panel-3); }
+
+/* mesaj listesi */
+.mesajlar { padding: 28px max(24px, calc((100% - 780px) / 2)) 30px; display: flex; flex-direction: column; gap: 22px; }
+.mesaj { margin: 0; display: grid; gap: 6px; }
+.mesaj.ben { margin: 0; justify-items: end; }
+.mesaj-ust { display: flex; align-items: center; gap: 8px; color: var(--faint); font-size: 10px; }
+.mesaj-sure { font-family: var(--mono); font-size: 9.5px; }
+.mesaj-govde { font-size: 13.5px; line-height: 1.72; color: var(--text); }
+.mesaj.model .mesaj-govde { max-width: 100%; }
+.mesaj.ben .mesaj-govde { max-width: min(78%, 560px); padding: 9px 13px; border: 1px solid var(--line-2); border-radius: 18px 18px 6px 18px; background: var(--panel-3); white-space: normal; }
+.mesaj-bos { color: var(--faint); font-style: italic; }
+.mesaj-medya { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.mesaj-resim { max-width: 220px; max-height: 180px; border-radius: 10px; border: 1px solid var(--line-2); display: block; }
+.mesaj-video { max-width: 280px; border-radius: 10px; display: block; }
+.mesaj-ses { max-width: 260px; }
+.mesaj-eylem { display: flex; gap: 14px; margin-top: 0; }
+.mesaj-eylem button { font-size: 10.5px; color: var(--faint); padding: 0; }
+.mesaj-eylem button:hover { color: var(--text); }
+
+/* akış (streaming) */
+.akis-metin { white-space: pre-wrap; overflow-wrap: anywhere; }
+.imlec { display: inline-block; width: 7px; height: 14px; margin-left: 3px; vertical-align: -2px; border-radius: 1px; background: var(--text); animation: imlec-yanip 1s steps(2, start) infinite; }
+@keyframes imlec-yanip { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+.bekle-sure { font-family: var(--mono); font-size: 10px; color: var(--faint); margin-left: 2px; }
+
+/* aşağı kaydır düğmesi */
+.mesaj-asagi { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); z-index: 5; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--panel); color: var(--muted); font-size: 14px; }
+.mesaj-asagi:hover { color: var(--text); border-color: var(--faint); }
+
+/* yazma alanı */
+.yaz { padding: 8px max(24px, calc((100% - 780px) / 2)) 14px; }
+.yaz-kutu { border-radius: 16px; background: var(--panel); border-color: var(--line-2); }
+.yaz-kutu:focus-within { border-color: var(--faint); }
+.girdi-alani { min-height: 24px; max-height: 200px; overflow-y: auto; padding: 12px 14px 4px; font-size: 13.5px; line-height: 1.55; }
+.yaz-alt { padding: 4px 8px 8px 8px; }
+.yaz.buyuk { max-width: 720px; }
+.yaz.buyuk .girdi-alani { min-height: 30px; font-size: 14px; padding: 14px 16px 4px; }
+.yaz.buyuk .yaz-alt { padding: 4px 10px 10px 10px; }
+
+/* markdown ince ayar */
+.md { font-size: 13.5px; line-height: 1.72; }
+.md p { margin: 0 0 9px; }
+.md h1 { font-size: 18px; }
+.md h2 { font-size: 15.5px; }
+.md h3 { font-size: 13.5px; }
+.md pre { border-radius: 10px; padding: 14px 16px; margin: 0 0 12px; background: var(--panel-2); }
+.md code { font-size: 11.5px; padding: 1px 5px; border-radius: 5px; }
+.md pre code { padding: 0; background: transparent; border: 0; }
+.md ul, .md ol { margin: 0 0 9px; padding-left: 22px; }
+.md li { margin: 2px 0; }
+.md blockquote { margin: 0 0 9px; padding: 4px 0 4px 12px; border-left: 2px solid var(--line-2); color: var(--muted); }
+.kod-kopya { top: 8px; right: 8px; height: 24px; padding: 0 9px; border-radius: 6px; }

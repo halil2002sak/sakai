@@ -147,14 +147,34 @@ describe("araclar", () => {
 });
 
 describe("akis", () => {
-  test("tur varsa start/text/done", async () => {
-    const f = (async () => cevap("selam")) as unknown as typeof fetch;
-    const olaylar: string[] = [];
+  test("tur varsa notlar + canli start/text/done", async () => {
+    let n = 0;
+    const f = (async (_u: string | URL | Request, init?: RequestInit) => {
+      n++;
+      const govde = JSON.parse(String(init?.body)) as { stream?: boolean };
+      if (govde.stream) {
+        // canli cevap: SSE parcalari
+        return new Response(
+          `data: ${JSON.stringify({ choices: [{ delta: { content: "se" } }] })}\n\n` +
+            `data: ${JSON.stringify({ choices: [{ delta: { content: "lam" }, finish_reason: "stop" }], usage: { prompt_tokens: 1, completion_tokens: 2 } })}\n\n` +
+            "data: [DONE]\n\n",
+          { headers: { "content-type": "text/event-stream" } },
+        );
+      }
+      return cevap(`not ${n}`);
+    }) as unknown as typeof fetch;
 
+    const olaylar: string[] = [];
+    const parcalar: string[] = [];
     for await (const ev of runStream(deps(f), { ...temel, reasoning: { rounds: "low" } })) {
       olaylar.push(ev.type);
+      if (ev.type === "text") parcalar.push(ev.text);
     }
 
-    expect(olaylar).toEqual(["start", "text", "done"]);
+    expect(n).toBe(3); // 2 not turu (streamsiz) + 1 canli cevap
+    expect(olaylar[0]).toBe("start");
+    expect(olaylar[olaylar.length - 1]).toBe("done");
+    expect(olaylar.filter((x) => x === "done").length).toBe(1);
+    expect(parcalar.join("")).toBe("selam");
   });
 });

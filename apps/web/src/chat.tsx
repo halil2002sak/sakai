@@ -1,5 +1,7 @@
 // chat.tsx - tek sohbet paneli. her sekme kendi kopyasini tasir.
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+// Performans: akis parcalari rAF ile tamponlanir; eski mesajlar memoized (MesajSatir) → akista yeniden cizilmez.
+// Akis sirasinda duz metin + imlec (markdown parse yok); bitince bir kez Markdown olarak cizilir.
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { akis, threadApi, type Blok, type CevapMeta, type Level, type Mesaj, type Secim, type ThreadSatir, type Tier } from "./api";
 import {
   AudioIcon,
@@ -36,6 +38,69 @@ function kisa(ref: string): string {
   return ref.replace(/^[^/]+\//, "");
 }
 
+type Akis = { metin: string; arac: string; bas: number; model: string };
+
+/** tek mesaj satırı — memoized: akış sırasında eski mesajlar (ve markdown'ları) yeniden çizilmez */
+const MesajSatir = memo(function MesajSatir(props: {
+  m: Mesaj;
+  index: number;
+  t: (k: string) => string;
+  sonMu: boolean;
+  mesgul: boolean;
+  onRetry: (i: number) => void;
+  onWhy: (i: number) => void;
+}) {
+  const { m, index, t } = props;
+  const yazi = useMemo(() => metinOf(m), [m]);
+  const medya = useMemo(() => m.content.filter((b) => b.type !== "text"), [m]);
+  const [kopyalandi, setKopyalandi] = useState(false);
+  const kopyala = () => {
+    void navigator.clipboard.writeText(yazi).then(() => {
+      setKopyalandi(true);
+      window.setTimeout(() => setKopyalandi(false), 1200);
+    });
+  };
+  const bekliyor = !yazi && !medya.length;
+
+  return (
+    <div className={`mesaj ${m.role === "user" ? "ben" : "model"}`}>
+      {m.role === "assistant" && (m.meta?.model || m.meta?.ms != null) && (
+        <div className="mesaj-ust">
+          {m.meta?.model && <span className="mesaj-model">{kisa(m.meta.model)}</span>}
+          {m.meta?.ms != null && <span className="mesaj-sure">{(m.meta.ms / 1000).toFixed(1)} sn</span>}
+        </div>
+      )}
+      <div className="mesaj-govde">
+        {medya.length > 0 && (
+          <div className="mesaj-medya">
+            {medya.map((b, i) => {
+              if (b.type === "image") return <img key={i} src={b.url} alt={t("attach.image")} className="mesaj-resim" />;
+              if (b.type === "video") return <video key={i} src={b.url} controls className="mesaj-video" />;
+              if (b.type === "audio") return <audio key={i} src={b.url} controls className="mesaj-ses" />;
+              return null;
+            })}
+          </div>
+        )}
+        {yazi ? <Markdown text={yazi} t={t} /> : null}
+        {bekliyor && <span className="mesaj-bos">{t("msg.empty")}</span>}
+      </div>
+      {m.role === "assistant" && (
+        <div className="mesaj-eylem">
+          {yazi && (
+            <button type="button" onClick={kopyala}>{kopyalandi ? t("md.copied") : t("msg.copy")}</button>
+          )}
+          {props.sonMu && !props.mesgul && (
+            <button type="button" onClick={() => props.onRetry(index)}>{t("msg.retry")}</button>
+          )}
+          {m.meta && (
+            <button type="button" className="why-btn" onClick={() => props.onWhy(index)}>{t("why.button")}</button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+});
+
 export function ChatPane(props: {
   gateway: string;
   threadId: string;
@@ -58,17 +123,43 @@ export function ChatPane(props: {
   const { gateway, t, threadId } = props;
 
   const [mesajlar, setMesajlar] = useState<Mesaj[]>([]);
+  const [akisDurum, setAkisDurum] = useState<Akis | null>(null);
   const [girdi, setGirdi] = useState(props.taslak ?? "");
   const [ekler, setEkler] = useState<Blok[]>([]);
   const [ekleAcik, setEkleAcik] = useState(false);
   const [gecen, setGecen] = useState(0);
   const [mesgul, setMesgul] = useState(false);
+  const [asagida, setAsagida] = useState(true);
 
   const sonRef = useRef<HTMLDivElement | null>(null);
   const dosyaRef = useRef<HTMLInputElement | null>(null);
   const girdiRef = useRef<HTMLTextAreaElement | null>(null);
   const atlaRef = useRef<string | null>(null);
 
+  // akış tamponu (state'i her token'da değil, kare başına bir kez güncelle)
+  const akisRef = useRef<{ metin: string; arac: string; bas: number; model: string; meta?: CevapMeta } | null>(null);
+  const rafRef = useRef(0);
+  const yapistiRef = useRef(true);
+  const mesajlarRef = useRef(mesajlar);
+  const mesgulRef = useRef(mesgul);
+  const propsRef = useRef(props);
+  const calistirRef = useRef<(gecmis: Mesaj[], kullanici: Mesaj, regen?: boolean) => Promise<void>>(async () => {});
+  mesajlarRef.current = mesajlar;
+  mesgulRef.current = mesgul;
+  propsRef.current = props;
+
+  const akisYay = useCallback(() => {
+    if (rafRef.current) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0;
+      const a = akisRef.current;
+      if (!a) return;
+      setAkisDurum({ metin: a.metin, arac: a.arac, bas: a.bas, model: a.model });
+    });
+  }, []);
+  useEffect(() => () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); }, []);
+
+  // --- thread yükleme
   useEffect(() => {
     if (!threadId) {
       setMesajlar([]);
@@ -94,17 +185,19 @@ export function ChatPane(props: {
       })
       .catch((e) => {
         if (iptal) return;
-        props.onEvent(`thread load: ${(e as Error).message}`);
+        propsRef.current.onEvent(`thread load: ${(e as Error).message}`);
       });
     return () => {
       iptal = true;
     };
   }, [threadId, gateway]);
 
+  // --- otomatik kaydırma: yalnız kullanıcı alttaysa (ya da yeni mesaj gönderince)
   useEffect(() => {
     const d = sonRef.current;
-    if (d) d.scrollTop = d.scrollHeight;
-  }, [mesajlar]);
+    if (!d) return;
+    if (yapistiRef.current) d.scrollTop = d.scrollHeight;
+  }, [mesajlar, akisDurum]);
 
   useEffect(() => {
     if (!mesgul) {
@@ -115,18 +208,40 @@ export function ChatPane(props: {
     return () => clearInterval(z);
   }, [mesgul]);
 
+  // --- textarea otomatik büyüme
+  useEffect(() => {
+    const el = girdiRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+  }, [girdi]);
+
+  const kaydirma = () => {
+    const d = sonRef.current;
+    if (!d) return;
+    const yakin = d.scrollHeight - d.scrollTop - d.clientHeight < 80;
+    yapistiRef.current = yakin;
+    setAsagida((o) => (o === yakin ? o : yakin));
+  };
+  const enAlta = () => {
+    const d = sonRef.current;
+    if (d) d.scrollTop = d.scrollHeight;
+    yapistiRef.current = true;
+    setAsagida(true);
+  };
+
   function dosyaAl(e: ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
     if (f.size > 8_000_000) {
-      props.onEvent("error: image over 8 MB");
+      propsRef.current.onEvent("error: image over 8 MB");
       return;
     }
     const okuyucu = new FileReader();
     okuyucu.onload = () => {
       setEkler((a) => [...a, { type: "image", url: String(okuyucu.result) }]);
-      props.onEvent(`image attached: ${Math.round(f.size / 1024)} KB`);
+      propsRef.current.onEvent(`image attached: ${Math.round(f.size / 1024)} KB`);
     };
     okuyucu.readAsDataURL(f);
   }
@@ -137,14 +252,6 @@ export function ChatPane(props: {
     setEkler((a) => [...a, { type: kind, url: v.trim() }]);
   }
 
-  function goster(m: Mesaj): string {
-    const etiket = m.content
-      .filter((b) => b.type !== "text")
-      .map((b) => (b.type === "image" ? "[image]" : b.type === "video" ? "[video]" : "[audio]"))
-      .join(" ");
-    return [etiket, metinOf(m)].filter(Boolean).join("\n");
-  }
-
   const etkin = (v: Secim): Level =>
     v === "auto" ? (props.ayar.tier === "auto" ? "medium" : props.ayar.tier) : v;
 
@@ -152,20 +259,21 @@ export function ChatPane(props: {
     let tid = threadId;
     if (!tid) {
       const yeni = await threadApi.olustur(gateway).catch((e: Error) => {
-        props.onEvent(`thread error: ${e.message}`);
+        propsRef.current.onEvent(`thread error: ${e.message}`);
         return null;
       });
       if (!yeni) return;
       tid = yeni.id;
       atlaRef.current = yeni.id;
-      props.onThread(yeni.id);
+      propsRef.current.onThread(yeni.id);
     }
 
     setMesgul(true);
-
-    setMesajlar([...gecmis, kullanici, { role: "assistant", content: [] }]);
-
-    let toplam = "";
+    yapistiRef.current = true;
+    setAsagida(true);
+    setMesajlar([...gecmis, kullanici]);
+    akisRef.current = { metin: "", arac: "", bas: Date.now(), model: "" };
+    setAkisDurum({ metin: "", arac: "", bas: akisRef.current.bas, model: "" });
 
     try {
       for await (const ev of akis(gateway, {
@@ -174,80 +282,78 @@ export function ChatPane(props: {
         session: tid,
         threadId: tid,
         stream: true,
-        instructions: props.ayar.instructions,
+        instructions: propsRef.current.ayar.instructions,
         reasoning: {
-          tier: props.ayar.tier,
-          effort: etkin(props.ayar.effort),
-          rounds: etkin(props.ayar.rounds),
-          modality: props.ayar.medya,
-          ...(Object.keys(props.ayar.perModel).length ? { perModel: props.ayar.perModel } : {}),
-          ...(props.ayar.enabled?.length ? { enabled: props.ayar.enabled } : {}),
-          ...(props.ayar.bolt ? { judge: true } : {}),
+          tier: propsRef.current.ayar.tier,
+          effort: etkin(propsRef.current.ayar.effort),
+          // "auto" = ek muhakeme turu yok (hızlı); dolu deger = 2/4/6 tur
+          ...(propsRef.current.ayar.rounds !== "auto" ? { rounds: propsRef.current.ayar.rounds } : {}),
+          modality: propsRef.current.ayar.medya,
+          ...(Object.keys(propsRef.current.ayar.perModel).length ? { perModel: propsRef.current.ayar.perModel } : {}),
+          ...(propsRef.current.ayar.enabled?.length ? { enabled: propsRef.current.ayar.enabled } : {}),
+          ...(propsRef.current.ayar.bolt ? { judge: true } : {}),
         },
         messages: [...gecmis, kullanici],
         ...(regen ? { regen: true } : {}),
       })) {
+        const a = akisRef.current;
+        if (!a) break;
         if (ev.type === "start") {
           const ad = `${ev.provider}/${ev.native}`;
-          props.onPick(ad);
-          props.onInfo(
+          a.model = ad;
+          akisYay();
+          propsRef.current.onPick(ad);
+          propsRef.current.onInfo(
             [
               `gateway: ${gateway}`,
               `model: ${ad}`,
-              `intelligence: ${props.ayar.tier} | reasoning: ${props.ayar.effort} | passes: ${props.ayar.rounds}`,
-              `modality: ${props.ayar.medya ? "on" : "off"} | pick: ${props.ayar.bolt ? "judge" : "auto"}`,
+              `intelligence: ${propsRef.current.ayar.tier} | reasoning: ${propsRef.current.ayar.effort} | passes: ${propsRef.current.ayar.rounds}`,
+              `modality: ${propsRef.current.ayar.medya ? "on" : "off"} | pick: ${propsRef.current.ayar.bolt ? "judge" : "auto"}`,
               `session: ${tid.slice(0, 8)}`,
             ].join("\n"),
           );
-          props.onEvent(`started: ${ad}`);
+          propsRef.current.onEvent(`started: ${ad}`);
         } else if (ev.type === "text") {
-          toplam += ev.text;
-          setMesajlar((g) => {
-            const k = [...g];
-            k[k.length - 1] = { role: "assistant", content: [{ type: "text", text: toplam }] };
-            return k;
-          });
+          a.metin += ev.text;
+          akisYay();
         } else if (ev.type === "tool") {
-          props.onEvent(`tool ${ev.phase}: ${ev.name ?? ev.index}`);
-        } else if (ev.type === "done") {
-          if (ev.meta) {
-            const meta: CevapMeta = ev.meta;
-            setMesajlar((g) => {
-              const k = [...g];
-              const son = k[k.length - 1];
-              if (son && son.role === "assistant") k[k.length - 1] = { ...son, meta };
-              return k;
-            });
+          if (ev.phase === "start") {
+            a.arac = ev.name ?? `araç ${ev.index}`;
+            akisYay();
           }
-          props.onEvent(`done: ${ev.finish} | ${ev.usage.input}->${ev.usage.output}`);
-          props.onThreads();
+          propsRef.current.onEvent(`tool ${ev.phase}: ${ev.name ?? ev.index}`);
+        } else if (ev.type === "done") {
+          if (ev.meta) a.meta = ev.meta;
+          propsRef.current.onEvent(`done: ${ev.finish} | ${ev.usage.input}->${ev.usage.output}`);
+          propsRef.current.onThreads();
         } else if (ev.type === "error") {
           throw new Error(ev.error.message);
         }
       }
 
-      if (!toplam) {
-        setMesajlar((g) => {
-          const k = [...g];
-          k[k.length - 1] = {
-            role: "assistant",
-            content: [{ type: "text", text: t("msg.empty") }],
-          };
-          return k;
-        });
-      }
+      const a = akisRef.current;
+      const metin = a?.metin ?? "";
+      const sonMetin = metin.trim() ? metin : t("msg.empty");
+      const meta = a?.meta;
+      setMesajlar((g) => [
+        ...g,
+        { role: "assistant", content: [{ type: "text", text: sonMetin }], ...(meta ? { meta } : {}) },
+      ]);
     } catch (e) {
       const m = `${t("msg.error")}: ${(e as Error).message}`;
-      setMesajlar((g) => {
-        const k = [...g];
-        k[k.length - 1] = { role: "assistant", content: [{ type: "text", text: m }] };
-        return k;
-      });
-      props.onEvent(m);
+      setMesajlar((g) => [...g, { role: "assistant", content: [{ type: "text", text: m }] }]);
+      propsRef.current.onEvent(m);
     } finally {
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = 0;
+      }
+      akisRef.current = null;
+      setAkisDurum(null);
       setMesgul(false);
     }
   }
+  calistirRef.current = calistir;
 
   async function gonder() {
     const metin = girdi.trim();
@@ -260,32 +366,42 @@ export function ChatPane(props: {
     setGirdi("");
     setEkleAcik(false);
     setEkler([]);
+    yapistiRef.current = true;
+    setAsagida(true);
     await calistir(gecmis, kullanici);
   }
 
-  async function yenidenUret() {
-    if (mesgul) return;
+  /** son kullanıcı mesajından yeniden üret (memoized satırdan çağrılır, kimliği sabit) */
+  const yenidenUretSatir = useCallback((_i: number) => {
+    if (mesgulRef.current) return;
+    const ms = mesajlarRef.current;
     let i = -1;
-    for (let j = mesajlar.length - 1; j >= 0; j--) {
-      if (mesajlar[j]!.role === "user") {
+    for (let j = ms.length - 1; j >= 0; j--) {
+      if (ms[j]!.role === "user") {
         i = j;
         break;
       }
     }
     if (i < 0) return;
-    await calistir(mesajlar.slice(0, i), mesajlar[i]!, true);
-  }
+    void calistirRef.current(ms.slice(0, i), ms[i]!, true);
+  }, []);
+
+  const whyAc = useCallback((i: number) => {
+    propsRef.current.onWhy(mesajlarRef.current, i);
+    propsRef.current.onOpenLog();
+  }, []);
 
   const saat = new Date().getHours();
   const selamKey =
     saat < 5 ? "night" : saat < 12 ? "morning" : saat < 18 ? "afternoon" : saat < 23 ? "evening" : "night";
   const selam = `${t(`home.${selamKey}`)}${props.ayar.isim ? `, ${props.ayar.isim}` : ""}`;
   const ev = !threadId || mesajlar.length === 0;
+  const akisVar = Boolean(akisDurum);
 
   return (
     <main className={`sohbet ${ev ? "ev" : ""}`}>
       {ev && (
-        <>
+        <div className="ev-ic">
           <div className="ev-bas">
             <div className="ev-selam">{selam}</div>
             <p className="ev-not">{t("home.hint")}</p>
@@ -318,72 +434,59 @@ export function ChatPane(props: {
               )}
             </div>
           )}
-        </>
+        </div>
       )}
 
       {!ev && (
-        <div className="mesajlar" ref={sonRef}>
-          {mesajlar.map((m, i) => {
-            const yazi = goster(m);
-            const bekliyor = !yazi && mesgul && i === mesajlar.length - 1;
-            return (
-              <div key={i} className={`mesaj ${m.role === "user" ? "ben" : "model"}`}>
-                <div className="mesaj-kim">
-                  {m.role === "user" ? t("msg.you") : t("msg.model")}
-                  {m.role === "assistant" && m.meta?.model && (
-                    <span className="mesaj-model"> · {kisa(m.meta.model)}</span>
-                  )}
-                </div>
-                <div className="mesaj-govde">
-                  {bekliyor ? (
-                    <span className="bekle">
-                      <span className="nokta-nabiz" />
-                      {t("status.thinking")} {gecen}s
-                    </span>
-                  ) : (
-                    <Markdown text={yazi} t={t} />
-                  )}
-                </div>
-                {m.role === "assistant" && !bekliyor && (
-                  <div className="mesaj-eylem">
-                    {yazi && (
-                      <button
-                        type="button"
-                        onClick={() => void navigator.clipboard.writeText(yazi)}
-                      >
-                        {t("msg.copy")}
-                      </button>
-                    )}
-                    {i === mesajlar.length - 1 && !mesgul && (
-                      <button type="button" onClick={() => void yenidenUret()}>
-                        {t("msg.retry")}
-                      </button>
-                    )}
-                    {m.meta && (
-                      <button
-                        type="button"
-                        className="why-btn"
-                        onClick={() => {
-                          props.onWhy(mesajlar, i);
-                          props.onOpenLog();
-                        }}
-                      >
-                        {t("why.button")}
-                      </button>
-                    )}
+        <div className="mesajlar" ref={sonRef} onScroll={kaydirma}>
+          {mesajlar.map((m, i) => (
+            <MesajSatir
+              key={i}
+              m={m}
+              index={i}
+              t={t}
+              sonMu={i === mesajlar.length - 1 && !akisVar}
+              mesgul={mesgul}
+              onRetry={yenidenUretSatir}
+              onWhy={whyAc}
+            />
+          ))}
+          {akisDurum && (
+            <div className="mesaj model akis">
+              <div className="mesaj-ust">
+                <span className="mesaj-model">{akisDurum.model ? `${kisa(akisDurum.model)} · ` : ""}{akisDurum.arac ? `⚙ ${akisDurum.arac}` : `${t("status.thinking")}…`}</span>
+                <span className="mesaj-sure">{gecen} sn</span>
+              </div>
+              <div className="mesaj-govde">
+                {akisDurum.metin ? (
+                  <div className="md akis-metin">
+                    {akisDurum.metin}
+                    <span className="imlec" aria-hidden />
                   </div>
+                ) : (
+                  <span className="bekle">
+                    <span className="nokta-nabiz" />
+                    <span>{akisDurum.arac || t("status.thinking")}</span>
+                    <span className="bekle-sure">{gecen} sn</span>
+                  </span>
                 )}
               </div>
-            );
-          })}
+            </div>
+          )}
         </div>
+      )}
+
+      {!ev && !asagida && (
+        <button type="button" className="mesaj-asagi" title={t("msg.latest")} aria-label={t("msg.latest")} onClick={enAlta}>
+          ↓
+        </button>
       )}
 
       <form
         className={`yaz ${ev ? "buyuk" : ""}`}
         onSubmit={(e) => {
           e.preventDefault();
-          gonder();
+          void gonder();
         }}
       >
         <div className="yaz-kutu">
@@ -412,14 +515,14 @@ export function ChatPane(props: {
           <textarea
             ref={girdiRef}
             className="girdi-alani"
-            rows={2}
+            rows={1}
             value={girdi}
             placeholder={t("composer.placeholder")}
             onChange={(e) => setGirdi(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
-                gonder();
+                void gonder();
               }
             }}
           />
