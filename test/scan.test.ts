@@ -31,6 +31,7 @@ describe("LM Studio tarama", () => {
     expect(parametreB("gemma-3-2b-it")).toBe(2);
     expect(parametreB("qwen2.5-1.5b-instruct")).toBe(1.5);
     expect(parametreB("llama-3.2-3b")).toBe(3);
+    expect(parametreB("nvidia-nemotron-3.5-bolt-e2b-2gb")).toBe(2);
     expect(parametreB("phi-3-mini")).toBeNull();
   });
 

@@ -45,7 +45,7 @@ const EK: Record<string, { caps?: Capability[]; tags?: string[] }> = {
 
 /** Model adindan parametre sayisi (B): "gemma-3-2b-it" -> 2, "qwen2.5-1.5b" -> 1.5 */
 export function parametreB(id: string): number | null {
-  const m = id.toLowerCase().match(/(?:^|[^a-z0-9])(\d+(?:\.\d+)?)\s*b(?:\b|[^a-z0-9])/);
+  const m = id.toLowerCase().match(/(?:^|[^a-z0-9])e?(\d+(?:\.\d+)?)\s*b(?:\b|[^a-z0-9])/);
   if (!m) return null;
   const n = Number(m[1]);
   return Number.isFinite(n) ? n : null;

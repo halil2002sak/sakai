@@ -18,7 +18,7 @@ Yerel API sunucusu. Giriş: `src/index.ts` — `export async function handle(req
 ## Sade AI katmanı + LM Studio
 - Tek çağrı yolu: `Sakai` (sdk) → `pipeline` (`runOnce`/`runStream`) → adapter. Muhakeme turları, hakem/judge,
   modality yardımcıları, purposes, tools/agents/workflows/swarms yok.
-- Sağlayıcılar OpenAI uyumlu; `lmstudio` yerleşik (`http://127.0.0.1:1234/v1`, `keyEnv: ""` → anahtar gerekmez).
+- Sağlayıcılar OpenAI uyumlu; şu an yalnız `lmstudio` var (`http://127.0.0.1:1234/v1`, `keyEnv: ""` → anahtar gerekmez). nvidia/go kaldırıldı; kaldırılmış sağlayıcıların modelleri refresh'te havuzdan atılır.
 - `packages/connect/src/scan.ts`: LM Studio için `/api/v0/models` (llm+vlm, `max_context_length` → `limits.context`),
   yedek `/v1/models`; model adından parametre (örn. `gemma-3-2b-it` → `small`, `fast`); embeddings/PII/rerank elenir.
 - Küçük modeller: `pipeline.mesajKirp()` `limits.context` varsa eski mesajları atar, son mesajı kırpar.

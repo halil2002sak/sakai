@@ -31750,6 +31750,7 @@ var en = {
   "connections.found": "models found",
   "connections.failed": "failed",
   "connections.noKey": "no key",
+  "connections.noKeyNeeded": "no key needed",
   "connections.keyOk": "key saved",
   "connections.builtin": "built-in",
   "connections.empty": "No connections yet",
@@ -32089,6 +32090,7 @@ var tr = {
   "connections.found": "model bulundu",
   "connections.failed": "başarısız",
   "connections.noKey": "anahtar yok",
+  "connections.noKeyNeeded": "anahtar gerekmez",
   "connections.keyOk": "anahtar kayıtlı",
   "connections.builtin": "yerleşik",
   "connections.empty": "Henüz bağlantı yok",
@@ -47396,10 +47398,7 @@ function ModelsPanel(props) {
       /* @__PURE__ */ jsx_runtime8.jsxs("div", {
         className: "model-ust",
         children: [
-          /* @__PURE__ */ jsx_runtime8.jsx("p", {
-            className: "grup-not",
-            children: t("models.hint")
-          }),
+          /* @__PURE__ */ jsx_runtime8.jsx("span", {}),
           /* @__PURE__ */ jsx_runtime8.jsx(Btn, {
             variant: "default",
             size: "sm",
@@ -48459,7 +48458,7 @@ ${p.id}`))
                   }),
                   /* @__PURE__ */ jsx_runtime12.jsx("span", {
                     className: `chip ${p.hasKey ? "soluk" : "tehlike"}`,
-                    children: p.hasKey ? t("connections.keyOk") : t("connections.noKey")
+                    children: p.keyEnv ? p.hasKey ? t("connections.keyOk") : t("connections.noKey") : t("connections.noKeyNeeded")
                   })
                 ]
               }),

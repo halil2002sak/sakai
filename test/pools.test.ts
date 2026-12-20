@@ -5,9 +5,10 @@ import { loadPools } from "@sakai/pools";
 const pools = await loadPools();
 
 describe("havuzlar", () => {
-  test("saglayici ve model var", () => {
+  test("saglayici ve model var; su an yalniz LM Studio", () => {
     expect(pools.providers.length).toBeGreaterThan(0);
     expect(pools.models.length).toBeGreaterThan(0);
+    expect(pools.providers.map((p) => p.id)).toEqual(["lmstudio"]);
   });
 
   test("LM Studio yerlesik ve anahtarsiz", () => {

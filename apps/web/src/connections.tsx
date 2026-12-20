@@ -173,7 +173,7 @@ export function ConnectionsView(props: {
               <span className="chip">{p.adapter}</span>
               {p.builtin && <span className="chip soluk">{t("connections.builtin")}</span>}
               <span className={`chip ${p.hasKey ? "soluk" : "tehlike"}`}>
-                {p.hasKey ? t("connections.keyOk") : t("connections.noKey")}
+                {p.keyEnv ? (p.hasKey ? t("connections.keyOk") : t("connections.noKey")) : t("connections.noKeyNeeded")}
               </span>
             </div>
             <div className="baglanti-adres mono">{p.baseUrl}</div>

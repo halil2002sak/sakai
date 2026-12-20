@@ -104,7 +104,7 @@ function guvenliSaglayici(p: ProviderDef) {
     adapter: p.adapter,
     baseUrl: p.baseUrl,
     keyEnv: p.keyEnv ?? "",
-    builtin: ["lmstudio", "nvidia", "go"].includes(p.id),
+    builtin: p.id === "lmstudio",
     hasKey: !p.keyEnv || !!process.env[p.keyEnv],
     models: pools.models.filter((m) => m.provider === p.id).length,
   };
@@ -209,7 +209,7 @@ async function saglayiciKaydet(req: Request): Promise<Response> {
 async function saglayiciSil(id: string): Promise<Response> {
   const i = pools.providers.findIndex((p) => p.id === id);
   if (i < 0) return json({ code: "not_found", message: `saglayici yok: ${id}` }, 404);
-  if (["lmstudio", "nvidia", "go"].includes(id)) {
+  if (id === "lmstudio") {
     return json({ code: "bad_request", message: "yerlesik saglayici silinemez" }, 400);
   }
 
@@ -289,6 +289,11 @@ async function modelleriYenile(): Promise<Response> {
       sonuc.push({ id: p.id, error: (e as Error).message });
     }
   }
+  // kaldirilmis saglayicilarin eski modellerini at
+  const gecerli = new Set(pools.providers.map((p) => p.id));
+  const temiz = pools.models.filter((m) => gecerli.has(m.provider));
+  pools.models.length = 0;
+  pools.models.push(...temiz);
   // saglayici sirasini koru (lmstudio ilk -> auto secimde yerel model once)
   const sira = new Map(pools.providers.map((p, i) => [p.id, i]));
   pools.models.sort(

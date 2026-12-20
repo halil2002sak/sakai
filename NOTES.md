@@ -250,3 +250,11 @@
 - **UI**: `useAyarlar` sadece dil/tema/model/ai; `models.tsx` düz liste + tek model seçimi (Auto = ilk uygun) + "Sağlayıcıdan yenile"; `chat.tsx` sadece metin + composer'da model seçici; `settings.tsx` bölümleri: General, Profile, Appearance, Models, Connections, API, Advanced; status bar: bağlantı noktası + terminal shell + model pill + info. `api-view` uçları güncel; `profile.tsx` sadece oturum/mesaj/model sayar.
 - **Testler**: `test/pipeline.test.ts` (tek çağrı, LM Studio anahtarsız, bağlam kırpma, akış), `test/registry.test.ts`, `test/pools.test.ts`, yeni `test/scan.test.ts` (LM Studio `/api/v0/models` + 2B + yedek `/v1/models`), `test/offline.ts`; `test/purposes.test.ts` silindi. 37 test / 7 dosya geçiyor.
 - **Uçtan uca doğrulama**: 1234'te geçici LM Studio taklidiyle `POST /models/refresh` → 3 lmstudio modeli (`gemma-3-2b-it small/fast 4k ctx`, `qwen2.5-1.5b`, `qwen2.5-vl-3b`), `target:auto` → `lmstudio/gemma-3-2b-it` yanıtı, streaming çalıştı. Taklit kapatıldı, sahte lmstudio kayıtları `models.json`'dan temizlendi (17 gerçek model kaldı).
+
+## 2026-12-20 YALNIZ LM STUDIO PROVIDER
+- `pools/providers.json` → yalnız `lmstudio` (`http://127.0.0.1:1234/v1`, anahtarsız). `nvidia` ve `go` sağlayıcıları ve modelleri kaldırıldı; `pools/models.json` yalnız LM Studio taramasından gelen modeli taşır.
+- `modelleriYenile`: kaldırılmış sağlayıcıların eski modellerini artık havuzdan atar (`gecerli` filtresi).
+- Gateway `builtin`/silme koruması yalnız `lmstudio`; `guvenliSaglayici` `builtin: p.id === "lmstudio"`.
+- `connect/scan.ts` `parametreB`: `e2b` gibi "effective 2B" adlarını da tanır (`nvidia-nemotron-3.5-bolt-e2b-2gb` → 2 → `small`, `fast`).
+- **Gerçek LM Studio testi** (1234 açık, yüklü model `nvidia-nemotron-3.5-bolt-e2b-2gb`, 65k ctx): refresh → 1 model (`small`, `fast`, `limits.context: 65536`); `/calls` auto + streaming → "merhaba" yanıtı (stream ~5.4 sn, non-stream ~6.4 sn). Model `reasoning_content` ayırıyor; adapter yalnız `content` akıtıyor (düşünce gösterilmez).
+- Test: 37/37 (pools testi artık yalnız lmstudio sağlayıcısını doğruluyor).

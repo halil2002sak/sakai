@@ -63,7 +63,7 @@ export function ModelsPanel(props: {
       </div>
 
       <div className="model-ust">
-        <p className="grup-not">{t("models.hint")}</p>
+        <span />
         <Btn variant="default" size="sm" onClick={() => void yenile()} disabled={taraniyor}>
           {taraniyor ? t("models.refreshing") : t("models.refresh")}
         </Btn>
