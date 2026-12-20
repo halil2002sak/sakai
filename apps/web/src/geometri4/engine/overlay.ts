@@ -54,15 +54,21 @@ export function overlayCiz(k: HTMLCanvasElement, d: OverlayDurum): void {
       } else if (kg === "axonometrik") {
         // izometrik noktalı kağıt: satır aralığı step*√3/2, satırlar kaydırmalı (step/2)
         if (step >= 10) {
-          const dy = step * 0.8660254;
-          const x0 = ((o.x % step) + step) % step;
-          const y0 = ((o.y % dy) + dy) % dy;
+          const dyDunya = d.adim * 0.8660254;
+          const ustSol = v.viewToProject(new paper.Point(0, 0));
+          const altSag = v.viewToProject(new paper.Point(k.width, k.height));
+          const rBas = Math.floor(ustSol.y / dyDunya) - 1;
+          const rSon = Math.ceil(altSag.y / dyDunya) + 1;
+          const cBas = Math.floor(ustSol.x / d.adim) - 2;
+          const cSon = Math.ceil(altSag.x / d.adim) + 2;
           g.fillStyle = "rgba(0,0,0,0.22)";
-          for (let y = y0 - dy; y < k.height + dy; y += dy) {
-            const satir = Math.round((y + o.y) / dy);
-            const kaydir = ((satir % 2) + 2) % 2 === 0 ? 0 : step / 2;
-            for (let x = x0 - step + kaydir; x < k.width + step; x += step) {
-              if (x >= -1 && y >= -1) g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+          for (let r = rBas; r <= rSon; r++) {
+            const kaydir = ((r % 2) + 2) % 2 === 0 ? 0 : d.adim / 2;
+            for (let c = cBas; c <= cSon; c++) {
+              const nokta = v.projectToView(new paper.Point(c * d.adim + kaydir, r * dyDunya));
+              if (nokta.x >= -1 && nokta.x <= k.width + 1 && nokta.y >= -1 && nokta.y <= k.height + 1) {
+                g.fillRect(Math.round(nokta.x) - 1, Math.round(nokta.y) - 1, 2, 2);
+              }
             }
           }
         }

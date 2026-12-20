@@ -125,12 +125,16 @@ function oku(): Defter[] | null {
 export function useDefterler() {
   const [defterler, setDefterler] = useState<Defter[]>(() => oku() ?? []);
 
-  // kalici yaz (debounce)
+  // kalici yaz (debounce) - kapanirken bekleyen degisikligi de yaz
   useEffect(() => {
-    const t = window.setTimeout(() => {
+    const yaz = () => {
       try { localStorage.setItem(LS, JSON.stringify(defterler)); } catch { /* */ }
-    }, 250);
-    return () => window.clearTimeout(t);
+    };
+    const t = window.setTimeout(yaz, 250);
+    return () => {
+      window.clearTimeout(t);
+      yaz();
+    };
   }, [defterler]);
 
   /** yeni defter: boyut + desen + yaprak sayisi (min 3) — sonradan degismez */

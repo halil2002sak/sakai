@@ -181,7 +181,9 @@ export function Editor(_props: { t?: (k: string) => string }) {
     let binaOrij: Map<paper.Item, unknown> = new Map();
     const binaHoverTemizle = () => {
       for (const it of binaHover) {
-        try { const o = binaOrij.get(it); if (o !== undefined) (it as unknown as { strokeColor: unknown }).strokeColor = o; } catch { /* */ }
+        try {
+          if (binaOrij.has(it)) (it as unknown as { strokeColor: unknown }).strokeColor = binaOrij.get(it) ?? null;
+        } catch { /* */ }
       }
       binaHover = []; binaOrij.clear();
     };
@@ -206,7 +208,13 @@ export function Editor(_props: { t?: (k: string) => string }) {
             binaHoverTemizle();
             binaHover = icinde;
             if (icinde.length >= 2) {
-              for (const it of icinde) { try { binaOrij.set(it, (it as unknown as { strokeColor: unknown }).strokeColor); (it as unknown as { strokeColor: unknown }).strokeColor = new paper.Color("#e05a5a"); } catch { /* */ } }
+              for (const it of icinde) {
+                try {
+                  const eski = (it as unknown as { strokeColor: unknown }).strokeColor;
+                  binaOrij.set(it, eski ?? null);
+                  (it as unknown as { strokeColor: unknown }).strokeColor = new paper.Color("#e05a5a");
+                } catch { /* */ }
+              }
             }
           }
         } catch { /* */ }
@@ -389,8 +397,19 @@ export function Editor(_props: { t?: (k: string) => string }) {
         return;
       }
       if (a === "select" && tasima) { tasima = null; kaydetGecmis(); return; }
-      if (a === "pen" && serbest) { serbest = null; kaydetGecmis(); kaydetBelge(); return; }
+      if (a === "pen" && serbest) {
+        const yol = serbest as paper.Path;
+        if (yol.segments.length <= 1 || (yol.bounds.width < 0.5 && yol.bounds.height < 0.5)) {
+          try { yol.remove(); } catch { /* */ }
+        }
+        serbest = null; kaydetGecmis(); kaydetBelge(); return;
+      }
       if (!cizen) return;
+      // tek tiklama (surukleme yok) kucuk/boş sekil birakmasin
+      if (cizen.bounds.width < 1 / view.zoom && cizen.bounds.height < 1 / view.zoom) {
+        try { cizen.remove(); } catch { /* */ }
+        cizen = null; bas = null; return;
+      }
       // ok: çizgiye uc (V) ekle — aynı gruba koy (birlikte taşınır)
       if (a === "arrow" && bas) {
         try {
@@ -723,8 +742,7 @@ export function Editor(_props: { t?: (k: string) => string }) {
   /** projede (seçim dışı) hiç öğe yok mu? */
   function projeBos(): boolean {
     try {
-      const l = paper.project.activeLayer;
-      return !l || l.children.filter((c) => !c.data?.gecici).length === 0;
+      return paper.project.layers.every((l) => l.children.every((c) => Boolean(c.data?.gecici)));
     } catch { return true; }
   }
   /** yuz icerigi + onizleme anlik kaydet (yuz degistirirken / bitirirken) */

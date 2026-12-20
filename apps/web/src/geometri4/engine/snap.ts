@@ -86,9 +86,12 @@ export function snapNokta(bag: SnapBaglam, p: paper.Point, haric: paper.Item[] =
   const desenli = desenliKagit(kg);
   const st = bag.getAdim(), sty = kg === "axonometrik" ? st * 0.8660254 : st;
   if (desenli) {
-    const tx = Math.round(p.x / st) * st, ty = Math.round(p.y / sty) * sty;
+    const ty0 = Math.round(p.y / sty) * sty;
+    const satir = Math.round(p.y / sty);
+    const kaydir = kg === "axonometrik" && ((satir % 2) + 2) % 2 === 1 ? st / 2 : 0;
+    const tx = Math.round((p.x - kaydir) / st) * st + kaydir;
     if (Math.abs(tx - p.x) < tol) { x = tx; kilX.push(tx); }
-    if (Math.abs(ty - p.y) < tol) { y = ty; kilY.push(ty); }
+    if (Math.abs(ty0 - p.y) < tol) { y = ty0; kilY.push(ty0); }
   }
   // nesne adayları: desenli kağıtta yalnızca ızgaradan belirgin yakınsa (4px) kazanır
   const objTol = desenli ? 4 / paper.view.zoom : tol;
@@ -97,7 +100,7 @@ export function snapNokta(bag: SnapBaglam, p: paper.Point, haric: paper.Item[] =
   if (ky) { if (Math.abs(ky.deger - y) > 0.01) { y = ky.deger; kilY.length = 0; kilY.push(ky.deger); } }
   // yakın düğüm/köşe noktası: tamamen yapış (daha güçlü)
   let hedef: paper.Point | null = null;
-  let enD = (desenli ? 5 : tol * 0.9) / paper.view.zoom;
+  let enD = desenli ? 5 / paper.view.zoom : tol * 0.9;
   for (const a of noktalar) { const d = a.getDistance(new paper.Point(x, y)); if (d < enD) { enD = d; hedef = a; } }
   if (hedef) { x = hedef.x; y = hedef.y; kilX.length = 0; kilY.length = 0; kilX.push(x); kilY.push(y); }
   bag.snapIz.current = (kilX.length || kilY.length) ? new paper.Point(x, y) : null;
@@ -132,7 +135,9 @@ export function snapTasima(
   const desenli = desenliKagit(kg);
   const st = bag.getAdim(), sty = kg === "axonometrik" ? st * 0.8660254 : st;
   if (desenli) {
-    const tx = Math.round(b.left / st) * st, dX = tx - b.left;
+    const satir = Math.round(b.top / sty);
+    const kaydir = kg === "axonometrik" && ((satir % 2) + 2) % 2 === 1 ? st / 2 : 0;
+    const tx = Math.round((b.left - kaydir) / st) * st + kaydir, dX = tx - b.left;
     if (Math.abs(dX) > 0.01 && Math.abs(dX) < tol) { kayX = dX; kilX.push(tx); }
     const ty = Math.round(b.top / sty) * sty, dY = ty - b.top;
     if (Math.abs(dY) > 0.01 && Math.abs(dY) < tol) { kayY = dY; kilY.push(ty); }
@@ -140,8 +145,8 @@ export function snapTasima(
   // nesne adayları: desenli kağıtta yalnızca ızgaradan belirgin yakınsa (4px) ezer
   const objTol = desenli ? 4 / paper.view.zoom : tol;
   let enDX = objTol, enDY = objTol;
-  for (const k of kendX) { const s = snapEksen(k, xs, objTol); if (s && Math.abs(s.fark) < enDX) { enDX = Math.abs(s.fark); if (!desenli || Math.abs(s.fark) < Math.abs(kayX)) { kayX = s.fark; } } }
-  for (const k of kendY) { const s = snapEksen(k, ys, objTol); if (s && Math.abs(s.fark) < enDY) { enDY = Math.abs(s.fark); if (!desenli || Math.abs(s.fark) < Math.abs(kayY)) { kayY = s.fark; } } }
+  for (const k of kendX) { const s = snapEksen(k, xs, objTol); if (s && Math.abs(s.fark) < enDX) { enDX = Math.abs(s.fark); if (!desenli || kayX === 0 || Math.abs(s.fark) < Math.abs(kayX)) { kayX = s.fark; } } }
+  for (const k of kendY) { const s = snapEksen(k, ys, objTol); if (s && Math.abs(s.fark) < enDY) { enDY = Math.abs(s.fark); if (!desenli || kayY === 0 || Math.abs(s.fark) < Math.abs(kayY)) { kayY = s.fark; } } }
   if (kayX !== 0) { kilX.length = 0; for (const k of kendX) { const v = k + kayX; if (xs.some((a) => Math.abs(a.deger - v) < 0.01)) kilX.push(v); } }
   if (kayY !== 0) { kilY.length = 0; for (const k of kendY) { const v = k + kayY; if (ys.some((a) => Math.abs(a.deger - v) < 0.01)) kilY.push(v); } }
   // eşit aralık: seçili sınırın dışında, aynı sırada duran diğer nesnelerle boşluk eşit mi?

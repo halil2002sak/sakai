@@ -31583,6 +31583,8 @@ var en = {
   "files.save": "Save",
   "files.new": "New file",
   "files.newAsk": "New file path",
+  "files.create": "Create",
+  "files.dirtyAsk": "Discard unsaved changes?",
   "files.desktopOnly": "Files work in the desktop app.",
   "terminal.desktopOnly": "The terminal runs in the desktop app.",
   "terminal.exited": "Terminal closed",
@@ -31642,7 +31644,7 @@ var en = {
   default: "Default",
   "models.title": "Models",
   "models.hint": "Pick one model or leave Auto. Models come from the Local Engine (llama.cpp) — download and load a GGUF in the Local Engine section.",
-  "models.autoHint": "First available model (LM Studio local models first)",
+  "models.autoHint": "First available model (the loaded local llama.cpp model)",
   "models.auto": "Auto",
   "models.total": "models",
   "models.refresh": "Refresh from providers",
@@ -31695,7 +31697,7 @@ var en = {
   "settings.generalHint": "Connection, name and display.",
   "settings.connection": "Connection",
   "settings.behavior": "Behavior",
-  "settings.behaviorHint": "Modality sends media to helper models. Judge picks the model for you.",
+  "settings.behaviorHint": "Chat sends requests to the loaded local llama.cpp model. No cloud provider is used.",
   "settings.gateway": "Gateway",
   "settings.gatewayHint": "Local API address. Default 127.0.0.1:8520.",
   "settings.name": "Name",
@@ -31867,7 +31869,7 @@ var en = {
   "events.count": "events",
   "events.one": "event",
   "events.empty": "Nothing yet.",
-  "api.local": "The gateway listens on localhost only. No key is required.",
+  "api.local": "The gateway listens on localhost only. Every endpoint except /health requires the API key.",
   "api.base": "Base URL",
   "api.copy": "Copy",
   "api.copied": "Copied",
@@ -31876,7 +31878,7 @@ var en = {
   "api.e.calls": "one door, stream or JSON",
   "api.e.models": "model pool",
   "api.e.pools": "providers, models",
-  "api.e.refresh": "rescan providers (LM Studio included)",
+  "api.e.refresh": "scan providers again for models",
   "api.e.tasks": "decide, safety, embed",
   "api.e.threads": "stored sessions",
   "api.e.decide": "judge picks a model",
@@ -31960,6 +31962,8 @@ var tr = {
   "files.save": "Kaydet",
   "files.new": "Yeni dosya",
   "files.newAsk": "Yeni dosya yolu",
+  "files.create": "Oluştur",
+  "files.dirtyAsk": "Kaydedilmemiş değişiklikler silinsin mi?",
   "files.desktopOnly": "Dosyalar masaüstü uygulamasında çalışır.",
   "terminal.desktopOnly": "Terminal masaüstü uygulamasında çalışır.",
   "terminal.exited": "Terminal kapandı",
@@ -32019,7 +32023,7 @@ var tr = {
   default: "Varsayılan",
   "models.title": "Modeller",
   "models.hint": "Tek model seç ya da Auto'da bırak. Modeller Yerel Motor'dan (llama.cpp) gelir — Yerel Motor bölümünden GGUF indirip yükle.",
-  "models.autoHint": "İlk uygun model (LM Studio yerel modelleri önce)",
+  "models.autoHint": "İlk uygun model (yüklü yerel llama.cpp modeli)",
   "models.auto": "Otomatik",
   "models.total": "model",
   "models.refresh": "Sağlayıcıdan yenile",
@@ -32072,7 +32076,7 @@ var tr = {
   "settings.generalHint": "Bağlantı, isim ve görünüm.",
   "settings.connection": "Bağlantı",
   "settings.behavior": "Davranış",
-  "settings.behaviorHint": "Modalite medyayı yardımcı modellere gönderir. Hakem modeli senin yerine seçer.",
+  "settings.behaviorHint": "Sohbet, istekleri yüklü yerel llama.cpp modeline gönderir. Bulut sağlayıcı kullanılmaz.",
   "settings.gateway": "Geçit",
   "settings.gatewayHint": "Yerel API adresi. Varsayılan 127.0.0.1:8520.",
   "settings.name": "İsim",
@@ -32244,7 +32248,7 @@ var tr = {
   "events.count": "olay",
   "events.one": "olay",
   "events.empty": "Henüz bir şey yok.",
-  "api.local": "Geçit yalnız yerelde dinler. Anahtar gerekmez.",
+  "api.local": "Geçit yalnız yerelde dinler. /health dışındaki her uç API anahtarı ister.",
   "api.external": "Dışarıya aç",
   "api.externalHint": "127.0.0.1 üzerinden HTTP API olarak dinle, Bearer anahtarı iste. Kapalı: yalnız uygulama içi.",
   "api.key": "API anahtarı",
@@ -32262,7 +32266,7 @@ var tr = {
   "api.e.calls": "tek kapı, akış veya JSON",
   "api.e.models": "model havuzu",
   "api.e.pools": "sağlayıcılar, modeller",
-  "api.e.refresh": "sağlayıcıları tara (LM Studio dahil)",
+  "api.e.refresh": "sağlayıcıları model için yeniden tara",
   "api.e.tasks": "karar, güvenlik, embed",
   "api.e.threads": "kayıtlı oturumlar",
   "api.e.decide": "hakem model seçer"
@@ -47583,6 +47587,7 @@ function EnginePanel(props) {
   const { t, gateway } = props;
   const [durum, setDurum] = import_react14.useState(null);
   const [hata, setHata] = import_react14.useState("");
+  const [baglantiHata, setBaglantiHata] = import_react14.useState("");
   const [repo, setRepo] = import_react14.useState("nvidia/NVIDIA-Nemotron-3.5-Bolt-E2B-2GB");
   const [dosyalar, setDosyalar] = import_react14.useState([]);
   const [arama, setArama] = import_react14.useState("");
@@ -47598,10 +47603,10 @@ function EnginePanel(props) {
     try {
       const d = await engineApi.durum(gateway);
       setDurum(d);
-      setHata("");
+      setBaglantiHata("");
       return d;
     } catch (e) {
-      setHata(e.message);
+      setBaglantiHata(e.message);
       return null;
     }
   }
@@ -47622,17 +47627,23 @@ function EnginePanel(props) {
       return;
     const s = `${durum.server.state}|${durum.server.alias ?? ""}`;
     if (s !== oncekiDurum.current) {
-      if (oncekiDurum.current && durum.server.state === "running")
-        props.onChanged?.();
       oncekiDurum.current = s;
+      props.onChanged?.();
     }
     const i = `${durum.indirme?.durum ?? ""}|${durum.indirme?.yol ?? ""}`;
     if (i !== oncekiIndirme.current) {
-      if (oncekiIndirme.current && durum.indirme?.durum === "bitti")
-        props.onChanged?.();
       oncekiIndirme.current = i;
+      if (durum.indirme?.durum === "bitti")
+        props.onChanged?.();
     }
   }, [durum]);
+  import_react14.useEffect(() => {
+    const liste = durum?.modeller ?? [];
+    if (!liste.length)
+      return;
+    if (!liste.some((m) => m.id === model))
+      setModel(liste[0].id);
+  }, [durum?.modeller, model]);
   async function calistir(ad, is) {
     if (mesgul)
       return;
@@ -47640,7 +47651,12 @@ function EnginePanel(props) {
     setHata("");
     try {
       await is();
-      await yenile();
+      const d = await yenile();
+      if (ad === "save" && d) {
+        setCtx(d.config.ctx);
+        setNgl(d.config.gpuLayers);
+        setPort(d.config.port);
+      }
     } catch (e) {
       setHata(e.message);
     } finally {
@@ -47666,6 +47682,10 @@ function EnginePanel(props) {
   const indirme = durum?.indirme;
   const kurulu = durum?.runtime?.installed === true;
   const modeller = durum?.modeller ?? [];
+  const ctxListe = [2048, 4096, 8192, 16384, 32768, 65536];
+  if (ctx > 0 && !ctxListe.includes(ctx))
+    ctxListe.push(ctx);
+  ctxListe.sort((a, b) => a - b);
   return /* @__PURE__ */ jsx_runtime9.jsxs("div", {
     className: "motor",
     children: [
@@ -47715,6 +47735,10 @@ function EnginePanel(props) {
         className: "test-not kotu",
         children: hata
       }),
+      baglantiHata && !hata && /* @__PURE__ */ jsx_runtime9.jsx("div", {
+        className: "test-not kotu",
+        children: baglantiHata
+      }),
       sunucu?.state === "error" && sunucu.hata && /* @__PURE__ */ jsx_runtime9.jsx("div", {
         className: "test-not kotu",
         children: sunucu.hata
@@ -47742,14 +47766,14 @@ function EnginePanel(props) {
                   /* @__PURE__ */ jsx_runtime9.jsx(Btn, {
                     variant: "default",
                     size: "sm",
-                    disabled: kurulum?.aktif || mesgul !== "",
+                    disabled: kurulum?.aktif || mesgul !== "" || calisiyor || basliyor,
                     onClick: () => void calistir("rt-vulkan", () => engineApi.runtime(gateway, "vulkan")),
                     children: kurulum?.aktif ? t("engine.installing") : t("engine.installVulkan")
                   }),
                   /* @__PURE__ */ jsx_runtime9.jsx(Btn, {
                     variant: "ghost",
                     size: "sm",
-                    disabled: kurulum?.aktif || mesgul !== "",
+                    disabled: kurulum?.aktif || mesgul !== "" || calisiyor || basliyor,
                     onClick: () => void calistir("rt-cpu", () => engineApi.runtime(gateway, "cpu")),
                     children: t("engine.installCpu")
                   })
@@ -47821,7 +47845,7 @@ function EnginePanel(props) {
                   value: String(ctx),
                   onChange: (e) => setCtx(Number(e.target.value)),
                   disabled: calisiyor || basliyor,
-                  children: [2048, 4096, 8192, 16384, 32768, 65536].map((n) => /* @__PURE__ */ jsx_runtime9.jsxs("option", {
+                  children: ctxListe.map((n) => /* @__PURE__ */ jsx_runtime9.jsxs("option", {
                     value: n,
                     children: [
                       n,
@@ -47900,7 +47924,10 @@ function EnginePanel(props) {
               /* @__PURE__ */ jsx_runtime9.jsx(Input2, {
                 value: repo,
                 spellCheck: false,
-                onChange: (e) => setRepo(e.target.value),
+                onChange: (e) => {
+                  setRepo(e.target.value);
+                  setDosyalar([]);
+                },
                 placeholder: "sahip/model-GGUF"
               }),
               /* @__PURE__ */ jsx_runtime9.jsx(Btn, {
@@ -47942,7 +47969,10 @@ function EnginePanel(props) {
             children: aramaSonuc.map((x) => /* @__PURE__ */ jsx_runtime9.jsxs("button", {
               type: "button",
               className: "motor-dosya",
-              onClick: () => setRepo(x.id),
+              onClick: () => {
+                setRepo(x.id);
+                setDosyalar([]);
+              },
               title: t("engine.hfUse"),
               children: [
                 /* @__PURE__ */ jsx_runtime9.jsx("span", {
@@ -53717,7 +53747,7 @@ var Markdown = import_react19.memo(function Markdown({ text, t }) {
           window.setTimeout(() => {
             btn.textContent = t("md.copy");
           }, 1200);
-        });
+        }).catch(() => {});
       };
       pre.appendChild(btn);
     });
@@ -53746,7 +53776,7 @@ var MesajSatir = import_react20.memo(function MesajSatir(props) {
     navigator.clipboard.writeText(yazi).then(() => {
       setKopyalandi(true);
       window.setTimeout(() => setKopyalandi(false), 1200);
-    });
+    }).catch(() => {});
   };
   const bekliyor = !yazi && !medya.length;
   return /* @__PURE__ */ jsx_runtime16.jsxs("div", {
@@ -53840,6 +53870,7 @@ function ChatPane(props) {
   const sonRef = import_react20.useRef(null);
   const girdiRef = import_react20.useRef(null);
   const atlaRef = import_react20.useRef(null);
+  const gonderiliyorRef = import_react20.useRef(false);
   const akisRef = import_react20.useRef(null);
   const rafRef = import_react20.useRef(0);
   const yapistiRef = import_react20.useRef(true);
@@ -54017,8 +54048,9 @@ function ChatPane(props) {
   calistirRef.current = calistir;
   async function gonder() {
     const metin = girdi.trim();
-    if (!metin || mesgul)
+    if (!metin || mesgul || gonderiliyorRef.current)
       return;
+    gonderiliyorRef.current = true;
     const kullanici = {
       role: "user",
       content: [{ type: "text", text: metin }]
@@ -54027,7 +54059,11 @@ function ChatPane(props) {
     setGirdi("");
     yapistiRef.current = true;
     setAsagida(true);
-    await calistir(gecmis, kullanici);
+    try {
+      await calistir(gecmis, kullanici);
+    } finally {
+      gonderiliyorRef.current = false;
+    }
   }
   const yenidenUretSatir = import_react20.useCallback((_i) => {
     if (mesgulRef.current)
@@ -54818,6 +54854,7 @@ function ApiView(props) {
   const ornek = [
     `curl ${base}/calls \\`,
     `  -H "content-type: application/json" \\`,
+    `  -H "authorization: Bearer YOUR_API_KEY" \\`,
     `  -d '{`,
     `    "version": "v1",`,
     `    "target": "auto",`,
@@ -64751,7 +64788,9 @@ function TerminalView(props) {
     const fit = new o;
     term.loadAddon(fit);
     term.open(kap);
-    fit.fit();
+    try {
+      fit.fit();
+    } catch {}
     termRef.current = term;
     fitRef.current = fit;
     api.term.create(oturum, term.cols, term.rows, props.shell);
@@ -65156,6 +65195,7 @@ function FilesView({ t, gateway }) {
   const [icerik, setIcerik] = import_react26.useState("");
   const [kayitli, setKayitli] = import_react26.useState("");
   const [hata, setHata] = import_react26.useState("");
+  const [yeniAd, setYeniAd] = import_react26.useState(null);
   const kirli = secili !== "" && icerik !== kayitli;
   async function yukle(rel) {
     if (!api)
@@ -65186,6 +65226,8 @@ function FilesView({ t, gateway }) {
       const p = await api.files.choose();
       if (!p)
         return;
+      if (kirli && !window.confirm(t("files.dirtyAsk")))
+        return;
       localStorage.setItem("sakai_klasor", p);
       setKok(p);
       setListe({});
@@ -65200,8 +65242,10 @@ function FilesView({ t, gateway }) {
       setHata(e.message);
     }
   }
-  async function dosyaAc(o) {
+  async function dosyaAc(o, zorla = false) {
     if (!api || o.klasor)
+      return;
+    if (!zorla && kirli && o.yol !== secili && !window.confirm(t("files.dirtyAsk")))
       return;
     try {
       const v = await api.files.read(o.yol);
@@ -65224,18 +65268,26 @@ function FilesView({ t, gateway }) {
       setHata(e.message);
     }
   }
-  async function yeniDosya() {
+  function yeniDosya() {
     if (!api)
       return;
     const oneri = secili ? `${secili.slice(0, secili.lastIndexOf("/") + 1)}yeni.txt` : "yeni.txt";
-    const ad = window.prompt(t("files.newAsk"), oneri);
-    if (!ad?.trim())
+    setYeniAd(oneri);
+  }
+  async function yeniDosyaOlustur(ad) {
+    if (!api)
       return;
+    const yol = ad.trim().replace(/\\/g, "/");
+    if (!yol)
+      return;
+    if (kirli && !window.confirm(t("files.dirtyAsk")))
+      return;
+    setYeniAd(null);
     try {
-      const yol = ad.trim().replace(/\\/g, "/");
       await api.files.yeni(yol);
       await yukle(yol.includes("/") ? yol.slice(0, yol.lastIndexOf("/")) : "");
-      await dosyaAc({ ad: yol.slice(yol.lastIndexOf("/") + 1), yol, klasor: false });
+      await dosyaAc({ ad: yol.slice(yol.lastIndexOf("/") + 1), yol, klasor: false }, true);
+      setHata("");
     } catch (e) {
       setHata(e.message);
     }
@@ -65287,133 +65339,189 @@ function FilesView({ t, gateway }) {
       children: t("files.desktopOnly")
     });
   }
-  return /* @__PURE__ */ jsx_runtime23.jsxs("div", {
-    className: "dosya",
+  return /* @__PURE__ */ jsx_runtime23.jsxs(jsx_runtime23.Fragment, {
     children: [
-      /* @__PURE__ */ jsx_runtime23.jsxs("aside", {
-        className: "dosya-yan",
+      /* @__PURE__ */ jsx_runtime23.jsxs("div", {
+        className: "dosya",
         children: [
-          /* @__PURE__ */ jsx_runtime23.jsxs("div", {
-            className: "dosya-ust",
+          /* @__PURE__ */ jsx_runtime23.jsxs("aside", {
+            className: "dosya-yan",
             children: [
-              /* @__PURE__ */ jsx_runtime23.jsx(FolderOpenIcon, {
-                size: 14
+              /* @__PURE__ */ jsx_runtime23.jsxs("div", {
+                className: "dosya-ust",
+                children: [
+                  /* @__PURE__ */ jsx_runtime23.jsx(FolderOpenIcon, {
+                    size: 14
+                  }),
+                  /* @__PURE__ */ jsx_runtime23.jsx("span", {
+                    className: "dosya-kok",
+                    title: kok,
+                    children: kok ? kok.split(/[\\/]/).filter(Boolean).pop() : t("files.none")
+                  }),
+                  /* @__PURE__ */ jsx_runtime23.jsx(IconBtn, {
+                    title: t("files.choose"),
+                    onClick: () => void klasorSec(),
+                    children: /* @__PURE__ */ jsx_runtime23.jsx(FolderOpenIcon, {
+                      size: 14
+                    })
+                  })
+                ]
               }),
-              /* @__PURE__ */ jsx_runtime23.jsx("span", {
-                className: "dosya-kok",
-                title: kok,
-                children: kok ? kok.split(/[\\/]/).filter(Boolean).pop() : t("files.none")
-              }),
-              /* @__PURE__ */ jsx_runtime23.jsx(IconBtn, {
-                title: t("files.choose"),
-                onClick: () => void klasorSec(),
-                children: /* @__PURE__ */ jsx_runtime23.jsx(FolderOpenIcon, {
-                  size: 14
+              /* @__PURE__ */ jsx_runtime23.jsx("div", {
+                className: "dosya-agac",
+                children: kok ? /* @__PURE__ */ jsx_runtime23.jsx(Dal, {
+                  rel: "",
+                  derinlik: 0
+                }) : /* @__PURE__ */ jsx_runtime23.jsxs("div", {
+                  className: "dosya-bos",
+                  children: [
+                    /* @__PURE__ */ jsx_runtime23.jsx(FolderOpenIcon, {
+                      size: 26
+                    }),
+                    /* @__PURE__ */ jsx_runtime23.jsx("p", {
+                      children: t("files.chooseHint")
+                    }),
+                    /* @__PURE__ */ jsx_runtime23.jsx(Btn, {
+                      variant: "primary",
+                      onClick: () => void klasorSec(),
+                      children: t("files.choose")
+                    })
+                  ]
                 })
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime23.jsx("div", {
-            className: "dosya-agac",
-            children: kok ? /* @__PURE__ */ jsx_runtime23.jsx(Dal, {
-              rel: "",
-              derinlik: 0
-            }) : /* @__PURE__ */ jsx_runtime23.jsxs("div", {
-              className: "dosya-bos",
-              children: [
-                /* @__PURE__ */ jsx_runtime23.jsx(FolderOpenIcon, {
-                  size: 26
-                }),
-                /* @__PURE__ */ jsx_runtime23.jsx("p", {
-                  children: t("files.chooseHint")
-                }),
-                /* @__PURE__ */ jsx_runtime23.jsx(Btn, {
-                  variant: "primary",
-                  onClick: () => void klasorSec(),
-                  children: t("files.choose")
+          /* @__PURE__ */ jsx_runtime23.jsxs("section", {
+            className: "dosya-govde",
+            children: [
+              secili ? /* @__PURE__ */ jsx_runtime23.jsxs(jsx_runtime23.Fragment, {
+                children: [
+                  /* @__PURE__ */ jsx_runtime23.jsxs("div", {
+                    className: "dosya-bar",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime23.jsxs("span", {
+                        className: "mono dosya-yol",
+                        title: secili,
+                        children: [
+                          secili,
+                          kirli ? " *" : ""
+                        ]
+                      }),
+                      /* @__PURE__ */ jsx_runtime23.jsx("span", {
+                        className: "dosya-dil",
+                        children: dilBul(secili)
+                      }),
+                      /* @__PURE__ */ jsx_runtime23.jsxs("div", {
+                        className: "dosya-eylem",
+                        children: [
+                          /* @__PURE__ */ jsx_runtime23.jsx(IconBtn, {
+                            title: t("files.new"),
+                            onClick: () => void yeniDosya(),
+                            children: /* @__PURE__ */ jsx_runtime23.jsx(Plus2, {
+                              size: 14
+                            })
+                          }),
+                          /* @__PURE__ */ jsx_runtime23.jsx(IconBtn, {
+                            title: t("files.save"),
+                            onClick: () => void kaydet(),
+                            disabled: !kirli,
+                            children: /* @__PURE__ */ jsx_runtime23.jsx(SaveIcon, {
+                              size: 14
+                            })
+                          })
+                        ]
+                      })
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime23.jsx(MonacoEditor, {
+                    value: icerik,
+                    language: dilBul(secili),
+                    path: secili,
+                    onChange: setIcerik,
+                    onSave: () => void kaydet()
+                  }, secili)
+                ]
+              }) : /* @__PURE__ */ jsx_runtime23.jsx("div", {
+                className: "dosya-bos",
+                children: kok ? /* @__PURE__ */ jsx_runtime23.jsxs(jsx_runtime23.Fragment, {
+                  children: [
+                    /* @__PURE__ */ jsx_runtime23.jsx(FileIcon, {
+                      size: 24
+                    }),
+                    /* @__PURE__ */ jsx_runtime23.jsx("p", {
+                      children: t("files.pick")
+                    })
+                  ]
+                }) : /* @__PURE__ */ jsx_runtime23.jsxs(jsx_runtime23.Fragment, {
+                  children: [
+                    /* @__PURE__ */ jsx_runtime23.jsx(FolderOpenIcon, {
+                      size: 26
+                    }),
+                    /* @__PURE__ */ jsx_runtime23.jsx("p", {
+                      children: t("files.chooseHint")
+                    })
+                  ]
                 })
-              ]
-            })
+              }),
+              hata && /* @__PURE__ */ jsx_runtime23.jsx("div", {
+                className: "dosya-hata",
+                children: hata
+              })
+            ]
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime23.jsxs("section", {
-        className: "dosya-govde",
-        children: [
-          secili ? /* @__PURE__ */ jsx_runtime23.jsxs(jsx_runtime23.Fragment, {
-            children: [
-              /* @__PURE__ */ jsx_runtime23.jsxs("div", {
-                className: "dosya-bar",
-                children: [
-                  /* @__PURE__ */ jsx_runtime23.jsxs("span", {
-                    className: "mono dosya-yol",
-                    title: secili,
-                    children: [
-                      secili,
-                      kirli ? " *" : ""
-                    ]
-                  }),
-                  /* @__PURE__ */ jsx_runtime23.jsx("span", {
-                    className: "dosya-dil",
-                    children: dilBul(secili)
-                  }),
-                  /* @__PURE__ */ jsx_runtime23.jsxs("div", {
-                    className: "dosya-eylem",
-                    children: [
-                      /* @__PURE__ */ jsx_runtime23.jsx(IconBtn, {
-                        title: t("files.new"),
-                        onClick: () => void yeniDosya(),
-                        children: /* @__PURE__ */ jsx_runtime23.jsx(Plus2, {
-                          size: 14
-                        })
-                      }),
-                      /* @__PURE__ */ jsx_runtime23.jsx(IconBtn, {
-                        title: t("files.save"),
-                        onClick: () => void kaydet(),
-                        disabled: !kirli,
-                        children: /* @__PURE__ */ jsx_runtime23.jsx(SaveIcon, {
-                          size: 14
-                        })
-                      })
-                    ]
-                  })
-                ]
-              }),
-              /* @__PURE__ */ jsx_runtime23.jsx(MonacoEditor, {
-                value: icerik,
-                language: dilBul(secili),
-                path: secili,
-                onChange: setIcerik,
-                onSave: () => void kaydet()
-              }, secili)
-            ]
-          }) : /* @__PURE__ */ jsx_runtime23.jsx("div", {
-            className: "dosya-bos",
-            children: kok ? /* @__PURE__ */ jsx_runtime23.jsxs(jsx_runtime23.Fragment, {
+      yeniAd !== null && /* @__PURE__ */ jsx_runtime23.jsx("div", {
+        className: "perde",
+        onMouseDown: (e) => {
+          if (e.target === e.currentTarget)
+            setYeniAd(null);
+        },
+        children: /* @__PURE__ */ jsx_runtime23.jsxs("form", {
+          className: "diyalog kucuk",
+          role: "dialog",
+          onSubmit: (e) => {
+            e.preventDefault();
+            yeniDosyaOlustur(yeniAd);
+          },
+          onMouseDown: (e) => e.stopPropagation(),
+          children: [
+            /* @__PURE__ */ jsx_runtime23.jsx("h3", {
+              children: t("files.new")
+            }),
+            /* @__PURE__ */ jsx_runtime23.jsx(Field2, {
+              label: t("files.newAsk"),
+              children: /* @__PURE__ */ jsx_runtime23.jsx(Input2, {
+                autoFocus: true,
+                value: yeniAd,
+                spellCheck: false,
+                onChange: (e) => setYeniAd(e.target.value),
+                onKeyDown: (e) => {
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    setYeniAd(null);
+                  }
+                }
+              })
+            }),
+            /* @__PURE__ */ jsx_runtime23.jsxs("div", {
+              className: "diyalog-eylem",
               children: [
-                /* @__PURE__ */ jsx_runtime23.jsx(FileIcon, {
-                  size: 24
+                /* @__PURE__ */ jsx_runtime23.jsx(Btn, {
+                  type: "button",
+                  onClick: () => setYeniAd(null),
+                  children: t("dialog.cancel")
                 }),
-                /* @__PURE__ */ jsx_runtime23.jsx("p", {
-                  children: t("files.pick")
-                })
-              ]
-            }) : /* @__PURE__ */ jsx_runtime23.jsxs(jsx_runtime23.Fragment, {
-              children: [
-                /* @__PURE__ */ jsx_runtime23.jsx(FolderOpenIcon, {
-                  size: 26
-                }),
-                /* @__PURE__ */ jsx_runtime23.jsx("p", {
-                  children: t("files.chooseHint")
+                /* @__PURE__ */ jsx_runtime23.jsx(Btn, {
+                  type: "submit",
+                  variant: "primary",
+                  disabled: !yeniAd.trim(),
+                  children: t("files.create")
                 })
               ]
             })
-          }),
-          hata && /* @__PURE__ */ jsx_runtime23.jsx("div", {
-            className: "dosya-hata",
-            children: hata
-          })
-        ]
+          ]
+        })
       })
     ]
   });
@@ -65493,12 +65601,16 @@ function oku() {
 function useDefterler() {
   const [defterler, setDefterler] = import_react27.useState(() => oku() ?? []);
   import_react27.useEffect(() => {
-    const t = window.setTimeout(() => {
+    const yaz = () => {
       try {
         localStorage.setItem(LS, JSON.stringify(defterler));
       } catch {}
-    }, 250);
-    return () => window.clearTimeout(t);
+    };
+    const t = window.setTimeout(yaz, 250);
+    return () => {
+      window.clearTimeout(t);
+      yaz();
+    };
   }, [defterler]);
   const defterEkle = import_react27.useCallback((secenek) => {
     const desen = secenek?.desen ?? "noktali";
@@ -65642,16 +65754,21 @@ function overlayCiz(k, d) {
       }
     } else if (kg === "axonometrik") {
       if (step >= 10) {
-        const dy = step * 0.8660254;
-        const x0 = (o.x % step + step) % step;
-        const y0 = (o.y % dy + dy) % dy;
+        const dyDunya = d.adim * 0.8660254;
+        const ustSol = v.viewToProject(new import_paper.default.Point(0, 0));
+        const altSag = v.viewToProject(new import_paper.default.Point(k.width, k.height));
+        const rBas = Math.floor(ustSol.y / dyDunya) - 1;
+        const rSon = Math.ceil(altSag.y / dyDunya) + 1;
+        const cBas = Math.floor(ustSol.x / d.adim) - 2;
+        const cSon = Math.ceil(altSag.x / d.adim) + 2;
         g.fillStyle = "rgba(0,0,0,0.22)";
-        for (let y = y0 - dy;y < k.height + dy; y += dy) {
-          const satir = Math.round((y + o.y) / dy);
-          const kaydir = (satir % 2 + 2) % 2 === 0 ? 0 : step / 2;
-          for (let x = x0 - step + kaydir;x < k.width + step; x += step) {
-            if (x >= -1 && y >= -1)
-              g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+        for (let r = rBas;r <= rSon; r++) {
+          const kaydir = (r % 2 + 2) % 2 === 0 ? 0 : d.adim / 2;
+          for (let c = cBas;c <= cSon; c++) {
+            const nokta = v.projectToView(new import_paper.default.Point(c * d.adim + kaydir, r * dyDunya));
+            if (nokta.x >= -1 && nokta.x <= k.width + 1 && nokta.y >= -1 && nokta.y <= k.height + 1) {
+              g.fillRect(Math.round(nokta.x) - 1, Math.round(nokta.y) - 1, 2, 2);
+            }
           }
         }
       }
@@ -66526,14 +66643,17 @@ function snapNokta(bag, p, haric = []) {
   const desenli = desenliKagit(kg);
   const st = bag.getAdim(), sty = kg === "axonometrik" ? st * 0.8660254 : st;
   if (desenli) {
-    const tx = Math.round(p.x / st) * st, ty = Math.round(p.y / sty) * sty;
+    const ty0 = Math.round(p.y / sty) * sty;
+    const satir = Math.round(p.y / sty);
+    const kaydir = kg === "axonometrik" && (satir % 2 + 2) % 2 === 1 ? st / 2 : 0;
+    const tx = Math.round((p.x - kaydir) / st) * st + kaydir;
     if (Math.abs(tx - p.x) < tol) {
       x = tx;
       kilX.push(tx);
     }
-    if (Math.abs(ty - p.y) < tol) {
-      y = ty;
-      kilY.push(ty);
+    if (Math.abs(ty0 - p.y) < tol) {
+      y = ty0;
+      kilY.push(ty0);
     }
   }
   const objTol = desenli ? 4 / import_paper2.default.view.zoom : tol;
@@ -66553,7 +66673,7 @@ function snapNokta(bag, p, haric = []) {
     }
   }
   let hedef = null;
-  let enD = (desenli ? 5 : tol * 0.9) / import_paper2.default.view.zoom;
+  let enD = desenli ? 5 / import_paper2.default.view.zoom : tol * 0.9;
   for (const a of noktalar) {
     const d = a.getDistance(new import_paper2.default.Point(x, y));
     if (d < enD) {
@@ -66590,7 +66710,9 @@ function snapTasima(bag, sel, b) {
   const desenli = desenliKagit(kg);
   const st = bag.getAdim(), sty = kg === "axonometrik" ? st * 0.8660254 : st;
   if (desenli) {
-    const tx = Math.round(b.left / st) * st, dX = tx - b.left;
+    const satir = Math.round(b.top / sty);
+    const kaydir = kg === "axonometrik" && (satir % 2 + 2) % 2 === 1 ? st / 2 : 0;
+    const tx = Math.round((b.left - kaydir) / st) * st + kaydir, dX = tx - b.left;
     if (Math.abs(dX) > 0.01 && Math.abs(dX) < tol) {
       kayX = dX;
       kilX.push(tx);
@@ -66607,7 +66729,7 @@ function snapTasima(bag, sel, b) {
     const s = snapEksen(k, xs, objTol);
     if (s && Math.abs(s.fark) < enDX) {
       enDX = Math.abs(s.fark);
-      if (!desenli || Math.abs(s.fark) < Math.abs(kayX)) {
+      if (!desenli || kayX === 0 || Math.abs(s.fark) < Math.abs(kayX)) {
         kayX = s.fark;
       }
     }
@@ -66616,7 +66738,7 @@ function snapTasima(bag, sel, b) {
     const s = snapEksen(k, ys, objTol);
     if (s && Math.abs(s.fark) < enDY) {
       enDY = Math.abs(s.fark);
-      if (!desenli || Math.abs(s.fark) < Math.abs(kayY)) {
+      if (!desenli || kayY === 0 || Math.abs(s.fark) < Math.abs(kayY)) {
         kayY = s.fark;
       }
     }
@@ -81998,9 +82120,8 @@ function Editor(_props) {
     const binaHoverTemizle = () => {
       for (const it of binaHover) {
         try {
-          const o = binaOrij.get(it);
-          if (o !== undefined)
-            it.strokeColor = o;
+          if (binaOrij.has(it))
+            it.strokeColor = binaOrij.get(it) ?? null;
         } catch {}
       }
       binaHover = [];
@@ -82034,7 +82155,8 @@ function Editor(_props) {
             if (icinde.length >= 2) {
               for (const it of icinde) {
                 try {
-                  binaOrij.set(it, it.strokeColor);
+                  const eski = it.strokeColor;
+                  binaOrij.set(it, eski ?? null);
                   it.strokeColor = new import_paper4.default.Color("#e05a5a");
                 } catch {}
               }
@@ -82265,6 +82387,12 @@ function Editor(_props) {
         return;
       }
       if (a === "pen" && serbest) {
+        const yol = serbest;
+        if (yol.segments.length <= 1 || yol.bounds.width < 0.5 && yol.bounds.height < 0.5) {
+          try {
+            yol.remove();
+          } catch {}
+        }
         serbest = null;
         kaydetGecmis();
         kaydetBelge();
@@ -82272,6 +82400,14 @@ function Editor(_props) {
       }
       if (!cizen)
         return;
+      if (cizen.bounds.width < 1 / view.zoom && cizen.bounds.height < 1 / view.zoom) {
+        try {
+          cizen.remove();
+        } catch {}
+        cizen = null;
+        bas = null;
+        return;
+      }
       if (a === "arrow" && bas) {
         try {
           const s = cizen.segments[0].point, e2 = cizen.segments[1].point;
@@ -82743,8 +82879,7 @@ function Editor(_props) {
   }
   function projeBos() {
     try {
-      const l = import_paper4.default.project.activeLayer;
-      return !l || l.children.filter((c) => !c.data?.gecici).length === 0;
+      return import_paper4.default.project.layers.every((l) => l.children.every((c) => Boolean(c.data?.gecici)));
     } catch {
       return true;
     }
@@ -83410,7 +83545,7 @@ Layout: top bar has the ${APP_NAME.toUpperCase()} wordmark (click = Home), comma
 - Logs: gateway activity/events and developer mode.
 - Settings: General, Profile, Appearance (themes: Graphite, Slate, Paper + custom themes), Models (flat list, pick one or Auto), Local Engine (llama.cpp runtime install: Vulkan/CPU; GGUF model settings: context window, GPU layers, port, auto-load; HuggingFace repo search/files/download with progress; load/unload model), API, Advanced.
 
-App tools (when the selected model supports tool calling, e.g. LM Studio reports tool_use): files_list, files_read, files_write, files_search (confined to the Files workspace root), terminal_run (shell command in workspace, 20s timeout), browser_open (opens a tab in the Browser app), browser_read (fetch page text), threads_list / thread_read / thread_search (past chat sessions), logs_read (recent gateway/tool activity), sakai_info. Use tools when the user asks to inspect or act on the computer, then answer in plain text.
+App tools (when the loaded llama.cpp model advertises tool support via /props): files_list, files_read, files_write, files_search (confined to the Files workspace root), terminal_run (shell command in workspace, 20s timeout), browser_open (opens a tab in the Browser app), browser_read (fetch page text), threads_list / thread_read / thread_search (past chat sessions), logs_read (recent gateway/tool activity), sakai_info. Use tools when the user asks to inspect or act on the computer, then answer in plain text.
 
 Data: data/sakai.db (sessions), data/engine/llama (llama.cpp runtime), data/models (GGUF files), pools/engine.json (engine settings), pools/providers.json and pools/models.json (active local model), pools/workspace.json (workspace root). Commands: bun run dev, bun run start, bun run app, bun run apps/web/build.ts, bun test.
 
@@ -83713,9 +83848,15 @@ function useSekmeler(ai) {
       setAktifSekme(sekmeler[0].id);
   }, []);
   const acTekil = import_react35.useCallback((kind) => {
-    setSekmeler((l) => l.some((s) => s.kind === kind) ? l : [...l, { id: kind, kind }]);
-    setAktifSekme(kind);
-  }, []);
+    const varOlan = sekmeler.find((s) => s.kind === kind);
+    if (varOlan) {
+      setAktifSekme(varOlan.id);
+      return;
+    }
+    const yeni = { id: kind, kind };
+    setSekmeler((l) => l.some((s) => s.kind === kind) ? l : [...l, yeni]);
+    setAktifSekme(yeni.id);
+  }, [sekmeler]);
   const sekmeAc = import_react35.useCallback((kind, ek = "") => {
     if (!ai && (kind === "chat" || kind === "logs"))
       return;
@@ -84393,19 +84534,20 @@ function App() {
   }
   async function silOnay(id) {
     const ok = await T.sil(id);
-    if (ok) {
-      if (!arsiv) {
-        const kalan = sekmeler.filter((s) => !(s.kind === "chat" && s.threadId === id));
-        if (!kalan.length) {
-          const yeni = { id: `chat-${kimlik()}`, kind: "chat", threadId: "" };
-          setSekmeler([yeni]);
-          setAktifSekme(yeni.id);
-        } else {
-          setSekmeler(kalan);
-          if (!kalan.some((s) => s.id === aktifSekme)) {
-            setAktifSekme(kalan[kalan.length - 1].id);
-          }
-        }
+    if (!ok)
+      return;
+    const etkilenen = sekmeler.some((s) => s.kind === "chat" && s.threadId === id);
+    if (!etkilenen)
+      return;
+    const kalan = sekmeler.filter((s) => !(s.kind === "chat" && s.threadId === id));
+    if (!kalan.length) {
+      const yeni = { id: `chat-${kimlik()}`, kind: "chat", threadId: "" };
+      setSekmeler([yeni]);
+      setAktifSekme(yeni.id);
+    } else {
+      setSekmeler(kalan);
+      if (!kalan.some((s) => s.id === aktifSekme)) {
+        setAktifSekme(kalan[kalan.length - 1].id);
       }
     }
   }
@@ -84695,10 +84837,10 @@ function App() {
                         sekmeAc("chat");
                       },
                       onDelete: (id) => {
-                        threadApi.sil(gateway, id).then(() => threadlerYukle()).catch(() => {});
+                        oturumSil(id);
                       },
                       onRestore: (id) => {
-                        threadApi.geriAl(gateway, id).then(() => threadlerYukle()).catch(() => {});
+                        oturumGeriAl(id);
                       },
                       t
                     }) : null,
@@ -84910,28 +85052,36 @@ function App() {
                   })
                 })
               }),
-              aktif.kind === "files" && /* @__PURE__ */ jsx_runtime34.jsx("div", {
-                className: "panel",
-                children: /* @__PURE__ */ jsx_runtime34.jsx(ExploreShell, {
-                  ust: /* @__PURE__ */ jsx_runtime34.jsx("span", {
-                    className: "uk-baslik",
-                    children: t("tab.files")
-                  }),
-                  solGen: 0,
-                  sagGen: 0,
-                  children: /* @__PURE__ */ jsx_runtime34.jsx(FilesView, {
-                    t,
-                    gateway
+              sekmeler.map((s) => {
+                if (s.kind !== "files")
+                  return null;
+                return /* @__PURE__ */ jsx_runtime34.jsx("div", {
+                  className: `panel ${s.id === aktifSekme ? "" : "gizli"}`,
+                  children: /* @__PURE__ */ jsx_runtime34.jsx(ExploreShell, {
+                    ust: /* @__PURE__ */ jsx_runtime34.jsx("span", {
+                      className: "uk-baslik",
+                      children: t("tab.files")
+                    }),
+                    solGen: 0,
+                    sagGen: 0,
+                    children: /* @__PURE__ */ jsx_runtime34.jsx(FilesView, {
+                      t,
+                      gateway
+                    })
                   })
-                })
+                }, s.id);
               }),
-              aktif.kind === "svg" && /* @__PURE__ */ jsx_runtime34.jsx("div", {
-                className: "panel",
-                children: /* @__PURE__ */ jsx_runtime34.jsx(CanvasShell, {
-                  children: /* @__PURE__ */ jsx_runtime34.jsx(Editor, {
-                    t
+              sekmeler.map((s) => {
+                if (s.kind !== "svg")
+                  return null;
+                return /* @__PURE__ */ jsx_runtime34.jsx("div", {
+                  className: `panel ${s.id === aktifSekme ? "" : "gizli"}`,
+                  children: /* @__PURE__ */ jsx_runtime34.jsx(CanvasShell, {
+                    children: /* @__PURE__ */ jsx_runtime34.jsx(Editor, {
+                      t
+                    })
                   })
-                })
+                }, s.id);
               })
             ]
           })
