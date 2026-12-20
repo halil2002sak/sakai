@@ -38,10 +38,10 @@ import {
   Wordmark,
 } from "./icons";
 import { ModelsPanel } from "./models";
+import { EnginePanel } from "./engine";
 import { Palette, type Komut } from "./palette";
 import { SettingsView, type AyarBolum } from "./settings";
 import { BrowserView } from "./browser";
-import { ConnectionsView } from "./connections";
 import { ThemesView } from "./themes";
 import { HAZIR_TEMALAR, temalariOku, temaUygula, type Tema } from "./theme";
 import { ProfileView } from "./profile";
@@ -95,6 +95,15 @@ export function App() {
   const [modeller, setModeller] = useState<ModelSatir[]>([]);
   const [oturumAcik, setOturumAcik] = useState(false);
   const [logSekme, setLogSekme] = useState<"etkinlik" | "gelistirici">("etkinlik");
+
+  // eski/geçersiz model seçimi (örn. lmstudio/...) kaldıysa Auto'ya dön
+  useEffect(() => {
+    if (!modeller.length) return;
+    if (model !== "auto" && !modeller.some((m) => m.ref === model)) {
+      setModel("auto");
+      localStorage.setItem("sakai_model", "auto");
+    }
+  }, [modeller, model, setModel]);
 
   useEffect(() => {
     document.title = APP_NAME;
@@ -473,8 +482,9 @@ export function App() {
     return <SettingsIcon size={12} />;
   }
 
+  const etkinModel = model === "auto" || modeller.some((m) => m.ref === model) ? model : "auto";
   const ayar = {
-    model,
+    model: etkinModel,
     instructions: SAKAI_BILGI,
     isim,
   };
@@ -645,14 +655,7 @@ export function App() {
                   t={t}
                 />
               }
-              connections={
-                <ConnectionsView
-                  gateway={gateway}
-                  onChanged={() => setYenile((n) => n + 1)}
-                  duzenle={ayarMod === "edit"}
-                  t={t}
-                />
-              }
+              engine={<EnginePanel gateway={gateway} onChanged={() => setYenile((n) => n + 1)} t={t} />}
               t={t}
             />
             </BoardShell>
@@ -796,7 +799,7 @@ export function App() {
         </div>
         <div className="durum-orta">
           <span className="durum-model" title={t("cmd.model")}>
-            {model === "auto" ? t("models.auto") : model}
+            {etkinModel === "auto" ? t("models.auto") : etkinModel}
           </span>
         </div>
         <div className="durum-sag">

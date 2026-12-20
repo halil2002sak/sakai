@@ -10,6 +10,7 @@ import { existsSync, statSync } from "node:fs";
 import { resolve as yolResolve } from "node:path";
 import { appTools, toolDefinitions, type AppCtx, type AppInboxOgesi } from "@sakai/apps";
 import { Store } from "./store";
+import { Engine } from "./engine";
 
 const PORT = Number(process.env.PORT ?? 8520);
 const HOST = "127.0.0.1";
@@ -94,6 +95,17 @@ function modelleriKur() {
 
 modelleriKur();
 
+// --- yerel stüdyo motoru (llama.cpp) ---
+const engine = new Engine({
+  providers: pools.providers,
+  models: pools.models,
+  havuzYaz,
+  modelleriKur,
+  kayit,
+});
+engine.otomatikYukle();
+process.on("exit", () => engine.durdur());
+
 // CORS: yalniz uygulama origin'leri izinli (app://sakai = Electron, http://127.0.0.1:8522 = dev tarayici)
 const CORS_IZINLI = new Set(["app://sakai", "http://127.0.0.1:8522", "null"]);
 const CORS: Record<string, string> = {
@@ -154,7 +166,7 @@ function guvenliSaglayici(p: ProviderDef) {
     adapter: p.adapter,
     baseUrl: p.baseUrl,
     keyEnv: p.keyEnv ?? "",
-    builtin: p.id === "lmstudio",
+    builtin: p.id === "local",
     hasKey: !p.keyEnv || !!process.env[p.keyEnv],
     models: pools.models.filter((m) => m.provider === p.id).length,
   };
@@ -259,7 +271,7 @@ async function saglayiciKaydet(req: Request): Promise<Response> {
 async function saglayiciSil(id: string): Promise<Response> {
   const i = pools.providers.findIndex((p) => p.id === id);
   if (i < 0) return json({ code: "not_found", message: `saglayici yok: ${id}` }, 404);
-  if (id === "lmstudio") {
+  if (id === "local") {
     return json({ code: "bad_request", message: "yerlesik saglayici silinemez" }, 400);
   }
 
@@ -656,6 +668,53 @@ export async function handle(req: Request): Promise<Response> {
         return json({ ok: store.sil(tid, kalici) });
       }
     }
+  }
+
+  // yerel stüdyo motoru (llama.cpp): durum, runtime, model yükle/boşalt, ayar, HF arama/indirme
+  if (yol === "/sakai/v1/engine" && req.method === "GET") return json(engine.status());
+  if (yol === "/sakai/v1/engine/runtime" && req.method === "POST") {
+    const b = (await govde(req)) ?? {};
+    const v = b.variant === "cpu" ? "cpu" : "vulkan";
+    return json(await engine.runtimeKur(v));
+  }
+  if (yol === "/sakai/v1/engine/load" && req.method === "POST") {
+    const b = (await govde(req)) ?? {};
+    void engine.modelYukle({
+      ...(typeof b.model === "string" ? { model: b.model } : {}),
+      ...(typeof b.ctx === "number" ? { ctx: b.ctx } : {}),
+      ...(typeof b.gpuLayers === "number" ? { gpuLayers: b.gpuLayers } : {}),
+      ...(typeof b.port === "number" ? { port: b.port } : {}),
+    });
+    return json({ ok: true, ...engine.status() });
+  }
+  if (yol === "/sakai/v1/engine/unload" && req.method === "POST") return json(await engine.modelBosalt());
+  if (yol === "/sakai/v1/engine/config" && req.method === "POST") {
+    const b = (await govde(req)) ?? {};
+    return json(await engine.configKaydet(b));
+  }
+  if (yol === "/sakai/v1/hf/files" && req.method === "GET") {
+    const repo = url.searchParams.get("repo") ?? "";
+    try {
+      return json({ repo, files: await engine.hfDosyalar(repo) });
+    } catch (e) {
+      return json({ code: "bad_request", message: (e as Error).message }, 400);
+    }
+  }
+  if (yol === "/sakai/v1/hf/search" && req.method === "GET") {
+    try {
+      return json({ items: await engine.hfAra(url.searchParams.get("q") ?? "") });
+    } catch (e) {
+      return json({ code: "bad_request", message: (e as Error).message }, 400);
+    }
+  }
+  if (yol === "/sakai/v1/hf/download") {
+    if (req.method === "POST") {
+      const b = (await govde(req)) ?? {};
+      const repo = String(b.repo ?? "").trim();
+      if (!repo) return json({ code: "bad_request", message: "repo gerekli" }, 400);
+      return json(engine.indirBaslat(repo, typeof b.file === "string" ? b.file : undefined));
+    }
+    if (req.method === "DELETE") return json(engine.indirIptal());
   }
 
   // uygulama araclari: calisma alani + tarayici komut kutusu + arac listesi

@@ -35,3 +35,6 @@ rewrite/sakai-setup.out
 .pi/
 apps/web/public/monaco/
 pools/workspace.json
+data/engine/
+data/models/
+pools/engine.json

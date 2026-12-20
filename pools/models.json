@@ -2,20 +2,21 @@
   "format": "sakai/pools/models/1",
   "models": [
     {
-      "ref": "lmstudio/nvidia-nemotron-3.5-bolt-e2b-2gb",
-      "provider": "lmstudio",
-      "native": "nvidia-nemotron-3.5-bolt-e2b-2gb",
+      "ref": "local/Nemotron-3.5-Bolt-E2B-Q4_K_M",
+      "provider": "local",
+      "native": "Nemotron-3.5-Bolt-E2B-Q4_K_M",
       "caps": [
         "text",
         "stream",
         "tools"
       ],
       "tags": [
+        "local",
         "small",
         "fast"
       ],
       "limits": {
-        "context": 65536
+        "context": 8192
       }
     }
   ]

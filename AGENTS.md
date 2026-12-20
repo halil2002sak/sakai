@@ -16,8 +16,9 @@ Tek doğru kaynak: `ANA-FIKIR.md`. Kalıcı hafıza/günlük: `NOTES.md` (uzun; 
 ## Mimari özet
 - `apps/web` — React arayüzü (7 uygulama: Chat, SVG, Browser, Terminal, Files, Logs, Settings) +
   editör (Paper.js). Üretim çıktısı `apps/web/public/app.js` + `style.css` (build.ts `naming:"[name].[ext]"`).
-- `apps/gateway` — Bun HTTP (8520): sade AI katmanı (tek çağrı/akış), sağlayıcılar (LM Studio yerel dahil), modeller, oturumlar, API. Güvenlik varsayılanı sıkı.
+- `apps/gateway` — Bun HTTP (8520): sade AI katmanı (tek çağrı/akış + tool döngüsü), yerel stüdyo motoru (llama.cpp: GGUF indirme, model yükleme/boşaltma), oturumlar, API. Tek sağlayıcı `local` (llama-server, anahtarsız). Güvenlik varsayılanı sıkı.
 - `apps/desktop/electron` — Electron main/preload; `app://sakai/` protokolü, IPC köprüsü, tray.
+- `data/engine/llama/` — llama.cpp `llama-server.exe` (Vulkan/CPU runtime, gitignored); `data/models/` — indirilen GGUF'lar (gitignored).
 - `crates/geo-core` — Rust/WASM geometri çekirdeği (şimdilik kullanılmıyor, tarihte kalmış).
 - `test/` — bun test.
 - Marka tek kaynağı: `apps/web/src/brand.json` → `brand.ts` + Electron main `brandOku()`.

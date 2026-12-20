@@ -24,7 +24,7 @@ export function buildCommands(c: KomutCtx): Komut[] {
     { id: "chat", label: t("cmd.newChat"), run: c.yeniSohbet },
     { id: "models", label: t("cmd.models"), hint: `${c.models.length}`, run: () => c.ayarAc("models") },
     { id: "appearance", label: t("theme.title"), run: () => c.ayarAc("appearance") },
-    { id: "connections", label: t("cmd.connections"), run: () => c.ayarAc("connections") },
+    { id: "engine", label: t("engine.title"), run: () => c.ayarAc("engine") },
     { id: "settings", label: t("cmd.settings"), run: () => c.ayarAc("general") },
     { id: "profile", label: t("profile.title"), run: () => c.ayarAc("account") },
     { id: "browser", label: t("tab.browser"), run: () => c.sekmeAc("browser") },

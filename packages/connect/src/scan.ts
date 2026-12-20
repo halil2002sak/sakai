@@ -97,61 +97,42 @@ function authBaslik(p: ProviderTarama, key: string): Record<string, string> {
   return { ...(key ? { Authorization: `Bearer ${key}` } : {}), ...(p.headers ?? {}) };
 }
 
-function lmStudioMu(p: ProviderTarama): boolean {
-  return p.options?.lmstudio === true || p.id === "lmstudio" || /:1234(\/|$)/.test(p.baseUrl);
+function yerelMi(p: ProviderTarama): boolean {
+  return p.options?.local === true || p.id === "local";
 }
 
-type LmModel = {
-  id?: string;
-  type?: string;
-  max_context_length?: number;
-  loaded_context_length?: number;
-  capabilities?: string[];
-};
-
-/** LM Studio /api/v0/models: ayrintili yerel model listesi (llm + vlm; embeddings haric). */
-async function lmStudioTara(p: ProviderTarama, key: string): Promise<ModelTarama[]> {
+/** Yerel llama-server: /props (alias, n_ctx, tool destegi) + /v1/models. */
+async function yerelTara(p: ProviderTarama): Promise<ModelTarama[]> {
   const kok = p.baseUrl.replace(/\/+$/, "").replace(/\/v1$/, "");
-  const cevap = await fetch(`${kok}/api/v0/models`, {
-    headers: authBaslik(p, key),
-    signal: AbortSignal.timeout(30_000),
-  });
-  if (!cevap.ok) throw new Error(`HTTP ${cevap.status} ${cevap.statusText}`);
-  const veri = (await cevap.json()) as { data?: LmModel[] };
-  const out: ModelTarama[] = [];
-  for (const d of veri.data ?? []) {
-    const id = d.id?.trim();
-    if (!id) continue;
-    const tip = (d.type ?? "llm").toLowerCase();
-    if (tip !== "llm" && tip !== "vlm") continue;
-    if (ATLA.test(id)) continue;
-    const tags = new Set(etiketler(id));
-    if (tip === "vlm") tags.add("vision");
-    const caps = new Set<Capability>(["text", "stream"]);
-    if (tags.has("vision")) caps.add("image");
-    if (Array.isArray(d.capabilities) && d.capabilities.includes("tool_use")) caps.add("tools");
-    const context = d.max_context_length || d.loaded_context_length || undefined;
-    out.push({
-      ref: `${p.id}/${id}`,
+  const props = await fetch(`${kok}/props`, { signal: AbortSignal.timeout(10_000) });
+  if (!props.ok) throw new Error(`HTTP ${props.status} ${props.statusText}`);
+  const d = (await props.json()) as {
+    model_alias?: string;
+    default_generation_settings?: { n_ctx?: number };
+    chat_template_caps?: { supports_tools?: boolean };
+  };
+  const alias = d.model_alias?.trim();
+  if (!alias) throw new Error("yerel model alias bulunamadı");
+  const tags = new Set(etiketler(alias));
+  tags.add("local");
+  const caps = new Set<Capability>(["text", "stream"]);
+  if (d.chat_template_caps?.supports_tools) caps.add("tools");
+  const context = d.default_generation_settings?.n_ctx || undefined;
+  return [
+    {
+      ref: `${p.id}/${alias}`,
       provider: p.id,
-      native: id,
+      native: alias,
       caps: [...caps],
       tags: [...tags],
       ...(context ? { limits: { context } } : {}),
-    });
-  }
-  return out;
+    },
+  ];
 }
 
 /** Saglayicidan sohbet modellerini okur. Ag hatasinda firlatir. */
 export async function tara(p: ProviderTarama, key: string): Promise<ModelTarama[]> {
-  if (lmStudioMu(p)) {
-    try {
-      return await lmStudioTara(p, key);
-    } catch {
-      // ayrintili API yoksa/eski surumse /v1/models'a dus
-    }
-  }
+  if (yerelMi(p)) return yerelTara(p);
 
   const url = `${p.baseUrl.replace(/\/+$/, "")}/models`;
   const cevap = await fetch(url, {

@@ -9,7 +9,7 @@ export type AyarBolum =
   | "account"
   | "appearance"
   | "models"
-  | "connections"
+  | "engine"
   | "api"
   | "advanced";
 
@@ -18,7 +18,7 @@ const SIRA: AyarBolum[] = [
   "account",
   "appearance",
   "models",
-  "connections",
+  "engine",
   "api",
   "advanced",
 ];
@@ -45,7 +45,7 @@ export function SettingsView(props: {
   themes: ReactNode;
   api: ReactNode;
   models: ReactNode;
-  connections: ReactNode;
+  engine: ReactNode;
   t: (k: string) => string;
 }) {
   const { t } = props;
@@ -59,7 +59,7 @@ export function SettingsView(props: {
   const accountRef = useRef<HTMLElement | null>(null);
   const appearanceRef = useRef<HTMLElement | null>(null);
   const modelsRef = useRef<HTMLElement | null>(null);
-  const connectionsRef = useRef<HTMLElement | null>(null);
+  const engineRef = useRef<HTMLElement | null>(null);
   const apiRef = useRef<HTMLElement | null>(null);
   const advancedRef = useRef<HTMLElement | null>(null);
 
@@ -68,7 +68,7 @@ export function SettingsView(props: {
     account: accountRef,
     appearance: appearanceRef,
     models: modelsRef,
-    connections: connectionsRef,
+    engine: engineRef,
     api: apiRef,
     advanced: advancedRef,
   };
@@ -148,7 +148,7 @@ export function SettingsView(props: {
     account: t("profile.title"),
     appearance: t("theme.title"),
     models: t("models.title"),
-    connections: t("connections.title"),
+    engine: t("engine.title"),
     api: t("tab.api"),
     advanced: t("settings.advanced"),
   };
@@ -291,8 +291,12 @@ export function SettingsView(props: {
           {props.models}
         </section>
 
-        <section className="ayar-blok" ref={connectionsRef}>
-          {props.connections}
+        <section className="ayar-blok" ref={engineRef}>
+          <header className="ayar-bas">
+            <h2>{t("engine.title")}</h2>
+            <p>{t("engine.subtitle")}</p>
+          </header>
+          {props.engine}
         </section>
 
         <section className="ayar-blok" ref={apiRef}>

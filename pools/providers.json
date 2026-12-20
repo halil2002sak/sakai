@@ -2,12 +2,12 @@
   "format": "sakai/pools/providers/1",
   "providers": [
     {
-      "id": "lmstudio",
+      "id": "local",
       "adapter": "openai",
-      "baseUrl": "http://127.0.0.1:1234/v1",
+      "baseUrl": "http://127.0.0.1:8765/v1",
       "keyEnv": "",
       "options": {
-        "lmstudio": true
+        "local": true
       }
     }
   ]

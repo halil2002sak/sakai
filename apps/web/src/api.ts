@@ -272,6 +272,53 @@ export const profilApi = {
     yaz<{ ok: boolean }>(g, `/sakai/v1/profiles/${encodeURIComponent(id)}`, undefined, "DELETE"),
 };
 
+// --- yerel stud yo motoru (llama.cpp) ---
+
+export type EngineStatus = {
+  config: { model: string; ctx: number; gpuLayers: number; port: number; autoLoad: boolean; variant: "vulkan" | "cpu" };
+  runtime: { variant: string; tag: string; installed: boolean } | null;
+  server: {
+    state: "stopped" | "starting" | "running" | "error";
+    port: number;
+    model?: string;
+    alias?: string;
+    ctx?: number;
+    gpuLayers?: number;
+    pid?: number;
+    hata?: string;
+  };
+  kurulum: { aktif: boolean; bytes: number; total: number; hata?: string } | null;
+  indirme: {
+    aktif: boolean;
+    repo: string;
+    dosya: string;
+    bytes: number;
+    total: number;
+    hiz: number;
+    durum: "bos" | "indiriliyor" | "bitti" | "hata" | "iptal";
+    hata?: string;
+    yol?: string;
+  } | null;
+  modeller: { id: string; ad: string; boyut: number; repo: string }[];
+  loglar: string[];
+};
+
+export const engineApi = {
+  durum: (g: string) => al<EngineStatus>(g, "/sakai/v1/engine"),
+  runtime: (g: string, variant: "vulkan" | "cpu") => yaz<EngineStatus>(g, "/sakai/v1/engine/runtime", { variant }),
+  yukle: (g: string, body: { model?: string; ctx?: number; gpuLayers?: number; port?: number }) =>
+    yaz<EngineStatus & { ok: boolean }>(g, "/sakai/v1/engine/load", body),
+  bosalt: (g: string) => yaz<EngineStatus>(g, "/sakai/v1/engine/unload", {}),
+  ayar: (g: string, body: Partial<EngineStatus["config"]>) => yaz<EngineStatus>(g, "/sakai/v1/engine/config", body),
+  hfDosyalar: (g: string, repo: string) =>
+    al<{ repo: string; files: { path: string; size: number }[] }>(g, `/sakai/v1/hf/files?repo=${encodeURIComponent(repo)}`),
+  hfAra: (g: string, q: string) =>
+    al<{ items: { id: string; downloads: number; likes: number }[] }>(g, `/sakai/v1/hf/search?q=${encodeURIComponent(q)}`),
+  indir: (g: string, repo: string, file?: string) =>
+    yaz<EngineStatus>(g, "/sakai/v1/hf/download", { repo, ...(file ? { file } : {}) }),
+  indirIptal: (g: string) => yaz<EngineStatus>(g, "/sakai/v1/hf/download", undefined, "DELETE"),
+};
+
 // --- uygulama araclari (calisma alani + tarayici komut kutusu) ---
 
 export type AppInboxItem = { id: string; action: string; url?: string; at: number };
