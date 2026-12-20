@@ -3,38 +3,68 @@
    bunx @tailwindcss/cli -i src/styles/app.css -o public/style.css --minify */
 
 @import "tailwindcss";
+@import "monocolor/monocolor.css";
+@import "monocolor/fonts.css";
+@import "monocolor/prose.css";
 @import "./legacy-tw.css";
 
+/* Monocolor React bilesenlerinin kullandigi yardimci siniflar (node_modules taranmaz, @source gerekli) */
+@source "../../../../node_modules/monocolor/src/react";
+
+/* Monocolor semantic katmani: sakai tema degiskenlerine baglanir.
+   Boylece monocolor bilesenleri (Button, Input, Switch, Segmented, ...) aktif sakai temasiyla
+   (ozel temalar dahil) renklenir; temaUygula() yalnizca --bg/--panel/... degiskenlerini yazar. */
+:root {
+  --mc-bg: var(--bg);
+  --mc-surface: var(--panel);
+  --mc-surface-2: var(--panel-2);
+  --mc-border: var(--line);
+  --mc-border-strong: var(--line-2);
+  --mc-text: var(--text);
+  --mc-muted: var(--muted);
+  --mc-faint: var(--faint);
+  --mc-accent: var(--accent);
+  --mc-accent-strong: color-mix(in srgb, var(--accent) 85%, var(--text));
+  --mc-accent-soft: var(--accent-soft);
+  --mc-accent-fg: var(--bg);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-2: var(--bg-2);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-panel-3: var(--panel-3);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-ok: var(--ok);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+  /* monocolor semantic adlari */
+  --color-surface: var(--mc-surface);
+  --color-surface-2: var(--mc-surface-2);
+  --color-border: var(--mc-border);
+  --color-border-strong: var(--mc-border-strong);
+  --color-accent-strong: var(--mc-accent-strong);
+  --color-accent-fg: var(--mc-accent-fg);
+}
+
 @theme {
-  --color-bg: #050505;
-  --color-bg-2: #0a0a0b;
-  --color-panel: #0c0c0e;
-  --color-panel-2: #111114;
-  --color-panel-3: #17171b;
-  --color-line: #1e1e22;
-  --color-line-2: #2a2a30;
-  --color-text: #ececef;
-  --color-muted: #8b8b93;
-  --color-faint: #5f5f68;
-  --color-accent: #b9b9c2;
-  --color-accent-soft: #2a2a33;
-  --color-ok: #6fd08c;
-  --color-bad: #ff7b72;
-  --color-warn: #e3b341;
-  --color-canvas: #0a0b0d;
-  --color-ink: #f1efe8;
-  --color-sel: #7fb4ff;
-  --color-snap: #ff5da2;
-  --color-gridline: #ffb86b;
+  /* editor tuvali (monocolor paletinden) */
+  --color-canvas: #0a0a0a;
+  --color-ink: #f9f9f9;
+  --color-sel: #4a91f8;
+  --color-snap: #db5fa1;
+  --color-gridline: #c68206;
   --radius-sm: 7px;
   --radius-md: 10px;
   --radius-lg: 14px;
-  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
 }
-
-
-
-
 
 @layer components {
   /* SVG Editor */

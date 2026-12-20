@@ -1,5 +1,16 @@
-// ui.tsx - kucuk arayuz parcalari
+// ui.tsx - kucuk arayuz parcalari (monocolor bilesenleri uzerine ince sarmalayicilar).
+// Sakai API'si korunur (Btn variant/size/square, Input size, Switch, Segmented, IconBtn, Kbd);
+// gorunum/renk/tipografi monocolor'dan gelir.
 import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import {
+  Button as McButton,
+  IconButton as McIconButton,
+  Input as McInput,
+  Kbd as McKbd,
+  Segmented as McSegmented,
+  Switch as McSwitch,
+  cn,
+} from "monocolor/react";
 import { Close } from "./icons";
 
 export function Segmented<T extends string>(props: {
@@ -11,20 +22,19 @@ export function Segmented<T extends string>(props: {
   disabled?: boolean;
 }) {
   return (
-    <div className={`seg ${props.size ?? "md"}`} role="group" aria-label={props.label}>
-      {props.options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          className={props.value === o.value ? "on" : ""}
-          title={o.title ?? o.label}
-          disabled={props.disabled}
-          onClick={() => props.onChange(o.value)}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
+    <McSegmented
+      value={props.value}
+      onChange={props.onChange}
+      size={props.size ?? "md"}
+      label={props.label}
+      disabled={props.disabled}
+      items={props.options.map((o) => ({
+        value: o.value,
+        label: o.label,
+        title: o.title ?? o.label,
+        disabled: props.disabled,
+      }))}
+    />
   );
 }
 
@@ -36,18 +46,13 @@ export function Switch(props: {
   disabled?: boolean;
 }) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={props.checked}
+    <McSwitch
+      checked={props.checked}
+      onCheckedChange={props.onChange}
+      disabled={props.disabled}
       aria-label={props.label ?? props.title}
       title={props.title ?? props.label}
-      className={`sw ${props.checked ? "on" : ""}`}
-      disabled={props.disabled}
-      onClick={() => props.onChange(!props.checked)}
-    >
-      <span className="sw-nokta" />
-    </button>
+    />
   );
 }
 
@@ -60,17 +65,17 @@ export function IconBtn(props: {
   className?: string;
 }) {
   return (
-    <button
-      type="button"
-      className={`ui-iconbtn ${props.active ? "aktif" : ""} ${props.className ?? ""}`}
+    <McIconButton
+      label={props.title}
+      variant={props.active ? "secondary" : "ghost"}
+      size="sm"
+      className={props.className}
       data-on={props.active ? "1" : undefined}
-      title={props.title}
-      aria-label={props.title}
       onClick={props.onClick}
       disabled={props.disabled}
     >
       {props.children}
-    </button>
+    </McIconButton>
   );
 }
 
@@ -153,10 +158,18 @@ export function Cycle<T extends string>(props: {
 }
 
 export function Kbd({ children }: { children: ReactNode }) {
-  return <kbd className="kbd">{children}</kbd>;
+  return <McKbd>{children}</McKbd>;
 }
 
-/** Kural tabanlı buton: görünüm "data-variant" + "data-size" ile seçilir; renkler temadan gelir. */
+const BTN_VARYANT = {
+  default: "secondary",
+  ghost: "ghost",
+  primary: "primary",
+  danger: "danger",
+  on: "secondary",
+} as const;
+
+/** Kural tabanli buton: sakai API'si (variant/size/square) -> monocolor Button. */
 export function Btn(props: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "default" | "ghost" | "primary" | "danger" | "on";
   size?: "sm" | "md" | "lg";
@@ -164,22 +177,31 @@ export function Btn(props: ButtonHTMLAttributes<HTMLButtonElement> & {
   children?: ReactNode;
 }) {
   const { variant = "default", size = "md", square, className = "", children, ...rest } = props;
+  const boyutSinif =
+    size === "sm"
+      ? "h-6 px-2 text-[10.5px] gap-1 rounded-md"
+      : size === "lg"
+        ? "h-8 px-3.5 text-xs gap-1.5 rounded-lg"
+        : "h-7 px-3 text-[11.5px] gap-1.5 rounded-[7px]";
+  const kareSinif = square ? (size === "sm" ? "w-6 px-0" : size === "lg" ? "w-8 px-0" : "w-7 px-0") : "";
   return (
-    <button
-      type="button"
-      className={`ui-btn ${className}`}
+    <McButton
+      variant={BTN_VARYANT[variant]}
+      size="sm"
+      className={cn(boyutSinif, kareSinif, className)}
       data-variant={variant}
       data-size={size}
       data-square={square ? "1" : undefined}
       {...rest}
     >
       {children}
-    </button>
+    </McButton>
   );
 }
 
-/** Kural tabanlı giriş alanı. */
-export function Input(props: InputHTMLAttributes<HTMLInputElement> & { size?: "sm" | "md" }) {
+/** Kural tabanli giris alani: sakai API'si -> monocolor Input. */
+export function Input(props: Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & { size?: "sm" | "md" }) {
   const { size = "md", className = "", ...rest } = props;
-  return <input className={`ui-input ${className}`} data-size={size} {...rest} />;
+  const boyutSinif = size === "sm" ? "h-6 px-[7px] text-[11px] rounded-md" : "h-7 px-[9px] text-[11.5px] rounded-md";
+  return <McInput boyut={size === "sm" ? "sm" : "md"} className={cn(boyutSinif, className)} {...rest} />;
 }

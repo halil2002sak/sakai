@@ -19,7 +19,7 @@ describe("tema", () => {
   test("bozuk renk graphite ile tamamlanir", () => {
     const t = temaDuzelt({ bg: "#ffffff", text: "bozuk" }, "t-1", "Deneme", false);
     expect(t.colors.bg).toBe("#ffffff");
-    expect(t.colors.text).toBe("#ececef");
+    expect(t.colors.text).toBe("#f9f9f9");
     expect(t.dark).toBe(false);
     expect(t.ad).toBe("Deneme");
   });
@@ -38,7 +38,7 @@ describe("tema", () => {
     expect(liste.length).toBe(2);
     expect(liste[0]!.id).toBe("t-a");
     expect(liste[0]!.colors.bg).toBe("#111111");
-    expect(liste[1]!.colors.bg).toBe("#050505");
+    expect(liste[1]!.colors.bg).toBe("#000000");
   });
 
   test("renk dogrulama", () => {

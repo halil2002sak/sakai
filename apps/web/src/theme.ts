@@ -27,82 +27,87 @@ export const TEMA_RENKLERI = [
   "scroll-hover",
 ] as const;
 
+/* Hazir temalar monocolor paletinden turetilmistir (projects/monocolor):
+   - yuzeyler/metinler: black/gray/white tonlari
+   - vurgu: blue/sky tonlari (accent-soft = ilgili tonun %18'i + panel, OKLab karisim)
+   - durum: green/red/amber tonlari (ok-bg/bad-bg vb. ayni sekilde karisim)
+   Ozel temalar (temaUret) kullanici baz renginden uretilmeye devam eder. */
 const GRAPHITE: Record<string, string> = {
-  bg: "#050505",
-  "bg-2": "#0a0a0b",
-  panel: "#0c0c0e",
-  "panel-2": "#111114",
-  "panel-3": "#17171b",
-  line: "#1e1e22",
-  "line-2": "#2a2a30",
-  text: "#ececef",
-  muted: "#8b8b93",
-  faint: "#5f5f68",
-  accent: "#b9b9c2",
-  "accent-soft": "#2a2a33",
-  ok: "#6fd08c",
-  bad: "#ff7b72",
-  warn: "#e3b341",
-  "ok-bg": "#12241a",
-  "ok-line": "#24452f",
-  "bad-bg": "#241315",
-  "bad-line": "#4a2027",
-  "danger-bg": "#2a1a1c",
-  "danger-solid": "#8a2424",
-  scroll: "#272d36",
-  "scroll-hover": "#333a45",
+  bg: "#000000", // black-1
+  "bg-2": "#0a0a0a", // black-2
+  panel: "#141414", // black-3
+  "panel-2": "#1f1f1f", // black-4
+  "panel-3": "#2b2b2b", // black-5
+  line: "#383838", // black-6
+  "line-2": "#4d4d4d", // gray-1
+  text: "#f9f9f9", // white-3
+  muted: "#a3a3a3", // gray-5
+  faint: "#737373", // gray-3
+  accent: "#4a91f8", // blue-3
+  "accent-soft": "#1e2837", // mix(blue-3 18%, black-3)
+  ok: "#3bac56", // green-3
+  bad: "#f05653", // red-3
+  warn: "#c68206", // amber-3
+  "ok-bg": "#1d291f", // mix(green-3 16%, black-3)
+  "ok-line": "#2b5332", // mix(green-3 45%, black-3)
+  "bad-bg": "#33201e", // mix(red-3 16%, black-3)
+  "bad-line": "#6f3330", // mix(red-3 45%, black-3)
+  "danger-bg": "#37211f", // mix(red-3 18%, black-3)
+  "danger-solid": "#b42027", // red-2
+  scroll: "#2b2b2b", // black-5
+  "scroll-hover": "#4d4d4d", // gray-1
 };
 
 const SLATE: Record<string, string> = {
-  bg: "#080a0e",
-  "bg-2": "#0b0e13",
-  panel: "#0d1117",
-  "panel-2": "#121821",
-  "panel-3": "#18202b",
-  line: "#1d2634",
-  "line-2": "#2a3648",
-  text: "#e6ebf3",
-  muted: "#93a0b4",
-  faint: "#647184",
-  accent: "#a9bcd8",
-  "accent-soft": "#243044",
-  ok: "#6fd08c",
-  bad: "#ff8a80",
-  warn: "#e3b341",
-  "ok-bg": "#12241a",
-  "ok-line": "#24452f",
-  "bad-bg": "#2a1518",
-  "bad-line": "#52242a",
-  "danger-bg": "#2b1a1d",
-  "danger-solid": "#8a2424",
-  scroll: "#2a3546",
-  "scroll-hover": "#38475d",
+  bg: "#0a0a0a", // black-2
+  "bg-2": "#141414", // black-3
+  panel: "#1f1f1f", // black-4
+  "panel-2": "#2b2b2b", // black-5
+  "panel-3": "#383838", // black-6
+  line: "#4d4d4d", // gray-1
+  "line-2": "#5e5e5e", // gray-2
+  text: "#f9f9f9", // white-3
+  muted: "#bdbdbd", // gray-6
+  faint: "#8a8a8a", // gray-4
+  accent: "#15a0ce", // sky-3
+  "accent-soft": "#26343b", // mix(sky-3 18%, black-4)
+  ok: "#3bac56", // green-3
+  bad: "#f05653", // red-3
+  warn: "#c68206", // amber-3
+  "ok-bg": "#273328", // mix(green-3 16%, black-4)
+  "ok-line": "#325a38", // mix(green-3 45%, black-4)
+  "bad-bg": "#3e2a28", // mix(red-3 16%, black-4)
+  "bad-line": "#773b37", // mix(red-3 45%, black-4)
+  "danger-bg": "#412b29", // mix(red-3 18%, black-4)
+  "danger-solid": "#b42027", // red-2
+  scroll: "#383838", // black-6
+  "scroll-hover": "#5e5e5e", // gray-2
 };
 
 const PAPER: Record<string, string> = {
-  bg: "#f3f3ef",
-  "bg-2": "#ecece6",
-  panel: "#fbfbf8",
-  "panel-2": "#f6f6f1",
-  "panel-3": "#eaeae3",
-  line: "#deded4",
-  "line-2": "#c9c9be",
-  text: "#1b1b19",
-  muted: "#5c5c55",
-  faint: "#8a8a80",
-  accent: "#2b2b27",
-  "accent-soft": "#e2e2d8",
-  ok: "#2f7d4a",
-  bad: "#b3261e",
-  warn: "#8a6100",
-  "ok-bg": "#e3f2e8",
-  "ok-line": "#bfdccb",
-  "bad-bg": "#f8e4e2",
-  "bad-line": "#e6c3bf",
-  "danger-bg": "#f7e3e1",
-  "danger-solid": "#b3261e",
-  scroll: "#c9c9be",
-  "scroll-hover": "#b5b5a8",
+  bg: "#f6f6f6", // white-2
+  "bg-2": "#f2f2f2", // white-1
+  panel: "#ffffff", // white-6
+  "panel-2": "#fcfcfc", // white-4
+  "panel-3": "#e8e8e8", // gray-8
+  line: "#d4d4d4", // gray-7
+  "line-2": "#a3a3a3", // gray-5
+  text: "#141414", // black-3
+  muted: "#5e5e5e", // gray-2
+  faint: "#737373", // gray-3
+  accent: "#1a5fbe", // blue-2
+  "accent-soft": "#dfecff", // mix(blue-3 18%, white-6)
+  ok: "#03782e", // green-2
+  bad: "#b42027", // red-2
+  warn: "#875809", // amber-2
+  "ok-bg": "#e2f2e4", // mix(green-3 16%, white-6)
+  "ok-line": "#aedab3", // mix(green-3 45%, white-6)
+  "bad-bg": "#ffe6e3", // mix(red-3 16%, white-6)
+  "bad-line": "#ffb7b1", // mix(red-3 45%, white-6)
+  "danger-bg": "#ffdfdc", // mix(red-3 20%, white-6)
+  "danger-solid": "#b42027", // red-2
+  scroll: "#bdbdbd", // gray-6
+  "scroll-hover": "#a3a3a3", // gray-5
 };
 
 export const HAZIR_TEMALAR: Tema[] = [

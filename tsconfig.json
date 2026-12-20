@@ -8,7 +8,14 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["bun"]
+    "types": [
+      "bun"
+    ],
+    "allowImportingTsExtensions": true
   },
-  "include": ["packages", "apps", "test"]
+  "include": [
+    "packages",
+    "apps",
+    "test"
+  ]
 }

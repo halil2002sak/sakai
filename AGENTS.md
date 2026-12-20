@@ -21,6 +21,14 @@ Tek doğru kaynak: `ANA-FIKIR.md`. Kalıcı hafıza/günlük: `NOTES.md` (uzun; 
 - `crates/geo-core` — Rust/WASM geometri çekirdeği (şimdilik kullanılmıyor, tarihte kalmış).
 - `test/` — bun test.
 - Marka tek kaynağı: `apps/web/src/brand.json` → `brand.ts` + Electron main `brandOku()`.
+- **Tasarım sistemi: `monocolor`** (`file:../monocolor` bağımlılığı) — renk token'ları (88), fontlar
+  (Inter / JetBrains Mono / Source Serif 4), ikonlar (677) ve React bileşenleri. `app.css` monocolor
+  token'larını + `fonts.css` + `prose.css`'i içe alır, `@source` ile `monocolor/src/react` taranır;
+  `ui.tsx` primitifleri (`Btn`, `Input`, `Switch`, `Segmented`, `IconBtn`, `Kbd`) monocolor sarmalayıcısıdır.
+  Sakai tema değişkenleri (`--bg`, `--panel`, `--accent`...) `--mc-*` anlamsal değişkenlerine bağlanır;
+  hazır temalar (`theme.ts`: Graphite/Slate/Paper) monocolor paletinden türetilir, özel temalar çalışmaya devam eder.
+  Font dosyaları build/dev sırasında `public/fonts/`'a kopyalanır (`apps/web/kopya-fontlar.ts`).
+  Yeni UI parçası yazarken önce `monocolor/react` bileşenlerini kullan; gölge yok, hardcoded renk yok.
 
 ## Komutlar (repo kökünden)
 - `bun run dev` — gateway 8520 + web 8522 (log: `data/desktop/dev.log`)

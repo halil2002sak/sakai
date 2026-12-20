@@ -17,12 +17,18 @@ Kabuk/uygulama kodları burada. Editör için ayrıca `src/geometri4/AGENTS.md` 
 - `public/index.html` → `/app.js`; build çıktısı `public/app.js` (ad değişirse server/dev kırılır).
 
 ## Stil kuralları
+- **Tasarım sistemi `monocolor`** (`../monocolor`, `file:` bağımlılığı): renk token'ları, fontlar, ikonlar, React bileşenleri.
+  - `styles/app.css`: `@import "monocolor/monocolor.css"` + `fonts.css` + `prose.css`; `@source` ile monocolor React kaynakları taranır.
+  - `:root` içindeki `--mc-*` değişkenleri sakai tema değişkenlerine (`--bg`, `--panel`, `--accent`…) bağlanır;
+    `@theme inline` ile `bg-surface`, `text-accent-fg` gibi monocolor semantic sınıfları runtime temaya bağlıdır.
+  - `ui.tsx` (`Btn`, `Input`, `Switch`, `Segmented`, `IconBtn`, `Kbd`) monocolor bileşenlerinin ince sarmalayıcılarıdır;
+    sakai API'si korunur. Yeni UI'da doğrudan `monocolor/react` kullanılabilir.
+  - Hazır temalar (`theme.ts` Graphite/Slate/Paper) monocolor paletinden türetilmiştir; özel temalar (`temaUret`) çalışır.
+  - Fontlar gömülüdür: `public/fonts/*.woff2` (`kopya-fontlar.ts`, build + dev'de kopyalanır).
 - **Gölge yok** (`app.css` ve `legacy-tw.css`): box-shadow/text-shadow/drop-shadow yasak.
-- Tema tokenları: `theme.ts` (auto açık/koyu, kural tabanlı renk üretimi). Renkleri hardcode etme.
-- UI katmanı `ui.tsx` (`Btn`, `Input`, `IconBtn`) + `styles/app.css` sonundaki **katmansız** çekirdek
-  sınıflar (`.ui-btn[data-variant/size]`, `.ui-iconbtn`, `.ui-input`) — legacy `button{color:inherit}`
-  ezmesin diye katmansız.
-- Tailwind v4; `legacy-tw.css` sadece uyumluluk.
+- Hardcoded renk yazma: token (`var(--panel)`, `bg-surface`, `text-muted`) kullan. `legacy-tw.css` global
+  eleman kuralları `@layer base` içindedir; utility'ler (monocolor) ezebilsin diye katmansız global kural ekleme.
+- Tailwind v4; `legacy-tw.css` sadece uyumluluk. Eski `.ui-btn/.ui-input/.ui-iconbtn` kuralları tarihte kaldı (yeni kod kullanmaz).
 
 ## Komutlar
 - `bun run apps/web/build.ts` (repo kökünden) → `public/app.js` + `style.css`.
