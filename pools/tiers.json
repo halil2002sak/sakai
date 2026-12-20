@@ -20,8 +20,6 @@
       "label": "medium",
       "desc": "orta siklet: gunluk isin ustu. kod, analiz, uzun metin.",
       "models": [
-        "go/gpt-5.6-luna",
-        "go/gpt-6-luna",
         "poolside/laguna-xs-2.1"
       ]
     },
@@ -52,6 +50,6 @@
         "high": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
       }
     },
-    "write": "go/gpt-6-luna"
+    "write": "moonshotai/kimi-k3.1-pro"
   }
 }

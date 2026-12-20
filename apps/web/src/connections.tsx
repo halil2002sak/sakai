@@ -1,7 +1,7 @@
 // connections.tsx - saglayicilar. gorunum ve duzenleme modu.
 import { useEffect, useRef, useState } from "react";
 
-import { Btn } from "./ui";
+import { Btn, Input, Select } from "./ui";
 import { saglayiciApi, type SaglayiciDetay, type TestSonuc } from "./api";
 import { Plus, Trash } from "./icons";
 
@@ -230,8 +230,7 @@ export function ConnectionsView(props: {
           <div className="form-izgara">
             <label className="alan">
               <span>{t("connections.id")}</span>
-              <input
-                className="girdi"
+              <Input
                 value={form.id}
                 spellCheck={false}
                 disabled={!!duzenlenen}
@@ -242,8 +241,7 @@ export function ConnectionsView(props: {
 
             <label className="alan">
               <span>{t("connections.adapter")}</span>
-              <select
-                className="girdi"
+              <Select
                 value={form.adapter}
                 onChange={(e) => setForm({ ...form, adapter: e.target.value })}
               >
@@ -252,13 +250,12 @@ export function ConnectionsView(props: {
                     {a}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <label className="alan">
               <span>{t("connections.baseUrl")}</span>
-              <input
-                className="girdi"
+              <Input
                 value={form.baseUrl}
                 spellCheck={false}
                 placeholder="https://api.example.com/v1"
@@ -268,8 +265,7 @@ export function ConnectionsView(props: {
 
             <label className="alan">
               <span>{t("connections.key")}</span>
-              <input
-                className="girdi"
+              <Input
                 type="password"
                 value={form.key}
                 spellCheck={false}

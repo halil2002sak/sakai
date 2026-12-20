@@ -2,7 +2,7 @@
 // Port 8520, yalniz 127.0.0.1.
 
 import { Sakai } from "@sakai/sdk";
-import type { Block, Level, Message, ModelDef, ProviderDef, SakaiRequest, TierConfig } from "@sakai/protocol";
+import type { Block, Capability, Level, Message, ModelDef, ProviderDef, SakaiRequest, TierConfig } from "@sakai/protocol";
 import {
   POOLS_DIR,
   amaclariDogrula,
@@ -66,6 +66,30 @@ function tierleriKur() {
   for (const m of pools.models) {
     const lv = m.tier ?? etiketTier(m.tags);
     tiers.tiers[lv]!.models.push(m.ref);
+  }
+  modaliteDuzelt();
+}
+
+/** modality yardimcilari havuzda olmayan modele isaret ediyorsa uygun bir modele dusur (refresh sonrasi). */
+function modaliteDuzelt() {
+  const refs = new Set(pools.models.map((m) => m.ref));
+  const mod = (tiers.modality ??= { read: {} });
+  mod.read ??= {};
+  const capSec = (cap: Capability) => pools.models.find((m) => m.caps?.includes(cap))?.ref;
+  for (const kind of Object.keys(mod.read) as Array<"image" | "audio" | "video">) {
+    const r = (mod.read[kind] ??= { low: "", high: "" });
+    for (const lv of ["low", "high"] as const) {
+      if (!r[lv] || !refs.has(r[lv]!)) {
+        const y = capSec(kind);
+        if (y) r[lv] = y;
+      }
+    }
+  }
+  if (!mod.write || !refs.has(mod.write)) {
+    const yazi =
+      pools.models.find((m) => m.tags?.includes("strong") && m.caps?.includes("text")) ??
+      pools.models.find((m) => m.caps?.includes("text"));
+    if (yazi) mod.write = yazi.ref;
   }
 }
 

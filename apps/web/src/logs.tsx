@@ -1,7 +1,7 @@
 // logs.tsx - etkinlik kaydi ve "neden?" ayrintisi. eski sag panelin yerini alir.
 import type { Mesaj } from "./api";
 
-import { Btn } from "./ui";
+import { Btn, Segmented } from "./ui";
 import { Trash } from "./icons";
 import { DevModeView } from "./devmode";
 
@@ -127,14 +127,15 @@ export function LogsView(props: {
             </p>
           </div>
           <div className="sayfa-eylem">
-            <span className="seg">
-              <Btn variant={props.sekme === "etkinlik" ? "primary" : "ghost"} size="sm" onClick={() => props.onSekme("etkinlik")}>
-                {t("logs.tab.activity")}
-              </Btn>
-              <Btn variant={props.sekme === "gelistirici" ? "primary" : "ghost"} size="sm" onClick={() => props.onSekme("gelistirici")}>
-                {t("logs.tab.dev")}
-              </Btn>
-            </span>
+            <Segmented
+              value={props.sekme}
+              onChange={props.onSekme}
+              size="sm"
+              options={[
+                { value: "etkinlik", label: t("logs.tab.activity") },
+                { value: "gelistirici", label: t("logs.tab.dev") },
+              ]}
+            />
             {props.sekme === "etkinlik" && (
               <Btn onClick={props.onClear}>
                 <Trash size={13} />

@@ -1,6 +1,7 @@
 // palette.tsx - ctrl+k komut paneli
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "./icons";
+import { Kbd } from "./ui";
 
 export type Komut = {
   id: string;
@@ -82,7 +83,7 @@ export function Palette(props: {
             placeholder={t("command.hint")}
             spellCheck={false}
           />
-          <kbd className="kbd">esc</kbd>
+          <Kbd>esc</Kbd>
         </div>
 
         <div className="palet-liste">
@@ -106,11 +107,11 @@ export function Palette(props: {
 
         <div className="palet-alt">
           <span>
-            <kbd className="kbd">↑</kbd>
-            <kbd className="kbd">↓</kbd>
+            <Kbd>↑</Kbd>
+            <Kbd>↓</Kbd>
           </span>
           <span>
-            <kbd className="kbd">enter</kbd>
+            <Kbd>enter</Kbd>
           </span>
         </div>
       </div>

@@ -1,14 +1,16 @@
 // ui.tsx - kucuk arayuz parcalari (monocolor bilesenleri uzerine ince sarmalayicilar).
 // Sakai API'si korunur (Btn variant/size/square, Input size, Switch, Segmented, IconBtn, Kbd);
 // gorunum/renk/tipografi monocolor'dan gelir.
-import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import {
   Button as McButton,
   IconButton as McIconButton,
   Input as McInput,
   Kbd as McKbd,
   Segmented as McSegmented,
+  Select as McSelect,
   Switch as McSwitch,
+  Textarea as McTextarea,
   cn,
 } from "monocolor/react";
 import { Close } from "./icons";
@@ -204,4 +206,17 @@ export function Input(props: Omit<InputHTMLAttributes<HTMLInputElement>, "size">
   const { size = "md", className = "", ...rest } = props;
   const boyutSinif = size === "sm" ? "h-6 px-[7px] text-[11px] rounded-md" : "h-7 px-[9px] text-[11.5px] rounded-md";
   return <McInput boyut={size === "sm" ? "sm" : "md"} className={cn(boyutSinif, className)} {...rest} />;
+}
+
+/** Kural tabanli secim alani: sakai API'si -> monocolor Select. */
+export function Select(props: Omit<SelectHTMLAttributes<HTMLSelectElement>, "size"> & { size?: "sm" | "md" }) {
+  const { size = "md", className = "", ...rest } = props;
+  const boyutSinif = size === "sm" ? "h-6 px-[7px] text-[11px] rounded-md" : "h-7 px-[9px] text-[11.5px] rounded-md";
+  return <McSelect boyut={size === "sm" ? "sm" : "md"} className={cn(boyutSinif, className)} {...rest} />;
+}
+
+/** Kural tabanli metin alani: sakai API'si -> monocolor Textarea. */
+export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const { className = "", ...rest } = props;
+  return <McTextarea className={cn("rounded-md text-[12px] leading-relaxed", className)} {...rest} />;
 }

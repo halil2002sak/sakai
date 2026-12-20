@@ -80,25 +80,25 @@
   .geo-cur::before, .geo-cur::after { content: ""; position: absolute; pointer-events: none; }
   /* çizim: ince çubuk (yukarı uzanır) + uçta pembe hedef noktası */
   .geo-cur[data-mode="draw"]::before { left: -1.5px; top: -15px; width: 3px; height: 15px; border-radius: 2px; background: var(--text); }
-  .geo-cur[data-mode="draw"]::after { left: -2.4px; top: -2.4px; width: 4.8px; height: 4.8px; border-radius: 50%; background: #ff5da2; }
+  .geo-cur[data-mode="draw"]::after { left: -2.4px; top: -2.4px; width: 4.8px; height: 4.8px; border-radius: 50%; background: var(--color-snap); }
   /* seç: ok */
   .geo-cur[data-mode="select"]::before { left: 0; top: 0; width: 12px; height: 18px; background: var(--text); clip-path: polygon(0 0, 0 13px, 3.2px 10.2px, 5.6px 15px, 7.6px 14px, 5.2px 9.4px, 9.6px 9.2px); }
   /* silgi: çapraz cımbız */
   .geo-cur[data-mode="erase"]::before { left: -8px; top: -8px; width: 16px; height: 16px; background: linear-gradient(45deg, transparent 44%, var(--bad) 44%, var(--bad) 56%, transparent 56%); }
   /* shape builder: kare */
-  .geo-cur[data-mode="shape"]::before { left: -6px; top: -6px; width: 12px; height: 12px; background: rgba(127,180,255,.3); border: 1.5px solid #7fb4ff; }
+  .geo-cur[data-mode="shape"]::before { left: -6px; top: -6px; width: 12px; height: 12px; background: color-mix(in srgb, var(--accent) 30%, transparent); border: 1.5px solid var(--accent); }
   .geo-cur[data-mode="pan"]::before, .geo-cur[data-mode="pan"]::after { display: none; }
   /* --- sayfa başlığı + ayarlar (sayfanın üstünde) --- */
   .geo-phead { position: absolute; left: 0; top: 0; transform-origin: left bottom; will-change: transform; z-index: 20; display: flex; align-items: center; gap: 2px; height: 26px; padding: 0 4px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line-2); font-size: 11px; color: var(--text); white-space: nowrap; }
   .geo-phead-ad { width: 120px; background: transparent; border: 1px solid transparent; border-radius: 5px; padding: 0 5px; height: 20px; color: var(--text); font-size: 11.5px; font-weight: 600; }
-  .geo-phead-ad:focus { outline: none; border-color: var(--accent, #7fb4ff); background: var(--panel); }
+  .geo-phead-ad:focus { outline: none; border-color: var(--accent); background: var(--panel); }
   .geo-phead-sz { width: 52px; background: transparent; border: 1px solid transparent; border-radius: 5px; padding: 0 3px; height: 20px; color: var(--muted); font-size: 11px; text-align: right; -moz-appearance: textfield; }
   .geo-phead-sz::-webkit-outer-spin-button, .geo-phead-sz::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-  .geo-phead-sz:focus { outline: none; border-color: var(--accent, #7fb4ff); color: var(--text); background: var(--panel); }
+  .geo-phead-sz:focus { outline: none; border-color: var(--accent); color: var(--text); background: var(--panel); }
   .geo-phead-x { color: var(--faint); font-size: 10px; }
   .geo-phead-btn { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 5px; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; }
   .geo-phead-btn:hover { background: var(--panel-3); color: var(--text); }
-  .geo-phead-sil:hover { background: rgba(224,90,90,.25); color: #ffb3b3; }
+  .geo-phead-sil:hover { background: color-mix(in srgb, var(--bad) 25%, transparent); color: var(--bad); }
   .geo-toast { @apply absolute flex flex-col items-center gap-0.5 px-3.5 py-2 rounded-lg pointer-events-none text-[12px]; left: 50%; top: 14px; transform: translateX(-50%); background: color-mix(in srgb, var(--panel) 94%, transparent); border: 1px solid var(--line-2); animation: geotoast 2.6s ease forwards; }
   .geo-toast b { color: var(--text); font-weight: 600; }
   .geo-toast span { color: var(--muted); font-size: 11px; }
@@ -113,7 +113,7 @@
   .geo-side-x:hover { background: var(--panel-3); color: var(--text); }
   .geo-side-body { @apply flex flex-col gap-1 p-2.5 overflow-y-auto text-[12px]; }
   .geo-gear { @apply absolute flex flex-col gap-1 p-2.5 z-40 rounded-lg text-[12px]; right: 10px; top: 46px; width: 266px; background: var(--panel); border: 1px solid var(--line); }
-  .geo-cmd-back { @apply fixed inset-0 flex items-start justify-center; padding-top: 14vh; z-index: 80; background: rgba(0,0,0,.45); }
+  .geo-cmd-back { @apply fixed inset-0 flex items-start justify-center; padding-top: 14vh; z-index: 80; background: color-mix(in srgb, var(--color-black-1) 45%, transparent); }
   .geo-cmd { @apply flex flex-col overflow-hidden text-[13px]; width: 460px; max-width: 92vw; border-radius: 12px; background: var(--panel); border: 1px solid var(--line-2); }
   .geo-cmd-input { @apply w-full px-3.5 py-3 outline-none text-[13px]; background: transparent; color: var(--text); border-bottom: 1px solid var(--line); }
   .geo-cmd-list { @apply overflow-y-auto p-1.5; max-height: 46vh; }
@@ -131,7 +131,7 @@
   .geo-empty { @apply absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[12px] pointer-events-none; color: var(--faint); }
   .geo-rail { @apply flex flex-col items-center gap-1 py-2 shrink-0; width: 44px; border-right: 1px solid var(--line); background: var(--panel); }
   .geo-pal { @apply gap-1 py-1 px-1.5; }
-  .geo-swatch { @apply w-4 h-4 rounded-[5px] cursor-pointer shrink-0; border: 1px solid rgba(255,255,255,.15); }
+  .geo-swatch { @apply w-4 h-4 rounded-[5px] cursor-pointer shrink-0; border: 1px solid var(--line-2); }
   .geo-swatch:hover { transform: scale(1.12); }
   .geo-swatch-input { @apply w-5 h-5 p-0 rounded-[5px] cursor-pointer bg-transparent; border: 1px solid var(--line-2); }
   .geo-bar2 { @apply flex items-center px-2.5 py-1.5; border-bottom: 1px solid var(--line); background: var(--panel); min-height: 44px; flex: 0 0 auto; overflow: hidden; }
@@ -141,19 +141,19 @@
   .geo-input-ghost { @apply bg-transparent border-0 px-1.5 h-7 text-[11.5px]; color: var(--text); cursor: pointer; }
   .geo-zoom { @apply w-auto pr-1; }
   .geo-bar2 .geo-tool { @apply w-7 h-7 rounded-md; }
-  .geo-bar2 .geo-tool[data-on="1"] { background: color-mix(in srgb, #7fb4ff 22%, transparent); color: var(--text); }
+  .geo-bar2 .geo-tool[data-on="1"] { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); }
   .geo-bar2 .geo-tool:disabled { opacity: .35; cursor: default; }
   .geo-btn-ghost { @apply h-7 px-2 rounded-md text-[11px]; }
   @media (max-width: 980px) { .geo-hide-sm { display: none; } }
   .geo-tool { @apply grid place-items-center w-8 h-8 rounded-[7px] cursor-pointer; width: 32px; height: 32px; border: 1px solid transparent; background: transparent; color: var(--muted); }
   .geo-tool:hover { background: var(--panel-3); color: var(--text); }
-  .geo-tool[data-on="1"] { background: color-mix(in srgb, var(--accent, #7fb4ff) 18%, transparent); border-color: color-mix(in srgb, var(--accent, #7fb4ff) 55%, transparent); color: var(--text); }
+  .geo-tool[data-on="1"] { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--text); }
   .geo-tool { transition: background .12s ease, color .12s ease, border-color .12s ease; }
   .geo-rail-sep { @apply w-6 my-1; height: 1px; background: var(--line); }
   .geo-toolname { @apply text-[11px] font-medium tracking-wide; color: var(--text); min-width: 76px; }
   .geo-optnote { @apply text-[10.5px] whitespace-nowrap; color: var(--muted); }
   .geo-status-msg { @apply font-medium; color: var(--text); animation: geoflash 1.6s ease-out; }
-  @keyframes geoflash { 0% { color: #8fe3a3; } 60% { color: var(--text); } 100% { color: var(--muted); } }
+  @keyframes geoflash { 0% { color: var(--ok); } 60% { color: var(--text); } 100% { color: var(--muted); } }
   .geo-status b { color: var(--text); font-weight: 500; }
   .geo-bar { @apply flex items-center gap-1.5 px-3.5 py-2; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: nowrap; overflow-x: auto; height: 40px; flex: 0 0 40px; white-space: nowrap; }
   .geo-panel { @apply shrink-0 overflow-y-auto px-2.5 py-2; width: 252px; border-left: 1px solid var(--line); background: var(--panel); }
@@ -181,10 +181,10 @@
   .geo-listitem[data-sel="1"] { background: var(--panel-3); }
   .geo-swatch { @apply w-5 h-5 rounded cursor-pointer shrink-0; }
   .geo-input-sm { @apply h-6 rounded-md text-[11px] outline-none; background: var(--panel); border: 1px solid var(--line-2); color: var(--text); }
-  .geo-hint { @apply absolute left-2.5 bottom-2 px-2 py-0.5 rounded-md text-[10.5px] pointer-events-none; color: var(--muted); background: rgba(5,5,5,.72); border: 1px solid var(--line); }
-  .geo-preview { @apply absolute rounded-md overflow-hidden; right: 10px; bottom: 108px; width: 240px; border: 1px solid var(--line, #1e1e22); background: var(--panel, #0c0c0e); }
-  .geo-preview-bar { @apply flex items-center justify-between px-2 h-6 text-[10px] uppercase tracking-widest; color: var(--muted, #8b8b93); border-bottom: 1px solid var(--line, #1e1e22); }
-  .geo-preview-bar button { @apply text-[12px] leading-none px-1; color: var(--muted, #8b8b93); }
+  .geo-hint { @apply absolute left-2.5 bottom-2 px-2 py-0.5 rounded-md text-[10.5px] pointer-events-none; color: var(--muted); background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); }
+  .geo-preview { @apply absolute rounded-md overflow-hidden; right: 10px; bottom: 108px; width: 240px; border: 1px solid var(--line); background: var(--panel); }
+  .geo-preview-bar { @apply flex items-center justify-between px-2 h-6 text-[10px] uppercase tracking-widest; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .geo-preview-bar button { @apply text-[12px] leading-none px-1; color: var(--muted); }
   .geo-preview canvas { @apply block; width: 240px; height: 135px; }
   .geo-mini { @apply absolute right-2.5 bottom-2.5 rounded-md overflow-hidden; width: 230px; height: 140px; border: 1px solid var(--line); background: var(--panel); }
 }
@@ -195,66 +195,6 @@
   .tema-ton-seridi { display: flex; gap: 2px; }
   .tema-ton-seridi span { width: 22px; height: 16px; border-radius: 3px; border: 1px solid var(--line-2); }
   .tema-ton-seridi span:nth-child(9) { margin-left: 8px; }
-
-/* UI ÇEKİRDEĞİ — katmansız (legacy kuralları ezebilsin diye en sonda) */
-.ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: 28px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 7px;
-  background: var(--panel-3); color: var(--text); font-size: 11.5px; white-space: nowrap; cursor: pointer;
-  transition: background .12s ease, color .12s ease, border-color .12s ease;
-}
-.ui-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--panel-2) 70%, var(--panel-3)); border-color: var(--line-2); }
-.ui-btn:active:not(:disabled) { background: var(--panel-2); }
-.ui-btn:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 1px; }
-.ui-btn:disabled { opacity: .45; cursor: default; }
- .ui-btn[data-variant="ghost"] { background: transparent; border-color: var(--line); color: var(--muted); }
-.ui-btn[data-variant="ghost"]:hover:not(:disabled) { background: var(--panel-2); border-color: var(--line-2); color: var(--text); }
-.ui-btn[data-variant="primary"], .ui-btn[data-variant="accent"] {
-  background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600;
-}
-.ui-btn[data-variant="primary"]:hover:not(:disabled), .ui-btn[data-variant="accent"]:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 85%, var(--text)); border-color: color-mix(in srgb, var(--accent) 85%, var(--text));
-}
-.ui-btn[data-variant="danger"] { background: transparent; border-color: var(--line); color: var(--muted); }
-.ui-btn[data-variant="danger"]:hover:not(:disabled) { background: var(--danger-bg); border-color: var(--bad-line); color: var(--bad); }
-.ui-btn[data-variant="on"] { background: var(--panel-3); border-color: var(--line-2); color: var(--text); }
- .ui-btn[data-size="sm"] { height: 24px; padding: 0 8px; font-size: 10.5px; border-radius: 6px; gap: 4px; }
-.ui-btn[data-size="lg"] { height: 32px; padding: 0 14px; font-size: 12px; border-radius: 8px; }
-.ui-btn[data-square="1"] { width: 28px; padding: 0; }
-.ui-btn[data-square="1"][data-size="sm"] { width: 24px; }
- /* ikon butonu (kalabalık araç çubukları) */
-.ui-iconbtn {
-  display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 7px;
-  border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer;
-  transition: background .12s ease, color .12s ease, border-color .12s ease;
-}
-.ui-iconbtn:hover:not(:disabled) { background: var(--panel-3); color: var(--text); }
-.ui-iconbtn[data-on="1"] { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--text); }
-.ui-iconbtn:disabled { opacity: .35; cursor: default; }
-.ui-iconbtn:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 1px; }
- /* giriş alanı */
-.ui-input {
-  width: 100%; height: 28px; padding: 0 9px; border-radius: 6px; border: 1px solid var(--line-2);
-  background: var(--bg-2); color: var(--text); font-size: 11.5px; outline: none;
-  transition: border-color .12s ease, background .12s ease;
-}
-.ui-input::placeholder { color: var(--faint); }
-.ui-input:hover { border-color: color-mix(in srgb, var(--line-2) 60%, var(--muted)); }
-.ui-input:focus { border-color: var(--accent); background: var(--panel); }
-.ui-input:disabled { opacity: .55; cursor: default; }
-.ui-input[data-size="sm"] { height: 24px; font-size: 11px; padding: 0 7px; }
- /* eski sınıflar → aynı kurala miras (tek yerden boyanır) */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 7px; background: var(--panel-3); color: var(--text); font-size: 11.5px; white-space: nowrap; cursor: pointer; transition: background .12s ease, color .12s ease, border-color .12s ease; }
-.btn:hover:not(:disabled) { background: color-mix(in srgb, var(--panel-2) 70%, var(--panel-3)); }
-.btn.ghost { background: transparent; border-color: var(--line); color: var(--muted); }
-.btn.ghost:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
-.btn.danger { background: transparent; border-color: var(--line); color: var(--muted); }
-.btn.danger:hover:not(:disabled) { background: var(--danger-bg); border-color: var(--bad-line); color: var(--bad); }
-.btn.mini { height: 24px; padding: 0 8px; font-size: 10.5px; border-radius: 6px; }
-.btn:disabled { opacity: .45; cursor: default; }
-.girdi { width: 100%; border: 1px solid var(--line-2); border-radius: 6px; background: var(--bg-2); color: var(--text); font-size: 11.5px; padding: 7px 9px; outline: none; }
-.girdi:focus { border-color: var(--accent); }
 
 /* API anahtar satiri: goster/kopyala/iptal yan yana */
 .api-knod {
@@ -355,9 +295,9 @@
   border-bottom: none;
 }
 
-/* sayfa basligi: sayfa cercevesiyle ayni cizgi tarzi (aktif sayfa #5b6a86, 1.5px) + ic bosluk */
+/* sayfa basligi: sayfa cercevesiyle ayni cizgi tarzi (aktif sayfa var(--accent), 1.5px) + ic bosluk */
 .geo-phead {
-  border: 1.5px solid #5b6a86;
+  border: 1.5px solid var(--accent);
   border-bottom: none;
   padding: 0 10px;
   height: 30px;
@@ -479,7 +419,7 @@
 /* --- SVG editör arayüz cila --- */
 .geo-sekmeler { gap: 4px; padding: 6px 10px; }
 .geo-sekme { height: 28px; border-radius: 8px; padding: 0 4px 0 12px; gap: 6px; font-size: 12.5px; border: 1px solid transparent; }
-.geo-sekme.aktif { background: var(--panel-2); border-color: var(--line-2); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.geo-sekme.aktif { background: var(--panel-2); border-color: var(--line-2); border-bottom-color: var(--accent); border-bottom-width: 2px; color: var(--text); }
 .geo-sekme-ekle { width: 28px; height: 28px; border-radius: 8px; border: 1px solid transparent; }
 .geo-sekme-ekle:hover { background: var(--panel-2); border-color: var(--line); }
 
@@ -551,14 +491,14 @@
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .geo-zoom-sec:hover { background: var(--panel-3); }
-.geo-zoom-sec[data-on="1"] { background: color-mix(in srgb, #7fb4ff 22%, transparent); }
+.geo-zoom-sec[data-on="1"] { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 .geo-zoom-sigdir {
   justify-content: flex-start; font-weight: 600;
   border-bottom: 1px solid var(--line); border-radius: 6px 6px 0 0; margin-bottom: 2px;
 }
 
 /* tuval: arka plan yok — çalışma alanı tamamen kâğıt */
-.geo-svgtuval { background: #fff; }
+.geo-svgtuval { background: var(--color-white-6); }
 .geo-svgtuval { display: block; padding: 0; }
 
 /* tam ekran kagit: sinir cizgisi yok (cover sigdirma ile kutu görünmez olur) */
@@ -567,16 +507,16 @@
 .geo-svgtuval-iç #svgcontent { max-width: none !important; }
 
 /* Paper.js tuvali: tam ekran beyaz kagit */
-.geo-paper-tuval { display: block; width: 100%; height: 100%; background: #fff; touch-action: none; }
+.geo-paper-tuval { display: block; width: 100%; height: 100%; background: var(--color-white-6); touch-action: none; }
 .geo-svgtuval { overflow: hidden; }
 
 /* noktali izgara overlay (Paper tuvali uzerinde, olay gecirmez) */
 .geo-paper-izgara { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
-.geo-paper-tuval { position: relative; z-index: 2; background: #fff; }
+.geo-paper-tuval { position: relative; z-index: 2; background: var(--color-white-6); }
 .geo-svgtuval { position: relative; }
 .geo-paper-izgara { z-index: 3; }
 .geo-paper-tuval { background: transparent; }
-.geo-svgtuval { background: #fff; }
+.geo-svgtuval { background: var(--color-white-6); }
 
 /* Süper Materyal zincir göstergesi (alt ortada) */
 .geo-zincir-bar {
@@ -595,7 +535,7 @@
   font-size: 12px;
   color: var(--text);
 }
-.geo-zincir-nokta { width: 8px; height: 8px; border-radius: 50%; background: #ff5da2; }
+.geo-zincir-nokta { width: 8px; height: 8px; border-radius: 50%; background: var(--color-snap); }
 
 /* ===== Kitaplık rafı: dikey duran kitaplar ===== */
 .geo-raf-ust {
@@ -623,11 +563,11 @@
 .geo-raf-kitap {
   position: relative; width: 46px; flex: none; padding: 0;
   border: 0; border-radius: 3px 3px 0 0; cursor: pointer;
-  color: #fff; overflow: hidden;
+  color: var(--color-white-6); overflow: hidden;
   transition: transform .12s ease;
 }
 .geo-raf-kitap:hover { transform: translateY(-10px); }
-.geo-raf-kitap:focus-visible { outline: 2px solid #7fb4ff; outline-offset: 1px; }
+.geo-raf-kitap:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .geo-raf-sirt-ic {
   position: absolute; inset: 0; display: flex; flex-direction: column;
   align-items: center; justify-content: space-between; padding: 12px 0 10px;
@@ -664,7 +604,7 @@
 }
 .geo-df-geri-btn:hover { background: var(--panel-3); }
 .geo-df-sil { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--line-2); border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
-.geo-df-sil:hover { color: #e05a5a; border-color: #e05a5a; }
+.geo-df-sil:hover { color: var(--bad); border-color: var(--bad); }
 
 /* kitaplık */
 .geo-df-kitaplik { display: flex; flex-wrap: wrap; gap: 18px; padding: 18px 14px; overflow: auto; }
@@ -709,7 +649,7 @@
   position: relative; height: min(80vh, 660px); aspect-ratio: 0.68; flex: none;
   display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 5px;
   padding: 22px 24px 26px 40px; border: 0; border-radius: 4px 12px 12px 4px;
-  color: #fff; text-align: left; cursor: pointer;
+  color: var(--color-white-6); text-align: left; cursor: pointer;
 }
 .geo-df-kapak:hover { filter: brightness(1.06); }
 .geo-df-kapak-arka { border-radius: 12px 4px 4px 12px; align-items: flex-end; text-align: right; padding: 22px 40px 26px 24px; }
@@ -720,10 +660,10 @@
   border: 1px solid var(--line-2); border-radius: 50%; background: var(--panel); color: var(--text); cursor: pointer;
 }
 .geo-df-kapak-cevir:hover { background: var(--panel-3); }
-.geo-df-kapak-sirt { position: absolute; left: 0; top: 0; bottom: 0; width: 18px; background: rgba(0,0,0,0.22); border-radius: 4px 0 0 4px; }
+.geo-df-kapak-sirt { position: absolute; left: 0; top: 0; bottom: 0; width: 18px; background: color-mix(in srgb, var(--color-black-1) 22%, transparent); border-radius: 4px 0 0 4px; }
 .geo-df-kapak-ad { font-size: 26px; font-weight: 700; }
 .geo-df-kapak-alt { font-size: 13px; opacity: 0.85; }
-.geo-df-kapak-ipucu { position: absolute; right: 22px; top: 20px; font-size: 12px; padding: 4px 11px; border-radius: 12px; background: rgba(0,0,0,0.22); }
+.geo-df-kapak-ipucu { position: absolute; right: 22px; top: 20px; font-size: 12px; padding: 4px 11px; border-radius: 12px; background: color-mix(in srgb, var(--color-black-1) 22%, transparent); }
 .geo-df-kapakbar { display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; flex: none; border-top: 1px solid var(--line); background: var(--panel); font-size: 12px; color: var(--muted); }
 .geo-df-kapat { background: var(--panel-3); border-color: var(--line); }
 .geo-df-alt-ay { width: 1px; height: 22px; background: var(--line-2); flex: none; }
@@ -743,8 +683,8 @@
 }
 .geo-df-duzkitap .geo-df-duzyuz {
   position: relative; flex: 1 1 0; min-width: 0; height: 100%;
-  background: #fff; border-radius: 2px; overflow: hidden;
-  outline: 2px solid #7fb4ff; outline-offset: -2px;
+  background: var(--color-white-6); border-radius: 2px; overflow: hidden;
+  outline: 2px solid var(--accent); outline-offset: -2px;
 }
 .geo-df-duzyuz .geo-df-duzenle,
 .geo-df-duzyuz .geo-df-tuval { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
@@ -780,34 +720,34 @@
 }
 .geo-df-duzbar .geo-tool { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0; }
 .geo-df-duzbar .geo-tool:hover { background: var(--panel-2); color: var(--text); }
-.geo-df-duzbar .geo-tool[data-on="1"] { background: #e8eef8; color: var(--text); }
-.geo-df-duzbar .geo-df-bitir { width: auto !important; height: 30px; padding: 0 12px; font-size: 11.5px; font-weight: 600; background: #e8eef8; border: 0; border-radius: 15px; color: var(--text); cursor: pointer; }
+.geo-df-duzbar .geo-tool[data-on="1"] { background: var(--accent-soft); color: var(--text); }
+.geo-df-duzbar .geo-df-bitir { width: auto !important; height: 30px; padding: 0 12px; font-size: 11.5px; font-weight: 600; background: var(--accent-soft); border: 0; border-radius: 15px; color: var(--text); cursor: pointer; }
 .geo-df-duzbar .geo-df-aracgrup { display: flex; align-items: center; gap: 1px; }
 .geo-df-duzbar .geo-df-yaz { font-size: 15px; line-height: 1; }
 .geo-df-renkler { gap: 3px; }
 .geo-df-renk { width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1px solid var(--line-2); cursor: pointer; }
-.geo-df-renk[data-on="1"] { outline: 2px solid #7fb4ff; outline-offset: 1px; }
+.geo-df-renk[data-on="1"] { outline: 2px solid var(--accent); outline-offset: 1px; }
 .geo-df-kalinliklar { gap: 2px; }
 .geo-df-kalin { width: 26px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--text); cursor: pointer; padding: 0; }
 .geo-df-kalin:hover { background: var(--panel-2); }
-.geo-df-kalin[data-on="1"] { background: #e8eef8; }
+.geo-df-kalin[data-on="1"] { background: var(--accent-soft); }
 .geo-df-metin {
   position: fixed; z-index: 60; min-width: 120px; max-width: 420px;
-  padding: 2px 4px; border: 1px solid #7fb4ff; border-radius: 4px;
-  background: #fff; color: #1b1b19; font-size: 16px; font-family: Inter, system-ui, sans-serif;
+  padding: 2px 4px; border: 1px solid var(--accent); border-radius: 4px;
+  background: var(--color-white-6); color: var(--color-black-3); font-size: 16px; font-family: var(--font-sans);
   resize: none; outline: none;
 }
 /* eski duzenleme kurallari (artik kullanilmiyor ama zararsiz) */
 .geo-df-tek {
   position: relative; height: min(84%, 680px); aspect-ratio: 794 / 1123;
-  max-width: calc(100% - 80px); background: #fff;
+  max-width: calc(100% - 80px); background: var(--color-white-6);
   border: 1px solid var(--line-2); border-radius: 2px;
-  outline: 2px solid #7fb4ff; outline-offset: -2px;
+  outline: 2px solid var(--accent); outline-offset: -2px;
 }
 .geo-df-duzslot {
   position: relative; flex: 1 1 0; min-width: 0; height: 100%;
-  background: #fff; overflow: hidden; border-radius: 0;
-  outline: 2px solid #7fb4ff; outline-offset: -2px;
+  background: var(--color-white-6); overflow: hidden; border-radius: 0;
+  outline: 2px solid var(--accent); outline-offset: -2px;
 }
 .geo-df-duzslot .geo-df-duzenle,
 .geo-df-duzenle { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
@@ -819,7 +759,7 @@
 .geo-df-bas .geo-df-aracbar { margin-left: 4px; }
 .geo-df-aracbar .geo-tool { width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0; }
 .geo-df-aracbar .geo-tool:hover { background: var(--panel-2); color: var(--text); }
-.geo-df-aracbar .geo-tool[data-on="1"] { background: #e8eef8; color: var(--text); }
+.geo-df-aracbar .geo-tool[data-on="1"] { background: var(--accent-soft); color: var(--text); }
 .geo-df-aracgruplar { display: flex; align-items: center; gap: 6px; }
 .geo-df-aracgrup { display: flex; align-items: center; gap: 1px; }
 .geo-df-aracbar .geo-tool { width: 26px; height: 26px; }
@@ -827,7 +767,7 @@
 .geo-df-aracid { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
 .geo-df-yaz { font-size: 15px; line-height: 1; }
 /* tuval: barın altındaki tüm alan */
-.geo-df-tuval { position: relative; flex: 1; min-height: 0; background: #fff; }
+.geo-df-tuval { position: relative; flex: 1; min-height: 0; background: var(--color-white-6); }
 .geo-df-tuval .geo-paper-tuval { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .geo-df-tuval .geo-paper-izgara { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .geo-df-tuval .geo-zoom-float { right: 8px; bottom: 8px; }
@@ -836,8 +776,8 @@
 /* düzenleme modu normal yay görünümüyle aynı: ekstra ölçü/padding yok */
 .geo-df-duzslot {
   position: relative; flex: 1 1 0; min-width: 0; height: 100%;
-  background: #fff; overflow: hidden; border-radius: 2px;
-  outline: 2px solid #7fb4ff; outline-offset: -2px;
+  background: var(--color-white-6); overflow: hidden; border-radius: 2px;
+  outline: 2px solid var(--accent); outline-offset: -2px;
 }
 .geo-df-duzslot .geo-df-duzenle,
 .geo-df-duzenle { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
@@ -850,11 +790,11 @@
 }
 .geo-df-kasa-sirt {
   position: absolute; left: 0; right: 0; top: 0; height: 10px; border-radius: 8px 8px 0 0;
-  background: rgba(0,0,0,0.22); pointer-events: none;
+  background: color-mix(in srgb, var(--color-black-1) 22%, transparent); pointer-events: none;
 }
 .geo-df-kasa::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; border-radius: 0 0 6px 6px;
-  background: rgba(0,0,0,0.16); pointer-events: none;
+  background: color-mix(in srgb, var(--color-black-1) 16%, transparent); pointer-events: none;
 }
 /* açılış ölçüsü JSX'te inline gelir: aspect-ratio + height formülü (oran her zaman korunur) */
 .geo-df-kasa .geo-df-acilis { flex: none; }
@@ -877,17 +817,17 @@
 .geo-df-yaprak {
   position: relative; height: 100%; min-width: 0;
   display: flex; align-items: center; justify-content: center;
-  border: 1px solid var(--line-2); border-radius: 2px; background: #fff;
+  border: 1px solid var(--line-2); border-radius: 2px; background: var(--color-white-6);
   cursor: pointer; overflow: hidden; padding: 0;
 }
-.geo-df-yaprak.secili { border-color: #7fb4ff; outline: 1px solid #7fb4ff; }
-.geo-df-yaprak:not(.geo-df-yaprak-arka):hover { border-color: #7fb4ff; }
-.geo-df-yaprak-arka { background: #f1eee8; border-style: solid; cursor: default; }
+.geo-df-yaprak.secili { border-color: var(--accent); outline: 1px solid var(--accent); }
+.geo-df-yaprak:not(.geo-df-yaprak-arka):hover { border-color: var(--accent); }
+.geo-df-yaprak-arka { background: var(--color-white-1); border-style: solid; cursor: default; }
 .geo-df-yaprak-arka-ic { color: var(--muted); font-size: 11px; }
 
 /* kapak içleri (ön kapak içi / arka kapak içi) */
 .geo-df-kapakici {
-  background: #f1eee8; border-style: solid; cursor: default;
+  background: var(--color-white-1); border-style: solid; cursor: default;
   align-items: center; justify-content: center;
 }
 .geo-df-kapakici-ic { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); }
@@ -907,23 +847,23 @@
 }
 .geo-df-kucuk {
   position: relative; width: 40px; height: 56px; flex: none; padding: 0;
-  border: 1px solid var(--line-2); border-radius: 2px; background: #fff;
+  border: 1px solid var(--line-2); border-radius: 2px; background: var(--color-white-6);
   cursor: pointer; overflow: hidden; display: flex; align-items: center; justify-content: center;
 }
 .geo-df-kucuk img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.geo-df-kucuk.aktif { border-color: #7fb4ff; }
-.geo-df-kucuk.aktif.secili { outline: 1px solid #7fb4ff; background: #e8eef8; }
+.geo-df-kucuk.aktif { border-color: var(--accent); }
+.geo-df-kucuk.aktif.secili { outline: 1px solid var(--accent); background: var(--accent-soft); }
 .geo-df-kucuk > span:last-child { position: absolute; right: 2px; bottom: 1px; font-size: 8px; color: var(--muted); }
-.geo-df-kucuk-bos { width: 100%; height: 100%; background: #fff; }
+.geo-df-kucuk-bos { width: 100%; height: 100%; background: var(--color-white-6); }
 .geo-df-kucuk-ekle { color: var(--muted); background: transparent; border-style: dashed; }
 .geo-df-kucuk-ekle:hover { color: var(--text); }
 .geo-df-kucuk-sil { color: var(--muted); background: transparent; border-style: dashed; }
-.geo-df-kucuk-sil:hover { color: #e05a5a; border-color: #e05a5a; }
+.geo-df-kucuk-sil:hover { color: var(--bad); border-color: var(--bad); }
 .geo-df-yol { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text); }
 .geo-df-yol-defter { font-weight: 600; }
 .geo-df-yol-ay { color: var(--muted); }
 .geo-df-yol-yuz { color: var(--muted); font-size: 11px; }
-.geo-df-geri { color: var(--accent, #4a7fc0); }
+.geo-df-geri { color: var(--accent); }
 
 /* ===== Kitaplık: yeni defter formu, sağ tık menüsü ===== */
 .geo-raf-bos { padding: 40px 20px; color: var(--muted); font-size: 12px; }
@@ -942,7 +882,7 @@
 .geo-raf-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
 .geo-raf-menu-renk { display: flex; gap: 4px; padding: 4px 8px; }
 .geo-raf-modal {
-  position: fixed; inset: 0; z-index: 90; background: rgba(20, 20, 20, .35);
+  position: fixed; inset: 0; z-index: 90; background: color-mix(in srgb, var(--color-black-1) 35%, transparent);
   display: grid; place-items: center; padding: 20px;
 }
 .geo-raf-kart {
@@ -970,7 +910,7 @@
   height: 26px; padding: 0 9px; border: 1px solid var(--line-2); border-radius: 7px;
   background: var(--panel-2); color: var(--muted); font-size: 11px; cursor: pointer;
 }
-.geo-raf-form-sec button[data-on="1"] { background: #e8eef8; color: var(--text); border-color: #7fb4ff; }
+.geo-raf-form-sec button[data-on="1"] { background: var(--accent-soft); color: var(--text); border-color: var(--accent); }
 .geo-raf-form-not { margin: 0; font-size: 10.5px; color: var(--faint); }
 .geo-raf-form-btn { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 
@@ -1063,3 +1003,199 @@
 .md li { margin: 2px 0; }
 .md blockquote { margin: 0 0 9px; padding: 4px 0 4px 12px; border-left: 2px solid var(--line-2); color: var(--muted); }
 .kod-kopya { top: 8px; right: 8px; height: 24px; padding: 0 9px; border-radius: 6px; }
+
+/* ==========================================================================
+   ARAYUZ 2.0 — monocolor tasarim dili (kabuk, durum cubugu, paneller, formlar)
+   Amac: monocolor bilesenleriyle ayni dil — 8/12/16px koseler, tutarli bosluk,
+   anlamsal tokenlar (surface/border/accent), Inter tipografi, golge yok.
+   ========================================================================== */
+
+:root {
+  --ease-ui: 0.14s ease;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+/* ---------- ust cubuk ---------- */
+.uygulama { grid-template-rows: 48px 1fr 32px; }
+.baslik { background: var(--panel); border-bottom: 1px solid var(--line); }
+.baslik-marka { padding: 0 16px; border-right: 1px solid var(--line); transition: background var(--ease-ui); }
+.baslik-marka:hover { background: var(--panel-2); }
+.baslik-orta { padding: 0 20px; }
+.komut-merkez {
+  height: 32px;
+  width: min(460px, 100%);
+  padding: 0 8px 0 12px;
+  gap: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 12px;
+  transition: border-color var(--ease-ui), background var(--ease-ui), color var(--ease-ui);
+}
+.komut-merkez:hover { border-color: var(--line-2); background: var(--panel-3); color: var(--text); }
+.komut-merkez:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.komut-merkez kbd {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: var(--bg-2);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+}
+.baslik-sag { gap: 6px; padding-right: 8px; }
+
+/* ---------- sol ray ---------- */
+.kabuk-govde { grid-template-columns: 52px 1fr; }
+.kabuk-ray { padding: 8px 0; gap: 4px; background: var(--panel); border-right: 1px solid var(--line); }
+.kabuk-ray-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--muted);
+  transition: background var(--ease-ui), color var(--ease-ui);
+}
+.kabuk-ray-btn:hover { background: var(--panel-2); color: var(--text); }
+.kabuk-ray-btn[data-on="1"] { background: var(--accent-soft); color: var(--accent); }
+.kabuk-ray-btn[data-on="1"]::before {
+  left: -8px;
+  top: 9px;
+  bottom: 9px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* ---------- sohbet sekmeleri ---------- */
+.chat-sekmeler { padding: 6px 10px; gap: 6px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.chat-sekmeler-liste { gap: 3px; }
+.chat-sekme {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+  transition: background var(--ease-ui), color var(--ease-ui);
+}
+.chat-sekme:hover { background: var(--panel-2); color: var(--text); }
+.chat-sekme.aktif { background: var(--panel-3); color: var(--text); }
+.chat-sekme-kapat { width: 18px; height: 18px; border-radius: 5px; }
+.chat-sekme-kapat:hover { background: var(--panel-2); }
+.chat-sekme-ekle { width: 26px; height: 26px; border-radius: 8px; color: var(--muted); }
+.chat-sekme-ekle:hover { background: var(--panel-2); color: var(--text); }
+
+/* ---------- durum cubugu ---------- */
+.durum {
+  height: 32px;
+  padding: 0 10px;
+  gap: 10px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.durum-sol, .durum-sag { gap: 6px; }
+.durum-orta { gap: 6px; }
+.cyc {
+  height: 24px;
+  padding: 0 9px;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--faint);
+  transition: background var(--ease-ui), border-color var(--ease-ui), color var(--ease-ui);
+}
+.cyc:hover { background: var(--panel-2); border-color: var(--line-2); color: var(--text); }
+.cyc-ad { font-size: 9px; letter-spacing: 0.08em; color: var(--faint); }
+.cyc-deger { font-size: 10.5px; font-weight: 600; }
+.durum-nokta { width: 28px; height: 24px; border-radius: 8px; }
+.durum-nokta:hover { background: var(--panel-2); }
+.durum-term { gap: 4px; }
+.durum-sec {
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 11px;
+  outline: none;
+}
+.durum-sec:focus-visible { border-color: var(--accent); }
+.durum-term-btn { width: 24px; height: 24px; border-radius: 7px; color: var(--muted); }
+.durum-term-btn:hover { background: var(--panel-2); color: var(--text); }
+.durum-kisi { height: 24px; padding: 0 8px; border-radius: 8px; font-size: 11px; color: var(--muted); }
+.durum-kisi:hover { background: var(--panel-2); color: var(--text); }
+
+/* ---------- perde / sayfa / komut paneli ---------- */
+.sayfa { border-radius: var(--r-lg); border: 1px solid var(--line-2); background: var(--panel); }
+.sayfa-ust { padding: 16px 18px 12px; border-bottom: 1px solid var(--line); }
+.sayfa-ust h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.sayfa-ust p { margin-top: 3px; font-size: 12px; color: var(--muted); }
+.sayfa-govde { padding: 16px 18px 18px; }
+.palet { border-radius: var(--r-lg); border: 1px solid var(--line-2); background: var(--panel); }
+.palet-ara { padding: 0 14px; }
+.palet-ara input { padding: 13px 0; font-size: 13px; }
+.palet-liste { padding: 6px; }
+.palet-satir { border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+.palet-satir.secili { background: var(--panel-3); color: var(--text); }
+.palet-alt { padding: 8px 14px; }
+
+/* ---------- sayfa basliklari & paneller ---------- */
+.panel-kaydir { padding: 24px 28px 48px; }
+.sayfa-icerik { max-width: 1000px; padding-top: 4px; }
+.sayfa-bas { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.sayfa-kim h2 { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
+.sayfa-kim p { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+.sayfa-eylem { gap: 8px; }
+.sayfa-alt-bas {
+  margin: 24px 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.sayfa-bos { border-radius: var(--r-md); border: 1px dashed var(--line-2); padding: 44px 20px; font-size: 12px; color: var(--faint); }
+.panel-bas h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.panel-bas p { font-size: 12px; color: var(--muted); }
+
+/* ---------- ayarlar ---------- */
+.ayar-bolum { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); padding: 18px 20px; }
+.ayar-bolum h3 { font-size: 10.5px; font-weight: 600; letter-spacing: 0.12em; color: var(--faint); }
+.ayar-bas h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.ayar-bas p { font-size: 12px; color: var(--muted); }
+.ayar-satir { padding: 10px 0; font-size: 12px; border-bottom: 1px solid var(--line); }
+.ayar-istat > div { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel-2); }
+.alan > span { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 500; color: var(--muted); }
+.alan-ust span { font-size: 11px; font-weight: 500; color: var(--muted); }
+.alan-ust em { font-size: 10.5px; color: var(--faint); }
+.alan-not { color: var(--faint); font-size: 11px; line-height: 1.5; }
+
+/* ---------- sohbet (bos ekran + yazma) ---------- */
+.ev-hizli button {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  transition: border-color var(--ease-ui), background var(--ease-ui);
+}
+.ev-hizli button:hover { border-color: var(--line-2); background: var(--panel-2); }
+.yaz-kutu { border-radius: var(--r-lg); border: 1px solid var(--line-2); background: var(--panel); }
+.yaz-kutu:focus-within { border-color: var(--accent); }
+.gonder {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  border-radius: 9px;
+  transition: background var(--ease-ui), border-color var(--ease-ui);
+}
+.gonder:hover { background: var(--mc-accent-strong); border-color: var(--mc-accent-strong); }

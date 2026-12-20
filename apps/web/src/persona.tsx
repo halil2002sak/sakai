@@ -1,7 +1,7 @@
 // persona.tsx - kisilik profilleri
 import { Plus, Trash } from "./icons";
 
-import { Btn } from "./ui";
+import { Btn, Input, Textarea } from "./ui";
 import { APP_NAME } from "./brand";
 
 export type Profil = { id: string; ad: string; not: string };
@@ -102,8 +102,7 @@ export function PersonaView(props: {
         <div className="persona-duzen">
           <label className="alan">
             <span>{t("persona.name")}</span>
-            <input
-              className="girdi"
+            <Input
               value={aktif?.ad ?? ""}
               disabled={varsayilan || !props.duzenle}
               spellCheck={false}
@@ -114,8 +113,8 @@ export function PersonaView(props: {
 
           <label className="alan">
             <span>{t("persona.instructions")}</span>
-            <textarea
-              className="girdi persona-metin"
+            <Textarea
+              className="persona-metin"
               rows={11}
               value={varsayilan ? TEMEL : aktif?.not ?? ""}
               disabled={varsayilan || !props.duzenle}

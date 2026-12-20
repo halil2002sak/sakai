@@ -28,7 +28,7 @@ Kabuk/uygulama kodları burada. Editör için ayrıca `src/geometri4/AGENTS.md` 
 - **Gölge yok** (`app.css` ve `legacy-tw.css`): box-shadow/text-shadow/drop-shadow yasak.
 - Hardcoded renk yazma: token (`var(--panel)`, `bg-surface`, `text-muted`) kullan. `legacy-tw.css` global
   eleman kuralları `@layer base` içindedir; utility'ler (monocolor) ezebilsin diye katmansız global kural ekleme.
-- Tailwind v4; `legacy-tw.css` sadece uyumluluk. Eski `.ui-btn/.ui-input/.ui-iconbtn` kuralları tarihte kaldı (yeni kod kullanmaz).
+- Tailwind v4; `legacy-tw.css` sadece uyumluluk. Eski `.ui-btn/.ui-input/.ui-iconbtn/.btn/.girdi/.seg/.sw/.kbd` kuralları kaldırıldı; form/butonlar monocolor (`ui.tsx` sarmalayıcıları). `legacy.css`/`.bak` dosyaları silindi. `app.css` sonundaki **"ARAYUZ 2.0"** bölümü kabuk/durum çubuğu/panel/ayar/sohbet görünümünü monocolor diline hizalar.
 
 ## Komutlar
 - `bun run apps/web/build.ts` (repo kökünden) → `public/app.js` + `style.css`.
