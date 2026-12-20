@@ -1,12 +1,12 @@
 {
   "name": "sakai",
   "short_name": "sakai",
-  "description": "local model gateway",
+  "description": "local AI workbench",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0a0b0d",
-  "theme_color": "#0a0b0d",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
   "icons": [
     {
       "src": "/icon.svg",

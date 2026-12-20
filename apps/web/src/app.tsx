@@ -555,7 +555,7 @@ export function App() {
           title={t("home.title")}
           onClick={() => { const son = [...sekmeler].reverse().find((x) => x.kind === "chat"); setAktifSekme(son ? son.id : (sekmeAc("chat"), aktifSekme)); }}
         >
-          <Wordmark width={78} />
+          <Wordmark width={88} />
         </button>
         <div className="baslik-orta">
           <CommandCenter onOpen={() => setPaletAcik(true)} label={t("cmd.search")} hint="Ctrl+K" />

@@ -21,6 +21,7 @@ Tek doğru kaynak: `ANA-FIKIR.md`. Kalıcı hafıza/günlük: `NOTES.md` (uzun; 
 - `crates/geo-core` — Rust/WASM geometri çekirdeği (şimdilik kullanılmıyor, tarihte kalmış).
 - `test/` — bun test.
 - Marka tek kaynağı: `apps/web/src/brand.json` → `brand.ts` + Electron main `brandOku()`.
+  Logo/ikonlar `scripts/make-brand.py` ile üretilir (monoline "düğüm" S + AKAI = SAKAI; `public/logo.svg`, `public/icon.svg`, `electron/icon.png`, `electron/tray/*.ico`, `data/desktop/brand-preview.png`).
 - **Tasarım sistemi: `monocolor`** (`file:../monocolor` bağımlılığı) — renk token'ları (88), fontlar
   (Inter / JetBrains Mono / Source Serif 4), ikonlar (677) ve React bileşenleri. `app.css` monocolor
   token'larını + `fonts.css` + `prose.css`'i içe alır, `@source` ile `monocolor/src/react` taranır;

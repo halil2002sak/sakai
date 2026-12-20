@@ -234,3 +234,10 @@
 - **Files (`files.tsx`)**: textarea yerine `<MonacoEditor key={secili} value language path onChange onSave />`; dosya çubuğunda dil rozeti (`dosya-dil`) + yol (`dosya-yol`). CSS: `.monaco-kap`, `.dosya-dil`, `.dosya-yol`.
 - **Düzeltmeler**: Monaco renkleri başta `#` olmadan verildiği için editör arka planı kırmızıydı → `colors` haritasına `#rrggbb`, token `foreground`'a `#`siz hex; TSX hataları (URI uzantısız) → model URI dosya yolundan; anlamsal doğrulama kapalı.
 - **Doğrulama**: tsc temiz, `bun test` 50/50, build ok (+monaco ilk kopya); Electron CDP: `data/desktop/monaco-4.png` (Paper), `monaco-5.png` (Graphite). Dev yeniden başlatıldı.
+
+## 2026-12-20 LOGO YENİLEME ("düğüm" monogramı + monoline AKAI)
+- **Konsept**: S = iki yay + merkez düğüm (yerel gateway: model ↔ araç arasında bağlantı noktası). Kelime logosu monoline geometrik "AKAI"; S monogramı kelimenin S'si olur → **SAKAI**. Renkler monocolor: zemin `#0a0a0a` (black-2), çizgi `#ffffff` (white-6), düğüm `#4a91f8` (blue-3).
+- **`scripts/make-brand.py`** yeniden yazıldı: S yayları (orta bağlantı yok, düğüm köprü), stroke 26, düğüm r=12; tray boyutlarına göre kalınlık/düğüm ölçekleme; uygulama ikonunda mavi düğüm, tray ikonlarında tek renk. `scripts/assets/sakai-wordmark.svg` yeni AKAI monoline yolları (stroke 15).
+- **Üretilenler**: `apps/desktop/electron/icon.png` (koyu kare + beyaz S + mavi düğüm), `electron/tray/*.ico`, `apps/web/public/icon.svg` (favicon), `apps/web/public/logo.svg` (S + AKAI, currentColor; CSS mask), `data/desktop/brand-preview.png`.
+- **UI**: `.kelime-logo` aspect-ratio `400/140`; başlıkta `Wordmark width={88}`; `manifest.json` / `index.html` tema rengi `#0a0a0a`, açıklama "local AI workbench".
+- **Doğrulama**: `bun run apps/web/build.ts` ok; Electron yeniden başlatıldı (yeni pencere/tray ikonu), başlık logosu ekran görüntüsü: `data/desktop/logo-yeni-uygulama.png`.

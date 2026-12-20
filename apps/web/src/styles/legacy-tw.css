@@ -1670,7 +1670,7 @@ body,
 .kelime-logo {
   display: block;
   flex: none;
-  aspect-ratio: 5054 / 1039.1;
+  aspect-ratio: 400 / 140;
   background-color: currentColor;
   -webkit-mask: url("/logo.svg") center / contain no-repeat;
   mask: url("/logo.svg") center / contain no-repeat;

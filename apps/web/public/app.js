@@ -85359,7 +85359,7 @@ ${SAKAI_BILGI}`,
               setAktifSekme(son ? son.id : (sekmeAc("chat"), aktifSekme));
             },
             children: /* @__PURE__ */ jsx_runtime37.jsx(Wordmark, {
-              width: 78
+              width: 88
             })
           }),
           /* @__PURE__ */ jsx_runtime37.jsx("div", {
