@@ -1,76 +1,36 @@
-// pipeline.ts - tek akis: kontrol -> hedef -> cagir -> (arac) -> cevir
+// pipeline.ts - en basit akis: dogrula -> model sec -> tek cagri (akisli/akisli degil)
 // Kural: ag disaridan gelir (deps.fetch).
 
 import type {
+  Adapter,
   Block,
-  Level,
   Message,
+  ModelEntry,
+  Registry,
+  Resolved,
   SakaiError,
   SakaiEvent,
   SakaiRequest,
   SakaiResponse,
-  Tool,
-  ToolDef,
   Usage,
 } from "@sakai/protocol";
 import { VERSION } from "@sakai/protocol";
-import type { Adapter, Registry, Resolved } from "@sakai/protocol";
-import { newStreamState, pickSirali, resolve } from "@sakai/registry";
-import { isSakaiError, toolCallsOf } from "@sakai/util";
-import { runTool, toolBul } from "@sakai/tools";
+import { newStreamState, pick, resolve } from "@sakai/registry";
+import { isSakaiError } from "@sakai/util";
 import { anthropic } from "@sakai/adapter-anthropic";
 import { google } from "@sakai/adapter-google";
 import { openai } from "@sakai/adapter-openai";
 
 const ADAPTERS: Record<string, Adapter> = { openai, anthropic, google };
-const MAKS_TUR = 4;
 
-// native muhakeme butcesi ve yapay muhakeme turu
-const EFFORT_TOKENS: Record<Level, number> = { low: 3000, medium: 5000, high: 8000 };
-const TUR_SAYISI: Record<Level, number> = { low: 2, medium: 4, high: 6 };
-
-// modele sizan dusunce etiketleri gorunmesin
+// modele sizan dusunce etiketleri gorunmesin (Qwen/DeepSeek vb. kucuk modeller <think> uretebilir)
 const DUSUNCE = /<think(?:ing)?[^>]*>[\s\S]*?<\/think(?:ing)?>/gi;
 const DUSUNCE_ARTIK = /<\/?think(?:ing)?[^>]*>/gi;
-
-export function effortTokens(level?: Level): number | null {
-  return level ? EFFORT_TOKENS[level] : null;
-}
-
-export function roundsOf(req: SakaiRequest): number {
-  const lv = req.reasoning?.rounds;
-  return lv ? TUR_SAYISI[lv] : 0;
-}
-
-function butceNotu(req: SakaiRequest, alias?: string): string {
-  const lv = (alias ? req.reasoning?.perModel?.[alias] : undefined) ?? req.reasoning?.effort;
-  const n = effortTokens(lv);
-  if (!n) return "";
-  return `\n\nReasoning budget: keep your internal reasoning within ${n} tokens. Be dense, not long.`;
-}
-
-function turNotu(tur: number, toplam: number, butce: number | null): string {
-  return (
-    `\n\nBefore answering, work through the problem in short notes (step ${tur} of ${toplam}). ` +
-    `Write compact plain-text notes${butce ? `, stay under ${butce} tokens` : ""}. ` +
-    `The final answer comes later.`
-  );
-}
-
-function metinOf(r: SakaiResponse): string {
-  return r.content
-    .filter((b): b is Extract<typeof b, { type: "text" }> => b.type === "text")
-    .map((b) => b.text)
-    .join("");
-}
 
 export type Deps = {
   registry: Registry;
   fetch: typeof fetch;
   timeoutMs: number;
-  tools?: ToolDef[];
-  runTask?: (name: string, args: unknown) => Promise<unknown>;
-  stopTool?: string;
 };
 
 const BLOK_TURLERI = new Set(["text", "image", "audio", "video", "file", "toolCall"]);
@@ -107,73 +67,6 @@ function adapterOf(cfg: { adapter: string }): Adapter {
   return a;
 }
 
-function hedefler(reg: Registry, req: SakaiRequest): Resolved[] {
-  const ad = req.target ?? "auto";
-  if (ad === "auto") {
-    const s = pickSirali(reg, req);
-    if (isSakaiError(s)) throw s;
-    return s;
-  }
-  const tam = resolve(reg, ad);
-  if (tam) return [tam];
-  throw { code: "not_found", message: `hedef yok: ${ad}` } satisfies SakaiError;
-}
-
-type Hazir = { secim: Resolved; adapter: Adapter };
-
-function hazirlar(deps: Deps, req: SakaiRequest): Hazir[] {
-  const hata = validate(req);
-  if (hata) throw hata;
-
-  const liste = hedefler(deps.registry, req);
-  const hazir: Hazir[] = [];
-  let ilkHata: SakaiError | null = null;
-  for (const secim of liste) {
-    try {
-      const adapter = adapterOf(secim.cfg);
-      const destek = adapter.supports(req, secim.model, secim.cfg);
-      if (destek) throw destek;
-      if (!secim.cfg.key) {
-        throw {
-          code: "auth",
-          message: `anahtar yok: ${secim.cfg.keyEnv}`,
-          provider: secim.cfg.id,
-        } satisfies SakaiError;
-      }
-      hazir.push({ secim, adapter });
-    } catch (e) {
-      ilkHata ??= toError(e);
-    }
-  }
-  if (!hazir.length) throw ilkHata ?? ({ code: "unsupported", message: "uygun model yok" } satisfies SakaiError);
-  // atlanan (erisimi kapali) modelleri listenin sonuna al
-  const ilk = hazir.filter((h) => !atlanmis(h.secim.alias));
-  const son = hazir.filter((h) => atlanmis(h.secim.alias));
-  return [...ilk, ...son];
-}
-
-function hazirla(deps: Deps, req: SakaiRequest): Hazir {
-  return hazirlar(deps, req)[0]!;
-}
-
-/** erisimi kapali/hatali modelleri kisa sure atla (her istekte ayni hatayi yasama) */
-const atlananModeller = new Map<string, number>();
-const ATLAMA_MS = 10 * 60_000;
-function atlanmis(alias: string): boolean {
-  const t = atlananModeller.get(alias);
-  if (t === undefined) return false;
-  if (Date.now() - t > ATLAMA_MS) {
-    atlananModeller.delete(alias);
-    return false;
-  }
-  return true;
-}
-
-/** otomatik secimde baska aday denenebilir mi? (ornek: "model access is disabled") */
-function yenidenDenenebilir(h: SakaiError): boolean {
-  return h.code === "auth" || h.code === "not_found" || h.code === "upstream" || h.code === "rate" || h.code === "unsupported";
-}
-
 function toError(e: unknown): SakaiError {
   if (isSakaiError(e)) return e;
   const ad = e instanceof Error ? e.name : "";
@@ -181,6 +74,92 @@ function toError(e: unknown): SakaiError {
     return { code: "timeout", message: "sure asildi" };
   }
   return { code: "internal", message: e instanceof Error ? e.message : String(e) };
+}
+
+function metinUzunluk(blocks: Block[]): number {
+  let n = 0;
+  for (const b of blocks) {
+    if (b.type === "text") n += b.text.length;
+    else if (b.type === "toolCall") n += JSON.stringify(b.args ?? {}).length + b.name.length;
+    else n += 256;
+  }
+  return n;
+}
+
+/** Kaba token tahmini: ~4 karakter = 1 token + mesaj basi 4. */
+function tahminiToken(m: Message): number {
+  return Math.ceil(metinUzunluk(m.content) / 4) + 4;
+}
+
+/**
+ * Kucuk modeller (orn. 2B, 4k baglam) icin mesajlari baglama sigdirir:
+ * sistem talimati + en yeni mesajlar tutulur, eskiler atilir. Sinir yoksa dokunmaz.
+ */
+export function mesajKirp(req: SakaiRequest, model: ModelEntry): Message[] {
+  const sinir = model.limits?.context;
+  if (!sinir || sinir <= 0) return req.messages;
+  const cikis = Math.min(model.limits?.output ?? 512, Math.floor(sinir * 0.25));
+  const talimat = req.instructions ? Math.ceil(req.instructions.length / 4) + 4 : 0;
+  let butce = Math.max(256, sinir - cikis - talimat);
+  const secilen: Message[] = [];
+  for (let i = req.messages.length - 1; i >= 0; i--) {
+    const m = req.messages[i]!;
+    const t = tahminiToken(m);
+    if (t <= butce) {
+      secilen.unshift(m);
+      butce -= t;
+      continue;
+    }
+    // son (en yeni) mesaj tek basina sigmiyorsa metnini kirp
+    if (!secilen.length) {
+      const kalanKarakter = Math.max(200, butce * 4);
+      const kirpik: Block[] = [];
+      let kalan = kalanKarakter;
+      for (const b of m.content) {
+        if (b.type === "text" && kalan > 0) {
+          const parca = b.text.slice(0, kalan);
+          kirpik.push({ type: "text", text: parca });
+          kalan -= parca.length;
+        } else if (b.type !== "text" && kalan > 0) {
+          kirpik.push(b);
+        }
+      }
+      if (kirpik.length) secilen.unshift({ ...m, content: kirpik } as Message);
+    }
+    break;
+  }
+  return secilen.length ? secilen : req.messages.slice(-1);
+}
+
+function hedef(deps: Deps, req: SakaiRequest): { secim: Resolved; adapter: Adapter } {
+  const hata = validate(req);
+  if (hata) throw hata;
+
+  const ad = req.target ?? "auto";
+  let secim: Resolved | SakaiError;
+  if (ad === "auto") {
+    secim = pick(deps.registry, req);
+  } else {
+    const tam = resolve(deps.registry, ad);
+    secim = tam ?? { code: "not_found", message: `hedef yok: ${ad}` };
+  }
+  if (isSakaiError(secim)) throw secim;
+
+  const adapter = adapterOf(secim.cfg);
+  const destek = adapter.supports(req, secim.model, secim.cfg);
+  if (destek) throw destek;
+  if (secim.cfg.keyEnv && !secim.cfg.key) {
+    throw { code: "auth", message: `anahtar yok: ${secim.cfg.keyEnv}`, provider: secim.cfg.id } satisfies SakaiError;
+  }
+  return { secim, adapter };
+}
+
+function istekHazirla(req: SakaiRequest, model: ModelEntry, stream: boolean): SakaiRequest {
+  return {
+    ...req,
+    stream,
+    messages: mesajKirp(req, model),
+  };
 }
 
 async function govdeJson(out: Response): Promise<unknown> {
@@ -191,199 +170,34 @@ async function govdeJson(out: Response): Promise<unknown> {
   }
 }
 
-// --- araclar ---
-
-function aracListesi(req: SakaiRequest): Tool[] {
-  return req.tools ?? [];
+function temizBloklar(content: Block[]): Block[] {
+  return content.reduce<Block[]>((acc, b) => {
+    if (b.type !== "text") {
+      acc.push(b);
+      return acc;
+    }
+    const t = b.text.replace(DUSUNCE, "").replace(DUSUNCE_ARTIK, "").trim();
+    if (t) acc.push({ type: "text", text: t });
+    return acc;
+  }, []);
 }
 
-async function cagir(
-  deps: Deps,
-  secim: Resolved,
-  adapter: Adapter,
-  istek: SakaiRequest,
-): Promise<SakaiResponse> {
-  const call = adapter.build(istek, secim.model, secim.cfg, istek.session ?? "default");
+export async function runOnce(deps: Deps, req: SakaiRequest): Promise<SakaiResponse> {
+  const { secim, adapter } = hedef(deps, req);
+  const istek = istekHazirla(req, secim.model, false);
+  const call = adapter.build(istek, secim.model, secim.cfg, req.session ?? "default");
   const out = await deps.fetch(call.url, {
     method: call.method,
     headers: call.headers,
     body: JSON.stringify(call.body),
     signal: AbortSignal.timeout(deps.timeoutMs),
   });
-
   if (!out.ok) throw adapter.error(out.status, await govdeJson(out), secim.cfg.id);
-
-  return adapter.parse(await out.json(), secim.model, {
-    provider: secim.cfg.id,
-    alias: secim.alias,
-  });
+  const cevap = adapter.parse(await out.json(), secim.model, { provider: secim.cfg.id, alias: secim.alias });
+  return { ...cevap, content: temizBloklar(cevap.content) };
 }
 
-// --- normal istek ---
-
-/** yapay muhakeme turlari: cevap degil not uretir (runOnce ve runStream paylasir) */
-async function notTurlari(
-  deps: Deps,
-  secim: Resolved,
-  adapter: Adapter,
-  req: SakaiRequest,
-): Promise<{ mesajlar: Message[]; ekKullanim: Usage }> {
-  const ekKullanim: Usage = { input: 0, output: 0 };
-  const turSayisi = roundsOf(req);
-  if (turSayisi <= 0) return { mesajlar: req.messages, ekKullanim };
-  const butce = effortTokens(req.reasoning?.perModel?.[secim.alias] ?? req.reasoning?.effort);
-  let notlar = "";
-
-  for (let tur = 1; tur <= turSayisi; tur++) {
-    const istek: SakaiRequest = {
-      ...req,
-      stream: false,
-      tools: undefined,
-      toolChoice: undefined,
-      instructions: (req.instructions ?? "") + butceNotu(req, secim.alias) + turNotu(tur, turSayisi, butce),
-      messages: notlar
-        ? [
-            ...req.messages,
-            { role: "assistant", content: [{ type: "text", text: notlar }] },
-            { role: "user", content: [{ type: "text", text: `Notes for step ${tur}/${turSayisi}.` }] },
-          ]
-        : [
-            ...req.messages,
-            { role: "user", content: [{ type: "text", text: `Notes for step 1/${turSayisi}.` }] },
-          ],
-    };
-    const out = await cagir(deps, secim, adapter, istek);
-    ekKullanim.input += out.usage.input;
-    ekKullanim.output += out.usage.output;
-    notlar += (notlar ? "\n\n" : "") + metinOf(out);
-  }
-
-  const mesajlar: Message[] = notlar.trim()
-    ? [
-        ...req.messages,
-        { role: "assistant", content: [{ type: "text", text: `Reasoning notes:\n${notlar}` }] },
-        {
-          role: "user",
-          content: [
-            { type: "text", text: "Use the reasoning notes above. Now answer the user directly. Do not repeat the notes." },
-          ],
-        },
-      ]
-    : req.messages;
-  return { mesajlar, ekKullanim };
-}
-
-/** arac cagrilarini calistir; sohbete eklenecek mesajlari dondur (assistant + tool sonuclari + stopTool notu) */
-async function aracDongusu(
-  deps: Deps,
-  havuz: ToolDef[],
-  cagrilar: { id: string; name: string; args: unknown }[],
-  asistanIcerik: Block[],
-  stopTool: boolean,
-): Promise<Message[]> {
-  const eklenen: Message[] = [{ role: "assistant", content: asistanIcerik }];
-  for (const c of cagrilar) {
-    const def = toolBul(havuz, c.name);
-    let sonucArac: { content: string; isError?: boolean };
-    if (def?.kind === "task") {
-      try {
-        const v = deps.runTask ? await deps.runTask(def.task ?? def.name, c.args) : null;
-        sonucArac = { content: JSON.stringify(v ?? {}) };
-      } catch (e) {
-        sonucArac = { content: `gorev hatasi: ${(e as Error).message}`, isError: true };
-      }
-    } else if (def) {
-      sonucArac = await runTool(def, c.args, deps.fetch);
-    } else {
-      sonucArac = { content: `arac havuzda yok: ${c.name}`, isError: true };
-    }
-    eklenen.push({ role: "tool", callId: c.id, content: [{ type: "text", text: sonucArac.content }] });
-  }
-  if (stopTool) {
-    eklenen.push({
-      role: "user",
-      content: [{ type: "text", text: `Now give the final answer by calling ${deps.stopTool}. Do not call anything else.` }],
-    });
-  }
-  return eklenen;
-}
-
-async function runOnceIle(
-  deps: Deps,
-  req: SakaiRequest,
-  secim: Resolved,
-  adapter: Adapter,
-): Promise<SakaiResponse> {
-  const havuz = deps.tools ?? [];
-  const araclar = aracListesi(req);
-  const not = await notTurlari(deps, secim, adapter, req);
-  let mesajlar = not.mesajlar;
-  const ekKullanim = not.ekKullanim;
-  let sonuc: SakaiResponse | null = null;
-
-  const topla = (r: SakaiResponse): SakaiResponse => ({
-    ...r,
-    content: r.content.reduce<Block[]>((acc, b) => {
-      if (b.type !== "text") {
-        acc.push(b);
-      } else {
-        const t = b.text.replace(DUSUNCE, "").replace(DUSUNCE_ARTIK, "").trim();
-        if (t) acc.push({ type: "text", text: t });
-      }
-      return acc;
-    }, []),
-    usage: {
-      input: r.usage.input + ekKullanim.input,
-      output: r.usage.output + ekKullanim.output,
-    },
-  });
-
-  for (let tur = 0; tur < MAKS_TUR; tur++) {
-    const istek: SakaiRequest = {
-      ...req,
-      stream: false,
-      instructions: (req.instructions ?? "") + butceNotu(req, secim.alias),
-      messages: mesajlar,
-      ...(araclar.length ? { tools: araclar } : {}),
-    };
-
-    sonuc = await cagir(deps, secim, adapter, istek);
-    const cagrilar = toolCallsOf(sonuc.content);
-
-    if (!cagrilar.length) return topla(sonuc);
-    // durdurucu arac: cevabi model verdi, calistirma.
-    if (deps.stopTool && cagrilar.some((c) => c.name === deps.stopTool)) return topla(sonuc);
-    if (tur === MAKS_TUR - 1) return topla(sonuc);
-
-    mesajlar = [
-      ...mesajlar,
-      ...(await aracDongusu(deps, havuz, cagrilar, sonuc.content, Boolean(deps.stopTool))),
-    ];
-  }
-
-  return topla(sonuc as SakaiResponse);
-}
-
-export async function runOnce(deps: Deps, req: SakaiRequest): Promise<SakaiResponse> {
-  const adaylar = hazirlar(deps, req);
-  let sonHata: SakaiError | null = null;
-  for (let i = 0; i < adaylar.length; i++) {
-    const a = adaylar[i]!;
-    try {
-      return await runOnceIle(deps, req, a.secim, a.adapter);
-    } catch (e) {
-      const h = toError(e);
-      sonHata = h;
-      if (h.code === "auth" || h.code === "not_found") atlananModeller.set(a.secim.alias, Date.now());
-      if (i === adaylar.length - 1 || !yenidenDenenebilir(h)) throw h;
-    }
-  }
-  throw sonHata ?? { code: "internal", message: "model yok" };
-}
-
-// --- akis ---
-
-/** streaming icin <think>... bloklarini parca parca suzer (etiketler parca sinirinda bolunebilir) */
+/** streaming icin <think>... bloklarini parca parca suzer */
 function dusunceSuzgeci() {
   let buf = "";
   let ic = false;
@@ -394,7 +208,7 @@ function dusunceSuzgeci() {
       if (!ic) {
         const i = buf.search(/<think/i);
         if (i === -1) {
-          const kes = Math.max(0, buf.length - 8); // "<think" yarim kalabilir
+          const kes = Math.max(0, buf.length - 8);
           out += buf.slice(0, kes);
           buf = buf.slice(kes);
           break;
@@ -414,7 +228,7 @@ function dusunceSuzgeci() {
       } else {
         const i = buf.search(/<\/think/i);
         if (i === -1) {
-          if (buf.length > 12) buf = buf.slice(buf.length - 12); // "</think" yarim kalabilir
+          if (buf.length > 12) buf = buf.slice(buf.length - 12);
           break;
         }
         const j = buf.indexOf(">", i);
@@ -437,28 +251,18 @@ function dusunceSuzgeci() {
   return { besle, bitir };
 }
 
-async function* akisIle(
-  deps: Deps,
-  req: SakaiRequest,
-  secim: Resolved,
-  adapter: Adapter,
-): AsyncGenerator<SakaiEvent> {
-  const havuz = deps.tools ?? [];
-  const araclar = aracListesi(req);
-  // yapay muhakeme turlari (varsa) once sessizce calisir; final cevap yine canli akar
-  const not = await notTurlari(deps, secim, adapter, req);
-  let mesajlar = not.mesajlar;
-  const ekKullanim: Usage = { ...not.ekKullanim };
+export async function* runStream(deps: Deps, req: SakaiRequest): AsyncGenerator<SakaiEvent> {
+  let secim: Resolved;
+  let adapter: Adapter;
+  try {
+    ({ secim, adapter } = hedef(deps, req));
+  } catch (e) {
+    yield { type: "error", error: toError(e) };
+    return;
+  }
 
-  for (let tur = 0; tur < MAKS_TUR; tur++) {
-    const istek: SakaiRequest = {
-      ...req,
-      stream: true,
-      instructions: (req.instructions ?? "") + butceNotu(req, secim.alias),
-      messages: mesajlar,
-      ...(araclar.length ? { tools: araclar } : { tools: undefined, toolChoice: undefined }),
-    };
-
+  try {
+    const istek = istekHazirla(req, secim.model, true);
     const call = adapter.build(istek, secim.model, secim.cfg, req.session ?? "default");
     const out = await deps.fetch(call.url, {
       method: call.method,
@@ -469,17 +273,25 @@ async function* akisIle(
     if (!out.ok) throw adapter.error(out.status, await govdeJson(out), secim.cfg.id);
 
     const state = newStreamState(req.session ?? "default");
-    if (tur === 0) {
-      yield { type: "start", id: state.id, provider: secim.cfg.id, native: secim.model.native };
-    }
+    yield { type: "start", id: state.id, provider: secim.cfg.id, native: secim.model.native };
 
     const reader = out.body?.getReader();
     if (!reader) throw { code: "upstream", message: "akis govdesi yok" } satisfies SakaiError;
 
     const decoder = new TextDecoder();
     let buf = "";
-    let turMetin = "";
     const suz = dusunceSuzgeci();
+
+    const isle = function* (satir: string): Generator<SakaiEvent> {
+      for (const ev of adapter.parseEvent(satir.replace(/\r$/, ""), state)) {
+        if (ev.type === "text") {
+          const temiz = suz.besle(ev.text);
+          if (temiz) yield { type: "text", text: temiz };
+        } else if (ev.type !== "done") {
+          yield ev;
+        }
+      }
+    };
 
     while (true) {
       const { done, value } = await reader.read();
@@ -487,95 +299,14 @@ async function* akisIle(
       buf += decoder.decode(value, { stream: true });
       const satirlar = buf.split("\n");
       buf = satirlar.pop() ?? "";
-      for (const satir of satirlar) {
-        for (const ev of adapter.parseEvent(satir.replace(/\r$/, ""), state)) {
-          if (ev.type === "text") {
-            const temiz = suz.besle(ev.text);
-            if (temiz) { turMetin += temiz; yield { type: "text", text: temiz }; }
-          } else if (ev.type !== "done") {
-            // done'i tur sonunda kullanimla birlikte tek seferde biz veriyoruz
-            yield ev;
-          }
-        }
-      }
+      for (const satir of satirlar) yield* isle(satir);
     }
-    if (buf.trim()) {
-      for (const ev of adapter.parseEvent(buf.replace(/\r$/, ""), state)) {
-        if (ev.type === "text") {
-          const temiz = suz.besle(ev.text);
-          if (temiz) { turMetin += temiz; yield { type: "text", text: temiz }; }
-        } else if (ev.type !== "done") {
-          yield ev;
-        }
-      }
-    }
+    if (buf.trim()) yield* isle(buf);
     const sonParca = suz.bitir();
-    if (sonParca) { turMetin += sonParca; yield { type: "text", text: sonParca }; }
+    if (sonParca) yield { type: "text", text: sonParca };
 
-    const toplamKullanim: Usage = {
-      input: ekKullanim.input + state.usage.input,
-      output: ekKullanim.output + state.usage.output,
-    };
-    const cagrilar = [...state.tools.values()]
-      .filter((t) => t.name)
-      .map((t) => {
-        let args: unknown = {};
-        try { args = t.args ? JSON.parse(t.args) : {}; } catch { args = {}; }
-        return { id: t.id, name: t.name, args };
-      });
-
-    if (
-      !cagrilar.length ||
-      !araclar.length ||
-      tur === MAKS_TUR - 1 ||
-      (deps.stopTool && cagrilar.some((c) => c.name === deps.stopTool))
-    ) {
-      yield { type: "done", finish: state.finish ?? (cagrilar.length ? "tool" : "stop"), usage: toplamKullanim };
-      return;
-    }
-
-    // arac turu: sonuclari ekle, bir sonraki turu yine canli akit
-    ekKullanim.input += state.usage.input;
-    ekKullanim.output += state.usage.output;
-    const asistanIcerik: Block[] = [
-      ...(turMetin.trim() ? [{ type: "text" as const, text: turMetin.trim() }] : []),
-      ...cagrilar.map((c) => ({ type: "toolCall" as const, id: c.id, name: c.name, args: c.args })),
-    ];
-    mesajlar = [...mesajlar, ...(await aracDongusu(deps, havuz, cagrilar, asistanIcerik, Boolean(deps.stopTool)))];
-  }
-}
-
-export async function* runStream(
-  deps: Deps,
-  req: SakaiRequest,
-): AsyncGenerator<SakaiEvent> {
-  let adaylar: Hazir[];
-  try {
-    adaylar = hazirlar(deps, req);
+    yield { type: "done", finish: state.finish ?? "stop", usage: state.usage };
   } catch (e) {
     yield { type: "error", error: toError(e) };
-    return;
   }
-
-  let sonHata: SakaiError | null = null;
-  for (let i = 0; i < adaylar.length; i++) {
-    const a = adaylar[i]!;
-    let basladi = false;
-    try {
-      for await (const ev of akisIle(deps, req, a.secim, a.adapter)) {
-        basladi = true;
-        yield ev;
-      }
-      return;
-    } catch (e) {
-      const h = toError(e);
-      sonHata = h;
-      if (!basladi && (h.code === "auth" || h.code === "not_found")) atlananModeller.set(a.secim.alias, Date.now());
-      if (basladi || i === adaylar.length - 1 || !yenidenDenenebilir(h)) {
-        yield { type: "error", error: h };
-        return;
-      }
-    }
-  }
-  yield { type: "error", error: sonHata ?? { code: "internal", message: "model yok" } };
 }

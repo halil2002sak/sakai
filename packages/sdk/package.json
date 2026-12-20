@@ -2,13 +2,13 @@
   "name": "@sakai/sdk",
   "version": "0.0.0",
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "dependencies": {
     "@sakai/protocol": "workspace:*",
     "@sakai/registry": "workspace:*",
     "@sakai/pipeline": "workspace:*",
-    "@sakai/pools": "workspace:*",
-    "@sakai/tools": "workspace:*"
+    "@sakai/pools": "workspace:*"
   }
 }
-

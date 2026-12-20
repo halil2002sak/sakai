@@ -16,7 +16,7 @@ Tek doğru kaynak: `ANA-FIKIR.md`. Kalıcı hafıza/günlük: `NOTES.md` (uzun; 
 ## Mimari özet
 - `apps/web` — React arayüzü (7 uygulama: Chat, SVG, Browser, Terminal, Files, Logs, Settings) +
   editör (Paper.js). Üretim çıktısı `apps/web/public/app.js` + `style.css` (build.ts `naming:"[name].[ext]"`).
-- `apps/gateway` — Bun HTTP (8520): modeller, havuzlar, oturumlar, API. Güvenlik varsayılanı sıkı.
+- `apps/gateway` — Bun HTTP (8520): sade AI katmanı (tek çağrı/akış), sağlayıcılar (LM Studio yerel dahil), modeller, oturumlar, API. Güvenlik varsayılanı sıkı.
 - `apps/desktop/electron` — Electron main/preload; `app://sakai/` protokolü, IPC köprüsü, tray.
 - `crates/geo-core` — Rust/WASM geometri çekirdeği (şimdilik kullanılmıyor, tarihte kalmış).
 - `test/` — bun test.
@@ -41,7 +41,7 @@ Tek doğru kaynak: `ANA-FIKIR.md`. Kalıcı hafıza/günlük: `NOTES.md` (uzun; 
   `bunx electron apps/desktop/electron/main.cjs --no-sandbox --remote-debugging-port=9333`
 - `bun run apps/web/build.ts` — `public/app.js (+ style.css) (+ geo_core.wasm)`
 - `bun run desktop:smoke` — açılış smoke testi (`data/desktop/smoke.txt`)
-- Doğrulama: `bunx tsc --noEmit` + `bun test` (**50 test / 7 dosya**) + `bun run apps/web/build.ts`
+- Doğrulama: `bunx tsc --noEmit` + `bun test` (**37 test / 7 dosya**) + `bun run apps/web/build.ts`
 
 ## Güvenlik kararları (bozma)
 - Gateway API anahtarı **her zaman zorunlu** (localhost dahil; yalnız `/health` muaf).

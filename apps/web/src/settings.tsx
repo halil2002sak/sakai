@@ -9,9 +9,7 @@ export type AyarBolum =
   | "account"
   | "appearance"
   | "models"
-  | "purposes"
   | "connections"
-  | "persona"
   | "api"
   | "advanced";
 
@@ -20,9 +18,7 @@ const SIRA: AyarBolum[] = [
   "account",
   "appearance",
   "models",
-  "purposes",
   "connections",
-  "persona",
   "api",
   "advanced",
 ];
@@ -35,10 +31,6 @@ export function SettingsView(props: {
   onName: (v: string) => void;
   lang: Dil;
   onLang: (d: Dil) => void;
-  modality: boolean;
-  onModality: (v: boolean) => void;
-  judge: boolean;
-  onJudge: (v: boolean) => void;
   ai: boolean;
   onAi: (v: boolean) => void;
   shell: string;
@@ -53,9 +45,7 @@ export function SettingsView(props: {
   themes: ReactNode;
   api: ReactNode;
   models: ReactNode;
-  purposes: ReactNode;
   connections: ReactNode;
-  persona: ReactNode;
   t: (k: string) => string;
 }) {
   const { t } = props;
@@ -69,9 +59,7 @@ export function SettingsView(props: {
   const accountRef = useRef<HTMLElement | null>(null);
   const appearanceRef = useRef<HTMLElement | null>(null);
   const modelsRef = useRef<HTMLElement | null>(null);
-  const purposesRef = useRef<HTMLElement | null>(null);
   const connectionsRef = useRef<HTMLElement | null>(null);
-  const personaRef = useRef<HTMLElement | null>(null);
   const apiRef = useRef<HTMLElement | null>(null);
   const advancedRef = useRef<HTMLElement | null>(null);
 
@@ -80,9 +68,7 @@ export function SettingsView(props: {
     account: accountRef,
     appearance: appearanceRef,
     models: modelsRef,
-    purposes: purposesRef,
     connections: connectionsRef,
-    persona: personaRef,
     api: apiRef,
     advanced: advancedRef,
   };
@@ -162,9 +148,7 @@ export function SettingsView(props: {
     account: t("profile.title"),
     appearance: t("theme.title"),
     models: t("models.title"),
-    purposes: t("purposes.title"),
     connections: t("connections.title"),
-    persona: t("persona.title"),
     api: t("tab.api"),
     advanced: t("settings.advanced"),
   };
@@ -241,15 +225,6 @@ export function SettingsView(props: {
               </div>
 
               <div className="ayar-satir">
-                <span>{t("modality")}</span>
-                <Switch
-                  checked={props.modality}
-                  onChange={props.onModality}
-                  disabled={props.mod === "view"}
-                />
-              </div>
-
-              <div className="ayar-satir">
                 <span>{t("settings.terminalShell")}</span>
                 {props.shells.length > 0 && (
                   <select
@@ -287,15 +262,6 @@ export function SettingsView(props: {
                 </>
               )}
 
-              <div className="ayar-satir">
-                <span>{t("judge")}</span>
-                <Switch
-                  checked={props.judge}
-                  onChange={props.onJudge}
-                  disabled={props.mod === "view"}
-                />
-              </div>
-
               <p className="ayar-not">{t("settings.behaviorHint")}</p>
             </div>
           </div>
@@ -325,20 +291,8 @@ export function SettingsView(props: {
           {props.models}
         </section>
 
-        <section className="ayar-blok" ref={purposesRef}>
-          <header className="ayar-bas">
-            <h2>{t("purposes.title")}</h2>
-            <p>{t("purposes.subtitle")}</p>
-          </header>
-          {props.purposes}
-        </section>
-
         <section className="ayar-blok" ref={connectionsRef}>
           {props.connections}
-        </section>
-
-        <section className="ayar-blok" ref={personaRef}>
-          {props.persona}
         </section>
 
         <section className="ayar-blok" ref={apiRef}>

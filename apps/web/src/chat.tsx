@@ -1,28 +1,13 @@
 // chat.tsx - tek sohbet paneli. her sekme kendi kopyasini tasir.
 // Performans: akis parcalari rAF ile tamponlanir; eski mesajlar memoized (MesajSatir) → akista yeniden cizilmez.
 // Akis sirasinda duz metin + imlec (markdown parse yok); bitince bir kez Markdown olarak cizilir.
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
-import { akis, threadApi, type Blok, type CevapMeta, type Level, type Mesaj, type Secim, type ThreadSatir, type Tier } from "./api";
-import {
-  AudioIcon,
-  Close,
-  Globe,
-  ImageIcon,
-  Plus,
-  Send,
-  VideoIcon,
-} from "./icons";
-import { IconBtn } from "./ui";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { akis, threadApi, type CevapMeta, type Mesaj, type ModelSatir, type ThreadSatir } from "./api";
+import { Globe, Send } from "./icons";
 import { Markdown } from "./markdown";
 
 export type ChatAyar = {
-  tier: Tier;
-  effort: Secim;
-  rounds: Secim;
-  medya: boolean;
-  bolt: boolean;
-  perModel: Record<string, Level>;
-  enabled?: string[];
+  model: string;
   instructions: string;
   isim: string;
 };
@@ -119,20 +104,19 @@ export function ChatPane(props: {
   onInfo: (text: string) => void;
   onWhy: (mesajlar: Mesaj[], index: number) => void;
   onOpenLog: () => void;
+  modeller: ModelSatir[];
+  onModel: (ref: string) => void;
 }) {
   const { gateway, t, threadId } = props;
 
   const [mesajlar, setMesajlar] = useState<Mesaj[]>([]);
   const [akisDurum, setAkisDurum] = useState<Akis | null>(null);
   const [girdi, setGirdi] = useState(props.taslak ?? "");
-  const [ekler, setEkler] = useState<Blok[]>([]);
-  const [ekleAcik, setEkleAcik] = useState(false);
   const [gecen, setGecen] = useState(0);
   const [mesgul, setMesgul] = useState(false);
   const [asagida, setAsagida] = useState(true);
 
   const sonRef = useRef<HTMLDivElement | null>(null);
-  const dosyaRef = useRef<HTMLInputElement | null>(null);
   const girdiRef = useRef<HTMLTextAreaElement | null>(null);
   const atlaRef = useRef<string | null>(null);
 
@@ -230,31 +214,6 @@ export function ChatPane(props: {
     setAsagida(true);
   };
 
-  function dosyaAl(e: ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
-    e.target.value = "";
-    if (!f) return;
-    if (f.size > 8_000_000) {
-      propsRef.current.onEvent("error: image over 8 MB");
-      return;
-    }
-    const okuyucu = new FileReader();
-    okuyucu.onload = () => {
-      setEkler((a) => [...a, { type: "image", url: String(okuyucu.result) }]);
-      propsRef.current.onEvent(`image attached: ${Math.round(f.size / 1024)} KB`);
-    };
-    okuyucu.readAsDataURL(f);
-  }
-
-  function baglantiEkle(kind: "video" | "audio") {
-    const v = window.prompt(kind === "video" ? "Video URL (mp4)" : "Audio URL (mp3 / wav)");
-    if (!v?.trim()) return;
-    setEkler((a) => [...a, { type: kind, url: v.trim() }]);
-  }
-
-  const etkin = (v: Secim): Level =>
-    v === "auto" ? (props.ayar.tier === "auto" ? "medium" : props.ayar.tier) : v;
-
   async function calistir(gecmis: Mesaj[], kullanici: Mesaj, regen = false) {
     let tid = threadId;
     if (!tid) {
@@ -278,21 +237,11 @@ export function ChatPane(props: {
     try {
       for await (const ev of akis(gateway, {
         version: "v1",
-        target: "auto",
+        target: propsRef.current.ayar.model || "auto",
         session: tid,
         threadId: tid,
         stream: true,
         instructions: propsRef.current.ayar.instructions,
-        reasoning: {
-          tier: propsRef.current.ayar.tier,
-          effort: etkin(propsRef.current.ayar.effort),
-          // "auto" = ek muhakeme turu yok (hızlı); dolu deger = 2/4/6 tur
-          ...(propsRef.current.ayar.rounds !== "auto" ? { rounds: propsRef.current.ayar.rounds } : {}),
-          modality: propsRef.current.ayar.medya,
-          ...(Object.keys(propsRef.current.ayar.perModel).length ? { perModel: propsRef.current.ayar.perModel } : {}),
-          ...(propsRef.current.ayar.enabled?.length ? { enabled: propsRef.current.ayar.enabled } : {}),
-          ...(propsRef.current.ayar.bolt ? { judge: true } : {}),
-        },
         messages: [...gecmis, kullanici],
         ...(regen ? { regen: true } : {}),
       })) {
@@ -304,13 +253,7 @@ export function ChatPane(props: {
           akisYay();
           propsRef.current.onPick(ad);
           propsRef.current.onInfo(
-            [
-              `gateway: ${gateway}`,
-              `model: ${ad}`,
-              `intelligence: ${propsRef.current.ayar.tier} | reasoning: ${propsRef.current.ayar.effort} | passes: ${propsRef.current.ayar.rounds}`,
-              `modality: ${propsRef.current.ayar.medya ? "on" : "off"} | pick: ${propsRef.current.ayar.bolt ? "judge" : "auto"}`,
-              `session: ${tid.slice(0, 8)}`,
-            ].join("\n"),
+            [`gateway: ${gateway}`, `model: ${ad}`, `session: ${tid.slice(0, 8)}`].join("\n"),
           );
           propsRef.current.onEvent(`started: ${ad}`);
         } else if (ev.type === "text") {
@@ -357,15 +300,13 @@ export function ChatPane(props: {
 
   async function gonder() {
     const metin = girdi.trim();
-    if ((!metin && !ekler.length) || mesgul) return;
+    if (!metin || mesgul) return;
     const kullanici: Mesaj = {
       role: "user",
-      content: [...ekler, ...(metin ? [{ type: "text" as const, text: metin }] : [])],
+      content: [{ type: "text" as const, text: metin }],
     };
     const gecmis = mesajlar;
     setGirdi("");
-    setEkleAcik(false);
-    setEkler([]);
     yapistiRef.current = true;
     setAsagida(true);
     await calistir(gecmis, kullanici);
@@ -490,28 +431,6 @@ export function ChatPane(props: {
         }}
       >
         <div className="yaz-kutu">
-          {ekler.length > 0 && (
-            <div className="ekler">
-              {ekler.map((e, i) => (
-                <span key={`${e.type}-${i}`} className="ek">
-                  {e.type === "image"
-                    ? t("attach.image")
-                    : e.type === "video"
-                      ? t("attach.video")
-                      : t("attach.audio")}
-                  <button
-                    type="button"
-                    className="ek-sil"
-                    title={t("attach.remove")}
-                    onClick={() => setEkler((a) => a.filter((_, j) => j !== i))}
-                  >
-                    <Close size={11} />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-
           <textarea
             ref={girdiRef}
             className="girdi-alani"
@@ -528,52 +447,27 @@ export function ChatPane(props: {
           />
 
           <div className="yaz-alt">
-            <div className={`ekle ${ekleAcik ? "acik" : ""}`}>
-              <input ref={dosyaRef} type="file" accept="image/*" hidden onChange={dosyaAl} />
-              <IconBtn
-                title={ekleAcik ? t("attach.remove") : t("attach.add")}
-                onClick={() => setEkleAcik((v) => !v)}
-                active={ekleAcik}
-              >
-                {ekleAcik ? <Close /> : <Plus />}
-              </IconBtn>
-              <div className="ekle-grup">
-                <IconBtn
-                  title={t("attach.image")}
-                  onClick={() => {
-                    setEkleAcik(false);
-                    dosyaRef.current?.click();
-                  }}
-                >
-                  <ImageIcon />
-                </IconBtn>
-                <IconBtn
-                  title={t("attach.video")}
-                  onClick={() => {
-                    setEkleAcik(false);
-                    baglantiEkle("video");
-                  }}
-                >
-                  <VideoIcon />
-                </IconBtn>
-                <IconBtn
-                  title={t("attach.audio")}
-                  onClick={() => {
-                    setEkleAcik(false);
-                    baglantiEkle("audio");
-                  }}
-                >
-                  <AudioIcon />
-                </IconBtn>
-              </div>
-            </div>
+            <select
+              className="yaz-model"
+              value={props.ayar.model || "auto"}
+              onChange={(e) => props.onModel(e.target.value)}
+              title={t("cmd.model")}
+              aria-label={t("cmd.model")}
+            >
+              <option value="auto">{t("models.auto")}</option>
+              {props.modeller.map((m) => (
+                <option key={m.ref} value={m.ref}>
+                  {m.ref}
+                </option>
+              ))}
+            </select>
             <span className="esnek" />
             <button
               className="gonder"
               type="submit"
               title={t("composer.send")}
               aria-label={t("composer.send")}
-              disabled={mesgul || (!girdi.trim() && !ekler.length)}
+              disabled={mesgul || !girdi.trim()}
             >
               {mesgul ? (
                 <span className="bekle">

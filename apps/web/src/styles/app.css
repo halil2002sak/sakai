@@ -1222,3 +1222,64 @@
 .monaco-kap { flex: 1; min-height: 0; width: 100%; background: var(--bg); }
 .monaco-kap .monaco-editor,
 .monaco-kap .monaco-editor .overflow-guard { border-radius: 0; }
+
+/* ---------- sade AI katmani: model listesi, model secici, durum modeli ---------- */
+.model-ust { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 6px; }
+.model-ust .grup-not { margin: 0; }
+.model-liste { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.model-satir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--text);
+  text-align: left;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.model-satir:hover { border-color: var(--line-2); background: var(--panel-3); }
+.model-satir.on { border-color: var(--accent); background: var(--accent-soft); }
+.model-sec {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  color: var(--accent);
+}
+.model-satir.on .model-sec { border-color: var(--accent); background: var(--accent); color: var(--bg); }
+.model-ad { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.model-ad b { font-weight: 500; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model-ad small { color: var(--faint); font-size: 10.5px; font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yaz-model {
+  height: 28px;
+  max-width: 240px;
+  min-width: 0;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 11px;
+  outline: none;
+  text-overflow: ellipsis;
+}
+.yaz-model:hover, .yaz-model:focus { border-color: var(--line-2); color: var(--text); }
+.durum-model {
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}

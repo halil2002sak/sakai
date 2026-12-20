@@ -43,7 +43,6 @@
         "@sakai/pools": "workspace:*",
         "@sakai/protocol": "workspace:*",
         "@sakai/sdk": "workspace:*",
-        "@sakai/tasks": "workspace:*",
         "@sakai/util": "workspace:*",
       },
     },
@@ -100,7 +99,6 @@
         "@sakai/adapter-openai": "workspace:*",
         "@sakai/protocol": "workspace:*",
         "@sakai/registry": "workspace:*",
-        "@sakai/tools": "workspace:*",
         "@sakai/util": "workspace:*",
       },
     },
@@ -130,23 +128,6 @@
         "@sakai/pools": "workspace:*",
         "@sakai/protocol": "workspace:*",
         "@sakai/registry": "workspace:*",
-        "@sakai/tools": "workspace:*",
-      },
-    },
-    "packages/tasks": {
-      "name": "@sakai/tasks",
-      "version": "0.0.0",
-      "dependencies": {
-        "@sakai/protocol": "workspace:*",
-        "@sakai/util": "workspace:*",
-      },
-    },
-    "packages/tools": {
-      "name": "@sakai/tools",
-      "version": "0.0.0",
-      "dependencies": {
-        "@sakai/protocol": "workspace:*",
-        "@sakai/util": "workspace:*",
       },
     },
     "packages/util": {
@@ -261,10 +242,6 @@
     "@sakai/registry": ["@sakai/registry@workspace:packages/registry"],
 
     "@sakai/sdk": ["@sakai/sdk@workspace:packages/sdk"],
-
-    "@sakai/tasks": ["@sakai/tasks@workspace:packages/tasks"],
-
-    "@sakai/tools": ["@sakai/tools@workspace:packages/tools"],
 
     "@sakai/util": ["@sakai/util@workspace:packages/util"],
 

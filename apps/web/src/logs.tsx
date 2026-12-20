@@ -50,20 +50,6 @@ function WhyDetay(props: {
               <span className="mono">{meta.model ?? "—"}</span>
             </div>
             <div className="why-satir">
-              <b>{t("why.settings")}</b>
-              <span className="mono">
-                {[meta.tier, meta.effort, meta.passes].filter(Boolean).join(" · ") || "—"}
-              </span>
-            </div>
-            <div className="why-satir">
-              <b>{t("why.pick")}</b>
-              <span>{meta.judge ? t("why.judge") : t("why.auto")}</span>
-            </div>
-            <div className="why-satir">
-              <b>{t("why.tools")}</b>
-              <span>{meta.tools?.length ? meta.tools.join(", ") : "—"}</span>
-            </div>
-            <div className="why-satir">
               <b>{t("why.usage")}</b>
               <span className="mono">
                 {meta.usage?.input ?? 0} → {meta.usage?.output ?? 0} · {meta.ms ?? 0} ms

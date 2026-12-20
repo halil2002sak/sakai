@@ -1,22 +1,17 @@
-// akis testi: tur, butce, arac, durdurucu, akis
+// akis testi: tek cagri, dusunce temizligi, akis, baglam kirpma, LM Studio (anahtarsiz)
 import { describe, expect, test } from "bun:test";
 import type { ModelDef, ProviderDef, SakaiRequest } from "@sakai/protocol";
 import { buildRegistry } from "@sakai/registry";
-import { runOnce, runStream, type Deps } from "@sakai/pipeline";
+import { mesajKirp, runOnce, runStream, type Deps } from "@sakai/pipeline";
 
 const saglayicilar: ProviderDef[] = [
+  { id: "lmstudio", adapter: "openai", baseUrl: "http://127.0.0.1:1234/v1", keyEnv: "" },
   { id: "x", adapter: "openai", baseUrl: "https://x/v1", keyEnv: "X_KEY" },
 ];
 
 const modeller: ModelDef[] = [
-  {
-    ref: "x/hizli",
-    provider: "x",
-    native: "fast",
-    caps: ["text", "stream", "tools"],
-    tier: "low",
-    tags: ["fast"],
-  },
+  { ref: "lmstudio/gemma-3-2b-it", provider: "lmstudio", native: "gemma-3-2b-it", caps: ["text", "stream"], tags: ["small"], limits: { context: 1000, output: 200 } },
+  { ref: "x/agir", provider: "x", native: "heavy", caps: ["text", "stream"] },
 ];
 
 function cevap(metin: string, input = 1, output = 1): Response {
@@ -27,12 +22,11 @@ function cevap(metin: string, input = 1, output = 1): Response {
   });
 }
 
-function deps(f: typeof fetch, ek: Partial<Deps> = {}): Deps {
+function deps(f: typeof fetch, m: ModelDef[] = modeller): Deps {
   return {
-    registry: buildRegistry(saglayicilar, modeller, { X_KEY: "k" }),
+    registry: buildRegistry(saglayicilar, m, { X_KEY: "k" }),
     fetch: f,
     timeoutMs: 5000,
-    ...ek,
   };
 }
 
@@ -48,26 +42,31 @@ function metin(r: { content: { type: string; text?: string }[] }): string {
     .join("");
 }
 
-describe("muhakeme", () => {
-  test("2 tur + cevap = 3 cagri, kullanim toplanir", async () => {
+describe("tek cagri", () => {
+  test("bir istek = bir cagri, kullanim aynen doner", async () => {
     let n = 0;
-    const govdeler: Record<string, unknown>[] = [];
-
-    const f = (async (_u: string | URL | Request, init?: RequestInit) => {
+    const f = (async () => {
       n++;
-      govdeler.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-      return cevap(n < 3 ? `not ${n}` : "4", 2, 1);
-    }) as typeof fetch;
-
-    const r = await runOnce(deps(f), { ...temel, reasoning: { rounds: "low", effort: "low" } });
-
-    expect(n).toBe(3);
+      return cevap("4", 2, 1);
+    }) as unknown as typeof fetch;
+    const r = await runOnce(deps(f), temel);
+    expect(n).toBe(1);
     expect(metin(r)).toBe("4");
-    expect(r.usage).toEqual({ input: 6, output: 3 });
+    expect(r.usage).toEqual({ input: 2, output: 1 });
+    expect(r.provider).toBe("lmstudio");
+  });
 
-    const sistem = (govdeler[0]?.messages as { role: string; content: string }[])[0];
-    expect(sistem?.content).toContain("3000");
-    expect(sistem?.content).toContain("step 1 of 2");
+  test("LM Studio anahtarsiz calisir, Authorization gonderilmez", async () => {
+    let basliklar: Record<string, string> = {};
+    let url = "";
+    const f = (async (u: string | URL | Request, init?: RequestInit) => {
+      url = String(u);
+      basliklar = (init?.headers ?? {}) as Record<string, string>;
+      return cevap("selam");
+    }) as unknown as typeof fetch;
+    await runOnce(deps(f), temel);
+    expect(url).toBe("http://127.0.0.1:1234/v1/chat/completions");
+    expect(basliklar.Authorization).toBeUndefined();
   });
 
   test("dusunce etiketi temizlenir", async () => {
@@ -82,99 +81,72 @@ describe("muhakeme", () => {
     expect(metin(r)).toBe("düşünce4");
   });
 
-  test("bos notta tur atlanir", async () => {
-    const f = (async () => cevap("")) as unknown as typeof fetch;
-    const r = await runOnce(deps(f), { ...temel, reasoning: { rounds: "low" } });
-    expect(r.content).toEqual([]);
+  test("hedef acikca verilirse o modele gider", async () => {
+    let govde: { model?: string } = {};
+    const f = (async (_u: string | URL | Request, init?: RequestInit) => {
+      govde = JSON.parse(String(init?.body)) as { model?: string };
+      return cevap("ok");
+    }) as unknown as typeof fetch;
+    const r = await runOnce(deps(f), { ...temel, target: "x/agir" });
+    expect(govde.model).toBe("heavy");
+    expect(r.provider).toBe("x");
   });
 
-  test("modele ozel butce genel butceyi ezer", async () => {
-    const govde: { messages?: { role: string; content: string }[] } = {};
-    const f = (async (_u: string | URL | Request, init?: RequestInit) => {
-      govde.messages = JSON.parse(String(init?.body)).messages;
-      return cevap("x");
-    }) as unknown as typeof fetch;
-
-    await runOnce(deps(f), {
-      ...temel,
-      reasoning: { effort: "low", perModel: { "x/hizli": "high" } },
-    });
-
-    expect(govde.messages?.[0]?.content).toContain("8000");
+  test("bilinmeyen hedef not_found", async () => {
+    const f = (async () => cevap("x")) as unknown as typeof fetch;
+    await expect(runOnce(deps(f), { ...temel, target: "yok/boyle" })).rejects.toMatchObject({ code: "not_found" });
   });
 });
 
-describe("araclar", () => {
-  test("durdurucu arac calistirilmaz", async () => {
-    let n = 0;
-    const f = (async () => {
-      n++;
-      return Response.json({
-        id: "r",
-        choices: [
-          {
-            message: {
-              role: "assistant",
-              content: null,
-              tool_calls: [
-                {
-                  id: "c1",
-                  type: "function",
-                  function: { name: "cevap_ver", arguments: '{"sonuc":"tamam"}' },
-                },
-              ],
-            },
-            finish_reason: "tool_calls",
-          },
-        ],
-        usage: { prompt_tokens: 1, completion_tokens: 1 },
-      });
-    }) as unknown as typeof fetch;
-
-    const r = await runOnce(deps(f, { stopTool: "cevap_ver" }), {
+describe("baglam kirpma (kucuk modeller)", () => {
+  test("eski mesajlar atilir, son mesaj kalir", () => {
+    const uzun: SakaiRequest = {
       ...temel,
-      tools: [{ name: "cevap_ver", parameters: { type: "object", properties: {} } }],
-    });
-
-    expect(n).toBe(1);
-    expect(r.content[0]?.type).toBe("toolCall");
+      messages: [
+        { role: "user", content: [{ type: "text", text: "a".repeat(2000) }] },
+        { role: "assistant", content: [{ type: "text", text: "b".repeat(2000) }] },
+        { role: "user", content: [{ type: "text", text: "son soru" }] },
+      ],
+    };
+    const kalan = mesajKirp(uzun, { native: "g", capabilities: ["text", "stream"], limits: { context: 1000, output: 200 } });
+    expect(kalan.length).toBeLessThan(3);
+    expect(JSON.stringify(kalan)).toContain("son soru");
+    expect(JSON.stringify(kalan)).not.toContain("aaaa");
   });
 
-  test("upstream hatasi tasinir", async () => {
-    const f = (async () => new Response("yok", { status: 500 })) as unknown as typeof fetch;
-    await expect(runOnce(deps(f), temel)).rejects.toMatchObject({ code: "upstream" });
+  test("sinir yoksa dokunmaz", () => {
+    expect(mesajKirp(temel, { native: "g", capabilities: ["text", "stream"] })).toBe(temel.messages);
+  });
+
+  test("tek basina sigmayan son mesaj kirpilir", () => {
+    const uzun: SakaiRequest = { ...temel, messages: [{ role: "user", content: [{ type: "text", text: "x".repeat(9000) }] }] };
+    const kalan = mesajKirp(uzun, { native: "g", capabilities: ["text"], limits: { context: 1000, output: 200 } });
+    const t = (kalan[0]!.content[0] as { text: string }).text;
+    expect(t.length).toBeLessThan(9000);
   });
 });
 
 describe("akis", () => {
-  test("tur varsa notlar + canli start/text/done", async () => {
-    let n = 0;
-    const f = (async (_u: string | URL | Request, init?: RequestInit) => {
-      n++;
-      const govde = JSON.parse(String(init?.body)) as { stream?: boolean };
-      if (govde.stream) {
-        // canli cevap: SSE parcalari
-        return new Response(
-          `data: ${JSON.stringify({ choices: [{ delta: { content: "se" } }] })}\n\n` +
-            `data: ${JSON.stringify({ choices: [{ delta: { content: "lam" }, finish_reason: "stop" }], usage: { prompt_tokens: 1, completion_tokens: 2 } })}\n\n` +
-            "data: [DONE]\n\n",
-          { headers: { "content-type": "text/event-stream" } },
-        );
-      }
-      return cevap(`not ${n}`);
-    }) as unknown as typeof fetch;
+  test("parcalar canli akar, dusunce suzulur, done bir kez", async () => {
+    const sse =
+      'data: {"choices":[{"delta":{"content":"<thi"}}]}\n\n' +
+      'data: {"choices":[{"delta":{"content":"nk>gizli</think>mer"}}]}\n\n' +
+      'data: {"choices":[{"delta":{"content":"haba"}}]}\n\n' +
+      'data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2}}\n\n' +
+      "data: [DONE]\n\n";
+    const f = (async () => new Response(sse, { headers: { "content-type": "text/event-stream" } })) as unknown as typeof fetch;
+    const olaylar = [];
+    for await (const ev of runStream(deps(f), { ...temel, stream: true })) olaylar.push(ev);
+    const metinler = olaylar.filter((e) => e.type === "text").map((e) => (e as { text: string }).text).join("");
+    expect(metinler).toBe("merhaba");
+    expect(olaylar.filter((e) => e.type === "done").length).toBe(1);
+    expect(olaylar[0]?.type).toBe("start");
+  });
 
-    const olaylar: string[] = [];
-    const parcalar: string[] = [];
-    for await (const ev of runStream(deps(f), { ...temel, reasoning: { rounds: "low" } })) {
-      olaylar.push(ev.type);
-      if (ev.type === "text") parcalar.push(ev.text);
-    }
-
-    expect(n).toBe(3); // 2 not turu (streamsiz) + 1 canli cevap
-    expect(olaylar[0]).toBe("start");
-    expect(olaylar[olaylar.length - 1]).toBe("done");
-    expect(olaylar.filter((x) => x === "done").length).toBe(1);
-    expect(parcalar.join("")).toBe("selam");
+  test("hata olayi doner", async () => {
+    const f = (async () => new Response("nope", { status: 500 })) as unknown as typeof fetch;
+    const olaylar = [];
+    for await (const ev of runStream(deps(f), { ...temel, stream: true })) olaylar.push(ev);
+    expect(olaylar.some((e) => e.type === "error")).toBe(true);
   });
 });

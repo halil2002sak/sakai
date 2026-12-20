@@ -6,19 +6,13 @@ import {
   VARSAYILAN,
   anahtarAyarla,
   havuz,
-  profilApi,
   saglik,
   threadApi,
-  tiers,
   urlAyarla,
   type Blok,
-  type Level,
-  type Secim,
   type Mesaj,
   type ModelSatir,
   type ThreadSatir,
-  type Tier,
-  type TiersInfo,
 } from "./api";
 import { ceviri, type Dil } from "./i18n";
 import {
@@ -47,12 +41,9 @@ import { Palette, type Komut } from "./palette";
 import { SettingsView, type AyarBolum } from "./settings";
 import { BrowserView } from "./browser";
 import { ConnectionsView } from "./connections";
-import { PersonaView } from "./persona";
-import { PurposesView } from "./purposes";
 import { ThemesView } from "./themes";
 import { HAZIR_TEMALAR, temalariOku, temaUygula, type Tema } from "./theme";
 import { ProfileView } from "./profile";
-import { ilkProfiller, profilTalimat, type Profil } from "./persona";
 import { ChatPane } from "./chat";
 import { SessionsPanel } from "./sessions";
 import { LogsView } from "./logs";
@@ -65,7 +56,7 @@ import { wasmHazirla } from "./geometri4/core/wasm";
 import { BoardShell, ConsoleShell, ChatShell, ExploreShell, CanvasShell } from "./shell/layout";
 import { SAKAI_BILGI } from "./knowledge";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
-import { Btn, Cycle, IconBtn, Switch } from "./ui";
+import { IconBtn } from "./ui";
 import { winApi, type ShellDef } from "./win";
 import { type Sekme, type Oturum, type Gezinti } from "./shell/types";
 import { oku, yaz, saat, kimlik, adOf } from "./shell/storage";
@@ -75,7 +66,6 @@ import { useHotkeys } from "./shell/useHotkeys";
 import { useThreads } from "./shell/useThreads";
 import { useAyarlar } from "./shell/useAyarlar";
 import { PencereKontrol } from "./shell/PencereKontrol";
-import { PersonaMenu } from "./shell/PersonaMenu";
 import { Ray } from "./shell/Ray";
 import { CommandCenter } from "./shell/CommandCenter";
 
@@ -98,14 +88,12 @@ function MasaustuEkrani() {
 
 export function App() {
   const A = useAyarlar();
-  const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, tier, setTier, effort, setEffort, rounds, setRounds, medya, setMedya, boltSec, setBoltSec, kapali, setKapali, perModel, setPerModel } = A;
+  const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, model, setModel } = A;
   const [gateway, setGateway] = useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
   const [acik, setAcik] = useState(false);
   const [modeller, setModeller] = useState<ModelSatir[]>([]);
   const [oturumAcik, setOturumAcik] = useState(false);
   const [logSekme, setLogSekme] = useState<"etkinlik" | "gelistirici">("etkinlik");
-  const [tipler, setTipler] = useState<TiersInfo | null>(null);
-  const [sayilar, setSayilar] = useState<Record<string, number>>({});
 
   useEffect(() => {
     document.title = APP_NAME;
@@ -119,12 +107,6 @@ export function App() {
   }, []);
 
   const [isim, setIsim] = useState(() => localStorage.getItem("sakai_isim") ?? "");
-  const [profiller, setProfiller] = useState<Profil[]>(() =>
-    oku<Profil[]>("sakai_profiller", ilkProfiller()),
-  );
-  const [profilId, setProfilId] = useState(
-    () => localStorage.getItem("sakai_profil") ?? "default",
-  );
 
   const [olaylar, setOlaylar] = useState<string[]>(() => {
     const kayit = oku<unknown>("sakai_olaylar", []);
@@ -209,42 +191,10 @@ export function App() {
     let iptal = false;
     async function yukle() {
       try {
-        const [m, ti] = await Promise.all([havuz.modeller(gateway), tiers(gateway)]);
+        const m = await havuz.modeller(gateway);
         if (iptal) return;
-
         setModeller(m.items ?? []);
-        setTipler(ti);
-        const liste = T.threads;
-
-        // profiller: sunucudan; eski tarayici kaydi varsa bir kez tasi
-        let plist = (await profilApi.liste(gateway).catch(() => ({ items: [] }))).items ?? [];
-        if (!plist.length) {
-          const eski = oku<Profil[]>("sakai_profiller", []).filter(
-            (p) => p.id !== "default" && p.not.trim(),
-          );
-          for (const p of eski) {
-            await profilApi
-              .kaydet(gateway, { id: p.id, ad: p.ad, not: p.not })
-              .catch(() => {});
-          }
-          if (eski.length) {
-            plist = (await profilApi.liste(gateway).catch(() => ({ items: [] }))).items ?? [];
-            localStorage.removeItem("sakai_profiller");
-          }
-        }
-        if (!iptal) {
-          setProfiller([
-            ilkProfiller()[0]!,
-            ...plist.filter((p) => p.id !== "default").map((p) => ({ id: p.id, ad: p.ad, not: p.not })),
-          ]);
-        }
-
-        const s: Record<string, number> = {};
-        for (const tur of ["tools", "tasks", "workflows", "agents", "swarms"]) {
-          s[tur] = (await havuz.sayi(gateway, tur)).count ?? 0;
-        }
-        if (!iptal) setSayilar(s);
-        olay(`pools: ${m.count ?? 0} models, ${liste.length} threads`);
+        olay(`pools: ${m.count ?? 0} models, ${threads.length} threads`);
       } catch (e) {
         if (!iptal) olay(`pool error: ${(e as Error).message}`);
       }
@@ -274,23 +224,13 @@ export function App() {
     openApi: () => ayarAc("api"),
   });
 
-  const acikModeller = useMemo(() => modeller.filter((m) => !kapali[m.ref]), [modeller, kapali]);
-  const aktifProfil = profiller.find((p) => p.id === profilId) ?? profiller[0];
   const aktifSekmeKind = sekmeler.find((x) => x.id === aktifSekme)?.kind;
 
   function ayarYaz(anahtar: string, deger: unknown) {
     yaz(anahtar, deger);
   }
 
-  function secildi(v: Secim, set: (x: Secim) => void, anahtar: string) {
-    set(v);
-    ayarYaz(anahtar, v);
-  }
 
-  function tierSec(v: Tier) {
-    setTier(v);
-    ayarYaz("sakai_tier", v);
-  }
 
   function dilSec(d: Dil) {
     setDil(d);
@@ -335,23 +275,7 @@ export function App() {
     if (temaId === id) temaSec("graphite");
   }
 
-  function kapat(ref: string, kapansin: boolean) {
-    setKapali((k) => {
-      const y = { ...k, [ref]: kapansin };
-      yaz("sakai_kapali", y);
-      return y;
-    });
-  }
 
-  function modelButce(ref: string, v: Level | "default") {
-    setPerModel((m) => {
-      const y = { ...m };
-      if (v === "default") delete y[ref];
-      else y[ref] = v;
-      yaz("sakai_perModel", y);
-      return y;
-    });
-  }
 
   function ayarAc(b: AyarBolum) {
     setAyarHedef({ bolum: b, n: Date.now() });
@@ -443,23 +367,6 @@ export function App() {
     });
   }
 
-  function profilSec(id: string) {
-    setProfilId(id);
-    localStorage.setItem("sakai_profil", id);
-  }
-
-  function profilKaydet(p: Profil) {
-    if (p.id === "default") return;
-    setProfiller((l) => l.map((x) => (x.id === p.id ? p : x)));
-    profilApi
-      .kaydet(gateway, { id: p.id, ad: p.ad, not: p.not })
-      .catch((e: Error) => olay(`profile: ${e.message}`));
-  }
-
-  function profilSilServer(id: string) {
-    if (id === "default") return;
-    profilApi.sil(gateway, id).catch((e: Error) => olay(`profile: ${e.message}`));
-  }
 
   function kaydetAdres(v: string) {
     const temiz = urlAyarla(v);
@@ -486,17 +393,17 @@ export function App() {
 
   const komutlar: Komut[] = useMemo(() => {
     const liste = buildCommands({
-      t, dil, tier, effort, rounds, medya, kapali, models: modeller,
-      yeniSohbet, ayarAc, sekmeAc, setInfoAcik, setOlaylar, secildi,
-      setTier, setEffort, setRounds, dilSec,
-      medyaToggle: () => { const y = !medya; setMedya(y); yaz("sakai_medya", y); },
+      t, dil, model, models: modeller,
+      yeniSohbet, ayarAc, sekmeAc, setInfoAcik, setOlaylar,
+      setModel: (ref: string) => { setModel(ref); localStorage.setItem("sakai_model", ref); },
+      dilSec,
     });
     if (!ai) {
-      const gizli = ["chat", "models", "connections", "persona", "log", "mod"];
-      return liste.filter((c) => !gizli.includes(c.id) && !c.id.startsWith("int-") && !c.id.startsWith("eff-") && !c.id.startsWith("turn-"));
+      const gizli = ["chat", "models", "connections", "log"];
+      return liste.filter((c) => !gizli.includes(c.id) && !c.id.startsWith("model-"));
     }
     return liste;
-  }, [t, tier, effort, rounds, dil, medya, modeller.length, sekmeler, aktifSekme, ai]);
+  }, [t, dil, model, modeller.length, sekmeler, aktifSekme, ai]);
 
   const aktif = sekmeler.find((s) => s.id === aktifSekme) ?? sekmeler[0]!;
   const aktifThreadId = aktif.kind === "chat" ? aktif.threadId : "";
@@ -533,16 +440,8 @@ export function App() {
   }
 
   const ayar = {
-    tier,
-    effort,
-    rounds,
-    medya,
-    bolt: boltSec,
-    perModel,
-    ...(acikModeller.length && acikModeller.length < modeller.length
-      ? { enabled: acikModeller.map((m) => m.ref) }
-      : {}),
-    instructions: `${profilTalimat(aktifProfil)}\n\n${SAKAI_BILGI}`, 
+    model,
+    instructions: SAKAI_BILGI,
     isim,
   };
 
@@ -636,6 +535,8 @@ export function App() {
                   onInfo={setBilgi}
                   onWhy={(mesajlar, index) => setWhy({ mesajlar, index })}
                   onOpenLog={() => sekmeAc("logs")}
+                  modeller={modeller}
+                  onModel={(ref) => { setModel(ref); localStorage.setItem("sakai_model", ref); }}
                 />
               </ChatShell>
             </div>
@@ -655,16 +556,6 @@ export function App() {
               }}
               lang={dil}
               onLang={dilSec}
-              modality={medya}
-              onModality={(v) => {
-                setMedya(v);
-                yaz("sakai_medya", v);
-              }}
-              judge={boltSec}
-              onJudge={(v) => {
-                setBoltSec(v);
-                yaz("sakai_bolts", v);
-              }}
               ai={ai}
               onAi={aiAyarla}
               shell={shell}
@@ -683,11 +574,8 @@ export function App() {
                   gateway={gateway}
                   onChanged={() => setYenile((n) => n + 1)}
                   models={modeller}
-                  off={kapali}
-                  onOff={kapat}
-                  perModel={perModel}
-                  onEffort={modelButce}
-                  tiers={tipler}
+                  model={model}
+                  onModel={(ref) => { setModel(ref); localStorage.setItem("sakai_model", ref); }}
                   duzenle={ayarMod === "edit"}
                   t={t}
                 />
@@ -695,29 +583,16 @@ export function App() {
               account={
                 <ProfileView
                   name={isim}
-                  persona={aktifProfil?.ad ?? "Default"}
                   lang={dil}
                   gateway={gateway}
                   version={SURUM}
                   sessions={threads.length}
                   messages={threads.reduce((a, x) => a + x.count, 0)}
                   models={modeller.length}
-                  tools={sayilar.tools ?? 0}
-                  agents={sayilar.agents ?? 0}
-                  flows={sayilar.workflows ?? 0}
-                  swarms={sayilar.swarms ?? 0}
                   t={t}
                 />
               }
               api={<ApiView gateway={gateway} acik={acik} t={t} />}
-              purposes={
-                <PurposesView
-                  gateway={gateway}
-                  models={modeller}
-                  duzenle={ayarMod === "edit"}
-                  t={t}
-                />
-              }
               themes={
                 <ThemesView
                   temalar={temalar}
@@ -740,21 +615,6 @@ export function App() {
                 <ConnectionsView
                   gateway={gateway}
                   onChanged={() => setYenile((n) => n + 1)}
-                  duzenle={ayarMod === "edit"}
-                  t={t}
-                />
-              }
-              persona={
-                <PersonaView
-                  profiller={profiller}
-                  aktifId={profilId}
-                  onSec={(id) => {
-                    setProfilId(id);
-                    localStorage.setItem("sakai_profil", id);
-                  }}
-                  onChange={(l) => setProfiller(l)}
-                  onKaydet={profilKaydet}
-                  onSil={profilSilServer}
                   duzenle={ayarMod === "edit"}
                   t={t}
                 />
@@ -901,53 +761,11 @@ export function App() {
           )}
         </div>
         <div className="durum-orta">
-          <Cycle
-            label={t("intelligence")}
-            value={tier}
-            options={[
-              { value: "auto" as Tier, label: t("level.auto"), title: t("level.autoHint") },
-              { value: "low" as Tier, label: t("level.low") },
-              { value: "medium" as Tier, label: t("level.medium") },
-              { value: "high" as Tier, label: t("level.high") },
-            ]}
-            onChange={tierSec}
-          />
-          <Cycle
-            label={t("effort")}
-            value={effort}
-            options={(["auto", "low", "medium", "high"] as Secim[]).map((lv) => ({
-              value: lv,
-              label: lv === "auto" ? t("level.auto") : t(`effort.${lv}`),
-            }))}
-            onChange={(v) => secildi(v, setEffort, "sakai_effort")}
-          />
-          <Cycle
-            label={t("turns")}
-            value={rounds}
-            options={(["auto", "low", "medium", "high"] as Secim[]).map((lv) => ({
-              value: lv,
-              label: t(`turns.${lv}`),
-            }))}
-            onChange={(v) => secildi(v, setRounds, "sakai_rounds")}
-          />
-          <span className="durum-mod" title={t("modality")}>
-            <Switch
-              checked={medya}
-              onChange={(v) => {
-                setMedya(v);
-                yaz("sakai_medya", v);
-              }}
-            />
+          <span className="durum-model" title={t("cmd.model")}>
+            {model === "auto" ? t("models.auto") : model}
           </span>
         </div>
         <div className="durum-sag">
-          <PersonaMenu
-            profiller={profiller}
-            aktifId={profilId}
-            onSec={profilSec}
-            onEdit={() => ayarAc("persona")}
-            t={t}
-          />
           <IconBtn title={t("info.shortcuts")} onClick={() => setInfoAcik(true)}>
             <InfoIcon />
           </IconBtn>

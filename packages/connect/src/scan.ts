@@ -1,4 +1,5 @@
 // scan.ts - saglayicidan sohbet modellerini okur (ag erisimi burada)
+// LM Studio (yerel): /api/v0/models ayrintili listesi (baglam, tip, kuantizasyon) + /v1/models yedegi.
 import type { Capability } from "@sakai/protocol";
 
 export type ProviderTarama = {
@@ -16,94 +17,60 @@ export type ModelTarama = {
   native: string;
   caps: Capability[];
   tags?: string[];
+  limits?: { context?: number; output?: number };
 };
 
 const ATLA =
-  /embed|embedding|decision|rerank|moderation|guard|parse|ocr|asr|tts|transcri|whisper|parakeet|detector|calibration|protein|molecule|fold|pose|segmentation|nmt|translate|tts|safety/i;
+  /embed|embedding|decision|decider|rerank|moderation|guard|parse|ocr|asr|tts|transcri|whisper|parakeet|detector|calibration|protein|molecule|fold|pose|segmentation|nmt|translate|safety|pii|gliner|nvclip|clip|starcoder/i;
 
-// Bilinen modeller icin elle duzeltme.
+// Bilinen modeller icin elle duzeltme (saglayici meta vermiyorsa).
 const EK: Record<string, { caps?: Capability[]; tags?: string[] }> = {
-  "go/gemini-4-argon": { caps: ["text", "image", "tools", "stream"], tags: ["strong", "vision"] },
-  "go/step-5": { caps: ["text", "image", "tools", "stream"], tags: ["strong", "long", "code"] },
-  "go/glm-5.3-flash": { caps: ["text", "image", "tools", "stream"], tags: ["fast", "code"] },
-  "go/minimax-m3.1-flash": { caps: ["text", "image", "tools", "stream"], tags: ["fast", "vision"] },
-  "go/muse-ember-1.1-free": { caps: ["text", "image", "tools", "stream"], tags: ["fast", "free"] },
   "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": {
-    caps: ["text", "image", "audio", "video", "tools", "stream"],
+    caps: ["text", "image", "audio", "video", "stream"],
     tags: ["strong", "vision", "long"],
   },
-  "nvidia/nemotron-3.5-super-vl-120b-a12b": {
-    caps: ["text", "image", "tools", "stream"],
-    tags: ["strong", "vision"],
-  },
-  "nvidia/nemotron-3-ultra-550b-a55b": {
-    caps: ["text", "tools", "stream"],
-    tags: ["strong", "long", "tools"],
-  },
-  "nvidia/nemotron-3.5-lightning-30b-a3b": {
-    caps: ["text", "tools", "stream"],
-    tags: ["fast", "tools"],
-  },
-  "moonshotai/kimi-k3.1-pro": {
-    caps: ["text", "tools", "stream"],
-    tags: ["strong", "long", "code"],
-  },
-  "z-ai/glm-5.3-flash": {
-    caps: ["text", "image", "tools", "stream"],
-    tags: ["fast", "vision", "code"],
-  },
-  "minimaxai/minimax-m3.1-flash": {
-    caps: ["text", "image", "tools", "stream"],
-    tags: ["fast", "vision"],
-  },
-  "mistralai/mistral-large-4-1t-a52b": {
-    caps: ["text", "image", "tools", "stream"],
-    tags: ["strong", "vision"],
-  },
-  "stepfun-ai/step-5-preview": {
-    caps: ["text", "image", "tools", "stream"],
-    tags: ["strong", "vision", "long", "code"],
-  },
+  "nvidia/nemotron-3.5-super-vl-120b-a12b": { caps: ["text", "image", "stream"], tags: ["strong", "vision"] },
+  "nvidia/nemotron-3-ultra-550b-a55b": { caps: ["text", "stream"], tags: ["strong", "long"] },
+  "nvidia/nemotron-3.5-lightning-30b-a3b": { caps: ["text", "stream"], tags: ["fast"] },
+  "moonshotai/kimi-k3.1-pro": { caps: ["text", "stream"], tags: ["strong", "long", "code"] },
+  "z-ai/glm-5.3-flash": { caps: ["text", "image", "stream"], tags: ["fast", "vision", "code"] },
+  "minimaxai/minimax-m3.1-flash": { caps: ["text", "image", "stream"], tags: ["fast", "vision"] },
+  "stepfun-ai/step-5-preview": { caps: ["text", "image", "stream"], tags: ["strong", "vision", "long", "code"] },
   "google/gemma-3-12b-it": { caps: ["text", "image", "stream"], tags: ["fast", "vision"] },
-  "google/gemma-3-4b-it": { caps: ["text", "image", "stream"], tags: ["fast", "vision"] },
-  "thinkingmachines/inkling-2-mini": { caps: ["text", "image", "stream"], tags: ["vision", "fast"] },
-  "thinkingmachines/inkling-2-small": { caps: ["text", "image", "stream"], tags: ["vision", "fast"] },
-  "poolside/laguna-xs-2.1": { caps: ["text", "tools", "stream"], tags: ["code"] },
+  "google/gemma-3-4b-it": { caps: ["text", "image", "stream"], tags: ["small", "fast", "vision"] },
+  "thinkingmachines/inkling-2-mini": { caps: ["text", "image", "stream"], tags: ["small", "fast", "vision"] },
+  "thinkingmachines/inkling-2-small": { caps: ["text", "image", "stream"], tags: ["small", "fast", "vision"] },
+  "poolside/laguna-xs-2.1": { caps: ["text", "stream"], tags: ["code"] },
 };
 
-// NVIDIA: yalniz ise yarar sohbet/gorsel modeller.
-const NVIDIA_ALLOW = new Set([
-  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
-  "nvidia/nemotron-3-ultra-550b-a55b",
-  "nvidia/nemotron-3.5-lightning-30b-a3b",
-  "nvidia/nemotron-3.5-super-vl-120b-a12b",
-  "nvidia/nemotron-3.5-bolt-e4b",
-  "moonshotai/kimi-k3.1-pro",
-  "z-ai/glm-5.3-flash",
-  "minimaxai/minimax-m3.1-flash",
-  "mistralai/mistral-large-4-1t-a52b",
-  "stepfun-ai/step-5-preview",
-  "google/gemma-3-12b-it",
-  "google/gemma-3-4b-it",
-  "thinkingmachines/inkling-2-mini",
-  "thinkingmachines/inkling-2-small",
-  "poolside/laguna-xs-2.1",
-]);
+/** Model adindan parametre sayisi (B): "gemma-3-2b-it" -> 2, "qwen2.5-1.5b" -> 1.5 */
+export function parametreB(id: string): number | null {
+  const m = id.toLowerCase().match(/(?:^|[^a-z0-9])(\d+(?:\.\d+)?)\s*b(?:\b|[^a-z0-9])/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return Number.isFinite(n) ? n : null;
+}
 
 function etiketler(id: string): string[] {
   const k = id.toLowerCase();
   const t = new Set<string>();
+  const b = parametreB(id);
+  if (b !== null && b <= 4) {
+    t.add("small");
+    t.add("fast");
+  } else if (b !== null && b <= 9) {
+    t.add("fast");
+  }
   if (k.includes("free")) t.add("free");
   if (/flash|mini|nano|light|lite|e4b|e5|small|haiku|fast/.test(k)) t.add("fast");
   if (/ultra|max|large|pro|strong|spark|kimi|glm-5\.4|minimax-m4/.test(k)) t.add("strong");
   if (/code|coder|laguna/.test(k)) t.add("code");
-  if (/omni|vision|vl|gemini/.test(k)) t.add("vision");
-  if (!t.size) t.add("tools");
+  if (/omni|vision|vl|gemini|vlm/.test(k)) t.add("vision");
   return [...t];
 }
 
 function yetenekler(id: string, tags: string[]): Capability[] {
-  const caps = new Set<Capability>(["text", "tools", "stream"]);
+  const caps = new Set<Capability>(["text", "stream"]);
   if (tags.includes("vision")) caps.add("image");
   if (id.toLowerCase().includes("omni")) {
     caps.add("audio");
@@ -112,10 +79,9 @@ function yetenekler(id: string, tags: string[]): Capability[] {
   return [...caps];
 }
 
-function modYetenek(mod: string[] | undefined, arac: boolean): Capability[] | null {
+function modYetenek(mod: string[] | undefined): Capability[] | null {
   if (!mod?.length) return null;
   const caps = new Set<Capability>(["text", "stream"]);
-  if (arac) caps.add("tools");
   for (const m of mod) {
     const t = m.toLowerCase();
     if (t === "text") continue;
@@ -127,14 +93,69 @@ function modYetenek(mod: string[] | undefined, arac: boolean): Capability[] | nu
   return [...caps];
 }
 
-/** Saglayicidan sohbet modellerini okur. Ag hatasinda firlatir. */
-export async function tara(p: ProviderTarama, key: string): Promise<ModelTarama[]> {
-  const url = `${p.baseUrl.replace(/\/+$/, "")}/models`;
-  const cevap = await fetch(url, {
-    headers: { Authorization: `Bearer ${key}`, ...(p.headers ?? {}) },
+function authBaslik(p: ProviderTarama, key: string): Record<string, string> {
+  return { ...(key ? { Authorization: `Bearer ${key}` } : {}), ...(p.headers ?? {}) };
+}
+
+function lmStudioMu(p: ProviderTarama): boolean {
+  return p.options?.lmstudio === true || p.id === "lmstudio" || /:1234(\/|$)/.test(p.baseUrl);
+}
+
+type LmModel = {
+  id?: string;
+  type?: string;
+  max_context_length?: number;
+  loaded_context_length?: number;
+};
+
+/** LM Studio /api/v0/models: ayrintili yerel model listesi (llm + vlm; embeddings haric). */
+async function lmStudioTara(p: ProviderTarama, key: string): Promise<ModelTarama[]> {
+  const kok = p.baseUrl.replace(/\/+$/, "").replace(/\/v1$/, "");
+  const cevap = await fetch(`${kok}/api/v0/models`, {
+    headers: authBaslik(p, key),
     signal: AbortSignal.timeout(30_000),
   });
+  if (!cevap.ok) throw new Error(`HTTP ${cevap.status} ${cevap.statusText}`);
+  const veri = (await cevap.json()) as { data?: LmModel[] };
+  const out: ModelTarama[] = [];
+  for (const d of veri.data ?? []) {
+    const id = d.id?.trim();
+    if (!id) continue;
+    const tip = (d.type ?? "llm").toLowerCase();
+    if (tip !== "llm" && tip !== "vlm") continue;
+    if (ATLA.test(id)) continue;
+    const tags = new Set(etiketler(id));
+    if (tip === "vlm") tags.add("vision");
+    const caps = new Set<Capability>(["text", "stream"]);
+    if (tags.has("vision")) caps.add("image");
+    const context = d.max_context_length || d.loaded_context_length || undefined;
+    out.push({
+      ref: `${p.id}/${id}`,
+      provider: p.id,
+      native: id,
+      caps: [...caps],
+      tags: [...tags],
+      ...(context ? { limits: { context } } : {}),
+    });
+  }
+  return out;
+}
 
+/** Saglayicidan sohbet modellerini okur. Ag hatasinda firlatir. */
+export async function tara(p: ProviderTarama, key: string): Promise<ModelTarama[]> {
+  if (lmStudioMu(p)) {
+    try {
+      return await lmStudioTara(p, key);
+    } catch {
+      // ayrintili API yoksa/eski surumse /v1/models'a dus
+    }
+  }
+
+  const url = `${p.baseUrl.replace(/\/+$/, "")}/models`;
+  const cevap = await fetch(url, {
+    headers: authBaslik(p, key),
+    signal: AbortSignal.timeout(30_000),
+  });
   if (!cevap.ok) throw new Error(`HTTP ${cevap.status} ${cevap.statusText}`);
 
   const veri = (await cevap.json()) as {
@@ -143,35 +164,40 @@ export async function tara(p: ProviderTarama, key: string): Promise<ModelTarama[
       type?: string;
       modalities?: { input?: string[] };
       capabilities?: { tools?: { supported?: boolean } };
+      context_length?: number;
+      max_context_length?: number;
     }[];
   };
 
-  const kayit = new Map<string, { mod?: string[]; arac?: boolean }>();
+  const kayit = new Map<string, { mod?: string[]; ctx?: number }>();
   for (const d of veri.data ?? []) {
     if (!d.id) continue;
-    kayit.set(d.id, { mod: d.modalities?.input, arac: d.capabilities?.tools?.supported });
+    kayit.set(d.id, { mod: d.modalities?.input, ctx: d.max_context_length || d.context_length });
   }
 
   const ids = (veri.data ?? [])
-    .filter((d) => !d.type || d.type === "chat")
+    .filter((d) => !d.type || d.type === "chat" || d.type === "llm" || d.type === "vlm")
     .map((d) => d.id ?? "")
     .filter(Boolean);
 
   const out: ModelTarama[] = [];
-
   for (const id of ids) {
     if (ATLA.test(id)) continue;
     const kisa = id.startsWith(`${p.id}/`) ? id.slice(p.id.length + 1) : id;
     const ref = p.id === "nvidia" && id.includes("/") ? id : `${p.id}/${kisa}`;
-
-    if (p.id === "nvidia" && !NVIDIA_ALLOW.has(ref)) continue;
-
     const ek = EK[ref];
     const tags = ek?.tags ?? etiketler(id);
     const k = kayit.get(id);
-    const caps = modYetenek(k?.mod, k?.arac !== false) ?? ek?.caps ?? yetenekler(id, tags);
-    out.push({ ref, provider: p.id, native: id, caps, tags });
+    const caps = modYetenek(k?.mod) ?? ek?.caps ?? yetenekler(id, tags);
+    const context = k?.ctx || undefined;
+    out.push({
+      ref,
+      provider: p.id,
+      native: id,
+      caps,
+      tags,
+      ...(context ? { limits: { context } } : {}),
+    });
   }
-
   return out;
 }

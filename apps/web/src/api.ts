@@ -109,26 +109,13 @@ export function yetkiBasliklari(ek?: Record<string, string>): Record<string, str
   return { ...(ek ?? {}), ...(k ? { authorization: `Bearer ${k}` } : {}) };
 }
 
-export type Level = "low" | "medium" | "high";
-export type Secim = Level | "auto";
-export type Tier = Level | "auto";
-
-export type TiersInfo = {
-  tiers?: Record<string, { label?: string; desc?: string; models: string[] }>;
-  modality?: {
-    read?: Partial<Record<"image" | "audio" | "video", { low?: string; high?: string }>>;
-    write?: string;
-  };
-  counts?: Record<string, number>;
-};
-
 export type ModelSatir = {
   ref: string;
   provider: string;
   native: string;
-  tier?: Level;
   tags?: string[];
   caps?: string[];
+  limits?: { context?: number; output?: number };
 };
 
 export type SaglayiciSatir = { id: string; adapter: string };
@@ -148,11 +135,6 @@ export type Blok =
 
 export type CevapMeta = {
   model?: string;
-  tier?: string | null;
-  effort?: string | null;
-  passes?: string | null;
-  judge?: boolean;
-  tools?: string[];
   usage?: { input: number; output: number };
   finish?: string;
   ms?: number;
@@ -211,16 +193,11 @@ export type ModelYenile = {
 
 export const havuz = {
   modeller: (g: string) => al<{ count: number; items: ModelSatir[] }>(g, "/sakai/v1/pools/models"),
-  /** tum saglayicilarin /models listesini tazele (openai-uyumlu) */
+  /** tum saglayicilarin model listesini tazele (LM Studio yerel dahil) */
   yenile: (g: string) => yaz<ModelYenile>(g, "/sakai/v1/models/refresh", {}),
   saglayicilar: (g: string) =>
     al<{ count: number; items: SaglayiciSatir[] }>(g, "/sakai/v1/pools/providers"),
-  sayi: (g: string, tur: string) => al<{ count: number }>(g, `/sakai/v1/pools/${tur}`),
 };
-
-export function tiers(g: string) {
-  return al<TiersInfo>(g, "/sakai/v1/tiers");
-}
 
 // --- saglayicilar ---
 
@@ -246,6 +223,7 @@ export type SaglayiciGirdi = {
   adapter: string;
   baseUrl: string;
   key?: string;
+  noKey?: boolean;
 };
 
 async function yaz<T>(
@@ -292,17 +270,6 @@ export const profilApi = {
     yaz<ProfilSatir>(g, "/sakai/v1/profiles", p),
   sil: (g: string, id: string) =>
     yaz<{ ok: boolean }>(g, `/sakai/v1/profiles/${encodeURIComponent(id)}`, undefined, "DELETE"),
-};
-
-// --- amac havuzu ---
-
-export type AmacSatir = { label: string; models: string[] };
-export type AmacBilgi = { format: string; purposes: Record<string, AmacSatir>; available?: string[] };
-
-export const amacApi = {
-  get: (g: string) => al<AmacBilgi>(g, "/sakai/v1/purposes"),
-  kaydet: (g: string, purposes: Record<string, { models: string[] }>) =>
-    yaz<{ ok: boolean } & AmacBilgi>(g, "/sakai/v1/purposes", { purposes }),
 };
 
 // --- thread kaydi ---

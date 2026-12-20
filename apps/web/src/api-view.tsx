@@ -87,9 +87,8 @@ export function ApiView(props: { gateway: string; acik: boolean; t: (k: string) 
     ["POST", "/calls", t("api.e.calls")],
     ["GET", "/models", t("api.e.models")],
     ["GET", "/pools/<kind>", t("api.e.pools")],
-    ["POST", "/tasks/<name>", t("api.e.tasks")],
+    ["POST", "/models/refresh", t("api.e.refresh")],
     ["GET", "/threads", t("api.e.threads")],
-    ["POST", "/decide", t("api.e.decide")],
   ];
 
   const ornek = [

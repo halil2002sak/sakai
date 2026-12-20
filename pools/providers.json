@@ -2,6 +2,15 @@
   "format": "sakai/pools/providers/1",
   "providers": [
     {
+      "id": "lmstudio",
+      "adapter": "openai",
+      "baseUrl": "http://127.0.0.1:1234/v1",
+      "keyEnv": "",
+      "options": {
+        "lmstudio": true
+      }
+    },
+    {
       "id": "nvidia",
       "adapter": "openai",
       "baseUrl": "https://integrate.api.nvidia.com/v1",

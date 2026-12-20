@@ -32,30 +32,6 @@ export type Params = {
   seed?: number;
 };
 
-// --- zeka ayarlari (3 kayar) ---
-
-export type Level = "low" | "medium" | "high";
-
-/** zeka secimi: auto ise sistem karar verir */
-export type Tier = Level | "auto";
-
-export type Reasoning = {
-  /** model sikleti: hangi gruptan secilecek; auto = serbest */
-  tier?: Tier;
-  /** native muhakeme token butcesi: 3k / 5k / 8k */
-  effort?: Level;
-  /** modele ozel butce; secilen ref varsa bu kazanir */
-  perModel?: Record<string, Level>;
-  /** yapay muhakeme turu: 2 / 4 / 6 */
-  rounds?: Level;
-  /** medya yardimcilari kullanilsin mi (varsayilan acik) */
-  modality?: boolean;
-  /** yalniz bu modeller arasindan sec */
-  enabled?: string[];
-  /** secimi bolt + decider yapsin */
-  judge?: boolean;
-};
-
 export type SakaiRequest = {
   version: typeof VERSION;
   target?: string;
@@ -63,10 +39,10 @@ export type SakaiRequest = {
   session?: string;
   stream?: boolean;
   messages: Message[];
+  /** adaptor uyumu icin opsiyonel; basit akis kullanmaz */
   tools?: Tool[];
   toolChoice?: "auto" | "none" | { name: string };
   params?: Params;
-  reasoning?: Reasoning;
   regen?: boolean;
 };
 
@@ -119,7 +95,8 @@ export type ProviderDef = {
   id: string;
   adapter: string;
   baseUrl: string;
-  keyEnv: string;
+  /** bos ise anahtar gerekmez (orn. yerel LM Studio) */
+  keyEnv?: string;
   headers?: Record<string, string>;
   options?: Record<string, unknown>;
 };
@@ -130,100 +107,12 @@ export type ModelDef = {
   native: string;
   caps: Capability[];
   tags?: string[];
-  tier?: Level;
   limits?: { context?: number; output?: number };
 };
 
 export type Pools = {
   providers: ProviderDef[];
   models: ModelDef[];
-  tools: ToolDef[];
-  tasks: TaskDef[];
-  workflows: WorkflowDef[];
-  agents: AgentDef[];
-  swarms: SwarmDef[];
-};
-
-// --- siklet havuzu (model guruplari) ---
-
-export type TierConfig = {
-  format?: string;
-  tiers: Record<Level, { label?: string; desc?: string; models: string[] }>;
-  modality?: {
-    read?: Partial<Record<"image" | "audio" | "video", { low?: string; high?: string }>>;
-    write?: string;
-  };
-};
-
-// --- etken / is akisi / suru ---
-
-export type AgentDef = {
-  id: string;
-  name: string;
-  description?: string;
-  instructions: string;
-  /** acik model ref'i; bos ise siklet ile secilir */
-  model?: string;
-  tier?: Level;
-  tools?: string[];
-  params?: Params;
-};
-
-export type WorkflowStep = {
-  id: string;
-  agent?: string;
-  task?: string;
-  /** {{soru}} ve {{adimCikti}} yer tutuculari */
-  input?: string;
-  /** bu adimin ciktisi hangi adla saklanacak */
-  output?: string;
-};
-
-export type WorkflowDef = {
-  id: string;
-  name: string;
-  description?: string;
-  steps: WorkflowStep[];
-};
-
-export type SwarmDef = {
-  id: string;
-  name: string;
-  description?: string;
-  agents: string[];
-  strategy: "sequential" | "parallel" | "consensus";
-  /** sonucu toplayan ajan */
-  judge?: string;
-  rounds?: number;
-};
-
-// --- gorev havuzu (sohbet olmayan modeller) ---
-
-export type TaskKind = "decisions" | "pii" | "safety" | "translate" | "embed" | "rerank";
-
-export type TaskDef = {
-  name: string;
-  kind: TaskKind;
-  provider: string;
-  model: string;
-  options?: Record<string, unknown>;
-};
-
-// --- arac havuzu ---
-
-export type ToolDef = {
-  name: string;
-  description: string;
-  parameters: Record<string, unknown>;
-  kind: "builtin" | "http" | "task";
-  task?: string;
-  builtin?: string;
-  request?: {
-    method?: "GET" | "POST";
-    url: string;
-    headers?: Record<string, string>;
-    allowHosts?: string[];
-  };
 };
 
 // --- adaptor sozlesmesi ---
@@ -232,7 +121,6 @@ export type ModelEntry = {
   native: string;
   capabilities: Capability[];
   tags?: string[];
-  tier?: Level;
   limits?: { context?: number; output?: number };
 };
 

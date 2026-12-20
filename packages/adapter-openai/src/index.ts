@@ -160,7 +160,7 @@ export const openai: Adapter = {
 
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${cfg.key ?? ""}`,
+      ...(cfg.key ? { Authorization: `Bearer ${cfg.key}` } : {}),
       ...(cfg.headers ?? {}),
     };
 

@@ -2,20 +2,6 @@
   "format": "sakai/pools/models/1",
   "models": [
     {
-      "ref": "go/deepseek-v4.1-flash",
-      "provider": "go",
-      "native": "deepseek-v4.1-flash",
-      "caps": [
-        "text",
-        "stream",
-        "tools",
-        "image"
-      ],
-      "tags": [
-        "fast"
-      ]
-    },
-    {
       "ref": "google/gemma-3-12b-it",
       "provider": "nvidia",
       "native": "google/gemma-3-12b-it",
@@ -39,6 +25,7 @@
         "stream"
       ],
       "tags": [
+        "small",
         "fast",
         "vision"
       ]
@@ -50,7 +37,6 @@
       "caps": [
         "text",
         "image",
-        "tools",
         "stream"
       ],
       "tags": [
@@ -64,13 +50,24 @@
       "native": "moonshotai/kimi-k3.1-pro",
       "caps": [
         "text",
-        "tools",
         "stream"
       ],
       "tags": [
         "strong",
         "long",
         "code"
+      ]
+    },
+    {
+      "ref": "nvidia/cosmos-reason2-8b",
+      "provider": "nvidia",
+      "native": "nvidia/cosmos-reason2-8b",
+      "caps": [
+        "text",
+        "stream"
+      ],
+      "tags": [
+        "fast"
       ]
     },
     {
@@ -82,7 +79,6 @@
         "image",
         "audio",
         "video",
-        "tools",
         "stream"
       ],
       "tags": [
@@ -97,13 +93,11 @@
       "native": "nvidia/nemotron-3-ultra-550b-a55b",
       "caps": [
         "text",
-        "tools",
         "stream"
       ],
       "tags": [
         "strong",
-        "long",
-        "tools"
+        "long"
       ]
     },
     {
@@ -112,7 +106,6 @@
       "native": "nvidia/nemotron-3.5-bolt-e4b",
       "caps": [
         "text",
-        "tools",
         "stream"
       ],
       "tags": [
@@ -125,12 +118,10 @@
       "native": "nvidia/nemotron-3.5-lightning-30b-a3b",
       "caps": [
         "text",
-        "tools",
         "stream"
       ],
       "tags": [
-        "fast",
-        "tools"
+        "fast"
       ]
     },
     {
@@ -140,7 +131,6 @@
       "caps": [
         "text",
         "image",
-        "tools",
         "stream"
       ],
       "tags": [
@@ -154,12 +144,21 @@
       "native": "poolside/laguna-xs-2.1",
       "caps": [
         "text",
-        "tools",
         "stream"
       ],
       "tags": [
         "code"
       ]
+    },
+    {
+      "ref": "qwen/qwen4-35b-a3b",
+      "provider": "nvidia",
+      "native": "qwen/qwen4-35b-a3b",
+      "caps": [
+        "text",
+        "stream"
+      ],
+      "tags": []
     },
     {
       "ref": "stepfun-ai/step-5-preview",
@@ -168,7 +167,6 @@
       "caps": [
         "text",
         "image",
-        "tools",
         "stream"
       ],
       "tags": [
@@ -188,8 +186,9 @@
         "stream"
       ],
       "tags": [
-        "vision",
-        "fast"
+        "small",
+        "fast",
+        "vision"
       ]
     },
     {
@@ -202,8 +201,9 @@
         "stream"
       ],
       "tags": [
-        "vision",
-        "fast"
+        "small",
+        "fast",
+        "vision"
       ]
     },
     {
@@ -213,13 +213,25 @@
       "caps": [
         "text",
         "image",
-        "tools",
         "stream"
       ],
       "tags": [
         "fast",
         "vision",
         "code"
+      ]
+    },
+    {
+      "ref": "go/deepseek-v4.1-flash",
+      "provider": "go",
+      "native": "deepseek-v4.1-flash",
+      "caps": [
+        "text",
+        "stream",
+        "image"
+      ],
+      "tags": [
+        "fast"
       ]
     }
   ]

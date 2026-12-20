@@ -7,14 +7,11 @@ import type { Resolved } from "@sakai/protocol";
 import { buildRegistry, resolve } from "@sakai/registry";
 import type { Deps } from "@sakai/pipeline";
 import { runOnce, runStream } from "@sakai/pipeline";
-import type { SakaiEvent, SakaiRequest, SakaiResponse, ToolDef } from "@sakai/protocol";
+import type { SakaiEvent, SakaiRequest, SakaiResponse } from "@sakai/protocol";
 
 export type SakaiOptions = {
   providers: ProviderDef[];
   models: ModelDef[];
-  tools?: ToolDef[];
-  runTask?: (name: string, args: unknown) => Promise<unknown>;
-  stopTool?: string;
   keys: Record<string, string>;
   fetch?: typeof fetch;
   timeoutMs?: number;
@@ -28,9 +25,6 @@ export class Sakai {
       registry: buildRegistry(opts.providers, opts.models, opts.keys),
       fetch: opts.fetch ?? globalThis.fetch,
       timeoutMs: opts.timeoutMs ?? 300000,
-      tools: opts.tools ?? [],
-      runTask: opts.runTask,
-      stopTool: opts.stopTool,
     };
   }
 
@@ -38,7 +32,7 @@ export class Sakai {
     return runOnce(this.deps, req);
   }
 
-  stream(req: SakaiRequest): AsyncGenerator<SakaiEvent> {
+  stream(req: SakaiRequest): AsyncIterable<SakaiEvent> {
     return runStream(this.deps, req);
   }
 
@@ -82,7 +76,6 @@ export type {
 export type {
   Block as SakaiBlock,
   Message as SakaiMessage,
-  Tool as SakaiTool,
   Usage as SakaiUsage,
 } from "@sakai/protocol";
 
