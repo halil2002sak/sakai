@@ -1199,3 +1199,26 @@
   transition: background var(--ease-ui), border-color var(--ease-ui);
 }
 .gonder:hover { background: var(--mc-accent-strong); border-color: var(--mc-accent-strong); }
+
+/* ---------- dosyalar: Monaco editor ---------- */
+.dosya-yan { flex-basis: 252px; background: var(--panel); border-right: 1px solid var(--line); }
+.dosya-ust { height: 44px; border-bottom: 1px solid var(--line); }
+.dosya-satir { height: 28px; border-radius: 8px; font-size: 11.5px; }
+.dosya-govde { overflow: hidden; }
+.dosya-bar { height: 44px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.dosya-yol { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 11.5px; }
+.dosya-dil {
+  flex: none;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.monaco-kap { flex: 1; min-height: 0; width: 100%; background: var(--bg); }
+.monaco-kap .monaco-editor,
+.monaco-kap .monaco-editor .overflow-guard { border-radius: 0; }

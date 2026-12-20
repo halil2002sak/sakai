@@ -1,6 +1,7 @@
 // files.tsx - klasor sec, agacta gez, dosyayi ac/duzenle/kaydet
 import { useEffect, useState } from "react";
 import { FileIcon, FolderIcon, FolderOpenIcon, Plus, SaveIcon } from "./icons";
+import { MonacoEditor, dilBul } from "./MonacoEditor";
 import { Btn, IconBtn } from "./ui";
 import { winApi } from "./win";
 
@@ -173,10 +174,11 @@ export function FilesView({ t }: { t: (k: string) => string }) {
         {secili ? (
           <>
             <div className="dosya-bar">
-              <span className="mono">
+              <span className="mono dosya-yol" title={secili}>
                 {secili}
                 {kirli ? " *" : ""}
               </span>
+              <span className="dosya-dil">{dilBul(secili)}</span>
               <div className="dosya-eylem">
                 <IconBtn title={t("files.new")} onClick={() => void yeniDosya()}>
                   <Plus size={14} />
@@ -186,17 +188,13 @@ export function FilesView({ t }: { t: (k: string) => string }) {
                 </IconBtn>
               </div>
             </div>
-            <textarea
-              className="dosya-editor"
+            <MonacoEditor
+              key={secili}
               value={icerik}
-              spellCheck={false}
-              onChange={(e) => setIcerik(e.target.value)}
-              onKeyDown={(e) => {
-                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-                  e.preventDefault();
-                  void kaydet();
-                }
-              }}
+              language={dilBul(secili)}
+              path={secili}
+              onChange={setIcerik}
+              onSave={() => void kaydet()}
             />
           </>
         ) : (

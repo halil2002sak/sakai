@@ -33,3 +33,4 @@ rewrite/setup-test/
 rewrite/sakai-setup.out
 
 .pi/
+apps/web/public/monaco/

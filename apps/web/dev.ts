@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { spawn } from "bun";
 import { geoWasmDerle } from "./geo-wasm";
 import { fontlariKopyala } from "./kopya-fontlar";
+import { monacoKopyala } from "./kopya-monaco";
 
 const dir = import.meta.dir;
 const kok = join(dir, "..", "..");
@@ -55,6 +56,7 @@ async function derle(): Promise<boolean> {
   }
   // 2b) monocolor fontlari -> public/fonts/
   await fontlariKopyala(dir);
+  await monacoKopyala(dir);
   // 3) Rust geometri cekirdegi -> public/geo_core.wasm
   await geoWasmDerle();
   console.log(`bundle ${Math.round(performance.now() - t0)} ms`);

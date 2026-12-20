@@ -10,6 +10,7 @@ Kabuk/uygulama kodları burada. Editör için ayrıca `src/geometri4/AGENTS.md` 
   (Bearer). Key yalnız Electron preload'dan (`winApi().api.key()`), localStorage'a yazma.
 - `src/i18n.ts` — tüm metinler TR + EN (yeni metin eklerken iki dili de ekle).
 - `src/brand.ts` — `brand.json`'dan okur; sabit marka adı yazma.
+- `src/MonacoEditor.tsx` + `src/monaco.ts` — Files uygulamasının kod düzenleyicisi (Monaco Editor, yerel `/monaco/vs` AMD yüklemesi, sakai temalı; `kopya-monaco.ts` paketi `public/monaco/vs`'e kopyalar).
 - `src/geometri4/` — Paper.js editör (detay kendi AGENTS.md'sinde).
 - Temizlendi: `geometri2/`, `geometri3/`, geometri4'ün kullanılmayan modülleri (`ui/Sahne.tsx`, `core/*` (wasm hariç),
   `canvas/`, `state/useDoc.ts`, `useView.ts`, `useBelgeler.ts`, `ui/sahne-tipler.ts`, `ui/MiniHarita.tsx`) ve

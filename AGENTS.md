@@ -29,6 +29,10 @@ Tek doğru kaynak: `ANA-FIKIR.md`. Kalıcı hafıza/günlük: `NOTES.md` (uzun; 
   hazır temalar (`theme.ts`: Graphite/Slate/Paper) monocolor paletinden türetilir, özel temalar çalışmaya devam eder.
   Font dosyaları build/dev sırasında `public/fonts/`'a kopyalanır (`apps/web/kopya-fontlar.ts`).
   Yeni UI parçası yazarken önce `monocolor/react` bileşenlerini kullan; gölge yok, hardcoded renk yok.
+- **Monaco Editor**: Files uygulamasının dosya düzenleyicisi Monaco (`monaco-editor` bağımlılığı, yerel AMD paketi
+  `public/monaco/vs`; `apps/web/kopya-monaco.ts` build/dev'de kopyalar, gitignore'da). `src/monaco.ts` yükleyici +
+  sakai temalı Monaco teması (`sakai-dark`/`sakai-light`, `--bg`/`--panel`/`--accent`… değişkenlerinden); `src/MonacoEditor.tsx`
+  React sarmalayıcısı (Ctrl+S kaydet, dil seçimi, hata olursa textarea'ya düşer).
 
 ## Komutlar (repo kökünden)
 - `bun run dev` — gateway 8520 + web 8522 (log: `data/desktop/dev.log`)

@@ -2,6 +2,7 @@
 import { join } from "node:path";
 import { geoWasmDerle } from "./geo-wasm";
 import { fontlariKopyala } from "./kopya-fontlar";
+import { monacoKopyala } from "./kopya-monaco";
 
 const dir = import.meta.dir;
 
@@ -16,6 +17,7 @@ if (css.exitCode !== 0) {
 
 // 1b) monocolor fontlari -> public/fonts/
 const fontAdet = await fontlariKopyala(dir);
+const monacoYeni = await monacoKopyala(dir);
 
 // 2) TSX: src/app.tsx -> public/bundle.js
 const sonuc = await Bun.build({
@@ -36,4 +38,4 @@ if (!sonuc.success) {
 // 3) Rust geometri cekirdegi -> public/geo_core.wasm
 const wasmOk = await geoWasmDerle();
 
-console.log(`bundle yazildi: public/app.js (+ style.css, +${fontAdet} font)${wasmOk ? " (+ geo_core.wasm)" : ""}`);
+console.log(`bundle yazildi: public/app.js (+ style.css, +${fontAdet} font${monacoYeni ? ", +monaco" : ""})${wasmOk ? " (+ geo_core.wasm)" : ""}`);
