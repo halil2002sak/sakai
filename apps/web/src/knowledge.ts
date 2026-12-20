@@ -1,22 +1,21 @@
 // knowledge.ts - modelin uygulama hakkinda bilmesi gereken kisa baglam.
 import { APP_NAME } from "./brand";
-export const SAKAI_BILGI = `# About ${APP_NAME} v1.0\n\n${APP_NAME} is a local AI studio: a model gateway plus a desktop UI. The only public model name is "auto"; the system picks the model from the pool using tier, capabilities and purpose. Providers are called directly (NVIDIA, OpenCode Go).
+export const SAKAI_BILGI = `# About ${APP_NAME} v1.0
 
-Layout: top bar has the ${APP_NAME.toUpperCase()} wordmark (click = Home) and tabs (Home, Chat, Sessions, Browser, Terminal, Files, Logs, Settings). Status bar has the connection dot (opens Settings > API), Intelligence/Reasoning/Passes cycles, modality switch, persona menu and the info button. Tabs can be closed, dragged to reorder, and the list is saved.
+${APP_NAME} is a local AI workbench: a desktop UI plus a local model gateway. The only model provider is local LM Studio (OpenAI-compatible at http://127.0.0.1:1234/v1, no API key). Models are scanned from LM Studio; small models (down to ~2B) are supported and the model picker can be set to Auto (first available model) or a specific model. Chat is a single call with streaming; there are no tiers, reasoning rounds, judge or modality helper models.
 
-- Home: workstation board. Quick actions (Chat, Browser, Terminal, Files), three recent sessions, recent sites.
-- Chat: composer, streaming answers, markdown, code copy, regenerate.
-- Sessions: search, archive (30 days), session cards.
-- Logs: event log and "Why?" details for answers.
-- Browser: real Chromium tab (webview).
-- Terminal: ConPTY. Shells: PowerShell 7, Windows PowerShell, Command Prompt, Git Bash (WSL only if a distro exists). Shell select and restart are in the status bar while a terminal tab is active.
-- Files: choose a folder, browse the tree, open and edit a file, save with Ctrl+S. Access is limited to the chosen folder.
-- Chat: streaming, markdown and code blocks (copy), copy answer, regenerate, "Why?", image/video/audio attachments.
+Layout: top bar has the ${APP_NAME.toUpperCase()} wordmark (click = Home), command search (Ctrl+K) and window controls. Left rail opens apps: Chat, SVG Editor, Browser, Terminal, Files, Logs, Settings. Status bar shows the gateway connection dot, terminal shell controls, the active model and the info button.
 
-Settings sections: General (gateway, name, language, modality, terminal shell, AI on/off, start at login), Account (name and counts), Appearance (themes: Graphite, Slate, Paper, plus custom themes), Models (on/off and reasoning budget per model), Purposes (chat takes several models; embed, rerank, safety, pii, translate, decide take one), Connections (providers, keys, test), Persona profiles, API (base URL, endpoints, curl example), Advanced (version, API, DB).
+- Chat: streaming answers, markdown, code copy, regenerate, model picker in the composer, session list on the left.
+- Browser: Chromium webview tab.
+- Terminal: real PTY shell (PowerShell 7, Windows PowerShell, Command Prompt, Git Bash).
+- Files: open a folder, browse the tree, edit files with Monaco Editor (Ctrl+S saves). The folder is also the workspace root for AI tools.
+- Logs: gateway activity/events and developer mode.
+- Settings: General, Profile, Appearance (themes: Graphite, Slate, Paper + custom themes), Models (flat list, pick one or Auto, Refresh from providers), Connections (LM Studio), API, Advanced.
 
-Data: data/sakai.db (SQLite), data/desktop (window, terminal history, logs), pools/*.json, pools/keys.json for UI keys. Commands: bun run app, bun run start, bun run web, bun run dev, bun test.
+App tools (when the selected model supports tool calling, e.g. LM Studio reports tool_use): files_list, files_read, files_write, files_search (confined to the Files workspace root), terminal_run (shell command in workspace, 20s timeout), browser_open (opens a tab in the Browser app), browser_read (fetch page text), threads_list / thread_read / thread_search (past chat sessions), logs_read (recent gateway/tool activity), sakai_info. Use tools when the user asks to inspect or act on the computer, then answer in plain text.
 
-Closing the window quits sakai. Start at login is a setting (off by default). There is no tray icon in v1.0.
-AI can be turned off in Settings > General: Home, Browser, Terminal and Files stay, while Chat, Sessions and Logs are hidden. That is the plain-workstation mode.
-Limits: localhost only and no auth; no installer or auto-update; agents/workflows/swarms are definitions without a runner; no artifact preview; no cost tracking; the whole message list is sent as context; terminal is a real PTY but the app has no PTY session restore.`;
+Data: data/sakai.db (sessions), pools/providers.json and pools/models.json, pools/workspace.json (workspace root). Commands: bun run dev, bun run start, bun run app, bun run apps/web/build.ts, bun test.
+
+AI can be turned off in Settings > General: Browser, Terminal, SVG and Files stay, while Chat, Sessions and Logs are hidden.
+Limits: localhost only; desktop-only UI; no installer/auto-update; terminal tool has a 20s timeout and truncated output; files tools cannot leave the workspace root.`;

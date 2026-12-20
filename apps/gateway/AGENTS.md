@@ -22,7 +22,13 @@ Yerel API sunucusu. Giriş: `src/index.ts` — `export async function handle(req
 - `packages/connect/src/scan.ts`: LM Studio için `/api/v0/models` (llm+vlm, `max_context_length` → `limits.context`),
   yedek `/v1/models`; model adından parametre (örn. `gemma-3-2b-it` → `small`, `fast`); embeddings/PII/rerank elenir.
 - Küçük modeller: `pipeline.mesajKirp()` `limits.context` varsa eski mesajları atar, son mesajı kırpar.
-- `pools/` yalnız `providers.json`, `models.json` (+ gitignored anahtarlar).
+- `pools/` yalnız `providers.json`, `models.json`, `workspace.json` (+ gitignored anahtarlar).
+
+## Uygulama araçları (LLM -> Sakai)
+- `packages/apps`: `appTools(ctx)` 12 araç döndürür (files_list/read/write/search, terminal_run, browser_open/read, threads_list/read/search, logs_read, sakai_info); `toolDefinitions` LLM şeması.
+- Gateway `appCtx`: workspaceRoot (`pools/workspace.json`; `GET/POST /sakai/v1/apps/workspace`), store, appInbox (`GET /sakai/v1/apps/inbox` kuyruğu boşaltır; UI 2 sn'de bir yoklar → `browser.open` sekmesi), aktivite halkası, `info`.
+- `Sakai`'ye `tools/runTool/maxToolRounds:6` verilir; pipeline yalnız `caps` içinde `tools` olan modelde araçları gönderir (LM Studio `capabilities:["tool_use"]` → scan `tools` ekler).
+- Güvenlik: dosya yolları çalışma alanı kökü dışına çıkamaz (`yolCoz`); terminal 20 sn timeout + 12k çıktı sınırı; içerik yazma 300k karakter sınırı.
 
 ## Komutlar
 - `bun run start` (monorepo kökünden) = gateway; `bun run dev` = gateway + web.

@@ -7,6 +7,7 @@
     "@sakai/sdk": "workspace:*",
     "@sakai/pools": "workspace:*",
     "@sakai/protocol": "workspace:*",
-    "@sakai/util": "workspace:*"
+    "@sakai/util": "workspace:*",
+    "@sakai/apps": "workspace:*"
   }
 }

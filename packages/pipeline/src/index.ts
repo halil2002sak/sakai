@@ -1,4 +1,4 @@
-// pipeline.ts - en basit akis: dogrula -> model sec -> tek cagri (akisli/akisli degil)
+// pipeline.ts - sade akis + arac (tool) dongusu: dogrula -> model sec -> cagir -> (araclar) -> cevap
 // Kural: ag disaridan gelir (deps.fetch).
 
 import type {
@@ -12,11 +12,12 @@ import type {
   SakaiEvent,
   SakaiRequest,
   SakaiResponse,
+  Tool,
   Usage,
 } from "@sakai/protocol";
 import { VERSION } from "@sakai/protocol";
 import { newStreamState, pick, resolve } from "@sakai/registry";
-import { isSakaiError } from "@sakai/util";
+import { isSakaiError, toolCallsOf } from "@sakai/util";
 import { anthropic } from "@sakai/adapter-anthropic";
 import { google } from "@sakai/adapter-google";
 import { openai } from "@sakai/adapter-openai";
@@ -27,10 +28,18 @@ const ADAPTERS: Record<string, Adapter> = { openai, anthropic, google };
 const DUSUNCE = /<think(?:ing)?[^>]*>[\s\S]*?<\/think(?:ing)?>/gi;
 const DUSUNCE_ARTIK = /<\/?think(?:ing)?[^>]*>/gi;
 
+const ARAC_NOTU =
+  "\n\nYou can use the Sakai app tools (files, terminal, browser, sessions, logs) to inspect or act on the user's computer. " +
+  "Call a tool when the task needs it, then answer in plain text.";
+
 export type Deps = {
   registry: Registry;
   fetch: typeof fetch;
   timeoutMs: number;
+  /** LLM'e sunulacak uygulama araclari (model tools yetenegine sahipse) */
+  tools?: Tool[];
+  runTool?: (name: string, args: unknown) => Promise<string>;
+  maxToolRounds?: number;
 };
 
 const BLOK_TURLERI = new Set(["text", "image", "audio", "video", "file", "toolCall"]);
@@ -86,7 +95,6 @@ function metinUzunluk(blocks: Block[]): number {
   return n;
 }
 
-/** Kaba token tahmini: ~4 karakter = 1 token + mesaj basi 4. */
 function tahminiToken(m: Message): number {
   return Math.ceil(metinUzunluk(m.content) / 4) + 4;
 }
@@ -110,7 +118,6 @@ export function mesajKirp(req: SakaiRequest, model: ModelEntry): Message[] {
       butce -= t;
       continue;
     }
-    // son (en yeni) mesaj tek basina sigmiyorsa metnini kirp
     if (!secilen.length) {
       const kalanKarakter = Math.max(200, butce * 4);
       const kirpik: Block[] = [];
@@ -154,11 +161,28 @@ function hedef(deps: Deps, req: SakaiRequest): { secim: Resolved; adapter: Adapt
   return { secim, adapter };
 }
 
-function istekHazirla(req: SakaiRequest, model: ModelEntry, stream: boolean): SakaiRequest {
+function araclarFor(deps: Deps, model: ModelEntry, req: SakaiRequest): Tool[] | undefined {
+  if (!model.capabilities.includes("tools")) return undefined;
+  if (deps.tools?.length) return deps.tools;
+  if (req.tools?.length) return req.tools;
+  return undefined;
+}
+
+function istekHazirla(
+  deps: Deps,
+  req: SakaiRequest,
+  model: ModelEntry,
+  stream: boolean,
+  kirp: boolean,
+): SakaiRequest {
+  const araclar = araclarFor(deps, model, req);
+  const instructions = araclar?.length ? (req.instructions ?? "") + ARAC_NOTU : req.instructions;
   return {
     ...req,
     stream,
-    messages: mesajKirp(req, model),
+    instructions,
+    messages: kirp ? mesajKirp(req, model) : req.messages,
+    ...(araclar?.length ? { tools: araclar, toolChoice: "auto" as const } : { tools: undefined, toolChoice: undefined }),
   };
 }
 
@@ -172,6 +196,7 @@ async function govdeJson(out: Response): Promise<unknown> {
 
 function temizBloklar(content: Block[]): Block[] {
   return content.reduce<Block[]>((acc, b) => {
+    if (b.type === "toolCall") return acc;
     if (b.type !== "text") {
       acc.push(b);
       return acc;
@@ -182,19 +207,48 @@ function temizBloklar(content: Block[]): Block[] {
   }, []);
 }
 
+async function aracCalistir(deps: Deps, ad: string, args: unknown): Promise<string> {
+  if (!deps.runTool) return `Araç çalıştırıcı yok: ${ad}`;
+  try {
+    const sonuc = await deps.runTool(ad, args ?? {});
+    return typeof sonuc === "string" ? sonuc : JSON.stringify(sonuc);
+  } catch (e) {
+    return `Araç hatası (${ad}): ${e instanceof Error ? e.message : String(e)}`;
+  }
+}
+
 export async function runOnce(deps: Deps, req: SakaiRequest): Promise<SakaiResponse> {
   const { secim, adapter } = hedef(deps, req);
-  const istek = istekHazirla(req, secim.model, false);
-  const call = adapter.build(istek, secim.model, secim.cfg, req.session ?? "default");
-  const out = await deps.fetch(call.url, {
-    method: call.method,
-    headers: call.headers,
-    body: JSON.stringify(call.body),
-    signal: AbortSignal.timeout(deps.timeoutMs),
-  });
-  if (!out.ok) throw adapter.error(out.status, await govdeJson(out), secim.cfg.id);
-  const cevap = adapter.parse(await out.json(), secim.model, { provider: secim.cfg.id, alias: secim.alias });
-  return { ...cevap, content: temizBloklar(cevap.content) };
+  let mesajlar = mesajKirp(req, secim.model);
+  const toplam: Usage = { input: 0, output: 0 };
+  const maxTur = deps.maxToolRounds ?? 6;
+
+  for (let tur = 0; tur <= maxTur; tur++) {
+    const istek = istekHazirla(deps, { ...req, messages: mesajlar }, secim.model, false, tur === 0);
+    const call = adapter.build(istek, secim.model, secim.cfg, req.session ?? "default");
+    const out = await deps.fetch(call.url, {
+      method: call.method,
+      headers: call.headers,
+      body: JSON.stringify(call.body),
+      signal: AbortSignal.timeout(deps.timeoutMs),
+    });
+    if (!out.ok) throw adapter.error(out.status, await govdeJson(out), secim.cfg.id);
+    const cevap = adapter.parse(await out.json(), secim.model, { provider: secim.cfg.id, alias: secim.alias });
+    toplam.input += cevap.usage.input;
+    toplam.output += cevap.usage.output;
+
+    const cagrilar = toolCallsOf(cevap.content);
+    if (!cagrilar.length || !deps.runTool || !istek.tools?.length || tur === maxTur) {
+      return { ...cevap, content: temizBloklar(cevap.content), usage: toplam };
+    }
+
+    mesajlar = [...mesajlar, { role: "assistant", content: cevap.content }];
+    for (const c of cagrilar) {
+      const sonuc = await aracCalistir(deps, c.name, c.args);
+      mesajlar.push({ role: "tool", callId: c.id, content: [{ type: "text", text: sonuc }] });
+    }
+  }
+  throw { code: "internal", message: "arac turu asildi" } satisfies SakaiError;
 }
 
 /** streaming icin <think>... bloklarini parca parca suzer */
@@ -261,51 +315,100 @@ export async function* runStream(deps: Deps, req: SakaiRequest): AsyncGenerator<
     return;
   }
 
+  let mesajlar = mesajKirp(req, secim.model);
+  const toplam: Usage = { input: 0, output: 0 };
+  const maxTur = deps.maxToolRounds ?? 6;
+  let ilk = true;
+
   try {
-    const istek = istekHazirla(req, secim.model, true);
-    const call = adapter.build(istek, secim.model, secim.cfg, req.session ?? "default");
-    const out = await deps.fetch(call.url, {
-      method: call.method,
-      headers: call.headers,
-      body: JSON.stringify(call.body),
-      signal: AbortSignal.timeout(deps.timeoutMs),
-    });
-    if (!out.ok) throw adapter.error(out.status, await govdeJson(out), secim.cfg.id);
+    for (let tur = 0; tur <= maxTur; tur++) {
+      const istek = istekHazirla(deps, { ...req, messages: mesajlar }, secim.model, true, tur === 0);
+      const call = adapter.build(istek, secim.model, secim.cfg, req.session ?? "default");
+      const out = await deps.fetch(call.url, {
+        method: call.method,
+        headers: call.headers,
+        body: JSON.stringify(call.body),
+        signal: AbortSignal.timeout(deps.timeoutMs),
+      });
+      if (!out.ok) throw adapter.error(out.status, await govdeJson(out), secim.cfg.id);
 
-    const state = newStreamState(req.session ?? "default");
-    yield { type: "start", id: state.id, provider: secim.cfg.id, native: secim.model.native };
-
-    const reader = out.body?.getReader();
-    if (!reader) throw { code: "upstream", message: "akis govdesi yok" } satisfies SakaiError;
-
-    const decoder = new TextDecoder();
-    let buf = "";
-    const suz = dusunceSuzgeci();
-
-    const isle = function* (satir: string): Generator<SakaiEvent> {
-      for (const ev of adapter.parseEvent(satir.replace(/\r$/, ""), state)) {
-        if (ev.type === "text") {
-          const temiz = suz.besle(ev.text);
-          if (temiz) yield { type: "text", text: temiz };
-        } else if (ev.type !== "done") {
-          yield ev;
-        }
+      const state = newStreamState(req.session ?? "default");
+      if (ilk) {
+        yield { type: "start", id: state.id, provider: secim.cfg.id, native: secim.model.native };
+        ilk = false;
       }
-    };
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buf += decoder.decode(value, { stream: true });
-      const satirlar = buf.split("\n");
-      buf = satirlar.pop() ?? "";
-      for (const satir of satirlar) yield* isle(satir);
+      const reader = out.body?.getReader();
+      if (!reader) throw { code: "upstream", message: "akis govdesi yok" } satisfies SakaiError;
+
+      const decoder = new TextDecoder();
+      let buf = "";
+      let turMetin = "";
+      const suz = dusunceSuzgeci();
+
+      const isle = function* (satir: string): Generator<SakaiEvent> {
+        for (const ev of adapter.parseEvent(satir.replace(/\r$/, ""), state)) {
+          if (ev.type === "text") {
+            const temiz = suz.besle(ev.text);
+            if (temiz) {
+              turMetin += temiz;
+              yield { type: "text", text: temiz };
+            }
+          } else if (ev.type !== "done") {
+            yield ev;
+          }
+        }
+      };
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const satirlar = buf.split("\n");
+        buf = satirlar.pop() ?? "";
+        for (const satir of satirlar) yield* isle(satir);
+      }
+      if (buf.trim()) yield* isle(buf);
+      const sonParca = suz.bitir();
+      if (sonParca) {
+        turMetin += sonParca;
+        yield { type: "text", text: sonParca };
+      }
+
+      toplam.input += state.usage.input;
+      toplam.output += state.usage.output;
+
+      const cagrilar = [...state.tools.values()]
+        .filter((t) => t.name)
+        .map((t) => {
+          let args: unknown = {};
+          try {
+            args = t.args ? JSON.parse(t.args) : {};
+          } catch {
+            args = {};
+          }
+          return { id: t.id, name: t.name, args };
+        });
+
+      if (!cagrilar.length || !deps.runTool || !istek.tools?.length || tur === maxTur) {
+        yield {
+          type: "done",
+          finish: state.finish ?? (cagrilar.length ? "tool" : "stop"),
+          usage: toplam,
+        };
+        return;
+      }
+
+      const asistanIcerik: Block[] = [
+        ...(turMetin.trim() ? [{ type: "text" as const, text: turMetin.trim() }] : []),
+        ...cagrilar.map((c) => ({ type: "toolCall" as const, id: c.id, name: c.name, args: c.args })),
+      ];
+      mesajlar = [...mesajlar, { role: "assistant", content: asistanIcerik }];
+      for (const c of cagrilar) {
+        const sonuc = await aracCalistir(deps, c.name, c.args);
+        mesajlar.push({ role: "tool", callId: c.id, content: [{ type: "text", text: sonuc }] });
+      }
     }
-    if (buf.trim()) yield* isle(buf);
-    const sonParca = suz.bitir();
-    if (sonParca) yield { type: "text", text: sonParca };
-
-    yield { type: "done", finish: state.finish ?? "stop", usage: state.usage };
   } catch (e) {
     yield { type: "error", error: toError(e) };
   }

@@ -4,10 +4,11 @@ import { FileIcon, FolderIcon, FolderOpenIcon, Plus, SaveIcon } from "./icons";
 import { MonacoEditor, dilBul } from "./MonacoEditor";
 import { Btn, IconBtn } from "./ui";
 import { winApi } from "./win";
+import { appsApi } from "./api";
 
 type Oge = { ad: string; yol: string; klasor: boolean };
 
-export function FilesView({ t }: { t: (k: string) => string }) {
+export function FilesView({ t, gateway }: { t: (k: string) => string; gateway: string }) {
   const api = winApi();
   const [kok, setKok] = useState(() => localStorage.getItem("sakai_klasor") ?? "");
   const [liste, setListe] = useState<Record<string, Oge[]>>({});
@@ -34,7 +35,10 @@ export function FilesView({ t }: { t: (k: string) => string }) {
     if (!api || !kok) return;
     api.files
       .setRoot(kok)
-      .then(() => yukle(""))
+      .then(() => {
+        void appsApi.workspace(gateway, kok).catch(() => {});
+        return yukle("");
+      })
       .catch(() => {
         setKok("");
         localStorage.removeItem("sakai_klasor");
@@ -55,6 +59,7 @@ export function FilesView({ t }: { t: (k: string) => string }) {
       setIcerik("");
       setKayitli("");
       await api.files.setRoot(p);
+      void appsApi.workspace(gateway, p).catch(() => {});
       await yukle("");
     } catch (e) {
       setHata((e as Error).message);

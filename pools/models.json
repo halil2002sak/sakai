@@ -7,7 +7,8 @@
       "native": "nvidia-nemotron-3.5-bolt-e2b-2gb",
       "caps": [
         "text",
-        "stream"
+        "stream",
+        "tools"
       ],
       "tags": [
         "small",

@@ -41,7 +41,7 @@ Tek doğru kaynak: `ANA-FIKIR.md`. Kalıcı hafıza/günlük: `NOTES.md` (uzun; 
   `bunx electron apps/desktop/electron/main.cjs --no-sandbox --remote-debugging-port=9333`
 - `bun run apps/web/build.ts` — `public/app.js (+ style.css) (+ geo_core.wasm)`
 - `bun run desktop:smoke` — açılış smoke testi (`data/desktop/smoke.txt`)
-- Doğrulama: `bunx tsc --noEmit` + `bun test` (**37 test / 7 dosya**) + `bun run apps/web/build.ts`
+- Doğrulama: `bunx tsc --noEmit` + `bun test` (**48 test / 8 dosya**) + `bun run apps/web/build.ts`
 
 ## Güvenlik kararları (bozma)
 - Gateway API anahtarı **her zaman zorunlu** (localhost dahil; yalnız `/health` muaf).

@@ -7,7 +7,7 @@ import type { Resolved } from "@sakai/protocol";
 import { buildRegistry, resolve } from "@sakai/registry";
 import type { Deps } from "@sakai/pipeline";
 import { runOnce, runStream } from "@sakai/pipeline";
-import type { SakaiEvent, SakaiRequest, SakaiResponse } from "@sakai/protocol";
+import type { SakaiEvent, SakaiRequest, SakaiResponse, Tool } from "@sakai/protocol";
 
 export type SakaiOptions = {
   providers: ProviderDef[];
@@ -15,6 +15,10 @@ export type SakaiOptions = {
   keys: Record<string, string>;
   fetch?: typeof fetch;
   timeoutMs?: number;
+  /** uygulama araclari (model "tools" yetenegine sahipse LLM'e sunulur) */
+  tools?: Tool[];
+  runTool?: (name: string, args: unknown) => Promise<string>;
+  maxToolRounds?: number;
 };
 
 export class Sakai {
@@ -25,6 +29,9 @@ export class Sakai {
       registry: buildRegistry(opts.providers, opts.models, opts.keys),
       fetch: opts.fetch ?? globalThis.fetch,
       timeoutMs: opts.timeoutMs ?? 300000,
+      tools: opts.tools,
+      runTool: opts.runTool,
+      maxToolRounds: opts.maxToolRounds,
     };
   }
 

@@ -4,7 +4,10 @@
   "main": "apps/desktop/electron/main.cjs",
   "version": "1.0.0",
   "type": "module",
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "devDependencies": {
     "@sakai/pipeline": "workspace:*",
     "@sakai/pools": "workspace:*",
@@ -19,7 +22,8 @@
     "electron-builder": "^26.18.0",
     "playwright-core": "^1.66.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "@sakai/apps": "workspace:*"
   },
   "scripts": {
     "start": "bun run apps/gateway/src/index.ts",

@@ -272,6 +272,16 @@ export const profilApi = {
     yaz<{ ok: boolean }>(g, `/sakai/v1/profiles/${encodeURIComponent(id)}`, undefined, "DELETE"),
 };
 
+// --- uygulama araclari (calisma alani + tarayici komut kutusu) ---
+
+export type AppInboxItem = { id: string; action: string; url?: string; at: number };
+
+export const appsApi = {
+  workspace: (g: string, root: string) => yaz<{ ok: boolean; root: string }>(g, "/sakai/v1/apps/workspace", { root }),
+  workspaceAl: (g: string) => al<{ root: string }>(g, "/sakai/v1/apps/workspace"),
+  inbox: (g: string) => al<{ count: number; items: AppInboxItem[] }>(g, "/sakai/v1/apps/inbox"),
+};
+
 // --- thread kaydi ---
 
 export const threadApi = {

@@ -150,3 +150,81 @@ describe("akis", () => {
     expect(olaylar.some((e) => e.type === "error")).toBe(true);
   });
 });
+
+describe("arac dongusu (Sakai uygulamalari)", () => {
+  const aracliModel: ModelDef[] = [
+    { ref: "lmstudio/gemma-3-2b-it", provider: "lmstudio", native: "gemma-3-2b-it", caps: ["text", "stream", "tools"], tags: ["small"] },
+  ];
+  const arac = { name: "files_list", description: "list files", parameters: { type: "object", properties: {} } };
+
+  test("runOnce: arac cagrisi calisir, sonuc modele geri verilir, 2 cagri", async () => {
+    const govdeler: Record<string, unknown>[] = [];
+    let n = 0;
+    const f = (async (_u: string | URL | Request, init?: RequestInit) => {
+      govdeler.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      n++;
+      if (n === 1) {
+        return Response.json({
+          id: "r1",
+          choices: [{ message: { role: "assistant", content: null, tool_calls: [{ id: "c1", type: "function", function: { name: "files_list", arguments: '{"path":""}' } }] }, finish_reason: "tool_calls" }],
+          usage: { prompt_tokens: 5, completion_tokens: 2 },
+        });
+      }
+      return cevap("dosyalar: ui.tsx", 7, 3);
+    }) as unknown as typeof fetch;
+    const cagrilar: { ad: string; args: unknown }[] = [];
+    const r = await runOnce(
+      { ...deps(f, aracliModel), tools: [arac], runTool: async (ad, args) => { cagrilar.push({ ad, args }); return "ui.tsx\napp.tsx"; } },
+      temel,
+    );
+    expect(n).toBe(2);
+    expect(cagrilar).toEqual([{ ad: "files_list", args: { path: "" } }]);
+    expect(metin(r)).toBe("dosyalar: ui.tsx");
+    expect(r.usage).toEqual({ input: 12, output: 5 });
+    expect(Array.isArray(govdeler[0]?.tools)).toBe(true);
+    const ikinciMesajlar = govdeler[1]?.messages as { role: string; content: unknown }[];
+    expect(ikinciMesajlar.some((m) => m.role === "tool")).toBe(true);
+  });
+
+  test("runStream: arac turu sonrasi final metin akar, done bir kez", async () => {
+    let n = 0;
+    const f = (async () => {
+      n++;
+      if (n === 1) {
+        const sse =
+          'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c1","function":{"name":"files_list","arguments":"{}"}}]}}]}\n\n' +
+          'data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":4,"completion_tokens":2}}\n\n' +
+          "data: [DONE]\n\n";
+        return new Response(sse, { headers: { "content-type": "text/event-stream" } });
+      }
+      const sse =
+        'data: {"choices":[{"delta":{"content":"bitti"}}]}\n\n' +
+        'data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":6,"completion_tokens":1}}\n\n' +
+        "data: [DONE]\n\n";
+      return new Response(sse, { headers: { "content-type": "text/event-stream" } });
+    }) as unknown as typeof fetch;
+    let aracCagri = 0;
+    const olaylar = [];
+    for await (const ev of runStream(
+      { ...deps(f, aracliModel), tools: [arac], runTool: async () => { aracCagri++; return "ui.tsx"; } },
+      { ...temel, stream: true },
+    )) olaylar.push(ev);
+    expect(aracCagri).toBe(1);
+    expect(olaylar.filter((e) => e.type === "text").map((e) => (e as { text: string }).text).join("")).toBe("bitti");
+    expect(olaylar.filter((e) => e.type === "done").length).toBe(1);
+    expect(olaylar.filter((e) => e.type === "tool").length).toBeGreaterThan(0);
+  });
+
+  test("model tools yetenegi yoksa arac gonderilmez", async () => {
+    let govde: Record<string, unknown> = {};
+    const f = (async (_u: string | URL | Request, init?: RequestInit) => {
+      govde = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return cevap("duz cevap");
+    }) as unknown as typeof fetch;
+    let cagri = 0;
+    const r = await runOnce({ ...deps(f), tools: [arac], runTool: async () => { cagri++; return "x"; } }, temel);
+    expect(govde.tools).toBeUndefined();
+    expect(cagri).toBe(0);
+    expect(metin(r)).toBe("duz cevap");
+  });
+});

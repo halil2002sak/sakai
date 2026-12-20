@@ -263,6 +263,9 @@ export function ChatPane(props: {
           if (ev.phase === "start") {
             a.arac = ev.name ?? `araç ${ev.index}`;
             akisYay();
+          } else if (ev.phase === "end") {
+            a.arac = "";
+            akisYay();
           }
           propsRef.current.onEvent(`tool ${ev.phase}: ${ev.name ?? ev.index}`);
         } else if (ev.type === "done") {

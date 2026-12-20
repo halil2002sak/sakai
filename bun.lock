@@ -19,6 +19,7 @@
         "react-moveable": "^0.56.0",
       },
       "devDependencies": {
+        "@sakai/apps": "workspace:*",
         "@sakai/pipeline": "workspace:*",
         "@sakai/pools": "workspace:*",
         "@sakai/protocol": "workspace:*",
@@ -39,6 +40,7 @@
       "name": "@sakai/gateway",
       "version": "0.0.0",
       "dependencies": {
+        "@sakai/apps": "workspace:*",
         "@sakai/connect": "workspace:*",
         "@sakai/pools": "workspace:*",
         "@sakai/protocol": "workspace:*",
@@ -81,6 +83,13 @@
       "dependencies": {
         "@sakai/protocol": "workspace:*",
         "@sakai/util": "workspace:*",
+      },
+    },
+    "packages/apps": {
+      "name": "@sakai/apps",
+      "version": "0.0.0",
+      "dependencies": {
+        "@sakai/protocol": "workspace:*",
       },
     },
     "packages/connect": {
@@ -228,6 +237,8 @@
     "@sakai/adapter-google": ["@sakai/adapter-google@workspace:packages/adapter-google"],
 
     "@sakai/adapter-openai": ["@sakai/adapter-openai@workspace:packages/adapter-openai"],
+
+    "@sakai/apps": ["@sakai/apps@workspace:packages/apps"],
 
     "@sakai/connect": ["@sakai/connect@workspace:packages/connect"],
 

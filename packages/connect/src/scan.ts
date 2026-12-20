@@ -106,6 +106,7 @@ type LmModel = {
   type?: string;
   max_context_length?: number;
   loaded_context_length?: number;
+  capabilities?: string[];
 };
 
 /** LM Studio /api/v0/models: ayrintili yerel model listesi (llm + vlm; embeddings haric). */
@@ -128,6 +129,7 @@ async function lmStudioTara(p: ProviderTarama, key: string): Promise<ModelTarama
     if (tip === "vlm") tags.add("vision");
     const caps = new Set<Capability>(["text", "stream"]);
     if (tags.has("vision")) caps.add("image");
+    if (Array.isArray(d.capabilities) && d.capabilities.includes("tool_use")) caps.add("tools");
     const context = d.max_context_length || d.loaded_context_length || undefined;
     out.push({
       ref: `${p.id}/${id}`,
@@ -169,10 +171,10 @@ export async function tara(p: ProviderTarama, key: string): Promise<ModelTarama[
     }[];
   };
 
-  const kayit = new Map<string, { mod?: string[]; ctx?: number }>();
+  const kayit = new Map<string, { mod?: string[]; ctx?: number; arac?: boolean }>();
   for (const d of veri.data ?? []) {
     if (!d.id) continue;
-    kayit.set(d.id, { mod: d.modalities?.input, ctx: d.max_context_length || d.context_length });
+    kayit.set(d.id, { mod: d.modalities?.input, ctx: d.max_context_length || d.context_length, arac: d.capabilities?.tools?.supported });
   }
 
   const ids = (veri.data ?? [])
@@ -188,7 +190,8 @@ export async function tara(p: ProviderTarama, key: string): Promise<ModelTarama[
     const ek = EK[ref];
     const tags = ek?.tags ?? etiketler(id);
     const k = kayit.get(id);
-    const caps = modYetenek(k?.mod) ?? ek?.caps ?? yetenekler(id, tags);
+    const caps = [...(modYetenek(k?.mod) ?? ek?.caps ?? yetenekler(id, tags))];
+    if (k?.arac && !caps.includes("tools")) caps.push("tools");
     const context = k?.ctx || undefined;
     out.push({
       ref,

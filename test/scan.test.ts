@@ -9,7 +9,7 @@ const sunucu = Bun.serve({
     if (yol === "/api/v0/models") {
       return Response.json({
         data: [
-          { id: "gemma-3-2b-it", type: "llm", max_context_length: 4096, loaded_context_length: 4096, state: "loaded" },
+          { id: "gemma-3-2b-it", type: "llm", max_context_length: 4096, loaded_context_length: 4096, state: "loaded", capabilities: ["tool_use"] },
           { id: "qwen2.5-1.5b-instruct", type: "llm", max_context_length: 2048 },
           { id: "qwen2.5-vl-3b-instruct", type: "vlm", max_context_length: 8192 },
           { id: "text-embedding-nomic-embed-text-v1.5", type: "embeddings" },
@@ -47,6 +47,7 @@ describe("LM Studio tarama", () => {
     expect(kucuk.limits?.context).toBe(4096);
     expect(kucuk.caps).toContain("text");
     expect(kucuk.caps).toContain("stream");
+    expect(kucuk.caps).toContain("tools");
     const vl = liste.find((m) => m.native === "qwen2.5-vl-3b-instruct")!;
     expect(vl.caps).toContain("image");
   });

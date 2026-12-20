@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import {
   VARSAYILAN,
   anahtarAyarla,
+  appsApi,
   havuz,
   saglik,
   threadApi,
@@ -213,6 +214,39 @@ export function App() {
     window.addEventListener("mousedown", kapat);
     return () => window.removeEventListener("mousedown", kapat);
   }, [menuAcik]);
+
+  // calisma alani kokunu gateway'e bildir (uygulama araclari ayni klasorde calisir)
+  useEffect(() => {
+    const root = localStorage.getItem("sakai_klasor");
+    if (root) void appsApi.workspace(gateway, root).catch(() => {});
+  }, [gateway]);
+
+  // uygulama komut kutusu: LLM browser_open cagirinca Sakai Browser sekmesi ac
+  useEffect(() => {
+    if (!ai) return;
+    let iptal = false;
+    const calis = async () => {
+      try {
+        const r = await appsApi.inbox(gateway);
+        if (iptal) return;
+        for (const it of r.items) {
+          if (it.action === "browser.open" && it.url) {
+            const varOlan = sekmeler.find((s) => s.kind === "browser" && s.url === it.url);
+            if (varOlan) setAktifSekme(varOlan.id);
+            else siteAc(it.url);
+            olay(`app: browser ${it.url}`);
+          }
+        }
+      } catch {
+        /* gateway kapali olabilir */
+      }
+    };
+    const z = setInterval(() => void calis(), 2000);
+    return () => {
+      iptal = true;
+      clearInterval(z);
+    };
+  }, [gateway, ai, sekmeler]);
 
   useHotkeys({
     togglePalette: () => setPaletAcik((v) => !v),
@@ -695,7 +729,7 @@ export function App() {
         {aktif.kind === "files" && (
           <div className="panel">
             <ExploreShell ust={<span className="uk-baslik">{t("tab.files")}</span>} solGen={0} sagGen={0}>
-              <FilesView t={t} />
+              <FilesView t={t} gateway={gateway} />
             </ExploreShell>
           </div>
         )}

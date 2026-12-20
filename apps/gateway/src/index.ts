@@ -6,6 +6,9 @@ import { Sakai } from "@sakai/sdk";
 import type { Block, ModelDef, ProviderDef, SakaiRequest } from "@sakai/protocol";
 import { POOLS_DIR, loadPools } from "@sakai/pools";
 import { tara } from "@sakai/connect";
+import { existsSync, statSync } from "node:fs";
+import { resolve as yolResolve } from "node:path";
+import { appTools, toolDefinitions, type AppCtx, type AppInboxOgesi } from "@sakai/apps";
 import { Store } from "./store";
 
 const PORT = Number(process.env.PORT ?? 8520);
@@ -31,6 +34,50 @@ if (!pools.models.length) {
 const models: ModelDef[] = [];
 let sakai: Sakai;
 
+// --- uygulama araclari (LLM -> Sakai uygulamalari) ---
+const WORKSPACE_KANCA = `${POOLS_DIR}/workspace.json`;
+let workspaceRoot = process.cwd();
+try {
+  const j = (await Bun.file(WORKSPACE_KANCA).json()) as { root?: string };
+  if (typeof j.root === "string" && existsSync(j.root) && statSync(j.root).isDirectory()) workspaceRoot = yolResolve(j.root);
+} catch {}
+const appInbox: AppInboxOgesi[] = [];
+const aktivite: string[] = [];
+function kayit(satir: string) {
+  aktivite.push(`${new Date().toISOString().slice(11, 19)} ${satir}`);
+  if (aktivite.length > 300) aktivite.splice(0, aktivite.length - 300);
+}
+
+const appCtx: AppCtx = {
+  workspaceRoot: () => workspaceRoot,
+  store,
+  appInbox,
+  activity: () => aktivite.slice(-120),
+  info: () => ({
+    platform: process.platform,
+    providers: pools.providers.map((p) => p.id),
+    models: models.map((m) => ({ ref: m.ref, tags: m.tags ?? [], caps: m.caps })),
+  }),
+};
+const appAraclari = appTools(appCtx);
+const aracTanimlari = toolDefinitions(appAraclari);
+const aracHarita = new Map(appAraclari.map((t) => [t.name, t]));
+
+async function aracCalistir(ad: string, args: unknown): Promise<string> {
+  const t = aracHarita.get(ad);
+  if (!t) return `Bilinmeyen araç: ${ad}`;
+  kayit(`tool ${ad} ${JSON.stringify(args ?? {}).slice(0, 160)}`);
+  try {
+    const r = await t.run((args ?? {}) as Record<string, unknown>);
+    kayit(`tool ok ${ad} (${r.length} kr)`);
+    return r;
+  } catch (e) {
+    const m = e instanceof Error ? e.message : String(e);
+    kayit(`tool hata ${ad}: ${m}`);
+    return `Araç hatası (${ad}): ${m}`;
+  }
+}
+
 function modelleriKur() {
   models.length = 0;
   for (const m of pools.models) models.push({ ...m });
@@ -39,6 +86,9 @@ function modelleriKur() {
     models,
     keys: process.env as Record<string, string>,
     timeoutMs: 300_000,
+    tools: aracTanimlari,
+    runTool: aracCalistir,
+    maxToolRounds: 6,
   });
 }
 
@@ -401,6 +451,7 @@ async function cagri(req: Request): Promise<Response> {
   if (!istek.stream) {
     try {
       const cevap = await sakai.run(istek);
+      kayit(`call ${cevap.provider}/${cevap.native} ${Date.now() - t0}ms`);
       if (threadId) {
         if (regen) store.sonCevapSil(threadId);
         cevapKaydet(
@@ -433,6 +484,7 @@ async function cagri(req: Request): Promise<Response> {
           if (ev.type === "start") {
             provider = ev.provider;
             native = ev.native;
+            kayit(`stream ${provider}/${native}`);
           } else if (ev.type === "text") {
             metin += ev.text;
           }
@@ -604,6 +656,29 @@ export async function handle(req: Request): Promise<Response> {
         return json({ ok: store.sil(tid, kalici) });
       }
     }
+  }
+
+  // uygulama araclari: calisma alani + tarayici komut kutusu + arac listesi
+  if (yol === "/sakai/v1/apps/workspace") {
+    if (req.method === "GET") return json({ root: workspaceRoot });
+    if (req.method === "POST") {
+      const b = (await govde(req)) ?? {};
+      const root = String(b.root ?? "").trim();
+      if (!root || !existsSync(root) || !statSync(root).isDirectory()) {
+        return json({ code: "bad_request", message: "geçerli bir klasör yolu gerekli" }, 400);
+      }
+      workspaceRoot = yolResolve(root);
+      await dosyaYaz(WORKSPACE_KANCA, { root: workspaceRoot });
+      kayit(`workspace: ${workspaceRoot}`);
+      return json({ ok: true, root: workspaceRoot });
+    }
+  }
+  if (yol === "/sakai/v1/apps/inbox" && req.method === "GET") {
+    const items = appInbox.splice(0, appInbox.length);
+    return json({ count: items.length, items });
+  }
+  if (yol === "/sakai/v1/apps/tools" && req.method === "GET") {
+    return json({ count: aracTanimlari.length, tools: aracTanimlari.map((t) => ({ name: t.name, description: t.description })) });
   }
 
   // model havuzunu saglayicilardan yenile (LM Studio dahil)
