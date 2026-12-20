@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { FileIcon, FolderIcon, FolderOpenIcon, Plus, SaveIcon } from "./icons";
 import { MonacoEditor, dilBul } from "./MonacoEditor";
-import { Btn, IconBtn } from "./ui";
+import { Btn, Field, IconBtn, Input } from "./ui";
 import { winApi } from "./win";
 import { appsApi } from "./api";
 
@@ -17,6 +17,7 @@ export function FilesView({ t, gateway }: { t: (k: string) => string; gateway: s
   const [icerik, setIcerik] = useState("");
   const [kayitli, setKayitli] = useState("");
   const [hata, setHata] = useState("");
+  const [yeniAd, setYeniAd] = useState<string | null>(null);
 
   const kirli = secili !== "" && icerik !== kayitli;
 
@@ -51,6 +52,7 @@ export function FilesView({ t, gateway }: { t: (k: string) => string; gateway: s
     try {
       const p = await api.files.choose();
       if (!p) return;
+      if (kirli && !window.confirm(t("files.dirtyAsk"))) return;
       localStorage.setItem("sakai_klasor", p);
       setKok(p);
       setListe({});
@@ -66,8 +68,9 @@ export function FilesView({ t, gateway }: { t: (k: string) => string; gateway: s
     }
   }
 
-  async function dosyaAc(o: Oge) {
+  async function dosyaAc(o: Oge, zorla = false) {
     if (!api || o.klasor) return;
+    if (!zorla && kirli && o.yol !== secili && !window.confirm(t("files.dirtyAsk"))) return;
     try {
       const v = await api.files.read(o.yol);
       setSecili(o.yol);
@@ -90,16 +93,23 @@ export function FilesView({ t, gateway }: { t: (k: string) => string; gateway: s
     }
   }
 
-  async function yeniDosya() {
+  function yeniDosya() {
     if (!api) return;
     const oneri = secili ? `${secili.slice(0, secili.lastIndexOf("/") + 1)}yeni.txt` : "yeni.txt";
-    const ad = window.prompt(t("files.newAsk"), oneri);
-    if (!ad?.trim()) return;
+    setYeniAd(oneri);
+  }
+
+  async function yeniDosyaOlustur(ad: string) {
+    if (!api) return;
+    const yol = ad.trim().replace(/\\/g, "/");
+    if (!yol) return;
+    if (kirli && !window.confirm(t("files.dirtyAsk"))) return;
+    setYeniAd(null);
     try {
-      const yol = ad.trim().replace(/\\/g, "/");
       await api.files.yeni(yol);
       await yukle(yol.includes("/") ? yol.slice(0, yol.lastIndexOf("/")) : "");
-      await dosyaAc({ ad: yol.slice(yol.lastIndexOf("/") + 1), yol, klasor: false });
+      await dosyaAc({ ad: yol.slice(yol.lastIndexOf("/") + 1), yol, klasor: false }, true);
+      setHata("");
     } catch (e) {
       setHata((e as Error).message);
     }
@@ -149,6 +159,7 @@ export function FilesView({ t, gateway }: { t: (k: string) => string; gateway: s
   }
 
   return (
+    <>
     <div className="dosya">
       <aside className="dosya-yan">
         <div className="dosya-ust">
@@ -220,5 +231,48 @@ export function FilesView({ t, gateway }: { t: (k: string) => string; gateway: s
         {hata && <div className="dosya-hata">{hata}</div>}
       </section>
     </div>
+    {yeniAd !== null && (
+      <div
+        className="perde"
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) setYeniAd(null);
+        }}
+      >
+        <form
+          className="diyalog kucuk"
+          role="dialog"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void yeniDosyaOlustur(yeniAd);
+          }}
+          onMouseDown={(e) => e.stopPropagation()}
+        >
+          <h3>{t("files.new")}</h3>
+          <Field label={t("files.newAsk")}>
+            <Input
+              autoFocus
+              value={yeniAd}
+              spellCheck={false}
+              onChange={(e) => setYeniAd(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  setYeniAd(null);
+                }
+              }}
+            />
+          </Field>
+          <div className="diyalog-eylem">
+            <Btn type="button" onClick={() => setYeniAd(null)}>
+              {t("dialog.cancel")}
+            </Btn>
+            <Btn type="submit" variant="primary" disabled={!yeniAd.trim()}>
+              {t("files.create")}
+            </Btn>
+          </div>
+        </form>
+      </div>
+    )}
+    </>
   );
 }

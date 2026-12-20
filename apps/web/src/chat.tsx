@@ -43,7 +43,7 @@ const MesajSatir = memo(function MesajSatir(props: {
     void navigator.clipboard.writeText(yazi).then(() => {
       setKopyalandi(true);
       window.setTimeout(() => setKopyalandi(false), 1200);
-    });
+    }).catch(() => {});
   };
   const bekliyor = !yazi && !medya.length;
 
@@ -119,6 +119,7 @@ export function ChatPane(props: {
   const sonRef = useRef<HTMLDivElement | null>(null);
   const girdiRef = useRef<HTMLTextAreaElement | null>(null);
   const atlaRef = useRef<string | null>(null);
+  const gonderiliyorRef = useRef(false);
 
   // akış tamponu (state'i her token'da değil, kare başına bir kez güncelle)
   const akisRef = useRef<{ metin: string; arac: string; bas: number; model: string; meta?: CevapMeta } | null>(null);
@@ -303,7 +304,8 @@ export function ChatPane(props: {
 
   async function gonder() {
     const metin = girdi.trim();
-    if (!metin || mesgul) return;
+    if (!metin || mesgul || gonderiliyorRef.current) return;
+    gonderiliyorRef.current = true;
     const kullanici: Mesaj = {
       role: "user",
       content: [{ type: "text" as const, text: metin }],
@@ -312,7 +314,11 @@ export function ChatPane(props: {
     setGirdi("");
     yapistiRef.current = true;
     setAsagida(true);
-    await calistir(gecmis, kullanici);
+    try {
+      await calistir(gecmis, kullanici);
+    } finally {
+      gonderiliyorRef.current = false;
+    }
   }
 
   /** son kullanıcı mesajından yeniden üret (memoized satırdan çağrılır, kimliği sabit) */

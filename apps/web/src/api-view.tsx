@@ -94,6 +94,7 @@ export function ApiView(props: { gateway: string; acik: boolean; t: (k: string) 
   const ornek = [
     `curl ${base}/calls \\`,
     `  -H "content-type: application/json" \\`,
+    `  -H "authorization: Bearer YOUR_API_KEY" \\`,
     `  -d '{`,
     `    "version": "v1",`,
     `    "target": "auto",`,

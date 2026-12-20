@@ -29,9 +29,15 @@ export function useSekmeler(ai: boolean) {
 
   /** Tek örnekli sekmeler (settings/home/svg/dev…) var olanı aktive eder, yoksa açar. */
   const acTekil = useCallback((kind: SekmeKind) => {
-    setSekmeler((l) => (l.some((s) => s.kind === kind) ? l : [...l, { id: kind, kind } as Sekme]));
-    setAktifSekme(kind);
-  }, []);
+    const varOlan = sekmeler.find((s) => s.kind === kind);
+    if (varOlan) {
+      setAktifSekme(varOlan.id);
+      return;
+    }
+    const yeni = { id: kind, kind } as Sekme;
+    setSekmeler((l) => (l.some((s) => s.kind === kind) ? l : [...l, yeni]));
+    setAktifSekme(yeni.id);
+  }, [sekmeler]);
 
   const sekmeAc = useCallback((kind: SekmeKind, ek = "") => {
     if (!ai && (kind === "chat" || kind === "logs")) return;

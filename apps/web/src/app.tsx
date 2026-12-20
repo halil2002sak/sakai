@@ -362,19 +362,18 @@ export function App() {
 
   async function silOnay(id: string) {
     const ok = await T.sil(id);
-    if (ok) {
-      if (!arsiv) {
-        const kalan = sekmeler.filter((s) => !(s.kind === "chat" && s.threadId === id));
-        if (!kalan.length) {
-          const yeni: Sekme = { id: `chat-${kimlik()}`, kind: "chat", threadId: "" };
-          setSekmeler([yeni]);
-          setAktifSekme(yeni.id);
-        } else {
-          setSekmeler(kalan);
-          if (!kalan.some((s) => s.id === aktifSekme)) {
-            setAktifSekme(kalan[kalan.length - 1]!.id);
-          }
-        }
+    if (!ok) return;
+    const etkilenen = sekmeler.some((s) => s.kind === "chat" && s.threadId === id);
+    if (!etkilenen) return;
+    const kalan = sekmeler.filter((s) => !(s.kind === "chat" && s.threadId === id));
+    if (!kalan.length) {
+      const yeni: Sekme = { id: `chat-${kimlik()}`, kind: "chat", threadId: "" };
+      setSekmeler([yeni]);
+      setAktifSekme(yeni.id);
+    } else {
+      setSekmeler(kalan);
+      if (!kalan.some((s) => s.id === aktifSekme)) {
+        setAktifSekme(kalan[kalan.length - 1]!.id);
       }
     }
   }
@@ -553,8 +552,8 @@ export function App() {
                   onArsiv={setArsiv}
                   onOpen={(id) => { sohbetAc(id); }}
                   onNew={() => { sekmeAc("chat"); }}
-                  onDelete={(id) => { void threadApi.sil(gateway, id).then(() => threadlerYukle()).catch(() => {}); }}
-                  onRestore={(id) => { void threadApi.geriAl(gateway, id).then(() => threadlerYukle()).catch(() => {}); }}
+                  onDelete={(id) => { void oturumSil(id); }}
+                  onRestore={(id) => { void oturumGeriAl(id); }}
                   t={t}
                 />
               ) : null}>
@@ -729,21 +728,27 @@ export function App() {
           </div>
         )}
 
-        {aktif.kind === "files" && (
-          <div className="panel">
-            <ExploreShell ust={<span className="uk-baslik">{t("tab.files")}</span>} solGen={0} sagGen={0}>
-              <FilesView t={t} gateway={gateway} />
-            </ExploreShell>
-          </div>
-        )}
+        {sekmeler.map((s) => {
+          if (s.kind !== "files") return null;
+          return (
+            <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
+              <ExploreShell ust={<span className="uk-baslik">{t("tab.files")}</span>} solGen={0} sagGen={0}>
+                <FilesView t={t} gateway={gateway} />
+              </ExploreShell>
+            </div>
+          );
+        })}
 
-        {aktif.kind === "svg" && (
-          <div className="panel">
-            <CanvasShell>
-              <Editor t={t} />
-            </CanvasShell>
-          </div>
-        )}
+        {sekmeler.map((s) => {
+          if (s.kind !== "svg") return null;
+          return (
+            <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
+              <CanvasShell>
+                <Editor t={t} />
+              </CanvasShell>
+            </div>
+          );
+        })}
 
                 </div>
       </div>

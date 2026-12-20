@@ -152,7 +152,7 @@ function readBounds() {
 
 function saveBounds(win) {
   try {
-    const bounds = win.getNormalBounds();
+    const bounds = { ...win.getNormalBounds(), maximized: win.isMaximized() };
     fs.mkdirSync(app.getPath("userData"), { recursive: true });
     fs.writeFileSync(path.join(app.getPath("userData"), "window.json"), JSON.stringify(bounds));
   } catch {}
@@ -183,7 +183,7 @@ function writePrefs(next) {
 }
 
 function loginArgs() {
-  const args = [path.join(__dirname, "main.cjs")];
+  const args = PAKET ? [] : [path.join(__dirname, "main.cjs")];
   if (process.env.SAKAI_SANDBOX !== "1") args.push("--no-sandbox");
   return args;
 }
@@ -795,8 +795,18 @@ app.whenReady().then(() => {
         });
       }
       const dosyaKok = PAKET ? path.join(process.resourcesPath, "web") : path.join(KAYNAK, "apps", "web", "public");
-      const tam = path.normalize(path.join(dosyaKok, decodeURIComponent(yol)));
-      if (!tam.startsWith(path.normalize(dosyaKok))) return new Response("forbidden", { status: 403 });
+      let cozulenYol = "";
+      try {
+        cozulenYol = decodeURIComponent(yol);
+      } catch {
+        return new Response("bad request", { status: 400 });
+      }
+      const tam = path.normalize(path.join(dosyaKok, cozulenYol));
+      const kokN = path.normalize(dosyaKok);
+      const win = process.platform === "win32";
+      const tamK = win ? tam.toLowerCase() : tam;
+      const kokK = win ? kokN.toLowerCase() : kokN;
+      if (tamK !== kokK && !tamK.startsWith(kokK + path.sep)) return new Response("forbidden", { status: 403 });
       try {
         return new Response(fs.readFileSync(tam), {
           headers: { "content-type": tipOf(tam), ...(PAKET ? {} : { "cache-control": "no-store" }) },

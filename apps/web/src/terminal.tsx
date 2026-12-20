@@ -54,7 +54,7 @@ export function TerminalView(props: {
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(kap);
-    fit.fit();
+    try { fit.fit(); } catch { /* gizli panel / kucuk gecis */ }
     termRef.current = term;
     fitRef.current = fit;
 

@@ -16,6 +16,7 @@ export function EnginePanel(props: { gateway: string; onChanged?: () => void; t:
   const { t, gateway } = props;
   const [durum, setDurum] = useState<EngineStatus | null>(null);
   const [hata, setHata] = useState("");
+  const [baglantiHata, setBaglantiHata] = useState("");
   const [repo, setRepo] = useState("nvidia/NVIDIA-Nemotron-3.5-Bolt-E2B-2GB");
   const [dosyalar, setDosyalar] = useState<{ path: string; size: number }[]>([]);
   const [arama, setArama] = useState("");
@@ -32,10 +33,10 @@ export function EnginePanel(props: { gateway: string; onChanged?: () => void; t:
     try {
       const d = await engineApi.durum(gateway);
       setDurum(d);
-      setHata("");
+      setBaglantiHata("");
       return d;
     } catch (e) {
-      setHata((e as Error).message);
+      setBaglantiHata((e as Error).message);
       return null;
     }
   }
@@ -57,15 +58,23 @@ export function EnginePanel(props: { gateway: string; onChanged?: () => void; t:
     if (!durum) return;
     const s = `${durum.server.state}|${durum.server.alias ?? ""}`;
     if (s !== oncekiDurum.current) {
-      if (oncekiDurum.current && durum.server.state === "running") props.onChanged?.();
       oncekiDurum.current = s;
+      // her durum degisiminde (running, stopped, error) model listesini tazele
+      props.onChanged?.();
     }
     const i = `${durum.indirme?.durum ?? ""}|${durum.indirme?.yol ?? ""}`;
     if (i !== oncekiIndirme.current) {
-      if (oncekiIndirme.current && durum.indirme?.durum === "bitti") props.onChanged?.();
       oncekiIndirme.current = i;
+      if (durum.indirme?.durum === "bitti") props.onChanged?.();
     }
   }, [durum]);
+
+  // kayitli model artik diskte yoksa ilk mevcut modele dus
+  useEffect(() => {
+    const liste = durum?.modeller ?? [];
+    if (!liste.length) return;
+    if (!liste.some((m) => m.id === model)) setModel(liste[0]!.id);
+  }, [durum?.modeller, model]);
 
   async function calistir(ad: string, is: () => Promise<unknown>) {
     if (mesgul) return;
@@ -73,7 +82,12 @@ export function EnginePanel(props: { gateway: string; onChanged?: () => void; t:
     setHata("");
     try {
       await is();
-      await yenile();
+      const d = await yenile();
+      if (ad === "save" && d) {
+        setCtx(d.config.ctx);
+        setNgl(d.config.gpuLayers);
+        setPort(d.config.port);
+      }
     } catch (e) {
       setHata((e as Error).message);
     } finally {
@@ -102,6 +116,9 @@ export function EnginePanel(props: { gateway: string; onChanged?: () => void; t:
   const indirme = durum?.indirme;
   const kurulu = durum?.runtime?.installed === true;
   const modeller = durum?.modeller ?? [];
+  const ctxListe = [2048, 4096, 8192, 16384, 32768, 65536];
+  if (ctx > 0 && !ctxListe.includes(ctx)) ctxListe.push(ctx);
+  ctxListe.sort((a, b) => a - b);
 
   return (
     <div className="motor">
@@ -142,6 +159,7 @@ export function EnginePanel(props: { gateway: string; onChanged?: () => void; t:
       </div>
 
       {hata && <div className="test-not kotu">{hata}</div>}
+      {baglantiHata && !hata && <div className="test-not kotu">{baglantiHata}</div>}
       {sunucu?.state === "error" && sunucu.hata && <div className="test-not kotu">{sunucu.hata}</div>}
 
       {/* Motor (llama.cpp) */}
@@ -159,7 +177,7 @@ export function EnginePanel(props: { gateway: string; onChanged?: () => void; t:
             <Btn
               variant="default"
               size="sm"
-              disabled={kurulum?.aktif || mesgul !== ""}
+              disabled={kurulum?.aktif || mesgul !== "" || calisiyor || basliyor}
               onClick={() => void calistir("rt-vulkan", () => engineApi.runtime(gateway, "vulkan"))}
             >
               {kurulum?.aktif ? t("engine.installing") : t("engine.installVulkan")}
@@ -167,7 +185,7 @@ export function EnginePanel(props: { gateway: string; onChanged?: () => void; t:
             <Btn
               variant="ghost"
               size="sm"
-              disabled={kurulum?.aktif || mesgul !== ""}
+              disabled={kurulum?.aktif || mesgul !== "" || calisiyor || basliyor}
               onClick={() => void calistir("rt-cpu", () => engineApi.runtime(gateway, "cpu"))}
             >
               {t("engine.installCpu")}
@@ -203,7 +221,7 @@ export function EnginePanel(props: { gateway: string; onChanged?: () => void; t:
           </Field>
           <Field label={t("engine.ctx")} hint={t("engine.ctxHint")}>
             <Select value={String(ctx)} onChange={(e) => setCtx(Number(e.target.value))} disabled={calisiyor || basliyor}>
-              {[2048, 4096, 8192, 16384, 32768, 65536].map((n) => (
+              {ctxListe.map((n) => (
                 <option key={n} value={n}>
                   {n} ({(n / 1024).toFixed(0)}k)
                 </option>
@@ -241,7 +259,7 @@ export function EnginePanel(props: { gateway: string; onChanged?: () => void; t:
         <b>{t("engine.hfTitle")}</b>
         <p className="grup-not">{t("engine.hfHint")}</p>
         <div className="motor-hf-satir">
-          <Input value={repo} spellCheck={false} onChange={(e) => setRepo(e.target.value)} placeholder="sahip/model-GGUF" />
+          <Input value={repo} spellCheck={false} onChange={(e) => { setRepo(e.target.value); setDosyalar([]); }} placeholder="sahip/model-GGUF" />
           <Btn variant="default" size="sm" disabled={mesgul !== "" || indirme?.aktif} onClick={() => void dosyaGetir()}>
             {t("engine.hfFiles")}
           </Btn>
@@ -265,7 +283,7 @@ export function EnginePanel(props: { gateway: string; onChanged?: () => void; t:
         {aramaSonuc.length > 0 && (
           <div className="motor-dosyalar">
             {aramaSonuc.map((x) => (
-              <button key={x.id} type="button" className="motor-dosya" onClick={() => setRepo(x.id)} title={t("engine.hfUse")}>
+              <button key={x.id} type="button" className="motor-dosya" onClick={() => { setRepo(x.id); setDosyalar([]); }} title={t("engine.hfUse")}>
                 <span className="mono">{x.id}</span>
                 <small>↓ {x.downloads}</small>
               </button>

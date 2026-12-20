@@ -32,7 +32,7 @@ export const Markdown = memo(function Markdown({ text, t }: { text: string; t: (
           window.setTimeout(() => {
             btn.textContent = t("md.copy");
           }, 1200);
-        });
+        }).catch(() => {});
       };
       pre.appendChild(btn);
     });
