@@ -11,9 +11,9 @@
         "tools"
       ],
       "tags": [
+        "local",
         "small",
-        "fast",
-        "local"
+        "fast"
       ],
       "limits": {
         "context": 65536

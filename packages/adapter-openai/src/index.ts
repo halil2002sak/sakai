@@ -153,7 +153,10 @@ export const openai: Adapter = {
       messages: messagesOf(req, mediaStyle(cfg)),
       ...paramsOf(req.params, model),
     };
-    if (req.stream) body.stream = true;
+    if (req.stream) {
+      body.stream = true;
+      body.stream_options = { include_usage: true };
+    }
     if (req.tools?.length) body.tools = toolsOf(req.tools);
     const ch = choiceOf(req.toolChoice);
     if (ch !== undefined) body.tool_choice = ch;

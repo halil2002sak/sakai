@@ -134,13 +134,20 @@ describe("akis", () => {
       'data: {"choices":[{"delta":{"content":"haba"}}]}\n\n' +
       'data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2}}\n\n' +
       "data: [DONE]\n\n";
-    const f = (async () => new Response(sse, { headers: { "content-type": "text/event-stream" } })) as unknown as typeof fetch;
+    let istekGovde: Record<string, unknown> = {};
+    const f = (async (_u: string | URL | Request, init?: RequestInit) => {
+      istekGovde = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return new Response(sse, { headers: { "content-type": "text/event-stream" } });
+    }) as unknown as typeof fetch;
     const olaylar = [];
     for await (const ev of runStream(deps(f), { ...temel, stream: true })) olaylar.push(ev);
     const metinler = olaylar.filter((e) => e.type === "text").map((e) => (e as { text: string }).text).join("");
     expect(metinler).toBe("merhaba");
     expect(olaylar.filter((e) => e.type === "done").length).toBe(1);
     expect(olaylar[0]?.type).toBe("start");
+    expect(istekGovde.stream_options).toEqual({ include_usage: true });
+    const done = olaylar.find((e) => e.type === "done") as { usage: { input: number; output: number } };
+    expect(done.usage).toEqual({ input: 3, output: 2 });
   });
 
   test("hata olayi doner", async () => {
