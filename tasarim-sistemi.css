@@ -1,0 +1,4186 @@
+/* ==========================================================================
+   SAKAI — TASARIM SISTEMI / DESIGN SYSTEM (tek dosya CSS referansi)
+   Kaynak: apps/web/src/styles/app.css + legacy-tw.css + src/theme.ts
+   Derlenmis kurallardan (public/style.css) sadelestirilerek cikarilmistir.
+   Not: Uygulama tema degiskenlerini JS ile :root'a yazar; burada onizleme icin
+   [data-theme="graphite|slate|paper"] secicileri kullanilmistir.
+   KURAL: Golge YOKTUR (box-shadow / text-shadow / drop-shadow kullanilmaz).
+         Derinlik ve ayrim renk, cizgi (border) ve panel tonlariyla verilir.
+
+   TASARIM DILI (ozet):
+   - Koyu varsayilan "Graphite"; alternatif "Slate" (mavi-gri koyu) ve "Paper" (acik).
+     Uygulamada tema degiskenleri JS ile :root'a yazilir; bu dosyada [data-theme] ile
+     onizlenebilir (html data-theme="paper" gibi).
+   - 3 katmanli yuzey hiyerarsisi: --bg < --panel < --panel-2 < --panel-3.
+   - 1px cizgiler (--line / --line-2) ayrimi tasir; golge yok.
+   - Tipografi: 13px govde / 1.55 satir; basliklar 10-11px uppercase letter-spacing 1px
+     (bolum etiketleri), mono 9.5-11.5px (kod, sayac, ref).
+   - Kose: kucuk 6-7px (buton/girdi), orta 10px (kart), buyuk 14-16px (panel, composer).
+   - Olculer: baslik cubugu 48px, ikon rayi 52px, durum cubugu 28-34px;
+     sohbet okuma kolonu 780px; composer yaricap 16px.
+   - Ikonlar: lucide-react, stroke 2, boyut 12-16px; butonlar 28-30px kare.
+   - Dil: Turkce + Ingilizce (i18n); sinif adlari Turkce kisaltmalar (btn, ayar, mesaj...).
+
+   Bu dosyadaki kurallar derlenmis CSS'ten sirasi korunarak alinmistir; ayni sinif
+   birkac kez gecebilir (eski + yeni surum) — sonraki kural oncekini ezer.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1) TEMA DEGISKENLERI (tokens)
+   --bg / --bg-2          : zemin katmanlari
+   --panel / -2 / -3      : panel yuzeyleri (kart, bolum, ic ice)
+   --line / --line-2      : ayirici cizgiler (ince / belirgin)
+   --text / --muted / --faint : metin hiyerarsisi
+   --accent / --accent-soft   : vurgu rengi / yumusak vurgu
+   --ok / --bad / --warn  : durum renkleri (+ -bg / -line varyantlari)
+   --r-sm/md/lg           : kose yaricaplari (7 / 10 / 14px)
+   --mono                 : monospace yazi tipi
+   -------------------------------------------------------------------------- */
+:root,
+[data-theme="graphite"] {
+  --bg: #050505;
+  --bg-2: #0a0a0b;
+  --panel: #0c0c0e;
+  --panel-2: #111114;
+  --panel-3: #17171b;
+  --line: #1e1e22;
+  --line-2: #2a2a30;
+  --text: #ececef;
+  --muted: #8b8b93;
+  --faint: #5f5f68;
+  --accent: #b9b9c2;
+  --accent-soft: #2a2a33;
+  --ok: #6fd08c;
+  --bad: #ff7b72;
+  --warn: #e3b341;
+  --ok-bg: #12241a;
+  --ok-line: #24452f;
+  --bad-bg: #241315;
+  --bad-line: #4a2027;
+  --danger-bg: #2a1a1c;
+  --danger-solid: #8a2424;
+  --scroll: #272d36;
+  --scroll-hover: #333a45;
+  --r-sm: 7px; --r-md: 10px; --r-lg: 14px;
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+[data-theme="slate"] {
+  --bg: #080a0e;
+  --bg-2: #0b0e13;
+  --panel: #0d1117;
+  --panel-2: #121821;
+  --panel-3: #18202b;
+  --line: #1d2634;
+  --line-2: #2a3648;
+  --text: #e6ebf3;
+  --muted: #93a0b4;
+  --faint: #647184;
+  --accent: #a9bcd8;
+  --accent-soft: #243044;
+  --ok: #6fd08c;
+  --bad: #ff8a80;
+  --warn: #e3b341;
+  --ok-bg: #12241a;
+  --ok-line: #24452f;
+  --bad-bg: #2a1518;
+  --bad-line: #52242a;
+  --danger-bg: #2b1a1d;
+  --danger-solid: #8a2424;
+  --scroll: #2a3546;
+  --scroll-hover: #38475d;
+  color-scheme: dark;
+}
+[data-theme="paper"] {
+  --bg: #f3f3ef;
+  --bg-2: #ecece6;
+  --panel: #fbfbf8;
+  --panel-2: #f6f6f1;
+  --panel-3: #eaeae3;
+  --line: #deded4;
+  --line-2: #c9c9be;
+  --text: #1b1b19;
+  --muted: #5c5c55;
+  --faint: #8a8a80;
+  --accent: #2b2b27;
+  --accent-soft: #e2e2d8;
+  --ok: #2f7d4a;
+  --bad: #b3261e;
+  --warn: #8a6100;
+  --ok-bg: #e3f2e8;
+  --ok-line: #bfdccb;
+  --bad-bg: #f8e4e2;
+  --bad-line: #e6c3bf;
+  --danger-bg: #f7e3e1;
+  --danger-solid: #b3261e;
+  --scroll: #c9c9be;
+  --scroll-hover: #b5b5a8;
+  color-scheme: light;
+}
+
+/* --------------------------------------------------------------------------
+   2) TEMEL (base / reset)
+   -------------------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #kok { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.55 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+/* ==========================================================================
+   TEMEL / YARDIMCI SINIFLAR
+   ========================================================================== */
+.mono {
+  font-family:var(--font-mono);
+  font-size:11px;
+}
+.kucuk {
+  color:var(--muted);
+  font-size:10.5px;
+}
+.esnek {
+  flex:1;
+}
+.seg {
+  border:1px solid var(--line);
+  background:var(--bg-2);
+  border-radius:8px;
+  gap:2px;
+  padding:2px;
+  display:inline-flex;
+}
+.seg button {
+  border-style:var(--tw-border-style);
+  --tw-leading:1.3;
+  color:var(--muted);
+  background-color:#0000;
+  border-width:0;
+  border-radius:6px;
+  padding:3px 8px;
+  font-size:11px;
+  line-height:1.3;
+}
+.seg button:hover {
+  color:var(--text);
+}
+.seg button.on {
+  background-color:var(--panel-3);
+  color:var(--text);
+}
+.seg.sm button {
+  padding:2px 6px;
+  font-size:10px;
+}
+.seg.sm {
+  padding:1.5px;
+}
+.sw {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line-2);
+  background-color:var(--panel-3);
+  border-radius:999px;
+  flex:none;
+  width:30px;
+  height:17px;
+  padding:0;
+  position:relative;
+}
+.sw .sw-nokta {
+  background-color:var(--muted);
+  border-radius:50%;
+  width:11px;
+  height:11px;
+  transition:transform .16s,background .16s;
+  position:absolute;
+  top:2px;
+  left:2px;
+}
+.sw.on {
+  border-color:var(--line-2);
+  background-color:var(--accent-soft);
+}
+.sw.on .sw-nokta {
+  background-color:var(--text);
+  transform:translate(13px);
+}
+.chip {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line);
+  font-family:var(--font-mono);
+  white-space:nowrap;
+  color:var(--muted);
+  border-radius:999px;
+  padding:0 6px;
+  font-size:9.5px;
+}
+.chip.soluk {
+  color:var(--faint);
+}
+.chip.tehlike {
+  border-color:var(--bad-line);
+  color:var(--bad);
+}
+.btn:disabled,.seg button:disabled,.sw:disabled {
+  opacity:.45;
+  cursor:default;
+}
+
+/* ==========================================================================
+   BUTONLAR & GIRDI
+   ========================================================================== */
+.komut {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line);
+  color:var(--muted);
+  background-color:#0000;
+  border-radius:999px;
+  justify-self:center;
+  align-items:center;
+  gap:10px;
+  padding:4px 6px 4px 12px;
+  font-size:11.5px;
+  display:inline-flex;
+}
+.komut:hover {
+  border-color:var(--line-2);
+  background:var(--panel-2);
+  color:var(--text);
+}
+.kbd {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line-2);
+  background-color:var(--bg-2);
+  font-family:var(--font-mono);
+  --tw-leading:1.4;
+  color:var(--faint);
+  border-radius:4px;
+  padding:0 4px;
+  font-size:9.5px;
+  line-height:1.4;
+}
+.gonder {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--text);
+  background-color:var(--text);
+  --tw-font-weight:var(--font-weight-semibold);
+  min-width:34px;
+  height:30px;
+  font-size:12px;
+  font-weight:var(--font-weight-semibold);
+  color:var(--bg);
+  border-radius:8px;
+  justify-content:center;
+  align-items:center;
+  gap:6px;
+  padding:0 9px;
+  display:inline-flex;
+}
+.gonder:hover {
+  background:#fff;
+}
+.gonder:disabled {
+  opacity:.45;
+  cursor:default;
+}
+.girdi {
+  border-radius:var(--r-sm);
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line-2);
+  background-color:var(--bg-2);
+  width:100%;
+  font-family:var(--font-mono);
+  outline:none;
+  padding:7px 9px;
+  font-size:11.5px;
+}
+.ikon,.komut,.oturum,.palet-satir,.genis-btn,.gonder {
+  transition:background .14s,border-color .14s,color .14s;
+}
+.btn {
+  border:1px solid var(--line-2);
+  background:var(--panel-3);
+  height:28px;
+  color:var(--text);
+  white-space:nowrap;
+  border-radius:7px;
+  justify-content:center;
+  align-items:center;
+  gap:6px;
+  padding:0 12px;
+  font-size:11.5px;
+  display:inline-flex;
+}
+.btn:hover:not(:disabled) {
+  border-color:var(--line-2);
+  background:var(--panel-2);
+}
+.btn.ghost {
+  border-color:var(--line);
+  color:var(--muted);
+  background-color:#0000;
+}
+.btn.ghost:hover:not(:disabled) {
+  background:var(--panel-2);
+  border-color:var(--line-2);
+  color:var(--text);
+}
+.btn.primary {
+  border-color:var(--text);
+  background-color:var(--text);
+  --tw-font-weight:var(--font-weight-semibold);
+  font-weight:var(--font-weight-semibold);
+  color:var(--bg);
+}
+.btn.primary:hover:not(:disabled) {
+  background:#fff;
+  border-color:#fff;
+}
+.btn.danger {
+  border-color:var(--line);
+  color:var(--muted);
+  background-color:#0000;
+}
+.btn.mini {
+  height:24px;
+  padding:0 8px;
+  font-size:10.5px;
+}
+.girdi:disabled {
+  opacity:.6;
+  cursor:default;
+}
+.ui-btn {
+  border:1px solid var(--line-2);
+  background:var(--panel-3);
+  height:28px;
+  color:var(--text);
+  white-space:nowrap;
+  cursor:pointer;
+  border-radius:7px;
+  justify-content:center;
+  align-items:center;
+  gap:6px;
+  padding:0 12px;
+  font-size:11.5px;
+  transition:background .12s,color .12s,border-color .12s;
+  display:inline-flex;
+}
+.ui-btn:hover:not(:disabled) {
+  background:var(--panel-2);
+}
+.ui-btn:hover:not(:disabled) {
+  border-color:var(--line-2);
+}
+.ui-btn:active:not(:disabled) {
+  background:var(--panel-2);
+}
+.ui-btn:focus-visible {
+  outline:2px solid var(--accent);
+}
+.ui-btn:focus-visible {
+  outline-offset:1px;
+}
+.ui-btn:disabled {
+  opacity:.45;
+  cursor:default;
+}
+.ui-btn[data-variant=ghost] {
+  border-color:var(--line);
+  color:var(--muted);
+  background:0 0;
+}
+.ui-btn[data-variant=ghost]:hover:not(:disabled) {
+  background:var(--panel-2);
+  border-color:var(--line-2);
+  color:var(--text);
+}
+.ui-btn[data-variant=primary],.ui-btn[data-variant=accent] {
+  background:var(--accent);
+  border-color:var(--accent);
+  color:var(--bg);
+  font-weight:600;
+}
+.ui-btn[data-variant=primary]:hover:not(:disabled),.ui-btn[data-variant=accent]:hover:not(:disabled) {
+  background:var(--accent);
+}
+.ui-btn[data-variant=primary]:hover:not(:disabled),.ui-btn[data-variant=accent]:hover:not(:disabled) {
+  border-color:var(--accent);
+}
+.ui-btn[data-variant=danger] {
+  border-color:var(--line);
+  color:var(--muted);
+  background:0 0;
+}
+.ui-btn[data-variant=danger]:hover:not(:disabled) {
+  background:var(--danger-bg);
+  border-color:var(--bad-line);
+  color:var(--bad);
+}
+.ui-btn[data-variant=on] {
+  background:var(--panel-3);
+  border-color:var(--line-2);
+  color:var(--text);
+}
+.ui-btn[data-size=sm] {
+  border-radius:6px;
+  gap:4px;
+  height:24px;
+  padding:0 8px;
+  font-size:10.5px;
+}
+.ui-btn[data-size=lg] {
+  border-radius:8px;
+  height:32px;
+  padding:0 14px;
+  font-size:12px;
+}
+.ui-btn[data-square="1"] {
+  width:28px;
+  padding:0;
+}
+.ui-btn[data-square="1"][data-size=sm] {
+  width:24px;
+}
+.ui-iconbtn {
+  width:28px;
+  height:28px;
+  color:var(--muted);
+  cursor:pointer;
+  background:0 0;
+  border:1px solid #0000;
+  border-radius:7px;
+  place-items:center;
+  transition:background .12s,color .12s,border-color .12s;
+  display:inline-grid;
+}
+.ui-iconbtn:hover:not(:disabled) {
+  background:var(--panel-3);
+  color:var(--text);
+}
+.ui-iconbtn[data-on="1"] {
+  background:var(--accent);
+}
+.ui-iconbtn[data-on="1"] {
+  border-color:var(--accent);
+}
+.ui-iconbtn[data-on="1"] {
+  color:var(--text);
+}
+.ui-iconbtn:disabled {
+  opacity:.35;
+  cursor:default;
+}
+.ui-iconbtn:focus-visible {
+  outline:2px solid var(--accent);
+}
+.ui-iconbtn:focus-visible {
+  outline-offset:1px;
+}
+.ui-input {
+  border:1px solid var(--line-2);
+  background:var(--bg-2);
+  width:100%;
+  height:28px;
+  color:var(--text);
+  border-radius:6px;
+  outline:none;
+  padding:0 9px;
+  font-size:11.5px;
+  transition:border-color .12s,background .12s;
+}
+.ui-input::placeholder {
+  color:var(--faint);
+}
+.ui-input:hover {
+  border-color:var(--line-2);
+}
+.ui-input:focus {
+  border-color:var(--accent);
+  background:var(--panel);
+}
+.ui-input:disabled {
+  opacity:.55;
+  cursor:default;
+}
+.ui-input[data-size=sm] {
+  height:24px;
+  padding:0 7px;
+  font-size:11px;
+}
+.btn {
+  border:1px solid var(--line-2);
+  background:var(--panel-3);
+  height:28px;
+  color:var(--text);
+  white-space:nowrap;
+  cursor:pointer;
+  border-radius:7px;
+  justify-content:center;
+  align-items:center;
+  gap:6px;
+  padding:0 12px;
+  font-size:11.5px;
+  transition:background .12s,color .12s,border-color .12s;
+  display:inline-flex;
+}
+.btn:hover:not(:disabled) {
+  background:var(--panel-2);
+}
+.btn.ghost {
+  border-color:var(--line);
+  color:var(--muted);
+  background:0 0;
+}
+.btn.ghost:hover:not(:disabled) {
+  background:var(--panel-2);
+  color:var(--text);
+}
+.btn.primary {
+  background:var(--accent);
+  border-color:var(--accent);
+  color:var(--bg);
+  font-weight:600;
+}
+.btn.danger {
+  border-color:var(--line);
+  color:var(--muted);
+  background:0 0;
+}
+.btn.danger:hover:not(:disabled) {
+  background:var(--danger-bg);
+  border-color:var(--bad-line);
+  color:var(--bad);
+}
+.btn.mini {
+  border-radius:6px;
+  height:24px;
+  padding:0 8px;
+  font-size:10.5px;
+}
+.btn:disabled {
+  opacity:.45;
+  cursor:default;
+}
+.girdi {
+  border:1px solid var(--line-2);
+  background:var(--bg-2);
+  width:100%;
+  color:var(--text);
+  border-radius:6px;
+  outline:none;
+  padding:7px 9px;
+  font-size:11.5px;
+}
+.girdi:focus {
+  border-color:var(--accent);
+}
+
+/* ==========================================================================
+   KABUK (baslik + ray + panel + durum cubugu)
+   ========================================================================== */
+.uygulama {
+  background:var(--bg);
+  grid-template-rows:48px 1fr 28px;
+  height:100vh;
+  display:grid;
+}
+.ust {
+  background-color:var(--panel);
+  border-bottom:1px solid var(--line);
+  grid-template-columns:auto 1fr auto;
+  align-items:center;
+  gap:12px;
+  padding:0 10px;
+  display:grid;
+}
+.durum {
+  border-top:1px solid var(--line);
+  background:var(--panel);
+  color:var(--faint);
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:12px;
+  padding:0 12px;
+  font-size:10.5px;
+  display:grid;
+}
+.durum-sol,.durum-sag {
+  align-items:center;
+  gap:7px;
+  min-width:0;
+  display:flex;
+}
+.durum-sag {
+  justify-content:flex-end;
+}
+.durum-orta {
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  color:var(--muted);
+  overflow:hidden;
+}
+.durum-orta {
+  color:var(--muted);
+  align-items:center;
+  gap:6px;
+  display:flex;
+}
+.durum-mod {
+  color:var(--faint);
+  border-left:1px solid var(--line);
+  align-items:center;
+  gap:5px;
+  margin-left:2px;
+  padding-left:6px;
+  display:inline-flex;
+}
+.uygulama {
+  background:var(--bg);
+  grid-template-rows:40px 1fr 30px;
+  grid-template-columns:1fr;
+  height:100vh;
+  display:grid;
+  position:relative;
+}
+.baslik {
+  background-color:var(--panel);
+  border-bottom:1px solid var(--line);
+  -webkit-app-region:drag;
+  grid-area:1/1;
+  align-items:stretch;
+  min-width:0;
+  display:flex;
+}
+.baslik button,.baslik .sekme,.baslik .sekme-ekle-kap,.baslik-sag {
+  -webkit-app-region:no-drag;
+}
+.baslik-sekmeler {
+  flex:0 auto;
+  align-items:flex-end;
+  gap:2px;
+  min-width:0;
+  padding:0 8px;
+  display:flex;
+  overflow:auto hidden;
+}
+.baslik-sekmeler::-webkit-scrollbar {
+  height:0;
+}
+.baslik-sag {
+  align-items:center;
+  margin-left:auto;
+  padding-right:6px;
+  display:flex;
+}
+.pencere {
+  align-items:center;
+  gap:2px;
+  display:flex;
+  position:relative;
+}
+.pencere-grup {
+  opacity:0;
+  gap:2px;
+  max-width:0;
+  transition:max-width .18s,opacity .18s;
+  display:flex;
+  overflow:hidden;
+}
+.pencere.acik .pencere-grup {
+  opacity:1;
+  max-width:96px;
+}
+.pencere-tek {
+  border-style:var(--tw-border-style);
+  width:28px;
+  height:24px;
+  color:var(--muted);
+  background-color:#0000;
+  border-width:1px;
+  border-color:#0000;
+  border-radius:6px;
+  place-items:center;
+  padding:0;
+  display:grid;
+}
+.pencere-tek svg {
+  transition:opacity .15s;
+}
+.pencere.acik .pencere-tek {
+  background-color:var(--panel-3);
+  color:var(--text);
+}
+.pencere-tek:hover,.pencere.acik .pencere-tek {
+  background:var(--panel-3);
+  color:var(--text);
+}
+.pencere-grup button {
+  border-style:var(--tw-border-style);
+  width:28px;
+  height:24px;
+  color:var(--muted);
+  background-color:#0000;
+  border-width:0;
+  border-radius:5px;
+  place-items:center;
+  padding:0;
+  display:grid;
+}
+.pencere-grup button:hover {
+  background:var(--panel-3);
+  color:var(--text);
+}
+.pencere-grup button.kapat:hover {
+  background:var(--danger-solid);
+  color:#fff;
+}
+.icerik {
+  min-width:0;
+  min-height:0;
+  display:flex;
+}
+.panel {
+  flex-direction:column;
+  flex:1;
+  min-width:0;
+  min-height:0;
+  display:flex;
+}
+.panel.gizli {
+  display:none;
+}
+.panel>.sohbet {
+  flex:1;
+  min-height:0;
+}
+.durum {
+  grid-area:3/1;
+  grid-template-columns:1fr auto 1fr;
+}
+.baslik-marka {
+  cursor:pointer;
+  border-style:var(--tw-border-style);
+  color:var(--text);
+  border-width:0;
+  border-right:1px solid var(--line);
+  font:inherit;
+  appearance:none;
+  background-color:#0000;
+  align-items:center;
+  padding:0 16px;
+  display:flex;
+}
+.baslik-marka:hover {
+  background:var(--panel-2);
+}
+.durum-nokta {
+  border-style:var(--tw-border-style);
+  background-color:#0000;
+  border-width:0;
+  border-radius:6px;
+  justify-content:center;
+  align-items:center;
+  width:26px;
+  height:22px;
+  margin-left:4px;
+  display:inline-flex;
+}
+.durum-nokta:hover {
+  background:var(--panel-3);
+}
+.durum-menu-kap {
+  align-self:stretch;
+  align-items:center;
+  display:flex;
+  position:relative;
+}
+.durum-kisi {
+  border-style:var(--tw-border-style);
+  height:22px;
+  color:var(--muted);
+  background-color:#0000;
+  border-width:0;
+  border-radius:6px;
+  align-items:center;
+  gap:5px;
+  padding:0 8px;
+  font-size:11.5px;
+  display:inline-flex;
+}
+.durum-kisi:hover {
+  background:var(--panel-3);
+  color:var(--text);
+}
+.durum-kisi-ad {
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  max-width:150px;
+  overflow:hidden;
+}
+.durum-menu {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-bottom-style:var(--tw-border-style);
+  border-bottom-width:0;
+  border-color:var(--line-2);
+  background-color:var(--panel);
+  z-index:40;
+  border-radius:10px 10px 0 0;
+  width:210px;
+  padding:6px 4px;
+  position:absolute;
+  bottom:calc(100% + 2px);
+  right:0;
+}
+.durum-kisi[aria-expanded=true] {
+  background:var(--panel-3);
+  color:var(--text);
+}
+.durum-menu-bas {
+  --tw-tracking:.1em;
+  letter-spacing:.1em;
+  color:var(--faint);
+  text-transform:uppercase;
+  padding:4px 8px 6px;
+  font-size:9px;
+  display:block;
+}
+.durum-menu button {
+  border-style:var(--tw-border-style);
+  text-align:left;
+  width:100%;
+  color:var(--muted);
+  background-color:#0000;
+  border-width:0;
+  border-radius:6px;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  padding:7px 8px;
+  font-size:12px;
+  display:flex;
+}
+.durum-menu button:hover {
+  background:var(--panel-3);
+  color:var(--text);
+}
+.durum-menu button.secili {
+  color:var(--text);
+}
+.durum-menu-ayrac {
+  background-color:var(--line);
+  height:1px;
+  margin:4px 2px;
+}
+.durum-term {
+  align-items:center;
+  gap:4px;
+  margin-left:6px;
+  display:flex;
+}
+.durum-sec {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line-2);
+  background-color:var(--panel-2);
+  max-width:160px;
+  height:20px;
+  color:var(--muted);
+  border-radius:5px;
+  padding:0 4px;
+  font-size:10px;
+}
+.durum-term-btn {
+  border-style:var(--tw-border-style);
+  width:20px;
+  height:20px;
+  color:var(--muted);
+  background-color:#0000;
+  border-width:0;
+  border-radius:5px;
+  place-items:center;
+  display:grid;
+}
+.durum-term-btn:hover {
+  background:var(--panel-3);
+  color:var(--text);
+}
+.durum.ai-yok {
+  grid-template-columns:1fr auto;
+}
+.durum.ai-yok .durum-orta,.durum.ai-yok .durum-menu-kap {
+  display:none;
+}
+.kabuk-govde {
+  grid-area:2/1;
+  grid-template-columns:44px 1fr;
+  min-width:0;
+  min-height:0;
+  display:grid;
+}
+.kabuk-ray {
+  background:var(--panel);
+  border-right:1px solid var(--line);
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  padding:6px 0;
+  display:flex;
+  overflow:hidden;
+}
+.kabuk-ray-btn {
+  width:34px;
+  height:34px;
+  color:var(--muted);
+  cursor:pointer;
+  background:0 0;
+  border:none;
+  border-radius:8px;
+  place-items:center;
+  transition:background .12s,color .12s;
+  display:grid;
+  position:relative;
+}
+.kabuk-ray-btn:hover {
+  background:var(--panel-3);
+  color:var(--text);
+}
+.kabuk-ray-btn[data-on="1"] {
+  color:var(--text);
+  background:var(--panel-3);
+}
+.kabuk-ray-btn[data-on="1"]:before {
+  content:"";
+  background:var(--accent,#7fb4ff);
+  border-radius:2px;
+  width:2px;
+  position:absolute;
+  top:8px;
+  bottom:8px;
+  left:-5px;
+}
+.baslik-orta {
+  -webkit-app-region:drag;
+  flex:auto;
+  justify-content:center;
+  align-items:center;
+  min-width:0;
+  padding:0 16px;
+  display:flex;
+}
+.baslik-orta .komut-merkez {
+  -webkit-app-region:no-drag;
+}
+
+/* ==========================================================================
+   SOHBET (mesajlar + yazma + bos ekran + markdown)
+   ========================================================================== */
+.sohbet {
+  flex:1;
+  grid-template-rows:1fr auto;
+  min-width:0;
+  min-height:0;
+  display:grid;
+}
+.mesajlar {
+  min-height:0;
+  padding:26px max(24px,50% - 380px);
+  overflow-y:auto;
+}
+.mesaj {
+  gap:6px;
+  margin-bottom:24px;
+  display:grid;
+}
+.mesaj.ben {
+  justify-items:end;
+  margin-bottom:18px;
+}
+.mesaj-kim {
+  display:none;
+}
+.mesaj-govde {
+  --tw-leading:1.7;
+  white-space:pre-wrap;
+  max-width:100%;
+  color:var(--text);
+  word-break:break-word;
+  line-height:1.7;
+}
+.mesaj.ben .mesaj-govde {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line-2);
+  background-color:var(--panel-2);
+  max-width:74%;
+  color:var(--text);
+  border-radius:16px 16px 4px;
+  padding:10px 14px;
+}
+.bekle {
+  color:var(--muted);
+  align-items:center;
+  gap:7px;
+  display:inline-flex;
+}
+.nokta-nabiz {
+  background-color:var(--accent);
+  border-radius:50%;
+  width:6px;
+  height:6px;
+  animation:1.1s ease-in-out infinite nabiz;
+}
+.yaz {
+  background:linear-gradient(to bottom, #0a0b0d00, var(--bg) 24%);
+  padding:12px max(24px,50% - 380px) 16px;
+}
+.yaz-kutu {
+  border-radius:var(--r-lg);
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line-2);
+  background-color:var(--panel);
+  transition:border-color .15s,box-shadow .15s;
+}
+.yaz-kontrol {
+  border-bottom:1px solid var(--line);
+  flex-wrap:wrap;
+  align-items:center;
+  gap:16px;
+  padding:7px 10px;
+  display:flex;
+}
+.girdi-alani {
+  border-style:var(--tw-border-style);
+  --tw-leading:1.55;
+  width:100%;
+  min-height:54px;
+  color:var(--text);
+  resize:none;
+  background-color:#0000;
+  border-width:0;
+  outline:none;
+  padding:10px 12px 6px;
+  font-size:13.5px;
+  line-height:1.55;
+  display:block;
+}
+.girdi-alani::placeholder {
+  color:var(--faint);
+}
+.yaz-alt {
+  align-items:center;
+  gap:6px;
+  padding:6px 8px 8px;
+  display:flex;
+}
+.ekle {
+  gap:2px;
+  display:flex;
+}
+.ekler {
+  flex-wrap:wrap;
+  gap:6px;
+  padding:8px 12px 0;
+  display:flex;
+}
+.ek {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line-2);
+  background-color:var(--panel-3);
+  color:var(--muted);
+  border-radius:999px;
+  align-items:center;
+  gap:5px;
+  padding:1px 4px 1px 9px;
+  font-size:10.5px;
+  display:inline-flex;
+}
+.ek-sil {
+  border-style:var(--tw-border-style);
+  width:16px;
+  height:16px;
+  color:var(--faint);
+  background-color:#0000;
+  border-width:0;
+  border-radius:50%;
+  place-items:center;
+  padding:0;
+  display:grid;
+}
+.ek-sil:hover {
+  background:var(--danger-bg);
+  color:var(--bad);
+}
+.sohbet.ev {
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  padding:24px;
+  display:flex;
+}
+.ev-bas {
+  text-align:center;
+  margin-bottom:14px;
+}
+.ev-selam {
+  --tw-font-weight:var(--font-weight-semibold);
+  font-size:24px;
+  font-weight:var(--font-weight-semibold);
+  --tw-tracking:-.2px;
+  letter-spacing:-.2px;
+}
+.ev-not {
+  color:var(--muted);
+  margin:4px 0 0;
+  font-size:13px;
+}
+.yaz.buyuk {
+  border-top-style:var(--tw-border-style);
+  background-color:#0000;
+  border-top-width:0;
+  width:100%;
+  max-width:720px;
+  padding:0;
+}
+.yaz.buyuk .yaz-kutu {
+  border-radius:16px;
+}
+.yaz.buyuk .girdi-alani {
+  min-height:72px;
+  font-size:14px;
+}
+.mesaj-model {
+  color:var(--faint);
+  font-family:var(--mono);
+  text-transform:none;
+  letter-spacing:0;
+  font-size:9.5px;
+}
+.ekle {
+  align-items:center;
+  gap:2px;
+  display:flex;
+}
+.ekle-grup {
+  opacity:0;
+  gap:2px;
+  max-width:0;
+  transition:max-width .18s,opacity .18s;
+  display:flex;
+  overflow:hidden;
+}
+.ekle.acik .ekle-grup {
+  opacity:1;
+  max-width:120px;
+}
+.ev-widget {
+  gap:22px;
+  width:100%;
+  max-width:720px;
+  margin-top:26px;
+  display:grid;
+}
+.kod-kopya {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line-2);
+  background-color:var(--panel-3);
+  height:22px;
+  color:var(--muted);
+  border-radius:5px;
+  padding:0 8px;
+  font-size:9.5px;
+  position:absolute;
+  top:6px;
+  right:6px;
+}
+.kod-kopya:hover {
+  color:var(--text);
+}
+.ev-alt {
+  flex-direction:column;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  max-width:720px;
+  margin-top:16px;
+  display:flex;
+}
+.ev-siteler {
+  flex-wrap:wrap;
+  justify-content:flex-start;
+  gap:6px;
+  display:flex;
+}
+.ev-site {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line);
+  max-width:220px;
+  height:26px;
+  color:var(--muted);
+  background-color:#0000;
+  border-radius:999px;
+  align-items:center;
+  gap:6px;
+  padding:0 10px;
+  font-size:10.5px;
+  display:inline-flex;
+}
+.ev-site:hover {
+  border-color:var(--line-2);
+  color:var(--text);
+}
+.ev-site span {
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  overflow:hidden;
+}
+.ev-kisa {
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:4px 18px;
+  display:flex;
+}
+.ev-kisa button {
+  border-style:var(--tw-border-style);
+  color:var(--faint);
+  background-color:#0000;
+  border-width:0;
+  padding:2px 0;
+  font-size:11px;
+}
+.ev-kisa button:hover {
+  color:var(--text);
+}
+.mesaj-eylem button {
+  border-style:var(--tw-border-style);
+  color:var(--faint);
+  background-color:#0000;
+  border-width:0;
+  padding:0;
+  font-size:10.5px;
+}
+.ev-sayfa {
+  max-width:760px;
+  margin:0 auto;
+  padding:24px 0 60px;
+}
+.ev-bas2 h1 {
+  --tw-font-weight:var(--font-weight-semibold);
+  font-size:22px;
+  font-weight:var(--font-weight-semibold);
+  --tw-tracking:-.2px;
+  letter-spacing:-.2px;
+  margin:0;
+}
+.ev-bas2 p {
+  color:var(--muted);
+  margin:5px 0 0;
+  font-size:12.5px;
+}
+.ev-hizli {
+  grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+  gap:10px;
+  margin-top:26px;
+  display:grid;
+}
+.ev-hizli button {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line);
+  background-color:var(--panel-2);
+  text-align:left;
+  height:86px;
+  color:var(--muted);
+  border-radius:12px;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:12px;
+  padding:14px;
+  font-size:12px;
+  display:flex;
+}
+.ev-hizli button:hover {
+  border-color:var(--line-2);
+  background:var(--panel-3);
+  color:var(--text);
+}
+.ev-hizli button svg {
+  color:var(--faint);
+}
+.ev-hizli button:hover svg {
+  color:var(--text);
+}
+.ev-bolum h2 {
+  --tw-font-weight:var(--font-weight-medium);
+  font-size:10px;
+  font-weight:var(--font-weight-medium);
+  --tw-tracking:.1em;
+  letter-spacing:.1em;
+  color:var(--faint);
+  text-transform:uppercase;
+  margin:0 0 10px;
+}
+.ev-oturumlar {
+  gap:6px;
+  display:grid;
+}
+.ev-oturumlar button {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line);
+  text-align:left;
+  color:var(--muted);
+  background-color:#0000;
+  border-radius:8px;
+  justify-content:space-between;
+  align-items:center;
+  gap:16px;
+  padding:9px 12px;
+  font-size:12px;
+  display:flex;
+}
+.ev-oturumlar button:hover {
+  border-color:var(--line-2);
+  color:var(--text);
+}
+.ev-oturumlar button span {
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  overflow:hidden;
+}
+.ev-oturumlar small {
+  color:var(--faint);
+  flex:none;
+  font-size:10px;
+}
+.ev-pano {
+  gap:18px;
+  width:min(720px,100%);
+  margin-top:14px;
+  display:grid;
+}
+.ev-pano .ev-hizli {
+  width:100%;
+}
+.ev-pano .ev-bolum {
+  margin-top:0;
+}
+.sohbet {
+  position:relative;
+}
+.sohbet.ev {
+  gap:4px;
+  padding:28px 24px 26px;
+}
+.ev-ic {
+  flex-direction:column;
+  align-items:center;
+  width:100%;
+  max-width:720px;
+  display:flex;
+}
+.sohbet.ev .ev-bas {
+  margin-bottom:4px;
+}
+.sohbet.ev .ev-selam {
+  letter-spacing:-.4px;
+  font-size:30px;
+  font-weight:650;
+}
+.sohbet.ev .ev-not {
+  margin-top:6px;
+  font-size:13.5px;
+}
+.sohbet.ev .ev-pano {
+  flex-direction:column;
+  width:100%;
+  max-width:720px;
+  display:flex;
+}
+.ev-hizli {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+  margin-top:22px;
+}
+.ev-hizli button {
+  background:var(--panel);
+  height:76px;
+  color:var(--text);
+  border-radius:12px;
+  gap:8px;
+  padding:12px 14px;
+  font-size:12.5px;
+  font-weight:500;
+}
+.ev-hizli button:hover {
+  background:var(--panel-3);
+}
+.ev-bolum {
+  margin-top:22px;
+}
+.ev-oturumlar {
+  gap:4px;
+}
+.ev-oturumlar button {
+  background:var(--panel);
+  border-radius:10px;
+  padding:9px 12px;
+}
+.ev-oturumlar button:hover {
+  background:var(--panel-3);
+}
+.mesajlar {
+  flex-direction:column;
+  gap:22px;
+  padding:28px max(24px,50% - 390px) 30px;
+  display:flex;
+}
+.mesaj {
+  gap:6px;
+  margin:0;
+  display:grid;
+}
+.mesaj.ben {
+  justify-items:end;
+  margin:0;
+}
+.mesaj-ust {
+  color:var(--faint);
+  align-items:center;
+  gap:8px;
+  font-size:10px;
+  display:flex;
+}
+.mesaj-sure {
+  font-family:var(--mono);
+  font-size:9.5px;
+}
+.mesaj-govde {
+  color:var(--text);
+  font-size:13.5px;
+  line-height:1.72;
+}
+.mesaj.model .mesaj-govde {
+  max-width:100%;
+}
+.mesaj.ben .mesaj-govde {
+  border:1px solid var(--line-2);
+  background:var(--panel-3);
+  white-space:normal;
+  border-radius:18px 18px 6px;
+  max-width:min(78%,560px);
+  padding:9px 13px;
+}
+.mesaj-bos {
+  color:var(--faint);
+  font-style:italic;
+}
+.mesaj-medya {
+  flex-wrap:wrap;
+  gap:6px;
+  margin-bottom:6px;
+  display:flex;
+}
+.mesaj-resim {
+  border:1px solid var(--line-2);
+  border-radius:10px;
+  max-width:220px;
+  max-height:180px;
+  display:block;
+}
+.mesaj-video {
+  border-radius:10px;
+  max-width:280px;
+  display:block;
+}
+.mesaj-ses {
+  max-width:260px;
+}
+.mesaj-eylem {
+  gap:14px;
+  margin-top:0;
+  display:flex;
+}
+.mesaj-eylem button {
+  color:var(--faint);
+  padding:0;
+  font-size:10.5px;
+}
+.mesaj-eylem button:hover {
+  color:var(--text);
+}
+.akis-metin {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.imlec {
+  vertical-align:-2px;
+  background:var(--text);
+  border-radius:1px;
+  width:7px;
+  height:14px;
+  margin-left:3px;
+  animation:1s steps(2,start) infinite imlec-yanip;
+  display:inline-block;
+}
+.mesaj-asagi {
+  z-index:5;
+  border:1px solid var(--line-2);
+  background:var(--panel);
+  width:30px;
+  height:30px;
+  color:var(--muted);
+  border-radius:50%;
+  place-items:center;
+  font-size:14px;
+  display:grid;
+  position:absolute;
+  bottom:128px;
+  left:50%;
+  transform:translate(-50%);
+}
+.mesaj-asagi:hover {
+  color:var(--text);
+  border-color:var(--faint);
+}
+.yaz {
+  padding:8px max(24px,50% - 390px) 14px;
+}
+.yaz-kutu {
+  background:var(--panel);
+  border-color:var(--line-2);
+  border-radius:16px;
+}
+.yaz-kutu:focus-within {
+  border-color:var(--faint);
+}
+.girdi-alani {
+  min-height:24px;
+  max-height:200px;
+  padding:12px 14px 4px;
+  font-size:13.5px;
+  line-height:1.55;
+  overflow-y:auto;
+}
+.yaz-alt {
+  padding:4px 8px 8px;
+}
+.yaz.buyuk {
+  max-width:720px;
+}
+.yaz.buyuk .girdi-alani {
+  min-height:30px;
+  padding:14px 16px 4px;
+  font-size:14px;
+}
+.yaz.buyuk .yaz-alt {
+  padding:4px 10px 10px;
+}
+.kod-kopya {
+  border-radius:6px;
+  height:24px;
+  padding:0 9px;
+  top:8px;
+  right:8px;
+}
+
+/* ==========================================================================
+   AYARLAR & MODELLER
+   ========================================================================== */
+.kontrol {
+  align-items:center;
+  gap:6px;
+  display:flex;
+}
+.kontrol-ad {
+  --tw-tracking:1px;
+  letter-spacing:1px;
+  color:var(--faint);
+  text-transform:uppercase;
+  font-size:9.5px;
+}
+.ara-kutu {
+  border:1px solid var(--line-2);
+  border-radius:var(--r-md);
+  background:var(--bg-2);
+  color:var(--faint);
+  align-items:center;
+  gap:8px;
+  margin-bottom:14px;
+  padding:0 10px;
+  display:flex;
+}
+.ara-kutu input {
+  border-style:var(--tw-border-style);
+  color:var(--text);
+  background-color:#0000;
+  border-width:0;
+  outline:none;
+  flex:1;
+  padding:8px 0;
+}
+.ara-kutu input::placeholder {
+  color:var(--faint);
+}
+.ara-sayi {
+  font-family:var(--font-mono);
+  color:var(--faint);
+  font-size:10px;
+}
+.grup+.grup {
+  margin-top:18px;
+}
+.grup-ust {
+  align-items:center;
+  gap:8px;
+  display:flex;
+}
+.grup-ust h3 {
+  --tw-font-weight:var(--font-weight-semibold);
+  font-size:10px;
+  font-weight:var(--font-weight-semibold);
+  --tw-tracking:1.1px;
+  letter-spacing:1.1px;
+  color:var(--faint);
+  text-transform:uppercase;
+  margin:0;
+}
+.grup-not {
+  color:var(--muted);
+  margin:4px 0 8px;
+  font-size:11px;
+}
+.mod-izgara {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:4px 12px;
+  margin-top:8px;
+  display:grid;
+}
+.mod-satir {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line);
+  background-color:var(--bg-2);
+  border-radius:7px;
+  grid-template-columns:108px minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  padding:5px 8px;
+  display:grid;
+}
+.mod-satir.yok {
+  opacity:.4;
+}
+.mod-izgara>:last-child:nth-child(odd) {
+  grid-column:span 2;
+}
+.mod-ad {
+  --tw-tracking:.06em;
+  letter-spacing:.06em;
+  white-space:nowrap;
+  color:var(--muted);
+  text-transform:uppercase;
+  font-size:10px;
+}
+.mod-ref {
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  min-width:0;
+  color:var(--faint);
+  overflow:hidden;
+}
+.mcard {
+  border-radius:var(--r-md);
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line);
+  background-color:var(--panel-2);
+  min-width:0;
+  padding:9px 10px;
+}
+.mcard.kapali {
+  opacity:.42;
+}
+.mcard.mod {
+  background-color:var(--bg-2);
+}
+.mcard.mod.yok {
+  opacity:.4;
+}
+.mcard-ust {
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  display:flex;
+}
+.mcard-ad {
+  text-align:left;
+  min-width:0;
+  font-family:var(--font-mono);
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  color:var(--text);
+  flex:1;
+  font-size:11.5px;
+  overflow:hidden;
+}
+.mcard-alt {
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px;
+  margin-top:6px;
+  display:flex;
+}
+.mcard-butce {
+  border-top:1px solid var(--line);
+  justify-content:space-between;
+  align-items:center;
+  gap:6px;
+  margin-top:9px;
+  padding-top:8px;
+  display:flex;
+}
+.mcard-butce .etiket {
+  --tw-tracking:.8px;
+  letter-spacing:.8px;
+  color:var(--faint);
+  text-transform:uppercase;
+  font-size:9.5px;
+}
+.ayar-bolum h3 {
+  text-transform:uppercase;
+  letter-spacing:1.1px;
+  color:var(--faint);
+  margin:0 0 10px;
+  font-size:10px;
+}
+.ayar-satir {
+  border-bottom:1px solid var(--line);
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding:9px 0;
+  font-size:12px;
+  display:flex;
+}
+.ayar-satir:last-child {
+  border-bottom:0;
+}
+.ayar-govde {
+  flex:1;
+  width:100%;
+  max-width:760px;
+  margin:0 auto;
+  padding:22px 24px 40px;
+  overflow-y:auto;
+}
+.ayar-sayfa {
+  flex:1;
+  min-width:0;
+  min-height:0;
+  display:flex;
+  position:relative;
+}
+.ayar-icerik {
+  flex:1;
+  min-width:0;
+  overflow:hidden auto;
+}
+.ayar-kolon {
+  max-width:1240px;
+  margin:0 auto;
+  padding:0 24px 64px;
+}
+.ayar-blok {
+  padding:0;
+  scroll-margin-top:20px;
+}
+.ayar-blok+.ayar-blok {
+  border-top:1px solid var(--line);
+  margin-top:24px;
+  padding-top:22px;
+}
+.ayar-istat {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+  display:grid;
+}
+.ayar-istat>div {
+  border:1px solid var(--line);
+  background:var(--panel-2);
+  border-radius:10px;
+  flex-direction:column;
+  gap:4px;
+  min-width:0;
+  padding:14px 16px;
+  display:flex;
+}
+.ayar-istat span {
+  --tw-tracking:.08em;
+  letter-spacing:.08em;
+  color:var(--faint);
+  text-transform:uppercase;
+  font-size:10px;
+}
+.ayar-istat b {
+  font-family:var(--font-mono);
+  --tw-font-weight:var(--font-weight-medium);
+  font-size:12px;
+  font-weight:var(--font-weight-medium);
+  color:var(--text);
+  overflow-wrap:anywhere;
+}
+.ayar-nokta {
+  z-index:6;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  display:flex;
+  position:absolute;
+  top:50%;
+  right:max(8px,50% - 650px);
+  transform:translateY(-50%);
+}
+.ayar-nokta button {
+  border-style:var(--tw-border-style);
+  background-color:#0000;
+  border-width:0;
+  border-radius:4px;
+  place-items:center;
+  width:16px;
+  height:16px;
+  padding:0;
+  display:grid;
+}
+.ayar-nokta button:after {
+  content:"";
+  background:var(--line-2);
+  border-radius:50%;
+  width:5px;
+  height:5px;
+  transition:background .15s,height .15s;
+}
+.ayar-nokta button:hover:after {
+  background:var(--muted);
+}
+.ayar-nokta button.on:after {
+  background:var(--accent);
+  border-radius:2px;
+  height:14px;
+}
+.ayar-nokta button:focus-visible {
+  outline:none;
+}
+.ayar-bolum {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line);
+  background-color:var(--panel);
+  border-radius:12px;
+  padding:18px 20px;
+}
+.ayar-bas h2 {
+  --tw-font-weight:var(--font-weight-semibold);
+  font-size:15px;
+  font-weight:var(--font-weight-semibold);
+  margin:0 0 3px;
+}
+.ayar-bas p {
+  color:var(--muted);
+  margin:0 0 18px;
+  font-size:11.5px;
+}
+.ayar-icerik .panel-govde {
+  max-width:none;
+  margin:0;
+}
+.ayar-icerik .panel-bas {
+  max-width:none;
+  margin:0 0 14px;
+}
+.ayar-cift {
+  grid-template-columns:1fr 1fr;
+  align-items:stretch;
+  gap:14px;
+  display:grid;
+}
+.ayar-not {
+  --tw-leading:1.5;
+  color:var(--faint);
+  margin:14px 0 0;
+  font-size:11px;
+  line-height:1.5;
+}
+.ayar-ustbar {
+  z-index:8;
+  border-bottom:1px solid var(--line);
+  background:var(--bg);
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  margin:0 0 20px;
+  padding:14px 0 12px;
+  display:flex;
+  position:sticky;
+  top:0;
+}
+.ayar-ustbar-ad {
+  --tw-tracking:.1em;
+  letter-spacing:.1em;
+  color:var(--faint);
+  text-transform:uppercase;
+  font-size:10px;
+}
+.mcard.secilebilir {
+  cursor:pointer;
+}
+.mcard.secili {
+  border-color:var(--line-2);
+}
+.mcard-sec {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line-2);
+  width:14px;
+  height:14px;
+  color:var(--bg);
+  border-radius:4px;
+  flex:none;
+  place-items:center;
+  display:grid;
+}
+.mcard-sec.on {
+  border-color:var(--text);
+  background-color:var(--text);
+}
+.tema-izgara {
+  grid-template-columns:repeat(auto-fill,minmax(168px,1fr));
+  gap:10px;
+  display:grid;
+}
+.tema-kart {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line);
+  background-color:var(--panel-2);
+  border-radius:12px;
+  overflow:hidden;
+}
+.tema-kart.on {
+  border-color:var(--accent);
+}
+.tema-sec {
+  border-style:var(--tw-border-style);
+  text-align:left;
+  background-color:#0000;
+  border-width:0;
+  flex-direction:column;
+  gap:6px;
+  width:100%;
+  padding:10px;
+  display:flex;
+}
+.tema-onizleme {
+  border:1px solid;
+  border-radius:8px;
+  height:60px;
+  display:block;
+  position:relative;
+  overflow:hidden;
+}
+.tema-ad {
+  --tw-font-weight:var(--font-weight-semibold);
+  font-size:12px;
+  font-weight:var(--font-weight-semibold);
+  color:var(--text);
+}
+.tema-tur {
+  color:var(--faint);
+  font-size:10.5px;
+}
+.tema-eylem {
+  gap:4px;
+  padding:0 8px 9px;
+  display:flex;
+}
+.tema-eylem button {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line-2);
+  height:26px;
+  color:var(--muted);
+  background-color:#0000;
+  border-radius:6px;
+  flex:1;
+  font-size:10.5px;
+}
+.tema-eylem button:hover {
+  color:var(--text);
+  border-color:var(--line-2);
+}
+.tema-eylem button.tehlike:hover {
+  color:var(--bad);
+  border-color:var(--bad-line);
+  background:var(--bad-bg);
+}
+.tema-yeni {
+  border-style:var(--tw-border-style);
+  --tw-border-style:dashed;
+  border-style:dashed;
+  border-width:1px;
+  border-color:var(--line-2);
+  min-height:112px;
+  color:var(--muted);
+  background-color:#0000;
+  border-radius:12px;
+  font-size:12px;
+}
+.tema-yeni:hover {
+  color:var(--text);
+  border-color:var(--accent);
+}
+.tema-editor {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line);
+  background-color:var(--panel-2);
+  border-radius:12px;
+  padding:14px;
+}
+.tema-editor-ust {
+  align-items:center;
+  gap:10px;
+  margin-bottom:12px;
+  display:flex;
+}
+.tema-editor-ust .girdi {
+  flex:1;
+  max-width:280px;
+}
+.tema-koyu {
+  color:var(--muted);
+  align-items:center;
+  gap:7px;
+  font-size:11.5px;
+  display:inline-flex;
+}
+.tema-renkler {
+  grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+  gap:7px 14px;
+  display:grid;
+}
+.tema-renk {
+  color:var(--muted);
+  align-items:center;
+  gap:8px;
+  font-size:10.5px;
+  display:flex;
+}
+.tema-renk input[type=color] {
+  border:1px solid var(--line-2);
+  background:0 0;
+  border-radius:6px;
+  width:28px;
+  height:24px;
+  padding:0;
+}
+.tema-renk span {
+  font-family:var(--font-mono);
+}
+.ayar-sec {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line-2);
+  background-color:var(--panel-2);
+  height:30px;
+  color:var(--text);
+  border-radius:7px;
+  padding:0 8px;
+  font-size:11.5px;
+}
+.tema-uretici {
+  border-top:1px solid var(--line);
+  flex-direction:column;
+  gap:8px;
+  margin-top:12px;
+  padding:10px 0 4px;
+  display:flex;
+}
+.tema-uretici-ust {
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  display:flex;
+}
+.tema-uretici-ad {
+  color:var(--muted);
+  font-size:11.5px;
+}
+.tema-ton-seridi {
+  gap:2px;
+  display:flex;
+}
+.tema-ton-seridi span {
+  border:1px solid var(--line-2);
+  border-radius:3px;
+  width:22px;
+  height:16px;
+}
+.tema-ton-seridi span:nth-child(9) {
+  margin-left:8px;
+}
+
+/* ==========================================================================
+   EDITOR (defter + araclar)
+   ========================================================================== */
+.geo-edit {
+  font-family:var(--mono);
+}
+.geo-edit select,.geo-edit input[type=number] {
+  background:var(--panel-2);
+  border:1px solid var(--line-2);
+  height:24px;
+  color:var(--text);
+  font-family:var(--mono);
+  border-radius:6px;
+  outline:none;
+  padding:0 6px;
+  font-size:11px;
+}
+.geo-edit select:focus,.geo-edit input:focus {
+  border-color:var(--accent);
+}
+.geo-edit input[type=color] {
+  background:var(--panel-2);
+  border:1px solid var(--line-2);
+  border-radius:6px;
+  width:28px;
+  height:24px;
+  padding:2px;
+}
+.geo-phead-sil {
+  width:auto;
+  padding:0 6px;
+  font-size:10.5px;
+}
+.geo-phead {
+  border:1.5px solid #5b6a86;
+  border-bottom:none;
+  border-radius:8px 8px 0 0;
+  gap:4px;
+  height:30px;
+  padding:0 10px;
+}
+.geo-mini {
+  border-color:var(--line-2);
+  bottom:22px;
+  right:22px;
+}
+.geo-phead-pop {
+  z-index:35;
+  background:var(--panel);
+  border:1px solid var(--line-2);
+  border-radius:8px;
+  flex-direction:column;
+  gap:6px;
+  width:232px;
+  padding:8px;
+  display:flex;
+  position:absolute;
+  top:0;
+  left:0;
+}
+.geo-phead-pop .geo-row {
+  align-items:center;
+  gap:5px;
+  margin:0;
+  display:flex;
+}
+.geo-phead-pop .geo-lbl {
+  color:var(--muted);
+  min-width:34px;
+  font-size:11px;
+}
+.geo-phead-pop .geo-input {
+  height:24px;
+  font-size:11.5px;
+}
+.geo-phead-pop .geo-btn {
+  flex:1;
+  height:26px;
+  font-size:11px;
+}
+.geo-svgtoolbar {
+  background:var(--panel);
+  flex-wrap:wrap;
+}
+.geo-svgtoolbar .geo-tool {
+  white-space:nowrap;
+  width:auto;
+  height:26px;
+  padding:0 8px;
+  font-size:11.5px;
+}
+.geo-svgedit {
+  background:var(--bg);
+  flex-direction:column;
+  flex:1;
+  min-height:0;
+  display:flex;
+}
+.geo-svgtuval {
+  background:var(--bg-2);
+  flex:1;
+  justify-content:center;
+  align-items:flex-start;
+  min-height:0;
+  padding:24px;
+  display:flex;
+  position:relative;
+  overflow:auto;
+}
+.geo-svgtuval-iç {
+  flex:none;
+  position:relative;
+}
+.geo-zoom-yazi {
+  color:var(--muted);
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+  min-width:42px;
+  font-size:11.5px;
+}
+.geo-btn-prim {
+  border:1px solid var(--line-2);
+  background:var(--panel);
+  height:28px;
+  color:var(--text);
+  cursor:pointer;
+  border-radius:8px;
+  align-items:center;
+  gap:5px;
+  padding:0 10px;
+  font-size:11.5px;
+  font-weight:600;
+  display:inline-flex;
+}
+.geo-btn-prim:hover {
+  background:var(--panel-3);
+}
+.geo-svgedit-govde {
+  flex:1;
+  min-height:0;
+  display:flex;
+}
+.geo-svgpanel {
+  border-left:1px solid var(--line);
+  background:var(--panel);
+  flex-direction:column;
+  flex:none;
+  gap:6px;
+  width:236px;
+  padding:10px;
+  display:flex;
+  overflow:auto;
+}
+.geo-svgpanel-bas {
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  color:var(--muted);
+  margin-bottom:2px;
+  font-size:11px;
+}
+.geo-svgpanel .geo-h {
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  color:var(--faint);
+  margin-top:8px;
+  font-size:10.5px;
+}
+.geo-swlari {
+  flex-wrap:wrap;
+  align-items:center;
+  gap:5px;
+  display:flex;
+}
+.geo-sw {
+  border:1px solid var(--line-2);
+  cursor:pointer;
+  border-radius:6px;
+  flex:none;
+  width:22px;
+  height:22px;
+  padding:0;
+}
+.geo-sw:hover {
+  transform:scale(1.06);
+}
+.geo-sw-yok {
+  background:var(--panel-2);
+  color:var(--muted);
+  font-size:12px;
+}
+.geo-svgpanel .geo-row {
+  align-items:center;
+  gap:6px;
+  margin:0;
+  display:flex;
+}
+.geo-svgpanel .geo-btn {
+  height:24px;
+  padding:0 8px;
+  font-size:11px;
+}
+.geo-sekmeler {
+  border-bottom:1px solid var(--line);
+  background:var(--panel);
+  align-items:center;
+  gap:2px;
+  padding:4px 8px;
+  display:flex;
+  overflow-x:auto;
+}
+.geo-sekme {
+  height:26px;
+  color:var(--muted);
+  cursor:pointer;
+  white-space:nowrap;
+  border-radius:7px;
+  align-items:center;
+  gap:4px;
+  padding:0 6px 0 10px;
+  font-size:12px;
+  display:flex;
+}
+.geo-sekme:hover {
+  background:var(--panel-2);
+}
+.geo-sekme.aktif {
+  background:var(--panel-3);
+  color:var(--text);
+  font-weight:600;
+}
+.geo-sekme-ad {
+  text-overflow:ellipsis;
+  max-width:180px;
+  overflow:hidden;
+}
+.geo-sekme-x {
+  width:16px;
+  height:16px;
+  color:inherit;
+  cursor:pointer;
+  opacity:.6;
+  background:0 0;
+  border:none;
+  border-radius:4px;
+  place-items:center;
+  display:grid;
+}
+.geo-sekme-x:hover {
+  background:var(--line);
+  opacity:1;
+}
+.geo-sekme-ekle {
+  width:24px;
+  height:24px;
+  color:var(--muted);
+  cursor:pointer;
+  background:0 0;
+  border:none;
+  border-radius:6px;
+  place-items:center;
+  display:grid;
+}
+.geo-sekme-ekle:hover {
+  background:var(--panel-2);
+  color:var(--text);
+}
+.geo-svg-bos {
+  background:var(--bg-2);
+  flex:1;
+  place-items:center;
+  display:grid;
+}
+.geo-svg-bos-kutu {
+  text-align:center;
+  max-width:340px;
+  color:var(--muted);
+  justify-items:center;
+  gap:8px;
+  display:grid;
+}
+.geo-svg-bos-ad {
+  color:var(--text);
+  font-size:18px;
+  font-weight:700;
+}
+.geo-svg-bos-btn {
+  gap:8px;
+  margin-top:6px;
+  display:flex;
+}
+.geo-svg-tools {
+  border-right:1px solid var(--line);
+  background:var(--panel);
+  flex-direction:column;
+  flex:none;
+  align-items:center;
+  gap:2px;
+  width:46px;
+  padding:6px 0;
+  display:flex;
+  overflow-y:auto;
+}
+.geo-svg-grup {
+  border-bottom:1px solid var(--line);
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  margin-bottom:4px;
+  padding-bottom:4px;
+  display:flex;
+}
+.geo-svg-grup:last-child {
+  border-bottom:none;
+}
+.geo-svg-grup-ad {
+  color:var(--faint);
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  cursor:pointer;
+  background:0 0;
+  border:none;
+  padding:2px 0;
+  font-size:8.5px;
+}
+.geo-svg-grup-ad:hover {
+  color:var(--muted);
+}
+.geo-svg-grup-btn {
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  display:flex;
+}
+.geo-svg-grup-alt {
+  gap:2px;
+}
+.geo-svg-tools .geo-tool {
+  width:34px;
+  height:34px;
+}
+.geo-svg-tools .geo-zoom-yazi {
+  min-width:0;
+  font-size:10px;
+}
+.geo-svg-yukleniyor {
+  color:var(--muted);
+  place-items:center;
+  font-size:13px;
+  display:grid;
+  position:absolute;
+  inset:0;
+}
+.geo-svgpanel-indir {
+  border-top:1px solid var(--line);
+  gap:6px;
+  margin-top:auto;
+  padding-top:10px;
+  display:flex;
+}
+.geo-svgpanel-indir .geo-btn-prim {
+  flex:1;
+  justify-content:center;
+}
+.geo-sekmeler {
+  gap:4px;
+  padding:6px 10px;
+}
+.geo-sekme {
+  border:1px solid #0000;
+  border-radius:8px;
+  gap:6px;
+  height:28px;
+  padding:0 4px 0 12px;
+  font-size:12.5px;
+}
+.geo-sekme.aktif {
+  background:var(--panel-2);
+  border-color:var(--line-2);
+  color:var(--text);
+  box-shadow:inset 0 -2px 0 var(--accent);
+}
+.geo-sekme-ekle {
+  border:1px solid #0000;
+  border-radius:8px;
+  width:28px;
+  height:28px;
+}
+.geo-sekme-ekle:hover {
+  background:var(--panel-2);
+  border-color:var(--line);
+}
+.geo-svg-grup {
+  align-items:stretch;
+  gap:4px;
+  margin-bottom:8px;
+  padding-bottom:8px;
+  padding-left:6px;
+  padding-right:6px;
+}
+.geo-svg-grup-ad {
+  letter-spacing:.08em;
+  color:var(--faint);
+  text-align:center;
+  padding:2px 0 3px;
+  font-size:9px;
+}
+.geo-svg-grup-btn {
+  align-items:center;
+  gap:3px;
+}
+.geo-svg-tools .geo-tool {
+  border-radius:8px;
+  width:38px;
+  height:34px;
+}
+.geo-svg-tools .geo-tool:hover {
+  background:var(--panel-2);
+}
+.geo-svg-tools .geo-tool[data-on="1"] {
+  background:var(--panel-3);
+  color:var(--text);
+}
+.geo-svg-grup-alt {
+  padding-top:4px;
+}
+.geo-svg-tools .geo-zoom-yazi {
+  font-size:10.5px;
+}
+.geo-svgtuval {
+  background:var(--bg-2);
+  padding:20px;
+}
+.geo-svgpanel {
+  gap:8px;
+  width:248px;
+  padding:12px;
+}
+.geo-svgpanel-bas {
+  letter-spacing:.1em;
+  color:var(--muted);
+  font-size:10.5px;
+}
+.geo-svgpanel .geo-h {
+  letter-spacing:.1em;
+  color:var(--faint);
+  margin-top:10px;
+  font-size:9.5px;
+}
+.geo-svgpanel-indir {
+  padding-top:12px;
+}
+.geo-svgpanel-indir .geo-btn-prim {
+  border-radius:8px;
+  height:30px;
+  font-size:12px;
+}
+.geo-svgpanel .geo-sw {
+  border-radius:7px;
+  width:24px;
+  height:24px;
+}
+.geo-svgpanel .geo-btn {
+  border-radius:7px;
+  height:26px;
+}
+.geo-svgpanel .geo-input {
+  border-radius:7px;
+}
+.geo-svg-tools {
+  align-items:stretch;
+  gap:4px;
+  width:72px;
+  padding:6px 0;
+}
+.geo-svg-grup {
+  align-items:stretch;
+  gap:3px;
+  margin:0 0 4px;
+  padding:4px 6px 6px;
+}
+.geo-svg-grup-ad {
+  letter-spacing:.06em;
+  padding:1px 0 2px;
+  font-size:8.5px;
+}
+.geo-svg-izgara {
+  grid-template-columns:1fr 1fr;
+  justify-items:center;
+  gap:3px;
+  display:grid;
+}
+.geo-svg-izgara .geo-tool {
+  border-radius:7px;
+  width:28px;
+  height:28px;
+}
+.geo-svg-alt {
+  border-top:1px solid var(--line);
+  grid-template-columns:1fr 1fr;
+  padding:6px 6px 2px;
+}
+.geo-svg-alt .geo-zoom-yazi {
+  text-align:center;
+  grid-column:1/-1;
+  font-size:9.5px;
+}
+.geo-svg-alt {
+  grid-template-columns:1fr 1fr;
+  gap:3px;
+  display:grid;
+}
+.geo-svg-alt .geo-zoom-yazi {
+  text-align:center;
+  grid-column:auto;
+  align-self:center;
+  font-size:9.5px;
+}
+.geo-svgedit-govde {
+  position:relative;
+}
+.geo-svgtuval {
+  padding:0;
+}
+.geo-sekme-ekle[data-on="1"] {
+  color:var(--text);
+  background:var(--panel-2);
+}
+.geo-zoom-float {
+  z-index:30;
+  position:absolute;
+  bottom:14px;
+  right:14px;
+}
+.geo-zoom-grup {
+  background:var(--panel);
+  border:1px solid var(--line-2);
+  border-radius:10px;
+  align-items:center;
+  gap:1px;
+  padding:3px;
+  display:inline-flex;
+}
+.geo-zoom-float .geo-tool {
+  width:26px;
+  height:26px;
+}
+.geo-zoom-float .geo-zoom-yazi {
+  min-width:44px;
+  height:26px;
+  color:var(--text);
+  cursor:pointer;
+  font-variant-numeric:tabular-nums;
+  background:0 0;
+  border:0;
+  border-radius:6px;
+  justify-content:center;
+  align-items:center;
+  padding:0 6px;
+  display:inline-flex;
+}
+.geo-zoom-float .geo-zoom-yazi:hover,.geo-zoom-float .geo-zoom-yazi[aria-expanded=true] {
+  background:var(--panel-3);
+}
+.geo-zoom-liste {
+  z-index:31;
+  background:var(--panel);
+  border:1px solid var(--line-2);
+  border-radius:9px;
+  flex-direction:column;
+  gap:1px;
+  width:128px;
+  max-height:280px;
+  padding:4px;
+  display:flex;
+  position:absolute;
+  bottom:calc(100% + 6px);
+  left:auto;
+  right:0;
+  overflow-y:auto;
+}
+.geo-zoom-sec {
+  height:26px;
+  color:var(--text);
+  cursor:pointer;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  background:0 0;
+  border:0;
+  border-radius:6px;
+  justify-content:center;
+  align-items:center;
+  gap:6px;
+  padding:0 8px;
+  font-size:11.5px;
+  display:flex;
+}
+.geo-zoom-sec:hover {
+  background:var(--panel-3);
+}
+.geo-zoom-sec[data-on="1"] {
+  background:#7fb4ff38;
+}
+.geo-zoom-sigdir {
+  border-bottom:1px solid var(--line);
+  border-radius:6px 6px 0 0;
+  justify-content:flex-start;
+  margin-bottom:2px;
+  font-weight:600;
+}
+.geo-svgtuval {
+  background:#fff;
+  padding:0;
+  display:block;
+}
+.geo-svgtuval-iç #svgcontent {
+  max-width:none!important;
+}
+.geo-paper-tuval {
+  touch-action:none;
+  background:#fff;
+  width:100%;
+  height:100%;
+  display:block;
+}
+.geo-svgtuval {
+  overflow:hidden;
+}
+.geo-paper-izgara {
+  pointer-events:none;
+  z-index:1;
+  width:100%;
+  height:100%;
+  position:absolute;
+  inset:0;
+}
+.geo-paper-tuval {
+  z-index:2;
+  background:#fff;
+  position:relative;
+}
+.geo-svgtuval {
+  position:relative;
+}
+.geo-paper-izgara {
+  z-index:3;
+}
+.geo-paper-tuval {
+  background:0 0;
+}
+.geo-svgtuval {
+  background:#fff;
+}
+.geo-zincir-bar {
+  z-index:40;
+  background:var(--panel);
+  border:1px solid var(--line-2);
+  color:var(--text);
+  border-radius:10px;
+  align-items:center;
+  gap:8px;
+  padding:6px 10px;
+  font-size:12px;
+  display:flex;
+  position:absolute;
+  bottom:16px;
+  left:50%;
+  transform:translate(-50%);
+}
+.geo-zincir-nokta {
+  background:#ff5da2;
+  border-radius:50%;
+  width:8px;
+  height:8px;
+}
+.geo-raf-ust {
+  border-bottom:1px solid var(--line);
+  height:44px;
+  color:var(--text);
+  background:var(--panel);
+  flex:none;
+  align-items:center;
+  gap:10px;
+  padding:0 18px;
+  font-size:13px;
+  display:flex;
+}
+.geo-raf-not {
+  color:var(--muted);
+  font-size:11px;
+}
+.geo-raf-yeni {
+  border:1px solid var(--line-2);
+  background:var(--panel-2);
+  height:28px;
+  color:var(--text);
+  cursor:pointer;
+  border-radius:7px;
+  align-items:center;
+  gap:5px;
+  padding:0 10px;
+  font-size:12px;
+  display:inline-flex;
+}
+.geo-raf-yeni:hover {
+  background:var(--panel-3);
+}
+.geo-raf-alan {
+  background:var(--bg);
+  flex-direction:column;
+  flex:1;
+  justify-content:flex-end;
+  min-height:0;
+  padding:30px 30px 0;
+  display:flex;
+  position:relative;
+  overflow:auto;
+}
+.geo-raf-icerik {
+  flex-wrap:wrap;
+  align-items:flex-end;
+  gap:3px;
+  padding:0 14px 10px;
+  display:flex;
+}
+.geo-raf-kitap {
+  cursor:pointer;
+  color:#fff;
+  border:0;
+  border-radius:3px 3px 0 0;
+  flex:none;
+  width:46px;
+  padding:0;
+  transition:transform .12s;
+  position:relative;
+  overflow:hidden;
+}
+.geo-raf-kitap:hover {
+  transform:translateY(-10px);
+}
+.geo-raf-kitap:focus-visible {
+  outline-offset:1px;
+  outline:2px solid #7fb4ff;
+}
+.geo-raf-sirt-ic {
+  flex-direction:column;
+  justify-content:space-between;
+  align-items:center;
+  padding:12px 0 10px;
+  display:flex;
+  position:absolute;
+  inset:0;
+}
+.geo-raf-sirt-ad {
+  writing-mode:vertical-rl;
+  text-orientation:mixed;
+  letter-spacing:.02em;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  max-height:calc(100% - 34px);
+  font-size:12px;
+  font-weight:600;
+  overflow:hidden;
+  transform:rotate(180deg);
+}
+.geo-raf-sirt-sayi {
+  opacity:.8;
+  font-variant-numeric:tabular-nums;
+  font-size:9px;
+}
+.geo-raf-tahta {
+  background:linear-gradient(var(--line), var(--line-2));
+  border-top:1px solid var(--line);
+  flex:none;
+  height:12px;
+  margin:0 -30px;
+  position:sticky;
+  bottom:0;
+}
+.geo-defter {
+  background:var(--bg);
+  flex-direction:column;
+  height:100%;
+  min-height:0;
+  display:flex;
+}
+.geo-df-bas {
+  border-bottom:1px solid var(--line);
+  height:40px;
+  color:var(--text);
+  flex:none;
+  align-items:center;
+  gap:10px;
+  padding:0 14px;
+  font-size:13px;
+  display:flex;
+}
+.geo-df-bas-not {
+  color:var(--muted);
+  font-size:11px;
+}
+.geo-df-bas-ad {
+  font-weight:600;
+}
+.geo-df-geri-btn {
+  border:1px solid var(--line-2);
+  background:var(--panel);
+  height:26px;
+  color:var(--text);
+  cursor:pointer;
+  border-radius:6px;
+  align-items:center;
+  gap:4px;
+  padding:0 8px;
+  font-size:12px;
+  display:inline-flex;
+}
+.geo-df-geri-btn:hover {
+  background:var(--panel-3);
+}
+.geo-df-sil {
+  border:1px solid var(--line-2);
+  width:26px;
+  height:26px;
+  color:var(--muted);
+  cursor:pointer;
+  background:0 0;
+  border-radius:6px;
+  place-items:center;
+  display:grid;
+}
+.geo-df-sil:hover {
+  color:#e05a5a;
+  border-color:#e05a5a;
+}
+.geo-df-kitaplik {
+  flex-wrap:wrap;
+  gap:18px;
+  padding:18px 14px;
+  display:flex;
+  overflow:auto;
+}
+.geo-df-kart {
+  border:1px solid var(--line-2);
+  background:var(--panel);
+  width:150px;
+  height:198px;
+  color:var(--text);
+  text-align:left;
+  cursor:pointer;
+  border-radius:4px;
+  flex-direction:column;
+  flex:none;
+  justify-content:flex-end;
+  align-items:flex-start;
+  gap:3px;
+  padding:12px 12px 14px 18px;
+  display:flex;
+  position:relative;
+}
+.geo-df-kart:hover {
+  border-color:var(--line);
+  background:var(--panel-2);
+}
+.geo-df-kart-sirt {
+  border-radius:4px 0 0 4px;
+  width:6px;
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:0;
+}
+.geo-df-kart-ad {
+  font-size:12.5px;
+  font-weight:600;
+}
+.geo-df-kart-alt {
+  color:var(--muted);
+  font-size:10px;
+}
+.geo-df-kart-sayi {
+  background:var(--panel-3);
+  color:var(--muted);
+  border-radius:7px;
+  padding:1px 6px;
+  font-size:9px;
+  position:absolute;
+  top:8px;
+  right:8px;
+}
+.geo-df-kart-yeni {
+  color:var(--muted);
+  border-style:dashed;
+  justify-content:center;
+  align-items:center;
+}
+.geo-df-kart-yeni:hover {
+  color:var(--text);
+}
+.geo-df-masa {
+  background-color:var(--bg-2);
+  background-image:repeating-linear-gradient(0deg, transparent 0 7px, var(--line-2) 7px 8px);
+  flex:1;
+  justify-content:center;
+  align-items:center;
+  gap:18px;
+  min-height:0;
+  display:flex;
+  position:relative;
+  overflow:hidden;
+}
+.geo-df-bos {
+  color:var(--muted);
+  font-size:12px;
+}
+.geo-df-ok {
+  border:1px solid var(--line-2);
+  background:var(--panel);
+  width:42px;
+  height:42px;
+  color:var(--text);
+  cursor:pointer;
+  border-radius:50%;
+  flex:none;
+  place-items:center;
+  display:grid;
+}
+.geo-df-ok:hover:not(:disabled) {
+  background:var(--panel-3);
+}
+.geo-df-ok:disabled {
+  opacity:.35;
+  cursor:default;
+}
+.geo-df-kapak-kaplama {
+  background:var(--panel);
+  border:1px solid var(--line-2);
+  border-radius:10px;
+  justify-content:center;
+  align-items:center;
+  padding:16px;
+  display:flex;
+  position:relative;
+}
+.geo-df-kapak {
+  aspect-ratio:.68;
+  color:#fff;
+  text-align:left;
+  cursor:pointer;
+  border:0;
+  border-radius:4px 12px 12px 4px;
+  flex-direction:column;
+  flex:none;
+  justify-content:flex-end;
+  align-items:flex-start;
+  gap:5px;
+  height:min(80vh,660px);
+  padding:22px 24px 26px 40px;
+  display:flex;
+  position:relative;
+}
+.geo-df-kapak:hover {
+  filter:brightness(1.06);
+}
+.geo-df-kapak-arka {
+  text-align:right;
+  border-radius:12px 4px 4px 12px;
+  align-items:flex-end;
+  padding:22px 40px 26px 24px;
+}
+.geo-df-kapak-arka .geo-df-kapak-sirt {
+  border-radius:0 4px 4px 0;
+  left:auto;
+  right:0;
+}
+.geo-df-kapak-cevir {
+  z-index:2;
+  border:1px solid var(--line-2);
+  background:var(--panel);
+  width:30px;
+  height:30px;
+  color:var(--text);
+  cursor:pointer;
+  border-radius:50%;
+  place-items:center;
+  display:grid;
+  position:absolute;
+  top:8px;
+  right:8px;
+}
+.geo-df-kapak-cevir:hover {
+  background:var(--panel-3);
+}
+.geo-df-kapak-sirt {
+  background:#00000038;
+  border-radius:4px 0 0 4px;
+  width:18px;
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:0;
+}
+.geo-df-kapak-ad {
+  font-size:26px;
+  font-weight:700;
+}
+.geo-df-kapak-alt {
+  opacity:.85;
+  font-size:13px;
+}
+.geo-df-kapak-ipucu {
+  background:#00000038;
+  border-radius:12px;
+  padding:4px 11px;
+  font-size:12px;
+  position:absolute;
+  top:20px;
+  right:22px;
+}
+.geo-df-kapakbar {
+  border-top:1px solid var(--line);
+  background:var(--panel);
+  height:54px;
+  color:var(--muted);
+  flex:none;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  font-size:12px;
+  display:flex;
+}
+.geo-df-kapat {
+  background:var(--panel-3);
+  border-color:var(--line);
+}
+.geo-df-alt-ay {
+  background:var(--line-2);
+  flex:none;
+  width:1px;
+  height:22px;
+}
+.geo-df-duzkitap {
+  justify-content:center;
+  align-items:center;
+  width:auto;
+  max-width:100%;
+  height:100%;
+  transition:transform .28s;
+  display:flex;
+  position:relative;
+}
+.geo-df-duzkitap.kay-sol {
+  transform:translate(-25%);
+}
+.geo-df-duzkitap.kay-sag {
+  transform:translate(25%);
+}
+.geo-df-duzkitap .geo-df-kasa {
+  border-radius:8px;
+  padding:8px;
+}
+.geo-df-duzkitap .geo-df-acilis {
+  align-items:stretch;
+  gap:0;
+  width:min(100vw - 160px,1080px);
+  height:min(80vh,660px);
+  display:flex;
+}
+.geo-df-duzkitap .geo-df-duzyuz {
+  outline-offset:-2px;
+  background:#fff;
+  border-radius:2px;
+  outline:2px solid #7fb4ff;
+  flex:1 1 0;
+  min-width:0;
+  height:100%;
+  position:relative;
+  overflow:hidden;
+}
+.geo-df-duzyuz .geo-df-duzenle,.geo-df-duzyuz .geo-df-tuval {
+  flex-direction:column;
+  min-height:0;
+  display:flex;
+  position:absolute;
+  inset:0;
+}
+.geo-df-yuz-geri {
+  z-index:40;
+  border:1px solid var(--line-2);
+  background:var(--panel);
+  width:32px;
+  height:32px;
+  color:var(--text);
+  cursor:pointer;
+  border-radius:50%;
+  place-items:center;
+  display:grid;
+  position:absolute;
+  top:14px;
+  left:14px;
+}
+.geo-df-yuz-geri:hover {
+  background:var(--panel-3);
+}
+.geo-df-ad {
+  z-index:40;
+  background:var(--panel);
+  border:1px solid var(--line-2);
+  height:32px;
+  color:var(--text);
+  opacity:.85;
+  pointer-events:none;
+  border-radius:16px;
+  align-items:center;
+  gap:8px;
+  padding:0 12px;
+  font-size:12px;
+  display:flex;
+  position:absolute;
+  top:14px;
+  left:54px;
+}
+.geo-df-ad-ad {
+  font-weight:600;
+}
+.geo-df-ad-yuz {
+  color:var(--muted);
+}
+.geo-df-kapat-yuz {
+  z-index:40;
+  border:1px solid var(--line-2);
+  background:var(--panel);
+  height:32px;
+  color:var(--text);
+  cursor:pointer;
+  border-radius:16px;
+  align-items:center;
+  padding:0 12px;
+  font-size:12px;
+  display:inline-flex;
+  position:absolute;
+  top:14px;
+  right:14px;
+}
+.geo-df-kapat-yuz:hover {
+  background:var(--panel-3);
+}
+.geo-df-duzbar {
+  z-index:40;
+  background:var(--panel);
+  border:1px solid var(--line-2);
+  white-space:nowrap;
+  border-radius:20px;
+  align-items:center;
+  gap:6px;
+  max-width:calc(100% - 40px);
+  height:40px;
+  padding:0 10px;
+  display:flex;
+  position:absolute;
+  bottom:16px;
+  left:50%;
+  overflow:visible;
+  transform:translate(-50%);
+}
+.geo-df-duzbar .geo-tool {
+  width:30px;
+  height:30px;
+  color:var(--muted);
+  cursor:pointer;
+  background:0 0;
+  border:0;
+  border-radius:8px;
+  place-items:center;
+  padding:0;
+  display:grid;
+}
+.geo-df-duzbar .geo-tool:hover {
+  background:var(--panel-2);
+  color:var(--text);
+}
+.geo-df-duzbar .geo-tool[data-on="1"] {
+  color:var(--text);
+  background:#e8eef8;
+}
+.geo-df-duzbar .geo-df-bitir {
+  height:30px;
+  color:var(--text);
+  cursor:pointer;
+  background:#e8eef8;
+  border:0;
+  border-radius:15px;
+  padding:0 12px;
+  font-size:11.5px;
+  font-weight:600;
+  width:auto!important;
+}
+.geo-df-duzbar .geo-df-aracgrup {
+  align-items:center;
+  gap:1px;
+  display:flex;
+}
+.geo-df-duzbar .geo-df-yaz {
+  font-size:15px;
+  line-height:1;
+}
+.geo-df-renkler {
+  gap:3px;
+}
+.geo-df-renk {
+  border:1px solid var(--line-2);
+  cursor:pointer;
+  border-radius:50%;
+  width:16px;
+  height:16px;
+  padding:0;
+}
+.geo-df-renk[data-on="1"] {
+  outline-offset:1px;
+  outline:2px solid #7fb4ff;
+}
+.geo-df-kalinliklar {
+  gap:2px;
+}
+.geo-df-kalin {
+  width:26px;
+  height:30px;
+  color:var(--text);
+  cursor:pointer;
+  background:0 0;
+  border:0;
+  border-radius:6px;
+  place-items:center;
+  padding:0;
+  display:grid;
+}
+.geo-df-kalin:hover {
+  background:var(--panel-2);
+}
+.geo-df-kalin[data-on="1"] {
+  background:#e8eef8;
+}
+.geo-df-metin {
+  z-index:60;
+  color:#1b1b19;
+  resize:none;
+  background:#fff;
+  border:1px solid #7fb4ff;
+  border-radius:4px;
+  outline:none;
+  min-width:120px;
+  max-width:420px;
+  padding:2px 4px;
+  font-family:Inter,system-ui,sans-serif;
+  font-size:16px;
+  position:fixed;
+}
+.geo-df-tek {
+  aspect-ratio:794/1123;
+  border:1px solid var(--line-2);
+  outline-offset:-2px;
+  background:#fff;
+  border-radius:2px;
+  outline:2px solid #7fb4ff;
+  max-width:calc(100% - 80px);
+  height:min(84%,680px);
+  position:relative;
+}
+.geo-df-aracbar {
+  flex:none;
+  align-items:center;
+  gap:6px;
+  height:32px;
+  padding:0 4px;
+  display:flex;
+  overflow-x:auto;
+}
+.geo-df-bas .geo-df-aracbar {
+  margin-left:4px;
+}
+.geo-df-aracbar .geo-tool {
+  width:26px;
+  height:26px;
+  color:var(--muted);
+  cursor:pointer;
+  background:0 0;
+  border:0;
+  border-radius:6px;
+  place-items:center;
+  padding:0;
+  display:grid;
+}
+.geo-df-aracbar .geo-tool:hover {
+  background:var(--panel-2);
+  color:var(--text);
+}
+.geo-df-aracbar .geo-tool[data-on="1"] {
+  color:var(--text);
+  background:#e8eef8;
+}
+.geo-df-aracgruplar {
+  align-items:center;
+  gap:6px;
+  display:flex;
+}
+.geo-df-aracgrup {
+  align-items:center;
+  gap:1px;
+  display:flex;
+}
+.geo-df-aracbar .geo-tool {
+  width:26px;
+  height:26px;
+}
+.geo-df-aracayir {
+  background:var(--line);
+  flex:none;
+  width:1px;
+  height:20px;
+}
+.geo-df-aracid {
+  color:var(--muted);
+  white-space:nowrap;
+  font-size:10.5px;
+}
+.geo-df-yaz {
+  font-size:15px;
+  line-height:1;
+}
+.geo-df-tuval {
+  background:#fff;
+  flex:1;
+  min-height:0;
+  position:relative;
+}
+.geo-df-tuval .geo-paper-tuval {
+  width:100%;
+  height:100%;
+  display:block;
+  position:absolute;
+  inset:0;
+}
+.geo-df-tuval .geo-paper-izgara {
+  pointer-events:none;
+  width:100%;
+  height:100%;
+  position:absolute;
+  inset:0;
+}
+.geo-df-tuval .geo-zoom-float {
+  bottom:8px;
+  right:8px;
+}
+.geo-df-tuval .geo-zincir-bar {
+  bottom:12px;
+  left:50%;
+  transform:translate(-50%);
+}
+.geo-df-bitir {
+  gap:4px;
+  padding:0 8px;
+  font-size:11px;
+  font-weight:600;
+  width:auto!important;
+}
+.geo-df-duzslot {
+  outline-offset:-2px;
+  background:#fff;
+  border-radius:2px;
+  outline:2px solid #7fb4ff;
+  flex:1 1 0;
+  min-width:0;
+  height:100%;
+  position:relative;
+  overflow:hidden;
+}
+.geo-df-duzslot .geo-df-duzenle,.geo-df-duzenle {
+  flex-direction:column;
+  min-height:0;
+  display:flex;
+  position:absolute;
+  inset:0;
+}
+.geo-df-kasa {
+  border-radius:8px 8px 6px 6px;
+  justify-content:center;
+  align-items:center;
+  min-height:min(78%,640px);
+  padding:16px 22px 18px;
+  display:flex;
+  position:relative;
+}
+.geo-df-kasa-sirt {
+  pointer-events:none;
+  background:#00000038;
+  border-radius:8px 8px 0 0;
+  height:10px;
+  position:absolute;
+  top:0;
+  left:0;
+  right:0;
+}
+.geo-df-kasa:after {
+  content:"";
+  pointer-events:none;
+  background:#00000029;
+  border-radius:0 0 6px 6px;
+  height:6px;
+  position:absolute;
+  bottom:0;
+  left:0;
+  right:0;
+}
+.geo-df-kasa .geo-df-acilis {
+  flex:none;
+}
+.geo-df-acilis {
+  align-items:stretch;
+  gap:0;
+  width:auto;
+  display:flex;
+  position:relative;
+}
+.geo-df-acilis .geo-df-yaprak {
+  flex:1 1 0;
+  min-width:0;
+  height:100%;
+}
+.geo-df-acilis .geo-df-yaprak:first-child {
+  border-radius:3px 0 0 3px;
+}
+.geo-df-acilis .geo-df-yaprak:last-child {
+  border-radius:0 3px 3px 0;
+}
+.geo-df-acilis .geo-df-yaprak-arka {
+  justify-content:center;
+  align-items:center;
+  display:flex;
+}
+.geo-df-acilis:before {
+  content:"";
+  background:var(--line-2);
+  pointer-events:none;
+  width:2px;
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:50%;
+}
+.geo-df-acilis-tek:before {
+  display:none;
+}
+.geo-df-yaprak {
+  border:1px solid var(--line-2);
+  cursor:pointer;
+  background:#fff;
+  border-radius:2px;
+  justify-content:center;
+  align-items:center;
+  min-width:0;
+  height:100%;
+  padding:0;
+  display:flex;
+  position:relative;
+  overflow:hidden;
+}
+.geo-df-yaprak.secili {
+  border-color:#7fb4ff;
+  outline:1px solid #7fb4ff;
+}
+.geo-df-yaprak:not(.geo-df-yaprak-arka):hover {
+  border-color:#7fb4ff;
+}
+.geo-df-yaprak-arka {
+  cursor:default;
+  background:#f1eee8;
+  border-style:solid;
+}
+.geo-df-yaprak-arka-ic {
+  color:var(--muted);
+  font-size:11px;
+}
+.geo-df-kapakici {
+  cursor:default;
+  background:#f1eee8;
+  border-style:solid;
+  justify-content:center;
+  align-items:center;
+}
+.geo-df-kapakici-ic {
+  color:var(--muted);
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  display:flex;
+}
+.geo-df-kapakici-baslik {
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  font-size:12px;
+}
+.geo-df-kapakici-defter {
+  opacity:.7;
+  font-size:11px;
+}
+.geo-df-kapakici-on {
+  border-radius:3px 0 0 3px;
+}
+.geo-df-kapakici-arka {
+  border-radius:0 3px 3px 0;
+}
+.geo-df-yaprak img {
+  object-fit:contain;
+  width:100%;
+  height:100%;
+  display:block;
+}
+.geo-df-bos-yaprak {
+  color:var(--muted);
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  font-size:12px;
+  display:flex;
+}
+.geo-df-bos-not {
+  font-size:10px;
+}
+.geo-df-yaprak-no {
+  color:var(--muted);
+  font-size:10px;
+  position:absolute;
+  bottom:6px;
+  left:8px;
+}
+.geo-df-alt {
+  border-top:1px solid var(--line);
+  background:var(--panel);
+  flex:none;
+  align-items:center;
+  gap:8px;
+  height:74px;
+  padding:0 14px;
+  display:flex;
+  overflow-x:auto;
+}
+.geo-df-kucuk {
+  border:1px solid var(--line-2);
+  cursor:pointer;
+  background:#fff;
+  border-radius:2px;
+  flex:none;
+  justify-content:center;
+  align-items:center;
+  width:40px;
+  height:56px;
+  padding:0;
+  display:flex;
+  position:relative;
+  overflow:hidden;
+}
+.geo-df-kucuk img {
+  object-fit:contain;
+  width:100%;
+  height:100%;
+  display:block;
+}
+.geo-df-kucuk.aktif {
+  border-color:#7fb4ff;
+}
+.geo-df-kucuk.aktif.secili {
+  background:#e8eef8;
+  outline:1px solid #7fb4ff;
+}
+.geo-df-kucuk>span:last-child {
+  color:var(--muted);
+  font-size:8px;
+  position:absolute;
+  bottom:1px;
+  right:2px;
+}
+.geo-df-kucuk-bos {
+  background:#fff;
+  width:100%;
+  height:100%;
+}
+.geo-df-kucuk-ekle {
+  color:var(--muted);
+  background:0 0;
+  border-style:dashed;
+}
+.geo-df-kucuk-ekle:hover {
+  color:var(--text);
+}
+.geo-df-kucuk-sil {
+  color:var(--muted);
+  background:0 0;
+  border-style:dashed;
+}
+.geo-df-kucuk-sil:hover {
+  color:#e05a5a;
+  border-color:#e05a5a;
+}
+.geo-df-yol {
+  color:var(--text);
+  align-items:center;
+  gap:6px;
+  font-size:12px;
+  display:flex;
+}
+.geo-df-yol-defter {
+  font-weight:600;
+}
+.geo-df-yol-ay {
+  color:var(--muted);
+}
+.geo-df-yol-yuz {
+  color:var(--muted);
+  font-size:11px;
+}
+.geo-df-geri {
+  color:var(--accent,#4a7fc0);
+}
+.geo-raf-bos {
+  color:var(--muted);
+  padding:40px 20px;
+  font-size:12px;
+}
+.geo-raf-bos b {
+  color:var(--text);
+  font-weight:600;
+}
+.geo-raf-menu {
+  z-index:80;
+  background:var(--panel);
+  border:1px solid var(--line-2);
+  min-width:170px;
+  color:var(--text);
+  border-radius:10px;
+  flex-direction:column;
+  gap:2px;
+  padding:5px;
+  font-size:12px;
+  display:flex;
+  position:fixed;
+}
+.geo-raf-menu>button {
+  text-align:left;
+  color:var(--text);
+  cursor:pointer;
+  background:0 0;
+  border:0;
+  border-radius:7px;
+  padding:7px 10px;
+  font-size:12px;
+}
+.geo-raf-menu>button:hover {
+  background:var(--panel-3);
+}
+.geo-raf-menu>button.tehlike:hover {
+  background:var(--bad-bg);
+  color:var(--bad);
+}
+.geo-raf-menu hr {
+  border:0;
+  border-top:1px solid var(--line);
+  margin:4px 0;
+}
+.geo-raf-menu-renk {
+  gap:4px;
+  padding:4px 8px;
+  display:flex;
+}
+.geo-raf-modal {
+  z-index:90;
+  background:#14141459;
+  place-items:center;
+  padding:20px;
+  display:grid;
+  position:fixed;
+  inset:0;
+}
+.geo-raf-kart {
+  background:var(--panel);
+  border:1px solid var(--line-2);
+  width:min(480px,100%);
+  max-height:90vh;
+  color:var(--text);
+  border-radius:14px;
+  flex-direction:column;
+  gap:12px;
+  padding:18px 20px;
+  display:flex;
+  overflow:auto;
+}
+.geo-raf-kart h3 {
+  margin:0;
+  font-size:15px;
+  font-weight:700;
+}
+.geo-raf-kart label {
+  color:var(--muted);
+  flex-direction:column;
+  gap:5px;
+  font-size:11px;
+  display:flex;
+}
+.geo-raf-kart input:not([type=number]) {
+  border:1px solid var(--line-2);
+  background:var(--bg-2);
+  height:30px;
+  color:var(--text);
+  border-radius:7px;
+  outline:none;
+  padding:0 9px;
+  font-size:12.5px;
+}
+.geo-raf-kart input:focus {
+  border-color:var(--accent);
+}
+.geo-raf-kart input[type=number] {
+  border:1px solid var(--line-2);
+  background:var(--bg-2);
+  width:78px;
+  height:28px;
+  color:var(--text);
+  border-radius:7px;
+  padding:0 8px;
+  font-size:12.5px;
+}
+.geo-raf-form-satir {
+  flex-wrap:wrap;
+  gap:18px;
+  display:flex;
+}
+.geo-raf-form-lbl {
+  color:var(--muted);
+  margin-bottom:5px;
+  font-size:11px;
+  display:block;
+}
+.geo-raf-form-renkler {
+  flex-wrap:wrap;
+  gap:5px;
+  display:flex;
+}
+.geo-raf-form-renkler .geo-df-renk {
+  width:18px;
+  height:18px;
+}
+.geo-raf-form-sec {
+  flex-wrap:wrap;
+  gap:4px;
+  display:flex;
+}
+.geo-raf-form-sec button {
+  border:1px solid var(--line-2);
+  background:var(--panel-2);
+  height:26px;
+  color:var(--muted);
+  cursor:pointer;
+  border-radius:7px;
+  padding:0 9px;
+  font-size:11px;
+}
+.geo-raf-form-sec button[data-on="1"] {
+  color:var(--text);
+  background:#e8eef8;
+  border-color:#7fb4ff;
+}
+.geo-raf-form-not {
+  color:var(--faint);
+  margin:0;
+  font-size:10.5px;
+}
+.geo-raf-form-btn {
+  justify-content:flex-end;
+  gap:8px;
+  margin-top:4px;
+  display:flex;
+}
+.geo-tutam-kutu {
+  z-index:20;
+  pointer-events:none;
+  box-sizing:border-box;
+  position:absolute;
+}
+.geo-df-tuval .moveable-control-box {
+  pointer-events:none;
+}
+.geo-df-tuval .moveable-control {
+  pointer-events:auto;
+}
+.geo-df-duzbar .geo-df-binamodlar {
+  border-left:1px solid var(--line-2);
+  margin-left:1px;
+  padding-left:5px;
+}
+.geo-df-duzbar .geo-df-binamodlar .geo-tool {
+  font-size:15px;
+}
+.geo-df-hizala {
+  align-items:center;
+  display:flex;
+  position:relative;
+}
+.geo-df-hizala-menu {
+  z-index:50;
+  background:var(--panel);
+  border:1px solid var(--line-2);
+  border-radius:10px;
+  grid-template-columns:repeat(3,30px);
+  gap:2px;
+  padding:4px;
+  display:grid;
+  position:absolute;
+  bottom:calc(100% + 10px);
+  right:-6px;
+}
+
+/* ==========================================================================
+   MODAL / SAYFA
+   ========================================================================== */
+.perde {
+  place-items:start center;
+  padding:8vh 16px 16px;
+  display:grid;
+  overflow-y:auto;
+}
+.sayfa {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line-2);
+  background-color:var(--panel);
+  border-radius:16px;
+  flex-direction:column;
+  width:520px;
+  max-width:100%;
+  max-height:80vh;
+  display:flex;
+}
+.sayfa.genis {
+  width:1000px;
+}
+.sayfa-ust {
+  border-bottom:1px solid var(--line);
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:12px;
+  padding:16px 16px 10px 18px;
+  display:flex;
+}
+.sayfa-ust h2 {
+  --tw-font-weight:var(--font-weight-semibold);
+  font-size:15px;
+  font-weight:var(--font-weight-semibold);
+  margin:0;
+}
+.sayfa-ust p {
+  color:var(--muted);
+  margin:3px 0 0;
+  font-size:11.5px;
+}
+.sayfa-govde {
+  min-height:0;
+  padding:14px 18px 18px;
+  overflow-y:auto;
+}
+.perde {
+  animation:.13s ease-out perde-gir;
+}
+.sayfa,.palet {
+  animation:.16s ease-out kutu-gir;
+}
+.sayfa-icerik {
+  max-width:980px;
+  margin:0 auto;
+  padding-top:8px;
+}
+.sayfa-bas {
+  border-bottom:1px solid var(--line);
+  justify-content:space-between;
+  align-items:flex-end;
+  gap:20px;
+  padding-bottom:18px;
+  display:flex;
+}
+.sayfa-kim h2 {
+  --tw-font-weight:var(--font-weight-semibold);
+  font-size:20px;
+  font-weight:var(--font-weight-semibold);
+  --tw-tracking:-.2px;
+  letter-spacing:-.2px;
+  margin:0;
+}
+.sayfa-kim p {
+  color:var(--muted);
+  margin:4px 0 0;
+  font-size:12px;
+}
+.sayfa-eylem {
+  align-items:center;
+  gap:8px;
+  display:flex;
+}
+.sayfa-durum {
+  color:var(--muted);
+  font-size:11.5px;
+}
+.sayfa-ara {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line-2);
+  background-color:var(--panel-2);
+  height:32px;
+  color:var(--faint);
+  border-radius:8px;
+  align-items:center;
+  gap:8px;
+  padding:0 10px;
+  display:flex;
+}
+.sayfa-ara input {
+  border-style:var(--tw-border-style);
+  width:170px;
+  color:var(--text);
+  background-color:#0000;
+  border-width:0;
+  outline:none;
+  font-size:12px;
+}
+.sayfa-btn {
+  border-style:var(--tw-border-style);
+  border-width:1px;
+  border-color:var(--line-2);
+  background-color:var(--panel-2);
+  height:32px;
+  color:var(--muted);
+  border-radius:8px;
+  align-items:center;
+  gap:6px;
+  padding:0 12px;
+  font-size:12px;
+  display:inline-flex;
+}
+.sayfa-btn:hover {
+  border-color:var(--line-3,var(--line-2));
+  color:var(--text);
+}
+.sayfa-btn.acik {
+  background-color:var(--panel-3);
+  color:var(--text);
+}
+.sayfa-btn.dolu {
+  border-color:var(--accent);
+  background-color:var(--accent);
+  color:var(--bg);
+}
+.sayfa-btn.tehlike {
+  border-color:var(--danger-solid);
+  background-color:var(--danger-solid);
+  color:var(--text);
+}
+.sayfa-bos {
+  border-style:var(--tw-border-style);
+  --tw-border-style:dashed;
+  border-style:dashed;
+  border-width:1px;
+  border-color:var(--line-2);
+  text-align:center;
+  color:var(--faint);
+  border-radius:12px;
+  margin-top:20px;
+  padding:42px 20px;
+  font-size:12px;
+}
+.sayfa-alt-bas {
+  --tw-tracking:.1em;
+  letter-spacing:.1em;
+  color:var(--faint);
+  text-transform:uppercase;
+  margin:22px 0 8px;
+  font-size:10px;
+}
+
+
+/* ==========================================================================
+   ORNEK ISARETLEME (yorum icinde) — siniflari onizlemek icin
+   ==========================================================================
+   <div class="uygulama">
+     <header class="baslik">
+       <span class="baslik-marka">SAKAI</span>
+       <div class="baslik-orta"><button class="komut-merkez">Search commands… <span class="kbd">Ctrl+K</span></button></div>
+     </header>
+     <div class="kabuk-govde">
+       <nav class="kabuk-ray">
+         <button class="kabuk-ray-btn" data-on="1">Chat</button>
+         <button class="kabuk-ray-btn">SVG Editor</button>
+       </nav>
+       <div class="icerik">
+         <div class="panel">
+           <main class="sohbet">
+             <div class="mesajlar">
+               <div class="mesaj ben"><div class="mesaj-govde"><div class="md"><p>Merhaba</p></div></div></div>
+               <div class="mesaj model">
+                 <div class="mesaj-ust"><span class="mesaj-model">deepseek-v4.1-flash</span><span class="mesaj-sure">2.2 sn</span></div>
+                 <div class="mesaj-govde"><div class="md"><p>Cevap...</p><pre><code>kod</code></pre></div></div>
+                 <div class="mesaj-eylem"><button>copy</button><button>regenerate</button></div>
+               </div>
+             </div>
+             <form class="yaz">
+               <div class="yaz-kutu">
+                 <textarea class="girdi-alani" rows="1" placeholder="Ask anything…"></textarea>
+                 <div class="yaz-alt">
+                   <div class="ekle"><button class="ui-iconbtn">+</button></div>
+                   <span class="esnek"></span>
+                   <button class="gonder">↑</button>
+                 </div>
+               </div>
+             </form>
+           </main>
+         </div>
+       </div>
+     </div>
+     <footer class="durum">
+       <div class="durum-sol"></div>
+       <div class="durum-orta"><span class="cyc"><span class="cyc-ad">INTELLIGENCE</span><span class="cyc-deger">Low</span></span></div>
+       <div class="durum-sag"></div>
+     </footer>
+   </div>
+
+   Diger bilesenler: .ui-btn[data-variant="primary|ghost|danger|on"][data-size="sm|lg"],
+   .ui-input, .seg (segmented), .sw (switch), .chip, .mcard (model karti),
+   .ayar-blok / .ayar-satir (ayarlar), .perde + .sayfa (modal/sheet),
+   .geo-df-duzbar + .geo-tool + .geo-df-bitir (editör araç çubuğu),
+   .geo-raf-* (kitaplık rafı), .geo-tutam-* (seçim tutamaçları).
+   ========================================================================== */
