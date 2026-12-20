@@ -2,7 +2,7 @@
 // LM Studio'ya ihtiyaç yok: llama-server.exe (OpenAI uyumlu) Sakai tarafından yönetilir.
 
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { ModelDef, ProviderDef } from "@sakai/protocol";
 import { parametreB } from "@sakai/connect";
 
@@ -105,6 +105,7 @@ export class Engine {
   private proc: ReturnType<typeof Bun.spawn> | null = null;
   private iptal: AbortController | null = null;
   private yuklemeSuruyor = false;
+  private yuklemeJeton = 0;
 
   constructor(private deps: EngineDeps, kok?: string) {
     this.kok = kok ?? resolve(import.meta.dir, "..", "..", "..");
@@ -180,9 +181,25 @@ export class Engine {
     };
   }
 
+  /** Model kimligini data/models altinda cozer (disari kacis / mutlak yol yok). */
+  private modelYolu(modelId: string): string | null {
+    const temiz = modelId.trim();
+    if (!temiz) return null;
+    const taban = resolve(this.modelsDir);
+    const tam = isAbsolute(temiz) ? resolve(temiz) : resolve(taban, temiz);
+    const k = process.platform === "win32" ? taban.toLowerCase() : taban;
+    const h = process.platform === "win32" ? tam.toLowerCase() : tam;
+    if (h !== k && !h.startsWith(k + sep)) return null;
+    return tam;
+  }
+
   // ---------- runtime (llama.cpp) kurulumu ----------
   async runtimeKur(variant: EngineVariant = this.config.variant): Promise<EngineStatus> {
     if (this.kurulum?.aktif) return this.status();
+    if (this.server.state === "running" || this.server.state === "starting") {
+      this.kurulum = { aktif: false, bytes: 0, total: 0, hata: "Once modeli bosaltin (motor calisiyor)" };
+      return this.status();
+    }
     this.kurulum = { aktif: true, bytes: 0, total: 0 };
     try {
       const cevap = await fetch("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10", {
@@ -292,12 +309,18 @@ export class Engine {
       this.server = { state: "error", port: this.config.port, hata: "Model seçilmedi" };
       return this.status();
     }
-    const modelYol = isAbsolute(modelId) ? modelId : join(this.modelsDir, modelId);
+    const modelYol = this.modelYolu(modelId);
+    if (!modelYol) {
+      this.server = { state: "error", port: this.config.port, model: modelId, hata: `GGUF yolu data/models icinde olmali: ${modelId}` };
+      return this.status();
+    }
     if (!existsSync(modelYol)) {
-      this.server = { state: "error", port: this.config.port, model: modelId, hata: `GGUF bulunamadı: ${modelId}` };
+      this.server = { state: "error", port: this.config.port, model: modelId, hata: `GGUF bulunamadi: ${modelId}` };
       return this.status();
     }
 
+    const jeton = ++this.yuklemeJeton;
+    const iptalEdildi = () => this.yuklemeJeton !== jeton;
     this.yuklemeSuruyor = true;
     await this.sureciDurdur();
     this.loglar = [];
@@ -366,7 +389,7 @@ export class Engine {
       const bas = Date.now();
       let hazir = false;
       while (Date.now() - bas < 180_000) {
-        if (this.proc !== proc) break;
+        if (this.proc !== proc || iptalEdildi()) break;
         try {
           const r = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(1500) });
           if (r.ok) {
@@ -377,10 +400,13 @@ export class Engine {
         await new Promise((r) => setTimeout(r, 500));
       }
 
-      if (!hazir) {
-        await this.sureciDurdur();
-        this.server = { ...this.server, state: "error", pid: undefined, hata: "Model zamanında yüklenemedi (180 sn)" };
-        this.deps.kayit("engine yükleme zaman aşımı");
+      if (!hazir || iptalEdildi()) {
+        if (this.proc === proc) await this.sureciDurdur();
+        if (iptalEdildi()) return this.status();
+        if (this.server.state === "starting") {
+          this.server = { ...this.server, state: "error", pid: undefined, hata: "Model zamaninda yuklenemedi (180 sn)" };
+          this.deps.kayit("engine yukleme zaman asimi");
+        }
         return this.status();
       }
 
@@ -405,17 +431,20 @@ export class Engine {
       this.deps.modelleriKur();
       this.deps.kayit(`engine hazır: ${alias} (${Math.round((Date.now() - bas) / 1000)} sn)`);
     } catch (e) {
+      if (iptalEdildi()) return this.status();
       const mesaj = e instanceof Error ? e.message : String(e);
       await this.sureciDurdur();
       this.server = { ...this.server, state: "error", pid: undefined, hata: mesaj };
       this.deps.kayit(`engine yükleme hata: ${mesaj}`);
     } finally {
-      this.yuklemeSuruyor = false;
+      if (this.yuklemeJeton === jeton) this.yuklemeSuruyor = false;
     }
     return this.status();
   }
 
   async modelBosalt(): Promise<EngineStatus> {
+    this.yuklemeJeton += 1;
+    this.yuklemeSuruyor = false;
     await this.sureciDurdur();
     this.server = { state: "stopped", port: this.config.port };
     const kalan = this.deps.models.filter((m) => m.provider !== "local");
@@ -448,8 +477,8 @@ export class Engine {
     if (!this.config.autoLoad) return;
     if (!this.config.model) return;
     if (!existsSync(join(this.llamaDir, "llama-server.exe"))) return;
-    const yol = isAbsolute(this.config.model) ? this.config.model : join(this.modelsDir, this.config.model);
-    if (!existsSync(yol)) return;
+    const yol = this.modelYolu(this.config.model);
+    if (!yol || !existsSync(yol)) return;
     void this.modelYukle({});
   }
 
@@ -512,25 +541,27 @@ export class Engine {
   }
 
   private async indirCalistir(repo: string, secilen: string | undefined, signal: AbortSignal) {
+    let partYol: string | null = null;
     try {
-      let dosyalar = await this.hfDosyalar(repo);
+      const dosyalar = await this.hfDosyalar(repo);
       if (!dosyalar.length) throw new Error("Bu repoda GGUF dosyası yok");
+      // parçalı GGUF ise tüm parçaları indir (otomatik seçimde de)
+      const hedefleriCoz = (tam: { path: string; size: number }): { path: string; size: number }[] => {
+        const m = /-(\d{5})-of-(\d{5})\.gguf$/i.exec(tam.path);
+        if (!m) return [tam];
+        const onek = tam.path.slice(0, tam.path.length - m[0].length);
+        const adet = Number(m[2]);
+        const parcalar = dosyalar.filter((d) => d.path.startsWith(onek) && /-\d{5}-of-\d{5}\.gguf$/i.test(d.path));
+        return parcalar.length >= adet ? parcalar : [tam];
+      };
       let hedefler: { path: string; size: number }[];
       if (secilen) {
         const tam = dosyalar.find((d) => d.path === secilen);
         if (!tam) throw new Error(`Dosya repoda yok: ${secilen}`);
-        // parçalı GGUF ise tüm parçaları indir
-        const m = /-(\d{5})-of-(\d{5})\.gguf$/i.exec(tam.path);
-        if (m) {
-          const onek = tam.path.slice(0, tam.path.length - "-00001-of-0000N.gguf".length);
-          const adet = Number(m[2]);
-          hedefler = dosyalar.filter((d) => d.path.startsWith(onek) && /-\d{5}-of-\d{5}\.gguf$/i.test(d.path));
-          if (hedefler.length < adet) hedefler = [tam];
-        } else hedefler = [tam];
+        hedefler = hedefleriCoz(tam);
       } else {
         const q4 = dosyalar.find((d) => /q4_k_m/i.test(d.path)) ?? dosyalar.find((d) => /q4/i.test(d.path)) ?? dosyalar[0]!;
-        dosyalar = [q4];
-        hedefler = [q4];
+        hedefler = hedefleriCoz(q4);
       }
       const total = hedefler.reduce((a, d) => a + d.size, 0);
       this.indirme = { ...(this.indirme ?? {}), aktif: true, repo, dosya: hedefler.map((h) => h.path).join(", "), bytes: 0, total, hiz: 0, durum: "indiriliyor" };
@@ -545,6 +576,7 @@ export class Engine {
         }
         mkdirSync(dirname(hedef), { recursive: true });
         const part = hedef + ".part";
+        partYol = part;
         const url = `https://huggingface.co/${repo}/resolve/main/${d.path.split("/").map(encodeURIComponent).join("/")}?download=true`;
         const r = await fetch(url, { signal, redirect: "follow", headers: { "user-agent": "sakai" } });
         if (!r.ok || !r.body) throw new Error(`indirme HTTP ${r.status}: ${d.path}`);
@@ -568,6 +600,7 @@ export class Engine {
         }
         await yaz.end();
         renameSync(part, hedef);
+        partYol = null;
         toplamIndirilen += buDosya;
         this.indirme.bytes = toplamIndirilen;
       }
@@ -575,6 +608,11 @@ export class Engine {
       this.indirme = { ...this.indirme, aktif: false, durum: "bitti", hiz: 0, bytes: total || this.indirme.bytes, yol: ilkYol };
       this.deps.kayit(`model indirildi: ${ilkYol} (${(this.indirme.bytes / 1e9).toFixed(2)} GB)`);
     } catch (e) {
+      if (partYol) {
+        try {
+          rmSync(partYol, { force: true });
+        } catch {}
+      }
       const iptal = signal.aborted;
       const onceki = this.indirme;
       const hata = e instanceof Error ? e.message : String(e);

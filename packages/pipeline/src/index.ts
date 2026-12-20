@@ -52,6 +52,9 @@ export function validate(req: SakaiRequest): SakaiError | null {
     return { code: "bad_request", message: "messages bos olamaz" };
   }
   for (const m of req.messages) {
+    if (!m || (m.role !== "user" && m.role !== "assistant" && m.role !== "tool")) {
+      return { code: "bad_request", message: "gecersiz mesaj rolu" };
+    }
     if (!Array.isArray(m.content)) {
       return { code: "bad_request", message: "content dizi olmali" };
     }

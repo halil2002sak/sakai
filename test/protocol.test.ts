@@ -31,6 +31,14 @@ describe("validate", () => {
     expect(r?.code).toBe("bad_request");
   });
 
+  test("bilinmeyen mesaj rolu reddedilir", () => {
+    const r = validate({
+      ...iyi,
+      messages: [{ role: "system", content: [{ type: "text", text: "x" }] }] as never,
+    });
+    expect(r?.code).toBe("bad_request");
+  });
+
   test("bilinmeyen blok reddedilir", () => {
     const r = validate({
       ...iyi,

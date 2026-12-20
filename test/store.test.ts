@@ -50,6 +50,28 @@ describe("thread arsivi", () => {
   });
 });
 
+describe("yeniden uretme", () => {
+  test("cevabi olmayan son mesajda onceki cevabi silmez", () => {
+    const { store, temizle } = gecici();
+    const t = store.olustur();
+    store.olayEkle(t.id, "user", "message", [{ type: "text", text: "ilk soru" }]);
+    store.olayEkle(t.id, "assistant", "answer", [{ type: "text", text: "ilk cevap" }]);
+    store.olayEkle(t.id, "user", "message", [{ type: "text", text: "ikinci soru" }]);
+
+    expect(store.sonCevapSil(t.id)).toBe(false);
+    expect(store.ac(t.id)!.events.filter((e) => e.role === "assistant").length).toBe(1);
+
+    store.olayEkle(t.id, "assistant", "answer", [{ type: "text", text: "ikinci cevap" }]);
+    expect(store.sonCevapSil(t.id)).toBe(true);
+    const kalan = store.ac(t.id)!.events;
+    expect(kalan.filter((e) => e.role === "assistant").map((e) => e.content[0])).toEqual([
+      { type: "text", text: "ilk cevap" },
+    ]);
+
+    temizle();
+  });
+});
+
 describe("otomatik oturum detayi", () => {
   test("baslik ve ozet uretilir", () => {
     const { store, temizle } = gecici();

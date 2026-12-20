@@ -236,13 +236,19 @@ export const openai: Adapter = {
       const name = text(fn.name);
 
       let slot = state.tools.get(index);
-      if (!slot && (id || name)) {
-        slot = { id, name, args: "" };
+      if (!slot) {
+        slot = { id: "", name: "", args: "" };
         state.tools.set(index, slot);
-        out.push({ type: "tool", phase: "start", index, id, name });
+      }
+      const oncekiId = slot.id;
+      const oncekiAd = slot.name;
+      if (id && !slot.id) slot.id = id;
+      if (name) slot.name += name;
+      if ((slot.id || slot.name) && !(oncekiId || oncekiAd)) {
+        out.push({ type: "tool", phase: "start", index, id: slot.id, name: slot.name });
       }
       const chunk = text(fn.arguments);
-      if (chunk && slot) {
+      if (chunk) {
         slot.args += chunk;
         out.push({ type: "tool", phase: "args", index, text: chunk });
       }

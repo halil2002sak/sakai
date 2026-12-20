@@ -11,12 +11,12 @@
         "tools"
       ],
       "tags": [
-        "local",
         "small",
-        "fast"
+        "fast",
+        "local"
       ],
       "limits": {
-        "context": 8192
+        "context": 65536
       }
     }
   ]

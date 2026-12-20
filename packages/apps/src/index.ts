@@ -40,9 +40,10 @@ function kirp(s: string, n: number): string {
 export function yolCoz(kok: string, rel: string): string {
   const taban = resolve(kok);
   const hedef = isAbsolute(rel) ? resolve(rel) : resolve(taban, rel || ".");
-  const a = taban.toLowerCase();
-  const b = hedef.toLowerCase();
-  if (b !== a && !b.startsWith(a + sep.toLowerCase())) {
+  const win = process.platform === "win32";
+  const a = win ? taban.toLowerCase() : taban;
+  const b = win ? hedef.toLowerCase() : hedef;
+  if (b !== a && !b.startsWith(a + sep)) {
     throw new Error(`yol çalışma alanı dışında: ${rel}`);
   }
   return hedef;
@@ -54,25 +55,26 @@ function okumaSiniri(taban: string, hedef: string): string {
 
 const VARSAYILAN_ATLA = new Set(["node_modules", ".git", "dist", ".next", ".turbo", "target", "__pycache__"]);
 
-function yurume(kok: string, bas: string, cb: (dosya: string) => boolean): void {
-  const git = (d: string, derinlik: number) => {
-    if (derinlik > 6) return;
+function yurume(_kok: string, bas: string, cb: (dosya: string) => boolean): void {
+  const git = (d: string, derinlik: number): boolean => {
+    if (derinlik > 6) return true;
     let ogeler: ReturnType<typeof readdirSync> = [];
     try {
       ogeler = readdirSync(d, { withFileTypes: true }) as unknown as ReturnType<typeof readdirSync>;
     } catch {
-      return;
+      return true;
     }
     for (const o of ogeler as unknown as { name: string; isDirectory(): boolean; isFile(): boolean }[]) {
       if (VARSAYILAN_ATLA.has(o.name)) continue;
       const tam = join(d, o.name);
       if (o.isDirectory()) {
-        if (cb(tam) === false) return;
-        git(tam, derinlik + 1);
+        if (cb(tam) === false) return false;
+        if (!git(tam, derinlik + 1)) return false;
       } else if (o.isFile()) {
-        if (cb(tam) === false) return;
+        if (cb(tam) === false) return false;
       }
     }
+    return true;
   };
   git(bas, 0);
 }

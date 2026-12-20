@@ -108,28 +108,27 @@ process.on("exit", () => engine.durdur());
 
 // CORS: yalniz uygulama origin'leri izinli (app://sakai = Electron, http://127.0.0.1:8522 = dev tarayici)
 const CORS_IZINLI = new Set(["app://sakai", "http://127.0.0.1:8522", "null"]);
-const CORS: Record<string, string> = {
-  "access-control-allow-origin": "http://127.0.0.1:8522",
-  "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
-  "access-control-allow-headers": "authorization, content-type",
-};
-const corsTaban = "http://127.0.0.1:8522";
-function corsYansit(req: Request) {
+function corsBasliklari(req: Request): Record<string, string> {
   const o = req.headers.get("origin");
-  CORS["access-control-allow-origin"] = o && CORS_IZINLI.has(o) ? o : corsTaban;
+  return {
+    ...(o && CORS_IZINLI.has(o) ? { "access-control-allow-origin": o } : {}),
+    "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
+    "access-control-allow-headers": "authorization, content-type, x-sakai-internal",
+    vary: "origin",
+  };
 }
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", ...CORS },
+    headers: { "content-type": "application/json; charset=utf-8" },
   });
 }
 
 async function govde(req: Request): Promise<Record<string, unknown> | null> {
   try {
     const v: unknown = await req.json();
-    return typeof v === "object" && v !== null ? (v as Record<string, unknown>) : null;
+    return typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
   } catch {
     return null;
   }
@@ -408,15 +407,26 @@ async function profilKaydet(req: Request): Promise<Response> {
 }
 
 function sonKullaniciMetni(istek: SakaiRequest): string {
+  if (!Array.isArray(istek.messages)) return "";
   for (let i = istek.messages.length - 1; i >= 0; i--) {
     const m = istek.messages[i];
-    if (!m || m.role !== "user") continue;
+    if (!m || m.role !== "user" || !Array.isArray(m.content)) continue;
     return m.content
       .filter((b): b is Extract<typeof b, { type: "text" }> => b.type === "text")
       .map((b) => b.text)
       .join("\n");
   }
   return "";
+}
+
+function istekGecerli(istek: SakaiRequest): boolean {
+  const v = istek as unknown as { version?: unknown; messages?: unknown };
+  if (v.version !== "v1" || !Array.isArray(v.messages) || !v.messages.length) return false;
+  for (const ham of v.messages as { role?: unknown; content?: unknown }[]) {
+    if (!ham || (ham.role !== "user" && ham.role !== "assistant" && ham.role !== "tool")) return false;
+    if (!Array.isArray(ham.content)) return false;
+  }
+  return true;
 }
 
 // --- tek cagri yolu (akisli / akisli degil) ---
@@ -450,6 +460,9 @@ async function cagri(req: Request): Promise<Response> {
   if (!body) return json({ code: "bad_request", message: "govde json degil" }, 400);
 
   const istek = body as unknown as SakaiRequest;
+  if (!istekGecerli(istek)) {
+    return json({ code: "bad_request", message: "gecersiz istek: version v1, messages ve roller gerekli" }, 400);
+  }
 
   const threadId = typeof body.threadId === "string" && store.var(body.threadId) ? body.threadId : null;
   const regen = body.regen === true;
@@ -464,7 +477,7 @@ async function cagri(req: Request): Promise<Response> {
     try {
       const cevap = await sakai.run(istek);
       kayit(`call ${cevap.provider}/${cevap.native} ${Date.now() - t0}ms`);
-      if (threadId) {
+      if (threadId && cevap.content.some((b) => b.type === "text" && b.text.length > 0)) {
         if (regen) store.sonCevapSil(threadId);
         cevapKaydet(
           threadId,
@@ -504,13 +517,13 @@ async function cagri(req: Request): Promise<Response> {
           if (ev.type === "done") {
             const model = provider && native ? `${provider}/${native}` : "auto";
             const meta = tarifOf(model, t0, ev.usage, ev.finish);
-            if (threadId) {
+            if (threadId && metin.trim()) {
               if (regen) store.sonCevapSil(threadId);
               store.olayEkle(
                 threadId,
                 "assistant",
                 "answer",
-                metin ? [{ type: "text", text: metin }] : [],
+                [{ type: "text", text: metin }],
                 meta,
               );
             }
@@ -536,7 +549,7 @@ async function cagri(req: Request): Promise<Response> {
   });
 
   return new Response(stream, {
-    headers: { "content-type": "text/event-stream; charset=utf-8", ...CORS },
+    headers: { "content-type": "text/event-stream; charset=utf-8" },
   });
 }
 
@@ -596,12 +609,11 @@ function yetkili(req: Request, yol: string): boolean {
 
 // --- yonlendirme ---
 
-export async function handle(req: Request): Promise<Response> {
+async function yonlendir(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const yol = url.pathname;
-  corsYansit(req);
 
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (req.method === "OPTIONS") return new Response(null, { status: 204 });
 
   if (!yetkili(req, yol)) {
     return json({ code: "unauthorized", message: "gecersiz api anahtari" }, 401);
@@ -763,6 +775,15 @@ export async function handle(req: Request): Promise<Response> {
   }
 
   return json({ code: "not_found", message: `yol yok: ${yol}` }, 404);
+}
+
+// CORS basliklari istek basina eklenir (paylasilan nesne yaris durumu yok).
+export async function handle(req: Request): Promise<Response> {
+  const cors = corsBasliklari(req);
+  const yanit = await yonlendir(req);
+  const basliklar = new Headers(yanit.headers);
+  for (const [k, v] of Object.entries(cors)) basliklar.set(k, v);
+  return new Response(yanit.body, { status: yanit.status, statusText: yanit.statusText, headers: basliklar });
 }
 
 const sunucu = Bun.serve({

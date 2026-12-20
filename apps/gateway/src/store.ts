@@ -207,13 +207,18 @@ export class Store {
     return sonuc.changes > 0;
   }
 
-  /** son asistan cevabini siler (yeniden uretme). */
+  /** son asistan cevabini siler (yeniden uretme). Yalniz son kullanici mesajindan sonraki cevabi siler. */
   sonCevapSil(threadId: string): boolean {
     const satir = this.db
       .query(
-        "SELECT id FROM events WHERE thread_id = ? AND role = 'assistant' ORDER BY seq DESC LIMIT 1",
+        `SELECT e.id FROM events e
+         WHERE e.thread_id = ? AND e.role = 'assistant'
+           AND e.seq > COALESCE(
+             (SELECT MAX(u.seq) FROM events u WHERE u.thread_id = ? AND u.role = 'user'), 0
+           )
+         ORDER BY e.seq DESC LIMIT 1`,
       )
-      .get(threadId) as { id: string } | null;
+      .get(threadId, threadId) as { id: string } | null;
     if (!satir) return false;
     this.db.query("DELETE FROM events WHERE id = ?").run(satir.id);
     return true;
@@ -350,8 +355,10 @@ export class Store {
   iceAktar(items: { title?: string; messages?: { role: string; content: Block[] }[] }[]): number {
     let sayi = 0;
     for (const it of items) {
-      const t = this.olustur(it.title ?? "", "default");
-      for (const m of it.messages ?? []) {
+      if (!it || typeof it !== "object") continue;
+      const t = this.olustur(String(it.title ?? "").slice(0, 80), "default");
+      for (const m of Array.isArray(it.messages) ? it.messages : []) {
+        if (!m || typeof m !== "object" || !Array.isArray(m.content)) continue;
         const rol = m.role === "user" ? "user" : "assistant";
         this.olayEkle(t.id, rol, rol === "user" ? "message" : "answer", m.content);
         sayi++;

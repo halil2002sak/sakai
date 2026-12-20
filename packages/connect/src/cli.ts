@@ -17,8 +17,8 @@ const providers = pj.providers ?? [];
 const models: ModelTarama[] = [];
 
 for (const p of providers) {
-  const anahtar = process.env[p.keyEnv ?? ""] ?? "";
-  if (!anahtar) {
+  const anahtar = p.keyEnv ? (process.env[p.keyEnv] ?? "") : "";
+  if (p.keyEnv && !anahtar) {
     console.log(`atlandi (anahtar yok): ${p.id} [${p.keyEnv}]`);
     continue;
   }
