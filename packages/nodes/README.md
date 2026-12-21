@@ -1,17 +1,17 @@
 # @sakai/nodes — JSON tanimli LLM dugumleri
 
-Modeli sohbet olarak degil, **input JSON → islem → output JSON** calisan tek bir dugum gibi kullanir. Her dugum hafizasizdir; gecmisi, arayuzu veya baska dugumleri gormez. Zinciri kod (akis tanimi) yonetir.
+Modeli sohbet olarak degil, **input JSON → deger doldurma → output JSON** calisan bir dugum gibi kullanir. JSON'un tamamini model uretmez: **semayi/JSON'u uygulama kurar, model sadece her alanin degerini/icerigini yazar.** Her dugum hafizasizdir; gecmisi, arayuzu veya baska dugumleri gormez. Zinciri kod yonetir.
 
 ## Hizli kullanim
 
 ```bash
-# tek dugum
+# tek dugum (niyet: uygulama, islem, hedef alanlarini doldurur)
 bun run dugum nodes/niyet.json '{"metin":"test klasöründeki notlar.txt dosyasını aç"}'
 
 # iki dugumlu akis (ozet -> baslik)
 bun run dugum nodes/akis-ornek.json '{"metin":"Uzun bir metin..."}'
 
-# arac kullanan dugum (files_list)
+# arac kullanan dugum (files_list -> dosyalar dizisi)
 bun run dugum nodes/dosya-listele.json '{"path":""}'
 
 # girdi dosyadan da verilebilir
@@ -26,17 +26,24 @@ CLI ciktisi JSON'dur: `{ node|flow, output, meta }`. Hata olursa `{ ok:false, co
 {
   "id": "niyet",
   "description": "kisa aciklama",
-  "system": "Modelin sistem talimati",
+  "system": "Modelin sistem talimati (paylasilan baglam)",
   "prompt": "Kullanici istegi:\n{{input.metin}}",
   "input": { "type": "object", "properties": { "metin": { "type": "string" } }, "required": ["metin"] },
   "output": {
     "type": "object",
-    "properties": { "uygulama": { "type": "string", "enum": ["dosyalar", "sohbet"] } },
-    "required": ["uygulama"]
+    "properties": {
+      "uygulama": { "type": "string", "enum": ["dosyalar", "sohbet"] },
+      "hedef": { "type": "string" }
+    },
+    "required": ["uygulama", "hedef"]
+  },
+  "values": {
+    "uygulama": "Kullanicinin istegi hangi uygulamaya ait? dosyalar veya sohbet yaz.",
+    "hedef": "Istegin hedefini kisa yaz."
   },
   "thinking": false,
   "temperature": 0,
-  "maxOutput": 160,
+  "maxOutput": 80,
   "retries": 1,
   "tools": [],
   "maxToolRounds": 1,
@@ -44,16 +51,19 @@ CLI ciktisi JSON'dur: `{ node|flow, output, meta }`. Hata olursa `{ ok:false, co
 }
 ```
 
-- `thinking`: varsayilan `false`. `false` iken `chat_template_kwargs: { enable_thinking: false }` gonderilir; model dusunmeden dogrudan JSON uretir (cok daha hizli). Zor islerde `true` yapilabilir.
-- `output`: zorunlu JSON semasi; modelin cevabi bu semaya gore kodda dogrulanir.
-- `retries`: gecersiz JSON/sema sonrasi tekrar deneme sayisi (0–3, varsayilan 1). Tekrar denemede modelin hatali cevabi ve hata mesaji modele geri verilir.
+- `output`: uygulamanin kuracagi JSON ciktisinin semasi. Cikti kodda olusturulup bu semaya gore dogrulanir.
+- `values`: `JSON anahtari -> modelin dolduracagi deger talimati`. Her alan icin model ayri cagrilir; model sadece degeri/icerigi yazar (JSON, anahtar, tirnak, aciklama istemez). Ic ice alanlar nokta yoluyla yazilir: `"adres.sehir"`.
+- `thinking`: varsayilan `false`; `chat_template_kwargs: { enable_thinking: false }` gonderilir. Dusunmeden dogrudan deger uretir (cok daha hizli). Zor alanlarda `true` yapilabilir.
+- `retries`: gecersiz deger sonrasi tekrar deneme sayisi (0–3, varsayilan 1). Tekrar denemede modelin hatali cevabi ve hata mesaji modele geri verilir.
 - `tools`: yalniz bu dugumde izin verilen Sakai uygulama araclari (ornek: `["files_list"]`). Bos ise arac semasi gonderilmez.
 - `maxToolRounds`: dugum icindeki arac turu siniri (0–4, varsayilan 1).
-- `maxOutput`: varsayilan 512 token.
+- `maxOutput`: alan basina token siniri (varsayilan 512).
+
+Desteklenen alan tipleri: `string`, `string (enum)`, `number`, `integer`, `boolean`, `array` (string/number/boolean ogeleri). `array` icin modelden her satira bir deger yazmasi istenir; uygulama satirlari diziye cevirir. `number`/`integer` sayiya, `boolean` (`true/false`, `evet/hayır`) mantiksal degere cevrilir; enum degerleri buyuk/kucuk harf duyarsiz eslestirilir.
 
 ### Yer tutucular
 
-`prompt` ve akis adimi `input` alanlarinda:
+`prompt` ve `values` talimatlarinda:
 
 - `{{input}}`, `{{input.metin}}`, `{{input.a.b}}`
 - akis adimlarinda ayrica `{{prev}}`, `{{prev.ozet}}`, `{{nodes.niyet.hedef}}`
@@ -85,13 +95,14 @@ import { dugumCalistir, akisCalistir } from "@sakai/nodes";
 
 const sakai = new Sakai({ providers, models, keys, runTool }); // tools verme; dugum kendi arac listesini gonderir
 const sonuc = await dugumCalistir(tanim, { metin: "..." }, { llm: sakai, tools: aracTanimlari });
-// sonuc.output dogrulanmis JSON'dur
+// sonuc.output: uygulamanin kurdugu, semaya gore dogrulanmis JSON
 ```
 
 `akisCalistir(akisTanimi, girdi, { llm, tools })` ayni baglami kullanir.
 
 ## Notlar
 
+- Alan basina bir model cagrisi yapilir; cok alanli dugumlerde toplam sure artar. Tek alanli dugumler en hizli secenektir.
 - Model sunucusu tek slot (`--parallel 1`); dugum zinciri ve chat ayni motoru paylasir, istekler siraya girer.
 - Dusunme kapaliyken bile uzun ciktilar yavastir; `maxOutput` ve kisa promptlarla sinirlayin.
 - Dosya yazma/terminal gibi etkili araclar dugumde kullanilacaksa kullanici onayi/guvenlik kontrolu cagiran tarafta olmalidir.

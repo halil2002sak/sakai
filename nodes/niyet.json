@@ -1,7 +1,7 @@
 {
   "id": "niyet",
-  "description": "Kullanici istegini Sakai uygulama eylemine cevirir (tek dugum, JSON girdi/cikti).",
-  "system": "Sen Sakai adli yerel bir uygulamanin istek yonlendiricisisin. Kullanicinin Turkce istegini uygulama, islem ve hedef alanlarina ayir. Emin degilsen uygulama olarak sohbet sec. Cevabinda yalnizca JSON olsun.",
+  "description": "Kullanici istegini Sakai uygulama eylemine cevirir (JSON'u uygulama kurar, model sadece degerleri doldurur).",
+  "system": "Sen Sakai adli yerel bir uygulamanin istek yonlendiricisisin. Kullanicinin Turkce istegini yorumla; her alan icin istenen degeri kisa ve net ver.",
   "prompt": "Kullanici istegi:\n{{input.metin}}",
   "input": {
     "type": "object",
@@ -21,8 +21,13 @@
     "required": ["uygulama", "islem", "hedef"],
     "additionalProperties": false
   },
+  "values": {
+    "uygulama": "Kullanicinin istegi hangi uygulamaya ait? Tek kelime yaz: dosyalar, terminal, tarayici, svg veya sohbet.",
+    "islem": "Isteğin turu ne? Tek kelime yaz: ac, listele, calistir, ozetle veya duzenle.",
+    "hedef": "Istegin hedefini kisa yaz: dosya yolu, komut veya aranacak sey."
+  },
   "thinking": false,
   "temperature": 0,
-  "maxOutput": 160,
+  "maxOutput": 80,
   "retries": 1
 }

@@ -1,4 +1,4 @@
-// dugum testi: JSON tanimli LLM dugumu, sema dogrulama, tekrar deneme, araclar ve akis zinciri
+// dugum testi: JSON tanimli LLM dugumu (model sadece deger uretir, JSON'u uygulama kurar)
 import { describe, expect, test } from "bun:test";
 import type { SakaiRequest, SakaiResponse, Tool } from "@sakai/protocol";
 import { VERSION } from "@sakai/protocol";
@@ -39,6 +39,11 @@ function sahteLlm(yanitlar: (SakaiResponse | Error)[]): { llm: LlmCalistirici; i
   return { llm, istekler };
 }
 
+function kullaniciMetni(req: SakaiRequest): string {
+  const blok = req.messages[0]?.content[0];
+  return blok && blok.type === "text" ? blok.text : "";
+}
+
 const niyet: DugumTanimi = {
   id: "niyet",
   system: "Sen yonlendiricisin.",
@@ -53,14 +58,20 @@ const niyet: DugumTanimi = {
     type: "object",
     properties: {
       uygulama: { type: "string", enum: ["dosyalar", "terminal"] },
+      islem: { type: "string", enum: ["ac", "calistir"] },
       hedef: { type: "string" },
     },
-    required: ["uygulama", "hedef"],
+    required: ["uygulama", "islem", "hedef"],
     additionalProperties: false,
+  },
+  values: {
+    uygulama: "Hangi uygulama? dosyalar veya terminal.",
+    islem: "Islem turu: ac veya calistir.",
+    hedef: "Hedefi kisa yaz.",
   },
   thinking: false,
   temperature: 0,
-  maxOutput: 128,
+  maxOutput: 80,
   retries: 1,
 };
 
@@ -71,10 +82,10 @@ const araclar: Tool[] = [
 
 describe("sema ve sablon yardimcilari", () => {
   test("semaDogrula tip, gerekli alan ve enum yakalar", () => {
-    expect(semaDogrula(niyet.output, { uygulama: "dosyalar", hedef: "not.txt" })).toEqual([]);
-    expect(semaDogrula(niyet.output, { uygulama: "sohbet", hedef: "x" }).length).toBeGreaterThan(0);
-    expect(semaDogrula(niyet.output, { uygulama: "dosyalar" }).join(" ")).toContain("hedef");
-    expect(semaDogrula(niyet.output, { uygulama: "dosyalar", hedef: "x", ek: 1 }).join(" ")).toContain("izin verilmeyen");
+    expect(semaDogrula(niyet.output, { uygulama: "dosyalar", islem: "ac", hedef: "not.txt" })).toEqual([]);
+    expect(semaDogrula(niyet.output, { uygulama: "sohbet", islem: "ac", hedef: "x" }).length).toBeGreaterThan(0);
+    expect(semaDogrula(niyet.output, { uygulama: "dosyalar", islem: "ac" }).join(" ")).toContain("hedef");
+    expect(semaDogrula(niyet.output, { uygulama: "dosyalar", islem: "ac", hedef: "x", ek: 1 }).join(" ")).toContain("izin verilmeyen");
   });
 
   test("sablonCoz tam yer tutucuda tipi korur, metin icinde yerlestirir", () => {
@@ -84,35 +95,44 @@ describe("sema ve sablon yardimcilari", () => {
     expect(sablonCoz("{{nodes.niyet.hedef}}", { nodes: { niyet: { hedef: "a.txt" } } })).toBe("a.txt");
   });
 
-  test("jsonAyikla kod blogu ve aciklama icindeki JSON'u bulur", () => {
+  test("jsonAyikla yardimcisi hala calisir", () => {
     expect(jsonAyikla('```json\n{"a":1}\n```')).toEqual({ a: 1 });
     expect(jsonAyikla('Sonuc: {"a":"x}y","b":[1,2]} umarim oldu')).toEqual({ a: "x}y", b: [1, 2] });
-    expect(() => jsonAyikla("hic json yok")).toThrow();
   });
 });
 
-describe("dugumCalistir", () => {
-  test("JSON girdi -> model (dusunme kapali) -> JSON cikti", async () => {
-    const { llm, istekler } = sahteLlm([cevap('```json\n{"uygulama":"dosyalar","hedef":"test/notlar.txt"}\n```', 12, 7)]);
+describe("dugumCalistir (deger doldurma)", () => {
+  test("model JSON uretmez; her alanin degerini yazar, JSON'u uygulama kurar", async () => {
+    const { llm, istekler } = sahteLlm([
+      cevap("```\ndosyalar\n```", 10, 2),
+      cevap("\"ac\"", 12, 2),
+      cevap("test/notlar.txt", 14, 3),
+    ]);
     const sonuc = await dugumCalistir(niyet, { metin: "notlar.txt dosyasini ac" }, { llm, model: "local/test" });
 
     expect(sonuc.node).toBe("niyet");
-    expect(sonuc.output).toEqual({ uygulama: "dosyalar", hedef: "test/notlar.txt" });
-    expect(sonuc.meta.attempts).toBe(1);
-    expect(sonuc.meta.usage).toEqual({ input: 12, output: 7 });
+    expect(sonuc.output).toEqual({ uygulama: "dosyalar", islem: "ac", hedef: "test/notlar.txt" });
+    expect(sonuc.meta.attempts).toBe(3);
+    expect(sonuc.meta.usage).toEqual({ input: 36, output: 7 });
     expect(sonuc.meta.provider).toBe("mock");
 
-    expect(istekler.length).toBe(1);
-    const istek = istekler[0]!;
-    expect(istek.version).toBe(VERSION);
-    expect(istek.target).toBe("local/test");
-    expect(istek.thinking).toBe(false);
-    expect(istek.params?.temperature).toBe(0);
-    expect(istek.params?.maxOutput).toBe(128);
-    expect(istek.instructions).toContain("Sen yonlendiricisin.");
-    expect(istek.instructions).toContain("JSON semasi");
-    expect(istek.messages[0]?.content[0]).toEqual({ type: "text", text: "Kullanici istegi:\nnotlar.txt dosyasini ac" });
-    expect(istek.tools).toBeUndefined();
+    expect(istekler.length).toBe(3);
+    const ilk = istekler[0]!;
+    expect(ilk.version).toBe(VERSION);
+    expect(ilk.target).toBe("local/test");
+    expect(ilk.thinking).toBe(false);
+    expect(ilk.params?.temperature).toBe(0);
+    expect(ilk.params?.maxOutput).toBe(80);
+    expect(ilk.instructions).toContain("Sen yonlendiricisin.");
+    expect(ilk.instructions).toContain("YALNIZCA degerini");
+    expect(ilk.instructions).not.toContain("JSON semasi");
+    expect(kullaniciMetni(ilk)).toContain("Kullanici istegi:\nnotlar.txt dosyasini ac");
+    expect(kullaniciMetni(ilk)).toContain("Gorev:");
+    expect(kullaniciMetni(ilk)).toContain("dosyalar, terminal");
+    expect(ilk.tools).toBeUndefined();
+
+    const ucuncu = istekler[2]!;
+    expect(kullaniciMetni(ucuncu)).toContain("Hedefi kisa yaz.");
   });
 
   test("girdi semaya uymazsa modele gitmeden bad_input verir", async () => {
@@ -122,42 +142,120 @@ describe("dugumCalistir", () => {
     expect(istekler.length).toBe(0);
   });
 
-  test("gecersiz JSON sonrasi tekrar dener ve kullanimi toplar", async () => {
+  test("gecersiz deger sonrasi tekrar dener ve kullanimi toplar", async () => {
     const { llm, istekler } = sahteLlm([
-      cevap("Bunu yapamam", 10, 4),
-      cevap('{"uygulama":"terminal","hedef":"npm test"}', 20, 6),
+      cevap("sohbet", 10, 2),
+      cevap("dosyalar", 20, 3),
+      cevap("ac", 5, 1),
+      cevap("x.txt", 6, 1),
     ]);
-    const sonuc = await dugumCalistir(niyet, { metin: "npm test calistir" }, { llm });
+    const sonuc = await dugumCalistir(niyet, { metin: "x.txt ac" }, { llm });
 
-    expect(sonuc.meta.attempts).toBe(2);
-    expect(sonuc.meta.usage).toEqual({ input: 30, output: 10 });
-    expect(istekler.length).toBe(2);
+    expect(sonuc.output).toEqual({ uygulama: "dosyalar", islem: "ac", hedef: "x.txt" });
+    expect(sonuc.meta.attempts).toBe(4);
+    expect(sonuc.meta.usage).toEqual({ input: 41, output: 7 });
     const ikinci = istekler[1]!;
     expect(ikinci.messages.length).toBe(3);
-    expect(ikinci.messages[1]).toMatchObject({ role: "assistant", content: [{ type: "text", text: "Bunu yapamam" }] });
-    expect(JSON.stringify(ikinci.messages[2]?.content)).toContain("gecerli JSON");
+    expect(ikinci.messages[1]).toMatchObject({ role: "assistant", content: [{ type: "text", text: "sohbet" }] });
+    expect(JSON.stringify(ikinci.messages[2]?.content)).toContain("gecerli degildi");
   });
 
-  test("sema tutmayan cikti tekrar denemeler sonrasi invalid_output olur", async () => {
-    const { llm, istekler } = sahteLlm([
-      cevap('{"uygulama":"sohbet","hedef":"x"}'),
-      cevap('{"uygulama":"dosyalar"}'),
-    ]);
+  test("deger tekrar denemeler sonrasi gecersizse invalid_output olur", async () => {
+    const { llm, istekler } = sahteLlm([cevap("sohbet"), cevap("baska")]);
     await expect(dugumCalistir(niyet, { metin: "x" }, { llm })).rejects.toMatchObject({ code: "invalid_output" });
     expect(istekler.length).toBe(2);
   });
 
+  test("sayi, boolean, dizi ve enum degerleri cozulur", async () => {
+    const tipler: DugumTanimi = {
+      id: "tipler",
+      prompt: "Girdi: {{input}}",
+      values: {
+        sayi: "Sayiyi yaz.",
+        oran: "Orani yaz.",
+        aktif: "Aktif mi?",
+        etiketler: "Etiketleri yaz.",
+        seviye: "Seviyeyi yaz.",
+      },
+      output: {
+        type: "object",
+        properties: {
+          sayi: { type: "integer" },
+          oran: { type: "number" },
+          aktif: { type: "boolean" },
+          etiketler: { type: "array", items: { type: "string" } },
+          seviye: { type: "string", enum: ["dusuk", "yuksek"] },
+        },
+        required: ["sayi", "oran", "aktif", "etiketler", "seviye"],
+        additionalProperties: false,
+      },
+    };
+    const { llm } = sahteLlm([
+      cevap("42"),
+      cevap("3,5"),
+      cevap("evet"),
+      cevap("- elma\n- armut\n1. cilek"),
+      cevap("YUKSEK."),
+    ]);
+    const sonuc = await dugumCalistir(tipler, {}, { llm });
+    expect(sonuc.output).toEqual({ sayi: 42, oran: 3.5, aktif: true, etiketler: ["elma", "armut", "cilek"], seviye: "yuksek" });
+  });
+
+  test("ic ice JSON alanlari nokta yoluyla doldurulur", async () => {
+    const icIce: DugumTanimi = {
+      id: "kisi",
+      prompt: "Metin: {{input.metin}}",
+      values: { ad: "Adi yaz.", "adres.sehir": "Sehri yaz." },
+      output: {
+        type: "object",
+        properties: {
+          ad: { type: "string" },
+          adres: {
+            type: "object",
+            properties: { sehir: { type: "string" } },
+            required: ["sehir"],
+            additionalProperties: false,
+          },
+        },
+        required: ["ad", "adres"],
+        additionalProperties: false,
+      },
+    };
+    const { llm } = sahteLlm([cevap("Halil"), cevap("Ankara")]);
+    const sonuc = await dugumCalistir(icIce, { metin: "Halil Ankara" }, { llm });
+    expect(sonuc.output).toEqual({ ad: "Halil", adres: { sehir: "Ankara" } });
+  });
+
+  test("values tanimi eksik veya sema disiysa bad_definition verir", async () => {
+    const { llm, istekler } = sahteLlm([]);
+    await expect(dugumCalistir({ ...niyet, values: {} }, { metin: "x" }, { llm })).rejects.toMatchObject({ code: "bad_definition" });
+    await expect(
+      dugumCalistir({ ...niyet, values: { olmayan: "x" } }, { metin: "x" }, { llm }),
+    ).rejects.toMatchObject({ code: "bad_definition" });
+    await expect(
+      dugumCalistir({ ...niyet, values: { uygulama: "a", islem: "b" } }, { metin: "x" }, { llm }),
+    ).rejects.toMatchObject({ code: "bad_definition" });
+    expect(istekler.length).toBe(0);
+  });
+
   test("araclar dugum bazinda sinirlanir", async () => {
-    const { llm, istekler } = sahteLlm([cevap('{"uygulama":"dosyalar","hedef":"."}')]);
-    const aracli: DugumTanimi = { ...niyet, tools: ["files_list"], maxToolRounds: 2 };
-    await dugumCalistir(aracli, { metin: "listele" }, { llm, tools: araclar });
+    const { llm, istekler } = sahteLlm([cevap("a.txt")]);
+    const aracli: DugumTanimi = {
+      id: "listele",
+      prompt: "Listele",
+      values: { hedef: "Dosyayi yaz." },
+      output: { type: "object", properties: { hedef: { type: "string" } }, required: ["hedef"] },
+      tools: ["files_list"],
+      maxToolRounds: 2,
+    };
+    await dugumCalistir(aracli, {}, { llm, tools: araclar });
     expect(istekler[0]?.tools?.map((t) => t.name)).toEqual(["files_list"]);
     expect(istekler[0]?.toolChoice).toBe("auto");
     expect(istekler[0]?.maxToolRounds).toBe(2);
 
     const { llm: llmL, istekler: isteklerL } = sahteLlm([]);
     await expect(
-      dugumCalistir({ ...niyet, tools: ["olmayan_arac"] }, { metin: "x" }, { llm: llmL, tools: araclar }),
+      dugumCalistir({ ...aracli, tools: ["olmayan_arac"] }, {}, { llm: llmL, tools: araclar }),
     ).rejects.toMatchObject({ code: "bad_definition" });
     expect(isteklerL.length).toBe(0);
   });
@@ -186,6 +284,7 @@ describe("akisCalistir", () => {
         prompt: "Metin:\n{{input.metin}}",
         input: { type: "object", properties: { metin: { type: "string" } }, required: ["metin"] },
         output: { type: "object", properties: { ozet: { type: "string" } }, required: ["ozet"] },
+        values: { ozet: "Kisa ozet yaz." },
         thinking: false,
       },
       {
@@ -194,6 +293,7 @@ describe("akisCalistir", () => {
         prompt: "Ozet:\n{{input.ozet}}",
         input: { type: "object", properties: { ozet: { type: "string" } }, required: ["ozet"] },
         output: { type: "object", properties: { baslik: { type: "string", maxLength: 80 } }, required: ["baslik"] },
+        values: { baslik: "Kisa baslik yaz." },
       },
     ],
     steps: [
@@ -203,10 +303,7 @@ describe("akisCalistir", () => {
   };
 
   test("dugumler zincirlenir, ciktilar ve kullanim toplanir", async () => {
-    const { llm, istekler } = sahteLlm([
-      cevap('{"ozet":"Kisa ozet."}', 10, 4),
-      cevap('{"baslik":"Kisa Baslik"}', 8, 3),
-    ]);
+    const { llm, istekler } = sahteLlm([cevap("Kisa ozet.", 10, 4), cevap("Kisa Baslik", 8, 3)]);
     const sonuc = await akisCalistir(akis, { metin: "Uzun Turkce metin." }, { llm });
 
     expect(sonuc.flow).toBe("ozet-ve-baslik");
@@ -217,16 +314,16 @@ describe("akisCalistir", () => {
     expect(sonuc.meta.steps.every((s) => s.attempts === 1)).toBe(true);
 
     expect(istekler.length).toBe(2);
-    expect((istekler[0]!.messages[0]!.content[0] as { text: string }).text).toContain("Uzun Turkce metin.");
-    expect((istekler[1]!.messages[0]!.content[0] as { text: string }).text).toContain("Kisa ozet.");
+    expect(kullaniciMetni(istekler[0]!)).toContain("Uzun Turkce metin.");
+    expect(kullaniciMetni(istekler[1]!)).toContain("Kisa ozet.");
     expect(istekler.every((r) => r.thinking === false)).toBe(true);
   });
 
   test("bilinmeyen dugum veya bozuk tanim bad_definition verir", async () => {
     const { llm } = sahteLlm([]);
-    await expect(
-      akisCalistir({ ...akis, steps: [{ node: "yok" }] }, { metin: "x" }, { llm }),
-    ).rejects.toMatchObject({ code: "bad_definition" });
+    await expect(akisCalistir({ ...akis, steps: [{ node: "yok" }] }, { metin: "x" }, { llm })).rejects.toMatchObject({
+      code: "bad_definition",
+    });
     await expect(akisCalistir({ ...akis, steps: [] }, { metin: "x" }, { llm })).rejects.toMatchObject({
       code: "bad_definition",
     });

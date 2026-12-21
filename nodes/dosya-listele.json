@@ -1,8 +1,8 @@
 {
   "id": "dosya-listele",
   "description": "files_list aracini kullanan ornek dugum: calisma alanindaki dosyalari JSON listesi olarak dondurur.",
-  "system": "Sen Sakai'nin dosya aracini kullanan bir dugumsun. Dosyalari listelemek icin files_list aracini cagir. Son cevabinda yalnizca JSON dondur.",
-  "prompt": "Calisma alanindaki dosyalari listelemek icin mutlaka files_list aracini kullan (path: {{input.path}}). Arac sonucundaki her satirdan 'd ' veya 'f ' onekini ve parantezli boyut bilgisini kaldir; yalnizca dosya/klasor adini JSON dizisine koy. Sadece JSON dondur.",
+  "system": "Sen Sakai'nin dosya aracini kullanan bir dugumsun. Dosyalari listelemek icin files_list aracini kullan.",
+  "prompt": "Klasor yolu: {{input.path}}\nBu klasordeki dosya ve klasorleri listele.",
   "input": {
     "type": "object",
     "properties": {
@@ -22,9 +22,12 @@
     "required": ["dosyalar"],
     "additionalProperties": false
   },
+  "values": {
+    "dosyalar": "Listelemek icin files_list aracini path parametresiyle cagir (path degeri bos olabilir). Arac sonucundaki her satirdan 'd ' veya 'f ' onekini ve parantezli boyut bilgisini kaldir; her satira yalnizca bir dosya veya klasor adi yaz."
+  },
   "thinking": false,
   "temperature": 0,
-  "maxOutput": 200,
+  "maxOutput": 160,
   "retries": 1,
   "tools": ["files_list"],
   "maxToolRounds": 2
