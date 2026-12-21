@@ -31971,6 +31971,8 @@ var en = {
   "studio.intersect": "Intersect",
   "studio.exclude": "Exclude",
   "studio.rotation": "Angle",
+  "studio.grid": "Grid",
+  "studio.snap": "Snap",
   "studio.hint.select": "Click to select; Shift+click or drag to multi-select",
   "studio.hint.rect": "Drag to draw a rectangle",
   "studio.hint.ellipse": "Drag to draw an ellipse",
@@ -32511,6 +32513,8 @@ var tr = {
   "studio.intersect": "Kesişim",
   "studio.exclude": "Dışla",
   "studio.rotation": "Açı",
+  "studio.grid": "Izgara",
+  "studio.snap": "Yapıştır",
   "studio.hint.select": "Tıkla seç; Shift+tıkla veya sürükle çoklu seç",
   "studio.hint.rect": "Sürükleyerek dikdörtgen çiz",
   "studio.hint.ellipse": "Sürükleyerek elips çiz",
@@ -55515,6 +55519,7 @@ async function booleanHesapla(secili, islem) {
 
 // apps/web/src/studio.tsx
 var jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
+var IZGARA = 20;
 var FONT_CSS = {
   sans: "var(--font-sans)",
   serif: "var(--font-serif)",
@@ -55723,6 +55728,9 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
   const [katmanAcik, setKatmanAcik] = import_react31.useState(false);
   const [bosluk, setBosluk] = import_react31.useState(false);
   const [ctxMenu, setCtxMenu] = import_react31.useState(null);
+  const [izgaraAcik, setIzgaraAcik] = import_react31.useState(() => localStorage.getItem("sakai_studio_grid") !== "0");
+  const [snapAcik, setSnapAcik] = import_react31.useState(() => localStorage.getItem("sakai_studio_snap") !== "0");
+  const [kilavuz, setKilavuz] = import_react31.useState({});
   const panRef = import_react31.useRef(null);
   const [ozellikAcik, setOzellikAcik] = import_react31.useState(true);
   import_react31.useEffect(() => {
@@ -55982,10 +55990,16 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
       el.select();
     }, 90);
   }
+  function izgaraNokta(p) {
+    if (!snapAcik)
+      return p;
+    return { x: Math.round(p.x / IZGARA) * IZGARA, y: Math.round(p.y / IZGARA) * IZGARA };
+  }
   function pointerDown(e) {
     if (e.button !== 0)
       return;
-    const p = noktaAl(e);
+    setKilavuz({});
+    let p = noktaAl(e);
     const hedef = e.target;
     const tutam = hedef.closest("[data-handle]")?.getAttribute("data-handle");
     if (arac === "select") {
@@ -56038,6 +56052,8 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
       }
       return;
     }
+    if (arac !== "pen")
+      p = izgaraNokta(p);
     if (arac === "text") {
       const oge = bosOge("text", p);
       if (!oge)
@@ -56071,8 +56087,65 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
     const p = noktaAl(e);
     const cur = studioAl();
     if (s.tip === "tasima") {
-      const dx = p.x - s.bas.x;
-      const dy = p.y - s.bas.y;
+      let dx = p.x - s.bas.x;
+      let dy = p.y - s.bas.y;
+      let kilavuzX;
+      let kilavuzY;
+      if (snapAcik) {
+        const kutular = s.ogeler.map(ogeKutu).filter((k) => Boolean(k));
+        if (kutular.length) {
+          const minX = Math.min(...kutular.map((k) => k.x));
+          const maxX = Math.max(...kutular.map((k) => k.x + k.w));
+          const minY = Math.min(...kutular.map((k) => k.y));
+          const maxY = Math.max(...kutular.map((k) => k.y + k.h));
+          const secilenIdler = new Set(s.idler);
+          const hedefX = [];
+          const hedefY = [];
+          for (const el of cur.elements) {
+            if (secilenIdler.has(el.id))
+              continue;
+            const k = ogeKutu(el);
+            if (!k)
+              continue;
+            hedefX.push(k.x, k.x + k.w / 2, k.x + k.w);
+            hedefY.push(k.y, k.y + k.h / 2, k.y + k.h);
+          }
+          const esik = 6 / zoom;
+          let enIyiX = null;
+          const dxAday = [minX + dx, (minX + maxX) / 2 + dx, maxX + dx];
+          for (const a of dxAday) {
+            for (const h of hedefX) {
+              const f = h - a;
+              if (Math.abs(f) <= esik && (!enIyiX || Math.abs(f) < Math.abs(enIyiX.fark))) {
+                enIyiX = { fark: f, konum: h };
+              }
+            }
+          }
+          if (enIyiX) {
+            dx += enIyiX.fark;
+            kilavuzX = enIyiX.konum;
+          } else {
+            dx = Math.round((minX + dx) / IZGARA) * IZGARA - minX;
+          }
+          let enIyiY = null;
+          const dyAday = [minY + dy, (minY + maxY) / 2 + dy, maxY + dy];
+          for (const a of dyAday) {
+            for (const h of hedefY) {
+              const f = h - a;
+              if (Math.abs(f) <= esik && (!enIyiY || Math.abs(f) < Math.abs(enIyiY.fark))) {
+                enIyiY = { fark: f, konum: h };
+              }
+            }
+          }
+          if (enIyiY) {
+            dy += enIyiY.fark;
+            kilavuzY = enIyiY.konum;
+          } else {
+            dy = Math.round((minY + dy) / IZGARA) * IZGARA - minY;
+          }
+        }
+      }
+      setKilavuz({ x: kilavuzX, y: kilavuzY });
       const harita = new Map(s.ogeler.map((o) => [o.id, o]));
       studioYaz({
         ...cur,
@@ -56091,9 +56164,10 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
       return;
     }
     if (s.tip === "cizim") {
-      const dx = p.x - s.bas.x;
-      const dy = p.y - s.bas.y;
-      const yama = s.arac === "line" ? { x2: p.x, y2: p.y } : { x: Math.min(s.bas.x, p.x), y: Math.min(s.bas.y, p.y), w: Math.abs(dx), h: Math.abs(dy) };
+      const pc = izgaraNokta(p);
+      const dx = pc.x - s.bas.x;
+      const dy = pc.y - s.bas.y;
+      const yama = s.arac === "line" ? { x2: pc.x, y2: pc.y } : { x: Math.min(s.bas.x, pc.x), y: Math.min(s.bas.y, pc.y), w: Math.abs(dx), h: Math.abs(dy) };
       studioYaz({ ...cur, elements: cur.elements.map((x) => x.id === s.id ? { ...x, ...yama } : x) });
       return;
     }
@@ -56128,10 +56202,28 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
         y0 += rdy;
       if (s.kol.includes("s"))
         y1 += rdy;
-      const nx = Math.min(x0, x1);
-      const ny = Math.min(y0, y1);
-      const nw = Math.max(1, Math.abs(x1 - x0));
-      const nh = Math.max(1, Math.abs(y1 - y0));
+      let nx = Math.min(x0, x1);
+      let ny = Math.min(y0, y1);
+      let nw = Math.max(1, Math.abs(x1 - x0));
+      let nh = Math.max(1, Math.abs(y1 - y0));
+      if (snapAcik && rot === 0) {
+        let sx0 = nx;
+        let sy0 = ny;
+        let sx1 = nx + nw;
+        let sy1 = ny + nh;
+        if (s.kol.includes("w"))
+          sx0 = Math.round(sx0 / IZGARA) * IZGARA;
+        if (s.kol.includes("e"))
+          sx1 = Math.round(sx1 / IZGARA) * IZGARA;
+        if (s.kol.includes("n"))
+          sy0 = Math.round(sy0 / IZGARA) * IZGARA;
+        if (s.kol.includes("s"))
+          sy1 = Math.round(sy1 / IZGARA) * IZGARA;
+        nx = Math.min(sx0, sx1);
+        ny = Math.min(sy0, sy1);
+        nw = Math.max(1, Math.abs(sx1 - sx0));
+        nh = Math.max(1, Math.abs(sy1 - sy0));
+      }
       studioYaz({
         ...cur,
         elements: cur.elements.map((x) => {
@@ -56179,6 +56271,7 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
     const s = suruklemeRef.current;
     suruklemeRef.current = null;
     basDocRef.current = null;
+    setKilavuz({});
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {}
@@ -56497,6 +56590,53 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
       }) : null,
       /* @__PURE__ */ jsx_runtime25.jsx("span", {
         className: "flex-1"
+      }),
+      /* @__PURE__ */ jsx_runtime25.jsx(IconButton, {
+        label: t("studio.grid"),
+        size: "sm",
+        variant: izgaraAcik ? "secondary" : "ghost",
+        "aria-pressed": izgaraAcik,
+        className: "size-7 shrink-0",
+        onClick: () => {
+          setIzgaraAcik((v) => {
+            localStorage.setItem("sakai_studio_grid", v ? "0" : "1");
+            return !v;
+          });
+        },
+        children: /* @__PURE__ */ jsx_runtime25.jsx(Grid3x3Icon, {
+          size: "sm"
+        })
+      }),
+      /* @__PURE__ */ jsx_runtime25.jsx(IconButton, {
+        label: t("studio.snap"),
+        size: "sm",
+        variant: snapAcik ? "secondary" : "ghost",
+        "aria-pressed": snapAcik,
+        className: "size-7 shrink-0",
+        onClick: () => {
+          setSnapAcik((v) => {
+            localStorage.setItem("sakai_studio_snap", v ? "0" : "1");
+            return !v;
+          });
+        },
+        children: /* @__PURE__ */ jsx_runtime25.jsx("svg", {
+          width: "14",
+          height: "14",
+          viewBox: "0 0 24 24",
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: "1.8",
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          "aria-hidden": "true",
+          children: /* @__PURE__ */ jsx_runtime25.jsx("path", {
+            d: "M6 3v8a6 6 0 0 0 12 0V3h-4v8a2 2 0 0 1-4 0V3H6z"
+          })
+        })
+      }),
+      /* @__PURE__ */ jsx_runtime25.jsx(Separator, {
+        orientation: "vertical",
+        className: "mx-0.5 h-4"
       }),
       /* @__PURE__ */ jsx_runtime25.jsx(IconButton, {
         label: t("studio.layers"),
@@ -57088,6 +57228,31 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
                 height: doc.height,
                 fill: doc.background
               }),
+              izgaraAcik && /* @__PURE__ */ jsx_runtime25.jsxs(jsx_runtime25.Fragment, {
+                children: [
+                  /* @__PURE__ */ jsx_runtime25.jsx("defs", {
+                    children: /* @__PURE__ */ jsx_runtime25.jsx("pattern", {
+                      id: "studio-izgara",
+                      width: IZGARA,
+                      height: IZGARA,
+                      patternUnits: "userSpaceOnUse",
+                      children: /* @__PURE__ */ jsx_runtime25.jsx("circle", {
+                        cx: 1,
+                        cy: 1,
+                        r: 0.9,
+                        fill: "var(--color-gray-4)",
+                        opacity: 0.65
+                      })
+                    })
+                  }),
+                  /* @__PURE__ */ jsx_runtime25.jsx("rect", {
+                    width: doc.width,
+                    height: doc.height,
+                    fill: "url(#studio-izgara)",
+                    pointerEvents: "none"
+                  })
+                ]
+              }),
               doc.elements.filter((e) => !e.hidden).map((e) => /* @__PURE__ */ jsx_runtime25.jsx(OgeSvg, {
                 e
               }, e.id)),
@@ -57158,6 +57323,26 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
                   ]
                 });
               })(),
+              kilavuz.x !== undefined && /* @__PURE__ */ jsx_runtime25.jsx("line", {
+                x1: kilavuz.x,
+                y1: 0,
+                x2: kilavuz.x,
+                y2: doc.height,
+                stroke: "var(--color-blue-3)",
+                strokeWidth: 1 / zoom,
+                strokeDasharray: `${4 / zoom} ${3 / zoom}`,
+                pointerEvents: "none"
+              }),
+              kilavuz.y !== undefined && /* @__PURE__ */ jsx_runtime25.jsx("line", {
+                x1: 0,
+                y1: kilavuz.y,
+                x2: doc.width,
+                y2: kilavuz.y,
+                stroke: "var(--color-blue-3)",
+                strokeWidth: 1 / zoom,
+                strokeDasharray: `${4 / zoom} ${3 / zoom}`,
+                pointerEvents: "none"
+              }),
               marquee && /* @__PURE__ */ jsx_runtime25.jsx("rect", {
                 x: Math.min(marquee.x1, marquee.x2),
                 y: Math.min(marquee.y1, marquee.y2),
