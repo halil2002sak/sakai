@@ -57639,8 +57639,8 @@ function InfoDialog(props) {
   const satirlar = [
     [t("info.version"), props.version],
     [t("info.gateway"), props.gateway.replace(/^https?:\/\//, "")],
-    [t("info.database"), "data/" + APP_DATA_FILE],
-    [t("info.data"), "data/"]
+    [t("info.database"), ".sakai/data/" + APP_DATA_FILE],
+    [t("info.data"), ".sakai/data/"]
   ];
   return /* @__PURE__ */ jsx_runtime26.jsx("div", {
     className: "perde",

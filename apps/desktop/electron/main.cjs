@@ -24,14 +24,48 @@ const BRAND = brandOku();
 
 const PAKET = app.isPackaged;
 const KAYNAK = PAKET ? process.resourcesPath : path.resolve(__dirname, "..", "..", "..");
-const ROOT = PAKET ? app.getPath("home") : KAYNAK;
+const APP_DIR = PAKET ? path.dirname(process.execPath) : KAYNAK;
 const WEB_URL = "http://127.0.0.1:8522";
 const GATEWAY_URL = "http://127.0.0.1:8520";
 const SMOKE = process.argv.includes("--smoke");
 
-// Dev: data/desktop in the repo. Packaged: the per-user AppData folder.
-const DATA = PAKET ? app.getPath("userData") : path.join(KAYNAK, "data", "desktop");
+// .sakai: uygulamanin kendi klasorundeki tasinabilir veri koku (db, havuzlar, ayarlar, loglar, modeller).
+// Yazilamiyorsa kullanici profilindeki yedek konuma dusulur. SAKAI_HOME ile elle de verilebilir.
+function secHome() {
+  if (process.env.SAKAI_HOME) return path.resolve(process.env.SAKAI_HOME);
+  const d = path.join(APP_DIR, ".sakai");
+  try {
+    fs.mkdirSync(d, { recursive: true });
+    fs.accessSync(d, fs.constants.W_OK);
+    return d;
+  } catch {
+    return path.join(app.getPath("userData"), "sakai-home");
+  }
+}
+const HOME = secHome();
+// Dev: eski repo data/ klasoru varsa bir kez .sakai/data icine tasi (geri alinamaz islem degil, ayni diskte rename).
+if (!PAKET) {
+  const eskiData = path.join(KAYNAK, "data");
+  const yeniData = path.join(HOME, "data");
+  if (fs.existsSync(eskiData) && !fs.existsSync(yeniData)) {
+    try { fs.renameSync(eskiData, yeniData); } catch {}
+  }
+}
+const DATA = path.join(HOME, "data", "desktop");
+const POOLS = path.join(HOME, "pools");
 fs.mkdirSync(DATA, { recursive: true });
+fs.mkdirSync(POOLS, { recursive: true });
+// Varsayilan havuz dosyalarini (ve dev'de eski pools icerigini) eksikse kopyala.
+try {
+  const kaynakPools = PAKET ? path.join(process.resourcesPath, "pools") : path.join(KAYNAK, "pools");
+  if (fs.existsSync(kaynakPools)) {
+    for (const ad of fs.readdirSync(kaynakPools)) {
+      if (!ad.endsWith(".json")) continue;
+      const hedef = path.join(POOLS, ad);
+      if (!fs.existsSync(hedef)) fs.copyFileSync(path.join(kaynakPools, ad), hedef);
+    }
+  }
+} catch {}
 const LOG_FILE = path.join(DATA, "electron.log");
 const SMOKE_FILE = path.join(DATA, "smoke.txt");
 const SMOKE_PNG = path.join(DATA, "smoke.png");
@@ -98,8 +132,10 @@ async function waitForPort(port, timeoutMs) {
 
 function servisEnv() {
   const env = { ...process.env };
-  env.SAKAI_DATA = path.join(DATA, BRAND.dbFile);
-  env.SAKAI_POOLS = PAKET ? path.join(process.resourcesPath, "pools") : path.join(KAYNAK, "pools");
+  env.SAKAI_HOME = HOME;
+  env.SAKAI_DATA = path.join(HOME, "data", BRAND.dbFile);
+  env.SAKAI_POOLS = POOLS;
+  env.SAKAI_WORKSPACE = APP_DIR;
   if (PAKET) env.SAKAI_PUBLIC = path.join(process.resourcesPath, "web");
   return env;
 }
@@ -109,7 +145,7 @@ function startService(name, args) {
     const exe = path.join(process.resourcesPath, "runtime", `${name}.exe`);
     log(`start ${name}: ${exe}`);
     const child = spawn(exe, [], {
-      cwd: DATA,
+      cwd: HOME,
       env: servisEnv(),
       windowsHide: true,
       stdio: "ignore",
@@ -229,30 +265,78 @@ function smokeDone(code, text) {
   app.exit(code);
 }
 
+function httpVar(url) {
+  return new Promise((resolve) => {
+    let bitti = false;
+    const bitir = (v) => {
+      if (!bitti) {
+        bitti = true;
+        resolve(v);
+      }
+    };
+    try {
+      const mod = require("node:http");
+      const req = mod.get(url, { timeout: 900 }, (res) => {
+        let govde = "";
+        res.setEncoding("utf8");
+        res.on("data", (t) => {
+          govde += t;
+        });
+        res.on("end", () => {
+          try {
+            const j = JSON.parse(govde);
+            bitir(res.statusCode === 200 && Boolean(j) && j.ok === true);
+          } catch {
+            bitir(false);
+          }
+        });
+      });
+      req.on("timeout", () => {
+        req.destroy();
+        bitir(false);
+      });
+      req.on("error", () => bitir(false));
+    } catch {
+      bitir(false);
+    }
+  });
+}
+
+async function gatewayBekle(timeoutMs) {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    if (await httpVar(`${GATEWAY_URL}/health`)) return true;
+    await new Promise((r) => setTimeout(r, 350));
+  }
+  return false;
+}
+
 async function boot() {
-  const gatewayReady = await portOpen(8520);
-  const webReady = await portOpen(8522);
+  const gwAcik = await httpVar(`${GATEWAY_URL}/health`);
+  if (!gwAcik) {
+    if (await portOpen(8520)) {
+      const mesaj = "8520 portu baska bir uygulama tarafindan kullaniliyor.";
+      log(mesaj);
+      if (SMOKE) return smokeDone(1, `FAIL ${mesaj}`);
+      dialog.showErrorBox(BRAND.name, mesaj);
+      return;
+    }
+    startService("gateway", ["run", "start"]);
+    log("waiting for gateway 8520");
+  }
 
-  if (!gatewayReady) startService("gateway", ["run", "start"]);
-  if (!webReady) startService("web", ["run", "web"]);
+  // web sunucusu yalniz gelistirmede (canli yenileme uclari icin); paketli uygulama dosyalari app:// uzerinden okur.
+  if (!PAKET && !(await portOpen(8522))) startService("web", ["run", "web"]);
 
-  if (!gatewayReady) log("waiting for gateway 8520");
-  if (!webReady) log("waiting for web 8522");
-
-  const [gw, web] = await Promise.all([
-    gatewayReady ? true : waitForPort(8520, 90000),
-    webReady ? true : waitForPort(8522, 120000),
-  ]);
-
-  if (!gw || !web) {
-    const missing = [!gw && "gateway (8520)", !web && "web (8522)"].filter(Boolean).join(", ");
-    log(`services not ready: ${missing}`);
-    if (SMOKE) return smokeDone(1, `FAIL services not ready: ${missing}`);
-    dialog.showErrorBox(BRAND.name, `Yerel servis açılmadı: ${missing}`);
+  const gw = gwAcik ? true : await gatewayBekle(120000);
+  if (!gw) {
+    log("services not ready: gateway (8520)");
+    if (SMOKE) return smokeDone(1, "FAIL services not ready: gateway (8520)");
+    dialog.showErrorBox(BRAND.name, "Yerel servis acilmadi: gateway (8520)");
     return;
   }
 
-  log("services ready, opening window");
+  log(`services ready, opening window (home: ${HOME})`);
   const win = createWindow();
   if (!SMOKE) createTray(win);
 }
@@ -543,7 +627,7 @@ function terminalBaslat(id, cols, rows, shellId, cwd) {
     return;
   }
 
-  const baslangic = cwd && fs.existsSync(String(cwd)) && fs.statSync(String(cwd)).isDirectory() ? String(cwd) : process.cwd();
+  const baslangic = cwd && fs.existsSync(String(cwd)) && fs.statSync(String(cwd)).isDirectory() ? String(cwd) : APP_DIR;
   let proc;
   try {
     proc = pty.spawn(tanim.exe, tanim.args, {
@@ -578,14 +662,14 @@ ipcMain.handle("term:shells", () => SHELLS);
 
 function gwAnahtar() {
   try {
-    const kk = process.env.SAKAI_POOLS || path.join(KAYNAK, "pools");
+    const kk = process.env.SAKAI_POOLS || POOLS;
     return JSON.parse(fs.readFileSync(path.join(kk, "api-key.json"), "utf8")).anahtar || "";
   } catch { return ""; }
 }
 
 function gwIcJeton() {
   try {
-    const kk = process.env.SAKAI_POOLS || path.join(KAYNAK, "pools");
+    const kk = process.env.SAKAI_POOLS || POOLS;
     return JSON.parse(fs.readFileSync(path.join(kk, "internal-token.json"), "utf8")).jeton || "";
   } catch { return ""; }
 }
@@ -623,7 +707,7 @@ ipcMain.handle("gw:istek", async (event, istek) => {
 
 ipcMain.handle("api:key", () => {
   try {
-    const kok = process.env.SAKAI_POOLS || path.join(KAYNAK, "pools");
+    const kok = process.env.SAKAI_POOLS || POOLS;
     return JSON.parse(fs.readFileSync(path.join(kok, "api-key.json"), "utf8")).anahtar || "";
   } catch { return ""; }
 });

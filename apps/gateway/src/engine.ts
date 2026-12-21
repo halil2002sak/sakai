@@ -108,7 +108,7 @@ export class Engine {
   private yuklemeJeton = 0;
 
   constructor(private deps: EngineDeps, kok?: string) {
-    this.kok = kok ?? resolve(import.meta.dir, "..", "..", "..");
+    this.kok = kok ?? process.env.SAKAI_HOME ?? resolve(import.meta.dir, "..", "..", "..");
     this.engineDir = join(this.kok, "data", "engine");
     this.llamaDir = join(this.engineDir, "llama");
     this.modelsDir = join(this.kok, "data", "models");

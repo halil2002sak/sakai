@@ -4,6 +4,7 @@ pools/keys.json
 pools/api-key.json
 pools/internal-token.json
 data/
+.sakai/
 *.log
 .DS_Store
 Thumbs.db

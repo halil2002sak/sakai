@@ -6,7 +6,7 @@ import { Sakai } from "@sakai/sdk";
 import type { Block, ModelDef, ProviderDef, SakaiRequest } from "@sakai/protocol";
 import { POOLS_DIR, loadPools } from "@sakai/pools";
 import { tara } from "@sakai/connect";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, statSync } from "node:fs";
 import { resolve as yolResolve } from "node:path";
 import { appTools, toolDefinitions, type AppCtx, type AppInboxOgesi } from "@sakai/apps";
 import { Store } from "./store";
@@ -16,6 +16,10 @@ import { callsCalistir, callsMi, callsSohbetCoz } from "./calls";
 const PORT = Number(process.env.PORT ?? 8520);
 const HOST = "127.0.0.1";
 const IDLE = 255;
+
+try {
+  mkdirSync(POOLS_DIR, { recursive: true });
+} catch {}
 
 const pools = await loadPools();
 const store = new Store(process.env.SAKAI_DATA ?? "data/sakai.db");
@@ -38,7 +42,7 @@ let sakai: Sakai;
 
 // --- uygulama araclari (LLM -> Sakai uygulamalari) ---
 const WORKSPACE_KANCA = `${POOLS_DIR}/workspace.json`;
-let workspaceRoot = process.cwd();
+let workspaceRoot = process.env.SAKAI_WORKSPACE || process.cwd();
 try {
   const j = (await Bun.file(WORKSPACE_KANCA).json()) as { root?: string };
   if (typeof j.root === "string" && existsSync(j.root) && statSync(j.root).isDirectory()) workspaceRoot = yolResolve(j.root);

@@ -44,8 +44,8 @@ export function InfoDialog(props: {
   const satirlar: [string, string][] = [
     [t("info.version"), props.version],
     [t("info.gateway"), props.gateway.replace(/^https?:\/\//, "")],
-    [t("info.database"), "data/" + APP_DATA_FILE],
-    [t("info.data"), "data/"],
+    [t("info.database"), ".sakai/data/" + APP_DATA_FILE],
+    [t("info.data"), ".sakai/data/"],
   ];
 
   return (
