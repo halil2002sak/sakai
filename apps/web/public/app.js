@@ -13183,13 +13183,18 @@ var en = {
   "canvas.clear": "Clear canvas",
   "canvas.editing": "Editing layout",
   "canvas.empty": "Empty window. Add a panel to start.",
-  "canvas.components": "Components",
+  "canvas.layout": "Layout",
+  "canvas.content": "Content",
   "canvas.window": "Window",
   "canvas.menuAdd": "Add",
   "canvas.menuRemove": "Remove",
   "canvas.resetLayout": "Reset layout",
   "part.logo": "Logo",
   "part.kontrol": "Window controls",
+  "part.alan": "Area",
+  "part.satir": "Row",
+  "part.sutun": "Column",
+  "part.bosluk": "Spacer",
   "part.saat": "Clock",
   "part.not": "Notes",
   "part.sohbet": "AI Chat",
@@ -13674,13 +13679,18 @@ var tr = {
   "canvas.clear": "Tuvali temizle",
   "canvas.editing": "Düzenleniyor",
   "canvas.empty": "Boş pencere. Başlamak için bir panel ekle.",
-  "canvas.components": "Bileşenler",
+  "canvas.layout": "Yerleşim",
+  "canvas.content": "İçerik",
   "canvas.window": "Pencere",
   "canvas.menuAdd": "Ekle",
   "canvas.menuRemove": "Kaldır",
   "canvas.resetLayout": "Yerleşimi sıfırla",
   "part.logo": "Logo",
   "part.kontrol": "Pencere kontrolleri",
+  "part.alan": "Alan",
+  "part.satir": "Satır",
+  "part.sutun": "Sütun",
+  "part.bosluk": "Boşluk",
   "part.saat": "Saat",
   "part.not": "Not",
   "part.sohbet": "AI Chat",
@@ -28339,21 +28349,71 @@ function Copy3({ size = 14 }) {
 var import_react13 = __toESM(require_react(), 1);
 
 // apps/web/src/duzen.ts
+var STANDART_ORANLAR = [
+  { ad: "1:1", deger: 1 / 1 },
+  { ad: "2:1", deger: 2 / 1 },
+  { ad: "1:2", deger: 1 / 2 },
+  { ad: "3:1", deger: 3 / 1 },
+  { ad: "1:3", deger: 1 / 3 },
+  { ad: "4:1", deger: 4 / 1 },
+  { ad: "1:4", deger: 1 / 4 },
+  { ad: "3:2", deger: 3 / 2 },
+  { ad: "2:3", deger: 2 / 3 },
+  { ad: "4:3", deger: 4 / 3 },
+  { ad: "3:4", deger: 3 / 4 },
+  { ad: "16:9", deger: 16 / 9 },
+  { ad: "9:16", deger: 9 / 16 }
+];
+function oranSec(w, h) {
+  const ham = Math.log(Math.max(0.0001, w) / Math.max(0.0001, h));
+  let sonuc = STANDART_ORANLAR[0];
+  let fark = Infinity;
+  for (const o of STANDART_ORANLAR) {
+    const d = Math.abs(ham - Math.log(o.deger));
+    if (d < fark) {
+      fark = d;
+      sonuc = o;
+    }
+  }
+  return sonuc;
+}
 var IZGARA = 8;
 var KENAR = 16;
 var YAPISMA = 7;
-var KOMPONENTLER = ["logo", "kontrol", "saat", "not", "sohbet"];
+var YERLESIM_PARCA = ["alan", "satir", "sutun", "bosluk"];
+var ICERIK_PARCA = ["logo", "kontrol", "saat", "not", "sohbet"];
+var KOMPONENTLER = [...YERLESIM_PARCA, ...ICERIK_PARCA];
 var BASLIK_PARCA = ["logo", "kontrol"];
+var YERLESIM_KUMESI = YERLESIM_PARCA;
 var VARSAYILAN_BOYUT = {
   logo: { w: 112, h: 36 },
   kontrol: { w: 102, h: 36 },
-  saat: { w: 220, h: 104 },
-  not: { w: 280, h: 200 },
-  sohbet: { w: 380, h: 460 }
+  alan: { w: 240, h: 160 },
+  satir: { w: 360, h: 120 },
+  sutun: { w: 120, h: 240 },
+  bosluk: { w: 120, h: 40 },
+  saat: { w: 224, h: 112 },
+  not: { w: 256, h: 192 },
+  sohbet: { w: 360, h: 480 }
+};
+var MIN_BOYUT = {
+  logo: { w: 112, h: 36 },
+  kontrol: { w: 102, h: 36 },
+  alan: { w: 80, h: 60 },
+  satir: { w: 120, h: 40 },
+  sutun: { w: 60, h: 120 },
+  bosluk: { w: 32, h: 32 },
+  saat: { w: 140, h: 80 },
+  not: { w: 160, h: 120 },
+  sohbet: { w: 280, h: 260 }
 };
 var VARSAYILAN_KONUM = {
   logo: { x: KENAR, y: KENAR },
   kontrol: { x: KENAR + 112 - 1, y: KENAR },
+  alan: { x: 160, y: 360 },
+  satir: { x: 160, y: 120 },
+  sutun: { x: 544, y: 120 },
+  bosluk: { x: 160, y: 240 },
   saat: { x: 160, y: 120 },
   not: { x: 420, y: 120 },
   sohbet: { x: 160, y: 260 }
@@ -28385,7 +28445,12 @@ function okuDuzen() {
       const kind = p.kind;
       if (liste.some((q) => q.kind === kind))
         continue;
-      liste.push({ kind, x: Math.round(p.x), y: Math.round(p.y) });
+      const parca = { kind, x: Math.round(p.x), y: Math.round(p.y) };
+      if (Number.isFinite(p.w) && Number.isFinite(p.h)) {
+        parca.w = Math.max(MIN_BOYUT[kind].w, Math.round(p.w));
+        parca.h = Math.max(MIN_BOYUT[kind].h, Math.round(p.h));
+      }
+      liste.push(parca);
     }
     return liste;
   } catch {
@@ -28409,6 +28474,9 @@ function enYakin(hedef, adaylar, esik) {
   }
   return sonuc;
 }
+function izgaraya(deger) {
+  return Math.round(deger / IZGARA) * IZGARA;
+}
 function snapKonum(ham, boyut, kendisi, digerleri, alan) {
   const dxAday = [KENAR, alan.w - boyut.w - KENAR];
   const dyAday = [KENAR, alan.h - boyut.h - KENAR];
@@ -28420,13 +28488,116 @@ function snapKonum(ham, boyut, kendisi, digerleri, alan) {
   }
   const sx = enYakin(ham.x, dxAday, YAPISMA);
   const sy = enYakin(ham.y, dyAday, YAPISMA);
-  let x = sx ?? Math.round(ham.x / IZGARA) * IZGARA;
-  let y = sy ?? Math.round(ham.y / IZGARA) * IZGARA;
+  let x = sx ?? izgaraya(ham.x);
+  let y = sy ?? izgaraya(ham.y);
   const enBuyukX = Math.max(KENAR, alan.w - boyut.w - KENAR);
   const enBuyukY = Math.max(KENAR, alan.h - boyut.h - KENAR);
   x = Math.max(KENAR, Math.min(enBuyukX, x));
   y = Math.max(KENAR, Math.min(enBuyukY, y));
   return { x, y };
+}
+function boyutla(p, yon, dx, dy, kendisi, digerleri, alan) {
+  const left0 = p.x;
+  const top0 = p.y;
+  const right0 = p.x + p.w;
+  const bottom0 = p.y + p.h;
+  let left = left0;
+  let top = top0;
+  let right = right0;
+  let bottom = bottom0;
+  if (yon.includes("w"))
+    left += dx;
+  if (yon.includes("e"))
+    right += dx;
+  if (yon.includes("n"))
+    top += dy;
+  if (yon.includes("s"))
+    bottom += dy;
+  const hamW = Math.max(1, right - left);
+  const hamH = Math.max(1, bottom - top);
+  const kose = yon.length === 2;
+  const oran = oranSec(kose ? hamW : p.w, kose ? hamH : p.h);
+  const r = oran.deger;
+  const min = MIN_BOYUT[kendisi];
+  const yatay = yon.includes("e") || yon.includes("w");
+  let w;
+  let h;
+  if (yatay) {
+    w = kose ? Math.sqrt(hamW * hamH * r) : hamW;
+    h = w / r;
+  } else {
+    h = hamH;
+    w = h * r;
+  }
+  const sagAday = [alan.w - KENAR];
+  const solAday = [KENAR];
+  const altAday = [alan.h - KENAR];
+  const ustAday = [KENAR];
+  for (const o of digerleri) {
+    if (o.kind === kendisi)
+      continue;
+    solAday.push(o.x, o.x + o.w - 1);
+    sagAday.push(o.x + 1, o.x + o.w);
+    ustAday.push(o.y, o.y + o.h - 1);
+    altAday.push(o.y + 1, o.y + o.h);
+  }
+  let snapped = false;
+  if (yatay) {
+    const wAday = yon.includes("e") ? sagAday.map((c) => c - left0) : solAday.map((c) => right0 - c);
+    const sec = enYakin(w, wAday, YAPISMA);
+    if (sec !== null) {
+      w = sec;
+      h = w / r;
+      snapped = true;
+    }
+  }
+  if (!snapped && (yon.includes("n") || yon.includes("s"))) {
+    const hAday = yon.includes("s") ? altAday.map((c) => c - top0) : ustAday.map((c) => bottom0 - c);
+    const sec = enYakin(h, hAday, YAPISMA);
+    if (sec !== null) {
+      h = sec;
+      w = h * r;
+    }
+  }
+  const maxW = Math.max(min.w, yon.includes("w") ? right0 - KENAR : alan.w - KENAR - left0);
+  const maxH = Math.max(min.h, yon.includes("n") ? bottom0 - KENAR : alan.h - KENAR - top0);
+  const up = Math.max(1, min.w / w, min.h / h);
+  w *= up;
+  h *= up;
+  const down = Math.min(1, maxW / w, maxH / h);
+  w *= down;
+  h *= down;
+  let wI = Math.max(1, Math.round(w));
+  let hI = Math.max(1, Math.round(h));
+  if (yatay)
+    hI = Math.max(1, Math.round(wI / r));
+  else
+    wI = Math.max(1, Math.round(hI * r));
+  if (wI < min.w || hI < min.h) {
+    const f = Math.max(min.w / wI, min.h / hI);
+    if (yatay) {
+      wI = Math.ceil(wI * f);
+      hI = Math.max(min.h, Math.round(wI / r));
+    } else {
+      hI = Math.ceil(hI * f);
+      wI = Math.max(min.w, Math.round(hI * r));
+    }
+  }
+  if (wI > maxW || hI > maxH) {
+    const f = Math.min(maxW / wI, maxH / hI);
+    if (yatay) {
+      wI = Math.max(min.w, Math.floor(wI * f));
+      hI = Math.max(min.h, Math.round(wI / r));
+    } else {
+      hI = Math.max(min.h, Math.floor(hI * f));
+      wI = Math.max(min.w, Math.round(hI * r));
+    }
+  }
+  let x = yon.includes("w") ? right0 - wI : left0;
+  let y = yon.includes("n") ? bottom0 - hI : top0;
+  x = Math.max(KENAR, Math.min(alan.w - KENAR - wI, x));
+  y = Math.max(KENAR, Math.min(alan.h - KENAR - hI, y));
+  return { x: Math.round(x), y: Math.round(y), w: wI, h: hI, oran: oran.ad };
 }
 function komsuluk(p, hepsi) {
   const k = {};
@@ -28453,7 +28624,9 @@ function bosKonum(kind, parcalar, boyutlar, alan) {
   const maxY = Math.max(KENAR, alan.h - b.h - KENAR);
   const bos = (x, y) => !parcalar.some((p) => {
     const o = boyutlar[p.kind];
-    return x < p.x + o.w + 8 && x + b.w + 8 > p.x && y < p.y + o.h + 8 && y + b.h + 8 > p.y;
+    const pw = p.w ?? o.w;
+    const ph = p.h ?? o.h;
+    return x < p.x + pw + 8 && x + b.w + 8 > p.x && y < p.y + ph + 8 && y + b.h + 8 > p.y;
   });
   const adim = 24;
   for (let i = 0;i < 200; i++) {
@@ -28476,6 +28649,16 @@ function parcaKose(k, r = 10) {
 
 // apps/web/src/duzen-tuval.tsx
 var jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
+var TUTAMACLAR = [
+  { yon: "nw", sinif: "-left-1 -top-1 cursor-nwse-resize" },
+  { yon: "n", sinif: "left-1/2 -top-1 -translate-x-1/2 cursor-ns-resize" },
+  { yon: "ne", sinif: "-right-1 -top-1 cursor-nesw-resize" },
+  { yon: "w", sinif: "-left-1 top-1/2 -translate-y-1/2 cursor-ew-resize" },
+  { yon: "e", sinif: "-right-1 top-1/2 -translate-y-1/2 cursor-ew-resize" },
+  { yon: "sw", sinif: "-left-1 -bottom-1 cursor-nesw-resize" },
+  { yon: "s", sinif: "left-1/2 -bottom-1 -translate-x-1/2 cursor-ns-resize" },
+  { yon: "se", sinif: "-right-1 -bottom-1 cursor-nwse-resize" }
+];
 function MenuSatir(props) {
   return /* @__PURE__ */ jsx_runtime11.jsx("button", {
     type: "button",
@@ -28487,11 +28670,12 @@ function MenuSatir(props) {
 function DuzenTuvali(props) {
   const { t, parcalar } = props;
   const api = winApi();
-  const [boyutlar, setBoyutlar] = import_react13.useState(() => ({ ...VARSAYILAN_BOYUT }));
-  const elRef = import_react13.useRef({});
   const suruk = import_react13.useRef(null);
+  const boyutRef = import_react13.useRef(null);
   const [menu, setMenu] = import_react13.useState(null);
   const [surukte, setSurukte] = import_react13.useState(null);
+  const [boyutlanan, setBoyutlanan] = import_react13.useState(null);
+  const [oran, setOran] = import_react13.useState(null);
   const [giden, setGiden] = import_react13.useState(null);
   const parcalarRef = import_react13.useRef(parcalar);
   parcalarRef.current = parcalar;
@@ -28502,29 +28686,6 @@ function DuzenTuvali(props) {
         window.clearTimeout(gidenZaman.current);
     };
   }, []);
-  import_react13.useLayoutEffect(() => {
-    const olc = () => {
-      setBoyutlar((eski) => {
-        let degisti = false;
-        const yeni = { ...eski };
-        for (const kind of KOMPONENTLER) {
-          const el = elRef.current[kind];
-          if (!el)
-            continue;
-          const w = el.offsetWidth;
-          const h = el.offsetHeight;
-          if (w && h && (eski[kind].w !== w || eski[kind].h !== h)) {
-            yeni[kind] = { w, h };
-            degisti = true;
-          }
-        }
-        return degisti ? yeni : eski;
-      });
-    };
-    olc();
-    window.addEventListener("resize", olc);
-    return () => window.removeEventListener("resize", olc);
-  }, [parcalar]);
   import_react13.useEffect(() => {
     if (!menu)
       return;
@@ -28548,7 +28709,11 @@ function DuzenTuvali(props) {
       window.removeEventListener("blur", bulanik);
     };
   }, [menu]);
-  const hepsi = parcalar.map((p) => ({ ...p, w: boyutlar[p.kind].w, h: boyutlar[p.kind].h }));
+  const hepsi = parcalar.map((p) => ({
+    ...p,
+    w: p.w ?? VARSAYILAN_BOYUT[p.kind].w,
+    h: p.h ?? VARSAYILAN_BOYUT[p.kind].h
+  }));
   function bas(e, p) {
     if (e.button !== 0)
       return;
@@ -28567,7 +28732,7 @@ function DuzenTuvali(props) {
     if (!s.tasindi && Math.hypot(dx, dy) < 4)
       return;
     s.tasindi = true;
-    const b = boyutlar[s.kind];
+    const b = { w: s.p.w ?? VARSAYILAN_BOYUT[s.kind].w, h: s.p.h ?? VARSAYILAN_BOYUT[s.kind].h };
     const nokta = snapKonum({ x: s.p.x + dx, y: s.p.y + dy }, b, s.kind, hepsi, { w: window.innerWidth, h: window.innerHeight });
     props.onParcalar(parcalar.map((q) => q.kind === s.kind ? { ...q, x: nokta.x, y: nokta.y } : q));
   }
@@ -28587,13 +28752,48 @@ function DuzenTuvali(props) {
     suruk.current = null;
     setSurukte(null);
   }
+  function boyutBas(e, p, yon) {
+    if (e.button !== 0)
+      return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    boyutRef.current = { kind: p.kind, yon, basX: e.clientX, basY: e.clientY, p: { ...p } };
+    setBoyutlanan(p.kind);
+    setMenu(null);
+  }
+  function boyutGit(e, yon) {
+    const s = boyutRef.current;
+    if (!s || s.yon !== yon)
+      return;
+    const dx = e.clientX - s.basX;
+    const dy = e.clientY - s.basY;
+    const n = boyutla(s.p, s.yon, dx, dy, s.kind, hepsi, { w: window.innerWidth, h: window.innerHeight });
+    setOran((eski) => eski === n.oran ? eski : n.oran);
+    props.onParcalar(parcalar.map((q) => q.kind === s.kind ? { ...q, x: n.x, y: n.y, w: n.w, h: n.h } : q));
+  }
+  function boyutBitir(e) {
+    if (!boyutRef.current)
+      return;
+    boyutRef.current = null;
+    setBoyutlanan(null);
+    setOran(null);
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {}
+  }
+  function boyutIptal() {
+    boyutRef.current = null;
+    setBoyutlanan(null);
+    setOran(null);
+  }
   function sagMenu(e, kind) {
     e.preventDefault();
     e.stopPropagation();
     setMenu({ x: e.clientX, y: e.clientY, kind });
   }
   function ekle(kind) {
-    const nokta = bosKonum(kind, parcalar, boyutlar, { w: window.innerWidth, h: window.innerHeight });
+    const nokta = bosKonum(kind, parcalar, VARSAYILAN_BOYUT, { w: window.innerWidth, h: window.innerHeight });
     props.onParcalar([...parcalar, { kind, ...nokta }]);
   }
   function parcaDegistir(kind) {
@@ -28615,8 +28815,18 @@ function DuzenTuvali(props) {
     props.onParcalar(varsayilanDuzen());
     setMenu(null);
   }
+  function menuBolumu(liste) {
+    return liste.map((kind) => {
+      const varMi = parcalar.some((p) => p.kind === kind);
+      const ad = t(`part.${kind}`);
+      return /* @__PURE__ */ jsx_runtime11.jsx(MenuSatir, {
+        onClick: () => parcaDegistir(kind),
+        children: `${varMi ? t("canvas.menuRemove") : t("canvas.menuAdd")} · ${ad}`
+      }, kind);
+    });
+  }
   const menuSol = menu ? Math.max(8, Math.min(menu.x, window.innerWidth - 248)) : 0;
-  const menuUst = menu ? Math.max(8, Math.min(menu.y, window.innerHeight - 440)) : 0;
+  const menuUst = menu ? Math.max(8, Math.min(menu.y, window.innerHeight - 520)) : 0;
   return /* @__PURE__ */ jsx_runtime11.jsxs("div", {
     className: "canvas-parcalar relative h-full w-full overflow-hidden",
     onContextMenu: (e) => sagMenu(e),
@@ -28624,18 +28834,18 @@ function DuzenTuvali(props) {
       hepsi.map((p, i) => {
         const komsu = komsuluk(p, hepsi);
         const suruluyor = surukte === p.kind;
+        const boyutluyor = boyutlanan === p.kind;
+        const aktif = suruluyor || boyutluyor;
         const gidiyor = giden === p.kind;
         const baslik = BASLIK_PARCA.includes(p.kind);
-        return /* @__PURE__ */ jsx_runtime11.jsx("div", {
-          ref: (el) => {
-            elRef.current[p.kind] = el;
-          },
-          className: `canvas-parca absolute flex cursor-grab touch-none select-none overflow-hidden border bg-black-1 active:cursor-grabbing ${baslik ? "h-9 items-center" : "items-stretch"} ${gidiyor ? "duzen-gider" : ""} ${suruluyor ? "z-10 border-accent" : "border-border transition-[left,top,border-radius,border-color] duration-200 ease-out"}`,
+        const yerlesim = YERLESIM_KUMESI.includes(p.kind);
+        return /* @__PURE__ */ jsx_runtime11.jsxs("div", {
+          className: `canvas-parca group absolute flex cursor-grab touch-none select-none border bg-black-1 active:cursor-grabbing ${yerlesim ? "border-dashed" : ""} ${gidiyor ? "duzen-gider" : ""} ${aktif ? "z-10 border-accent" : "border-border transition-[left,top,width,height,border-radius,border-color] duration-200 ease-out"}`,
           style: {
             left: p.x,
             top: p.y,
-            width: baslik ? undefined : p.w,
-            height: baslik ? undefined : p.h,
+            width: p.w,
+            height: p.h,
             borderRadius: parcaKose(komsu),
             animationDelay: `${i * 45}ms`
           },
@@ -28644,13 +28854,23 @@ function DuzenTuvali(props) {
           onPointerUp: bitir,
           onPointerCancel: iptal,
           onContextMenu: (e) => sagMenu(e, p.kind),
-          children: baslik ? /* @__PURE__ */ jsx_runtime11.jsx("div", {
-            className: `pointer-events-none flex items-center ${p.kind === "logo" ? "pl-1.5 pr-2" : "px-1.5"}`,
-            children: props.icerik[p.kind]
-          }) : /* @__PURE__ */ jsx_runtime11.jsx("div", {
-            className: "pointer-events-none h-full w-full overflow-hidden",
-            children: props.icerik[p.kind]
-          })
+          children: [
+            /* @__PURE__ */ jsx_runtime11.jsx("div", {
+              className: `pointer-events-none flex h-full w-full items-center overflow-hidden rounded-[inherit] ${baslik ? p.kind === "logo" ? "pl-1.5 pr-2" : "px-1.5" : ""}`,
+              children: props.icerik[p.kind]
+            }),
+            boyutluyor && oran && /* @__PURE__ */ jsx_runtime11.jsx("div", {
+              className: "pointer-events-none absolute right-2 top-2 z-30 rounded-md border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted",
+              children: oran
+            }),
+            !gidiyor && TUTAMACLAR.map((tu) => /* @__PURE__ */ jsx_runtime11.jsx("div", {
+              className: `tutamac absolute z-20 size-2 rounded-[2px] border border-accent bg-black-1 transition-opacity duration-150 hover:bg-accent ${tu.sinif} ${boyutluyor ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`,
+              onPointerDown: (e) => boyutBas(e, p, tu.yon),
+              onPointerMove: (e) => boyutGit(e, tu.yon),
+              onPointerUp: boyutBitir,
+              onPointerCancel: boyutIptal
+            }, tu.yon))
+          ]
         }, p.kind);
       }),
       menu && /* @__PURE__ */ jsx_runtime11.jsxs("div", {
@@ -28675,16 +28895,17 @@ function DuzenTuvali(props) {
           }),
           /* @__PURE__ */ jsx_runtime11.jsx("div", {
             className: "px-2 pb-1 pt-1 text-[10px] uppercase tracking-wider text-faint",
-            children: t("canvas.components")
+            children: t("canvas.layout")
           }),
-          KOMPONENTLER.map((kind) => {
-            const varMi = parcalar.some((p) => p.kind === kind);
-            const ad = t(`part.${kind}`);
-            return /* @__PURE__ */ jsx_runtime11.jsx(MenuSatir, {
-              onClick: () => parcaDegistir(kind),
-              children: `${varMi ? t("canvas.menuRemove") : t("canvas.menuAdd")} · ${ad}`
-            }, kind);
+          menuBolumu(YERLESIM_PARCA),
+          /* @__PURE__ */ jsx_runtime11.jsx("div", {
+            className: "my-1 h-px bg-border"
           }),
+          /* @__PURE__ */ jsx_runtime11.jsx("div", {
+            className: "px-2 pb-1 pt-1 text-[10px] uppercase tracking-wider text-faint",
+            children: t("canvas.content")
+          }),
+          menuBolumu(ICERIK_PARCA),
           /* @__PURE__ */ jsx_runtime11.jsx("div", {
             className: "my-1 h-px bg-border"
           }),
@@ -28729,6 +28950,15 @@ function DuzenTuvali(props) {
 // apps/web/src/parca-widgets.tsx
 var import_react14 = __toESM(require_react(), 1);
 var jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
+function YerlesimParca({ t, kind }) {
+  return /* @__PURE__ */ jsx_runtime12.jsx("div", {
+    className: "flex h-full w-full items-start justify-start p-2.5",
+    children: /* @__PURE__ */ jsx_runtime12.jsx("span", {
+      className: "text-[10px] uppercase tracking-wider text-faint",
+      children: t(`part.${kind}`)
+    })
+  });
+}
 function SaatParca({ dil }) {
   const [simdi, setSimdi] = import_react14.useState(() => new Date);
   import_react14.useEffect(() => {
@@ -50306,6 +50536,22 @@ function App() {
           t,
           parcalar: duzenParcalar,
           icerik: {
+            alan: /* @__PURE__ */ jsx_runtime31.jsx(YerlesimParca, {
+              t,
+              kind: "alan"
+            }),
+            satir: /* @__PURE__ */ jsx_runtime31.jsx(YerlesimParca, {
+              t,
+              kind: "satir"
+            }),
+            sutun: /* @__PURE__ */ jsx_runtime31.jsx(YerlesimParca, {
+              t,
+              kind: "sutun"
+            }),
+            bosluk: /* @__PURE__ */ jsx_runtime31.jsx(YerlesimParca, {
+              t,
+              kind: "bosluk"
+            }),
             logo: logoDugme,
             kontrol: /* @__PURE__ */ jsx_runtime31.jsx(PencereKontrol, {
               t

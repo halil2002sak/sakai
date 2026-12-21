@@ -1,5 +1,14 @@
-// parca-widgets.tsx - duzenleme tuvalindeki temel bilesenler (saat, not).
+// parca-widgets.tsx - duzenleme tuvalindeki bilesenler (bos yerlesim alanlari, saat, not).
 import { useEffect, useState } from "react";
+
+/** Empty layout primitive: a resizable placement area with only a quiet label. */
+export function YerlesimParca({ t, kind }: { t: (k: string) => string; kind: "alan" | "satir" | "sutun" | "bosluk" }) {
+  return (
+    <div className="flex h-full w-full items-start justify-start p-2.5">
+      <span className="text-[10px] uppercase tracking-wider text-faint">{t(`part.${kind}`)}</span>
+    </div>
+  );
+}
 
 export function SaatParca({ dil }: { dil: "tr" | "en" }) {
   const [simdi, setSimdi] = useState(() => new Date());

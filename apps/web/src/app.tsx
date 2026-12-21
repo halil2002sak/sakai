@@ -28,7 +28,7 @@ import {
 import { Wordmark } from "./icons";
 import { DuzenTuvali } from "./duzen-tuval";
 import { okuDuzen, yazDuzen, type DuzenParca, type ParcaKind } from "./duzen";
-import { NotParca, SaatParca } from "./parca-widgets";
+import { NotParca, SaatParca, YerlesimParca } from "./parca-widgets";
 import { PencereKontrol } from "./shell/PencereKontrol";
 import { ModelsPanel } from "./models";
 import { EnginePanel } from "./engine";
@@ -702,6 +702,10 @@ export function App() {
             t={t}
             parcalar={duzenParcalar}
             icerik={{
+              alan: <YerlesimParca t={t} kind="alan" />,
+              satir: <YerlesimParca t={t} kind="satir" />,
+              sutun: <YerlesimParca t={t} kind="sutun" />,
+              bosluk: <YerlesimParca t={t} kind="bosluk" />,
               logo: logoDugme,
               kontrol: <PencereKontrol t={t} />,
               saat: <SaatParca dil={dil} />,

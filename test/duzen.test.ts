@@ -3,10 +3,14 @@ import {
   IZGARA,
   KENAR,
   KOMPONENTLER,
+  MIN_BOYUT,
   VARSAYILAN_BOYUT,
   YAPISMA,
+  YERLESIM_PARCA,
   bosKonum,
+  boyutla,
   komsuluk,
+  oranSec,
   snapKonum,
   varsayilanDuzen,
   type DuzenParca,
@@ -33,11 +37,14 @@ describe("duzen varsayilan", () => {
 });
 
 describe("temel bilesenler", () => {
-  test("library ships logo, controls and basic widgets", () => {
-    expect(KOMPONENTLER).toEqual(["logo", "kontrol", "saat", "not", "sohbet"]);
+  test("library ships empty layout primitives plus window and content parts", () => {
+    expect(YERLESIM_PARCA).toEqual(["alan", "satir", "sutun", "bosluk"]);
+    expect(KOMPONENTLER).toEqual(["alan", "satir", "sutun", "bosluk", "logo", "kontrol", "saat", "not", "sohbet"]);
     for (const kind of KOMPONENTLER) {
-      expect(VARSAYILAN_BOYUT[kind].w).toBeGreaterThan(50);
+      expect(VARSAYILAN_BOYUT[kind].w).toBeGreaterThan(30);
       expect(VARSAYILAN_BOYUT[kind].h).toBeGreaterThan(30);
+      expect(MIN_BOYUT[kind].w).toBeLessThanOrEqual(VARSAYILAN_BOYUT[kind].w);
+      expect(MIN_BOYUT[kind].h).toBeLessThanOrEqual(VARSAYILAN_BOYUT[kind].h);
     }
   });
 
@@ -85,6 +92,67 @@ describe("komsuluk", () => {
     expect(komsuluk(all[0]!, all)).toEqual({ alt: true });
     expect(komsuluk(all[1]!, all)).toEqual({ ust: true });
     expect(parcaKose(komsuluk(all[0]!, all))).toBe("10px 10px 0px 0px");
+  });
+});
+
+describe("oranSec", () => {
+  test("picks the nearest standard ratio", () => {
+    expect(oranSec(200, 100).ad).toBe("2:1");
+    expect(oranSec(100, 100).ad).toBe("1:1");
+    expect(oranSec(400, 300).ad).toBe("4:3");
+    expect(oranSec(160, 90).ad).toBe("16:9");
+    expect(oranSec(120, 180).ad).toBe("2:3");
+  });
+
+  test("default layout and widget sizes follow standard ratios", () => {
+    for (const kind of ["alan", "satir", "sutun", "bosluk", "saat", "not", "sohbet"] as const) {
+      const b = VARSAYILAN_BOYUT[kind];
+      const r = oranSec(b.w, b.h);
+      expect(Math.abs(b.w / b.h - r.deger)).toBeLessThan(0.01);
+    }
+  });
+});
+
+describe("boyutla", () => {
+  const alanParca = { kind: "alan" as const, x: 100, y: 100, w: 240, h: 160 };
+
+  test("corner resize keeps a standard ratio and anchors the opposite corner", () => {
+    const n = boyutla(alanParca, "se", 76, 52, "alan", [], alan);
+    expect(n.x).toBe(100);
+    expect(n.y).toBe(100);
+    expect(n.oran).toBe("3:2");
+    expect(Math.abs(n.w / n.h - 1.5)).toBeLessThan(0.02);
+    expect(n.w).toBeGreaterThan(240);
+  });
+
+  test("top-left corner keeps right/bottom fixed and keeps the ratio", () => {
+    const n = boyutla(alanParca, "nw", -20, -13, "alan", [], alan);
+    expect(n.x + n.w).toBe(alanParca.x + alanParca.w);
+    expect(n.y + n.h).toBe(alanParca.y + alanParca.h);
+    expect(n.oran).toBe("3:2");
+    expect(Math.abs(n.w / n.h - 1.5)).toBeLessThan(0.02);
+  });
+
+  test("edge resize keeps the ratio", () => {
+    const n = boyutla(alanParca, "e", 40, 0, "alan", [], alan);
+    expect(n.oran).toBe("3:2");
+    expect(n.x).toBe(100);
+    expect(Math.abs(n.w / n.h - 1.5)).toBeLessThan(0.02);
+  });
+
+  test("snaps flush to another part while keeping the ratio", () => {
+    const other = { kind: "saat" as const, x: 500, y: 100, w: 224, h: 112 };
+    const n = boyutla(alanParca, "e", 501 - 340, 0, "alan", [other], alan);
+    expect(n.x + n.w).toBe(other.x + 1);
+    expect(Math.abs(n.w / n.h - 1.5)).toBeLessThan(0.02);
+  });
+
+  test("never shrinks below the minimum and stays inside the canvas", () => {
+    const n = boyutla(alanParca, "se", -1000, -1000, "alan", [], alan);
+    expect(n.w).toBeGreaterThanOrEqual(MIN_BOYUT.alan.w);
+    expect(n.h).toBeGreaterThanOrEqual(MIN_BOYUT.alan.h);
+    expect(n.x + n.w).toBeLessThanOrEqual(alan.w - KENAR);
+    expect(n.y + n.h).toBeLessThanOrEqual(alan.h - KENAR);
   });
 });
 
