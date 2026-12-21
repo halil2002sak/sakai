@@ -38424,6 +38424,43 @@ var jsx_runtime28 = __toESM(require_jsx_runtime(), 1);
 function TabWorkbench(props) {
   const { t } = props;
   const [menuAcik, setMenuAcik] = import_react39.useState(false);
+  const [menuKonum, setMenuKonum] = import_react39.useState({ left: 0, top: 0 });
+  const ekleRef = import_react39.useRef(null);
+  function menuDegistir() {
+    if (menuAcik) {
+      setMenuAcik(false);
+      return;
+    }
+    const r = ekleRef.current?.getBoundingClientRect();
+    if (r)
+      setMenuKonum({ left: Math.max(8, Math.min(r.left, window.innerWidth - 220)), top: r.bottom + 4 });
+    setMenuAcik(true);
+  }
+  import_react39.useEffect(() => {
+    if (!menuAcik)
+      return;
+    const kapat = (e) => {
+      const el = document.querySelector("[data-sekme-menu]");
+      if (el && e.target instanceof Node && el.contains(e.target))
+        return;
+      if (ekleRef.current && e.target instanceof Node && ekleRef.current.contains(e.target))
+        return;
+      setMenuAcik(false);
+    };
+    const tus = (e) => {
+      if (e.key === "Escape")
+        setMenuAcik(false);
+    };
+    const blur = () => setMenuAcik(false);
+    window.addEventListener("pointerdown", kapat, true);
+    window.addEventListener("keydown", tus);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("pointerdown", kapat, true);
+      window.removeEventListener("keydown", tus);
+      window.removeEventListener("blur", blur);
+    };
+  }, [menuAcik]);
   return /* @__PURE__ */ jsx_runtime28.jsxs("div", {
     className: "flex h-screen w-screen cursor-default flex-col overflow-hidden bg-bg text-text",
     children: [
@@ -38476,38 +38513,17 @@ function TabWorkbench(props) {
                   ]
                 }, s.id);
               }),
-              /* @__PURE__ */ jsx_runtime28.jsxs(Menu2, {
-                open: menuAcik,
-                onOpenChange: setMenuAcik,
-                children: [
-                  /* @__PURE__ */ jsx_runtime28.jsx(MenuTrigger, {
-                    asChild: true,
-                    children: /* @__PURE__ */ jsx_runtime28.jsx("button", {
-                      type: "button",
-                      title: t("shell.newTab"),
-                      "aria-label": t("shell.newTab"),
-                      className: "mb-0.5 grid size-7 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]",
-                      children: /* @__PURE__ */ jsx_runtime28.jsx(PlusIcon, {
-                        size: "sm"
-                      })
-                    })
-                  }),
-                  /* @__PURE__ */ jsx_runtime28.jsxs(MenuContent, {
-                    align: "start",
-                    side: "bottom",
-                    className: "w-48",
-                    children: [
-                      /* @__PURE__ */ jsx_runtime28.jsx(MenuLabel, {
-                        children: t("shell.newTab")
-                      }),
-                      props.ekleOgeleri.map((o) => /* @__PURE__ */ jsx_runtime28.jsx(MenuItem, {
-                        icon: o.ikon,
-                        onSelect: () => props.onEkle(o.tur),
-                        children: o.ad
-                      }, o.tur))
-                    ]
-                  })
-                ]
+              /* @__PURE__ */ jsx_runtime28.jsx("button", {
+                ref: ekleRef,
+                type: "button",
+                title: t("shell.newTab"),
+                "aria-label": t("shell.newTab"),
+                "aria-expanded": menuAcik,
+                onClick: menuDegistir,
+                className: `mb-0.5 grid size-7 shrink-0 place-items-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag] ${menuAcik ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"}`,
+                children: /* @__PURE__ */ jsx_runtime28.jsx(PlusIcon, {
+                  size: "sm"
+                })
               })
             ]
           }),
@@ -38529,6 +38545,35 @@ function TabWorkbench(props) {
       /* @__PURE__ */ jsx_runtime28.jsx("div", {
         className: "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg",
         children: props.icerik
+      }),
+      menuAcik && /* @__PURE__ */ jsx_runtime28.jsxs("div", {
+        "data-sekme-menu": true,
+        className: "fixed z-[80] w-52 rounded-lg border border-border bg-surface p-1 text-text",
+        style: { left: menuKonum.left, top: menuKonum.top },
+        children: [
+          /* @__PURE__ */ jsx_runtime28.jsx("div", {
+            className: "px-2 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
+            children: t("shell.newTab")
+          }),
+          props.ekleOgeleri.map((o) => /* @__PURE__ */ jsx_runtime28.jsxs("button", {
+            type: "button",
+            onClick: () => {
+              setMenuAcik(false);
+              props.onEkle(o.tur);
+            },
+            className: "flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-text",
+            children: [
+              /* @__PURE__ */ jsx_runtime28.jsx("span", {
+                className: "shrink-0 text-faint",
+                children: o.ikon
+              }),
+              /* @__PURE__ */ jsx_runtime28.jsx("span", {
+                className: "min-w-0 flex-1 truncate",
+                children: o.ad
+              })
+            ]
+          }, o.tur))
+        ]
       })
     ]
   });
