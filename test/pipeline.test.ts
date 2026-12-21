@@ -222,6 +222,45 @@ describe("arac dongusu (Sakai uygulamalari)", () => {
     expect(olaylar.filter((e) => e.type === "tool").length).toBeGreaterThan(0);
   });
 
+  test("istek kendi araclarini verirse deps listesi yerine onlar gonderilir; izinsiz arac calismaz", async () => {
+    const govdeler: Record<string, unknown>[] = [];
+    let n = 0;
+    const f = (async (_u: string | URL | Request, init?: RequestInit) => {
+      govdeler.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      n++;
+      if (n === 1) {
+        return Response.json({
+          id: "r1",
+          choices: [{ message: { role: "assistant", content: null, tool_calls: [{ id: "c1", type: "function", function: { name: "terminal_run", arguments: "{}" } }] }, finish_reason: "tool_calls" }],
+          usage: { prompt_tokens: 5, completion_tokens: 2 },
+        });
+      }
+      return cevap("tamam", 7, 3);
+    }) as unknown as typeof fetch;
+    const izinsiz = { name: "terminal_run", description: "run", parameters: { type: "object", properties: {} } };
+    let aracCagri = 0;
+    const r = await runOnce(
+      { ...deps(f, aracliModel), tools: [arac, izinsiz], runTool: async () => { aracCagri++; return "x"; } },
+      { ...temel, tools: [arac], maxToolRounds: 1 },
+    );
+    expect(Array.isArray(govdeler[0]?.tools)).toBe(true);
+    expect((govdeler[0]?.tools as { function: { name: string } }[]).map((t) => t.function.name)).toEqual(["files_list"]);
+    expect(aracCagri).toBe(0);
+    expect(metin(r)).toBe("tamam");
+    const ikinci = govdeler[1]?.messages as { role: string; content: string }[];
+    expect(ikinci.find((m) => m.role === "tool")?.content ?? "").toContain("izinli degil");
+  });
+
+  test("thinking alani saglayici govdesine chat_template_kwargs olarak gider", async () => {
+    let govde: Record<string, unknown> = {};
+    const f = (async (_u: string | URL | Request, init?: RequestInit) => {
+      govde = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return cevap("ok");
+    }) as unknown as typeof fetch;
+    await runOnce({ ...deps(f, aracliModel), tools: [arac], runTool: async () => "x" }, { ...temel, thinking: false });
+    expect(govde.chat_template_kwargs).toEqual({ enable_thinking: false });
+  });
+
   test("model tools yetenegi yoksa arac gonderilmez", async () => {
     let govde: Record<string, unknown> = {};
     const f = (async (_u: string | URL | Request, init?: RequestInit) => {

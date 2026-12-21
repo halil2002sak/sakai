@@ -1,0 +1,31 @@
+{
+  "id": "dosya-listele",
+  "description": "files_list aracini kullanan ornek dugum: calisma alanindaki dosyalari JSON listesi olarak dondurur.",
+  "system": "Sen Sakai'nin dosya aracini kullanan bir dugumsun. Dosyalari listelemek icin files_list aracini cagir. Son cevabinda yalnizca JSON dondur.",
+  "prompt": "Calisma alanindaki dosyalari listelemek icin mutlaka files_list aracini kullan (path: {{input.path}}). Arac sonucundaki her satirdan 'd ' veya 'f ' onekini ve parantezli boyut bilgisini kaldir; yalnizca dosya/klasor adini JSON dizisine koy. Sadece JSON dondur.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "path": { "type": "string" }
+    },
+    "required": ["path"],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "dosyalar": {
+        "type": "array",
+        "items": { "type": "string" }
+      }
+    },
+    "required": ["dosyalar"],
+    "additionalProperties": false
+  },
+  "thinking": false,
+  "temperature": 0,
+  "maxOutput": 200,
+  "retries": 1,
+  "tools": ["files_list"],
+  "maxToolRounds": 2
+}

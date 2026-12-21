@@ -166,9 +166,20 @@ function hedef(deps: Deps, req: SakaiRequest): { secim: Resolved; adapter: Adapt
 
 function araclarFor(deps: Deps, model: ModelEntry, req: SakaiRequest): Tool[] | undefined {
   if (!model.capabilities.includes("tools")) return undefined;
-  if (deps.tools?.length) return deps.tools;
+  // istek kendi arac listesini verdiyse yalniz onlar sunulur (dugumler icin onemli)
   if (req.tools?.length) return req.tools;
+  if (deps.tools?.length) return deps.tools;
   return undefined;
+}
+
+function aracTuru(istek: SakaiRequest, deps: Deps): number {
+  const ham = istek.maxToolRounds ?? deps.maxToolRounds ?? 6;
+  return Math.max(0, Math.min(12, Math.floor(Number.isFinite(ham) ? ham : 6)));
+}
+
+function aracIzinliMi(istek: SakaiRequest, ad: string): boolean {
+  if (!istek.tools?.length) return false;
+  return istek.tools.some((t) => t.name === ad);
 }
 
 function istekHazirla(
@@ -224,7 +235,7 @@ export async function runOnce(deps: Deps, req: SakaiRequest): Promise<SakaiRespo
   const { secim, adapter } = hedef(deps, req);
   let mesajlar = mesajKirp(req, secim.model);
   const toplam: Usage = { input: 0, output: 0 };
-  const maxTur = deps.maxToolRounds ?? 6;
+  const maxTur = aracTuru(req, deps);
 
   for (let tur = 0; tur <= maxTur; tur++) {
     const istek = istekHazirla(deps, { ...req, messages: mesajlar }, secim.model, false, tur === 0);
@@ -247,7 +258,9 @@ export async function runOnce(deps: Deps, req: SakaiRequest): Promise<SakaiRespo
 
     mesajlar = [...mesajlar, { role: "assistant", content: cevap.content }];
     for (const c of cagrilar) {
-      const sonuc = await aracCalistir(deps, c.name, c.args);
+      const sonuc = aracIzinliMi(istek, c.name)
+        ? await aracCalistir(deps, c.name, c.args)
+        : `Arac izinli degil: ${c.name}`;
       mesajlar.push({ role: "tool", callId: c.id, content: [{ type: "text", text: sonuc }] });
     }
   }
@@ -320,7 +333,7 @@ export async function* runStream(deps: Deps, req: SakaiRequest): AsyncGenerator<
 
   let mesajlar = mesajKirp(req, secim.model);
   const toplam: Usage = { input: 0, output: 0 };
-  const maxTur = deps.maxToolRounds ?? 6;
+  const maxTur = aracTuru(req, deps);
   let ilk = true;
 
   try {
@@ -408,7 +421,9 @@ export async function* runStream(deps: Deps, req: SakaiRequest): AsyncGenerator<
       ];
       mesajlar = [...mesajlar, { role: "assistant", content: asistanIcerik }];
       for (const c of cagrilar) {
-        const sonuc = await aracCalistir(deps, c.name, c.args);
+        const sonuc = aracIzinliMi(istek, c.name)
+          ? await aracCalistir(deps, c.name, c.args)
+          : `Arac izinli degil: ${c.name}`;
         mesajlar.push({ role: "tool", callId: c.id, content: [{ type: "text", text: sonuc }] });
       }
     }

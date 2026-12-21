@@ -157,6 +157,7 @@ export const openai: Adapter = {
       body.stream = true;
       body.stream_options = { include_usage: true };
     }
+    if (req.thinking !== undefined) body.chat_template_kwargs = { enable_thinking: req.thinking };
     if (req.tools?.length) body.tools = toolsOf(req.tools);
     const ch = choiceOf(req.toolChoice);
     if (ch !== undefined) body.tool_choice = ch;

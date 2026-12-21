@@ -42,6 +42,10 @@ export type SakaiRequest = {
   /** adaptor uyumu icin opsiyonel; basit akis kullanmaz */
   tools?: Tool[];
   toolChoice?: "auto" | "none" | { name: string };
+  /** true/false ise modelin dusunme modunu ac/kapat (destekleyen modellerde) */
+  thinking?: boolean;
+  /** istek basina arac turu siniri (yoksa varsayilan 6) */
+  maxToolRounds?: number;
   params?: Params;
   regen?: boolean;
 };

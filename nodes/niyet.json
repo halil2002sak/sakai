@@ -1,0 +1,28 @@
+{
+  "id": "niyet",
+  "description": "Kullanici istegini Sakai uygulama eylemine cevirir (tek dugum, JSON girdi/cikti).",
+  "system": "Sen Sakai adli yerel bir uygulamanin istek yonlendiricisisin. Kullanicinin Turkce istegini uygulama, islem ve hedef alanlarina ayir. Emin degilsen uygulama olarak sohbet sec. Cevabinda yalnizca JSON olsun.",
+  "prompt": "Kullanici istegi:\n{{input.metin}}",
+  "input": {
+    "type": "object",
+    "properties": {
+      "metin": { "type": "string", "minLength": 1 }
+    },
+    "required": ["metin"],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "uygulama": { "type": "string", "enum": ["dosyalar", "terminal", "tarayici", "svg", "sohbet"] },
+      "islem": { "type": "string", "enum": ["ac", "listele", "calistir", "ozetle", "duzenle"] },
+      "hedef": { "type": "string" }
+    },
+    "required": ["uygulama", "islem", "hedef"],
+    "additionalProperties": false
+  },
+  "thinking": false,
+  "temperature": 0,
+  "maxOutput": 160,
+  "retries": 1
+}

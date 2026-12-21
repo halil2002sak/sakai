@@ -23,7 +23,8 @@
     "playwright-core": "^1.66.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
-    "@sakai/apps": "workspace:*"
+    "@sakai/apps": "workspace:*",
+    "@sakai/nodes": "workspace:*"
   },
   "scripts": {
     "start": "bun run apps/gateway/src/index.ts",
@@ -33,6 +34,7 @@
     "app:edge": "bun run apps/desktop/launch.ts",
     "desktop:smoke": "electron apps/desktop/electron/main.cjs --smoke --no-sandbox",
     "connect": "bun run packages/connect/src/cli.ts",
+    "dugum": "bun run packages/nodes/src/cli.ts",
     "test": "bun test",
     "test:offline": "bun run test/offline.ts",
     "test:server": "bun run test/server-check.ts",

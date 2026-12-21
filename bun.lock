@@ -20,6 +20,7 @@
       },
       "devDependencies": {
         "@sakai/apps": "workspace:*",
+        "@sakai/nodes": "workspace:*",
         "@sakai/pipeline": "workspace:*",
         "@sakai/pools": "workspace:*",
         "@sakai/protocol": "workspace:*",
@@ -97,6 +98,16 @@
       "version": "0.0.0",
       "dependencies": {
         "@sakai/protocol": "workspace:*",
+      },
+    },
+    "packages/nodes": {
+      "name": "@sakai/nodes",
+      "version": "0.0.0",
+      "dependencies": {
+        "@sakai/apps": "workspace:*",
+        "@sakai/pools": "workspace:*",
+        "@sakai/protocol": "workspace:*",
+        "@sakai/sdk": "workspace:*",
       },
     },
     "packages/pipeline": {
@@ -243,6 +254,8 @@
     "@sakai/connect": ["@sakai/connect@workspace:packages/connect"],
 
     "@sakai/gateway": ["@sakai/gateway@workspace:apps/gateway"],
+
+    "@sakai/nodes": ["@sakai/nodes@workspace:packages/nodes"],
 
     "@sakai/pipeline": ["@sakai/pipeline@workspace:packages/pipeline"],
 
