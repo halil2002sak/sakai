@@ -62,10 +62,12 @@ export function IdeView(props: {
   const [yanGen, setYanGen] = useState(240);
   const [yanHedef, setYanHedef] = useState<HTMLElement | null>(null);
   const [altHedef, setAltHedef] = useState<HTMLElement | null>(null);
+  const [altEylemHedef, setAltEylemHedef] = useState<HTMLElement | null>(null);
   const termAcik = props.altAcik ?? terminalAcik;
 
   useEffect(() => {
     setAltHedef(document.getElementById("sakai-alt-slot"));
+    setAltEylemHedef(document.getElementById("sakai-alt-eylem"));
   }, []);
 
   useEffect(() => {
@@ -445,38 +447,8 @@ export function IdeView(props: {
     );
   }
 
-  const terminalPanel = (
-    <div className="flex h-full min-h-0 flex-col bg-bg">
-      <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border bg-surface px-2.5">
-              <TerminalIcon size="xs" className="text-faint" />
-              <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
-                {t("ide.terminal")}
-              </Text>
-              {shells.length > 0 && (
-                <Select
-                  boyut="sm"
-                  value={shell}
-                  title={t("terminal.shell")}
-                  aria-label={t("terminal.shell")}
-                  onChange={(e) => onShell(e.target.value)}
-                  className="h-5 w-auto px-1.5 text-[10.5px]"
-                >
-                  {shells.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.ad}
-                    </option>
-                  ))}
-                </Select>
-              )}
-              <span className="flex-1" />
-              <IconButton label={t("terminal.restart")} size="sm" variant="ghost" className="size-6" onClick={() => setNesil((n) => n + 1)}>
-                <RotateCwIcon size="xs" />
-              </IconButton>
-              <IconButton label={t("action.close")} size="sm" variant="ghost" className="size-6" onClick={() => (props.onAlt ? props.onAlt(false) : setTerminalAcik(false))}>
-                <XIcon size="xs" />
-              </IconButton>
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col">
+  const terminalIcerik = (
+    <div className="flex min-h-0 flex-1 flex-col">
               <TerminalView
                 id={TERM_ID}
                 shell={shell}
@@ -491,8 +463,31 @@ export function IdeView(props: {
                 onRestart={() => setNesil((n) => n + 1)}
                 t={t}
               />
-      </div>
     </div>
+  );
+
+  const terminalEylemler = (
+    <>
+      {shells.length > 0 && (
+        <Select
+          boyut="sm"
+          value={shell}
+          title={t("terminal.shell")}
+          aria-label={t("terminal.shell")}
+          onChange={(e) => onShell(e.target.value)}
+          className="h-5 w-auto px-1.5 text-[10.5px]"
+        >
+          {shells.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.ad}
+            </option>
+          ))}
+        </Select>
+      )}
+      <IconButton label={t("terminal.restart")} size="sm" variant="ghost" className="size-6" onClick={() => setNesil((n) => n + 1)}>
+        <RotateCwIcon size="xs" />
+      </IconButton>
+    </>
   );
 
   const gezgin = (
@@ -633,7 +628,8 @@ export function IdeView(props: {
         </div>
       </div>
 
-      {altHedef && createPortal(terminalPanel, altHedef)}
+      {altHedef && createPortal(terminalIcerik, altHedef)}
+      {altEylemHedef && createPortal(terminalEylemler, altEylemHedef)}
 
       {/* Ctrl+P: hizli dosya acma */}
       {hizliAcik && (

@@ -1,6 +1,6 @@
 // app.tsx - sakai kabugu: pencere basligi, sekmeler, durum cubugu
 import { APP_NAME } from "./brand";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import {
   VARSAYILAN,
@@ -26,9 +26,9 @@ import {
   Kbd,
   MessageSquareIcon,
   PaletteIcon,
+  PanelBottomIcon,
   PlusIcon,
   SettingsIcon,
-  TerminalIcon,
 } from "monocolor/react";
 import { Workbench, YanBaslik, InfoSatir, type Uygulama } from "./shell/Workbench";
 import { ModelsPanel } from "./models";
@@ -46,7 +46,7 @@ import { ApiView } from "./api-view";
 import { IdeView } from "./ide";
 import { ideOlayGonder } from "./ide-bus";
 import { StudioView } from "./studio";
-import { studioUzakUygula } from "./studio-state";
+import { studioAl, studioDinle, studioUzakUygula } from "./studio-state";
 import type { Panel, PanelKind } from "./canvas-state";
 import { devYakala } from "./devmode";
 import { wasmHazirla } from "./geometri4/core/wasm";
@@ -81,6 +81,7 @@ function MasaustuEkrani() {
 export function App() {
   const A = useAyarlar();
   const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, model, setModel } = A;
+  const studioDoc = useSyncExternalStore(studioDinle, studioAl, studioAl);
   const [gateway, setGateway] = useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
   const [acik, setAcik] = useState(false);
   const [modeller, setModeller] = useState<ModelSatir[]>([]);
@@ -112,7 +113,28 @@ export function App() {
     }
     return varsayilan;
   });
-  const [altAcik, setAltAcik] = useState(true);
+  const [altlar, setAltlar] = useState<Record<Uygulama, boolean>>(() => {
+    const varsayilan: Record<Uygulama, boolean> = {
+      chat: false,
+      ide: true,
+      studio: false,
+      browser: false,
+      logs: false,
+      settings: false,
+    };
+    try {
+      const ham = JSON.parse(localStorage.getItem("sakai_altlar") || "null");
+      if (ham && typeof ham === "object") {
+        for (const u of Object.keys(varsayilan) as Uygulama[]) {
+          const v = (ham as Record<string, unknown>)[u];
+          if (typeof v === "boolean") varsayilan[u] = v;
+        }
+      }
+    } catch {
+      /* varsayilan */
+    }
+    return varsayilan;
+  });
   const [tarayiciUrl, setTarayiciUrl] = useState(() => localStorage.getItem("sakai_browser_url") ?? "");
   const [tarayiciAd, setTarayiciAd] = useState(() => localStorage.getItem("sakai_browser_title") ?? "");
   const [widgetThreadId, setWidgetThreadId] = useState(() => localStorage.getItem("sakai_widget_thread") ?? "");
@@ -206,6 +228,18 @@ export function App() {
       const yeni = { ...eski, [u]: { ...eski[u], [taraf]: deger ?? !eski[u][taraf] } };
       try {
         localStorage.setItem("sakai_yanlar", JSON.stringify(yeni));
+      } catch {
+        /* kota */
+      }
+      return yeni;
+    });
+  }
+
+  function altDegistir(u: Uygulama, deger?: boolean) {
+    setAltlar((eski) => {
+      const yeni = { ...eski, [u]: deger ?? !eski[u] };
+      try {
+        localStorage.setItem("sakai_altlar", JSON.stringify(yeni));
       } catch {
         /* kota */
       }
@@ -507,6 +541,7 @@ export function App() {
   const gosterilen: Uygulama = !ai && (aktifApp === "chat" || aktifApp === "logs") ? "settings" : aktifApp;
   const solAcik = yanlar[gosterilen].sol;
   const sagAcik = yanlar[gosterilen].sag;
+  const altAcik = altlar[gosterilen];
   const kokDizin = localStorage.getItem("sakai_klasor") ?? "";
   const kokAd = kokDizin.split(/[\\/]/).filter(Boolean).pop() ?? "";
   const hostOf = (u: string) => {
@@ -810,7 +845,7 @@ export function App() {
         aktif
         solAcik={solAcik}
         altAcik={altAcik}
-        onAlt={(v) => setAltAcik(v)}
+        onAlt={(v) => altDegistir("ide", v)}
       />
     );
   } else if (gosterilen === "studio") {
@@ -904,6 +939,82 @@ export function App() {
     );
   }
 
+  // --- uygulamaya gore alt panel ---
+  let altBaslik = t("shell.info");
+  let altIcerik: React.ReactNode = null;
+  let altEylemler: React.ReactNode = null;
+  if (gosterilen === "chat") {
+    altBaslik = t("logs.tab.activity");
+    altIcerik = (
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {olaylar.length === 0 ? (
+          <p className="p-3 text-[11px] text-faint">{t("events.empty")}</p>
+        ) : (
+          olaylar.map((o, i) => (
+            <div key={i} className="border-b border-border px-3 py-1.5 font-mono text-[11px] text-muted last:border-b-0">
+              {o}
+            </div>
+          ))
+        )}
+      </div>
+    );
+  } else if (gosterilen === "ide") {
+    altBaslik = t("ide.terminal");
+    altEylemler = <div id="sakai-alt-eylem" className="flex items-center gap-1.5" />;
+    altIcerik = <div id="sakai-alt-slot" className="flex min-h-0 flex-1 flex-col overflow-hidden" />;
+  } else if (gosterilen === "studio") {
+    altBaslik = t("shell.document");
+    altIcerik = (
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+        <InfoSatir etiket={t("studio.name")} deger={studioDoc.name} />
+        <InfoSatir etiket={t("studio.width")} deger={`${studioDoc.width} px`} />
+        <InfoSatir etiket={t("studio.height")} deger={`${studioDoc.height} px`} />
+        <InfoSatir etiket={t("studio.layers")} deger={studioDoc.elements.length} />
+      </div>
+    );
+  } else if (gosterilen === "browser") {
+    altBaslik = t("shell.page");
+    altIcerik = (
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+        <InfoSatir etiket={t("browser.address")} deger={tarayiciHost || "—"} />
+        <InfoSatir etiket={t("shell.page")} deger={tarayiciAd || "—"} />
+        {tarayiciUrl && <div className="break-all font-mono text-[10.5px] leading-relaxed text-faint">{tarayiciUrl}</div>}
+      </div>
+    );
+  } else if (gosterilen === "logs") {
+    altBaslik = t("shell.info");
+    altIcerik = (
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+        <InfoSatir etiket={t("tab.logs")} deger={olaylar.length} />
+        <InfoSatir etiket={t("shell.gateway")} deger={acik ? t("status.connected") : t("status.offline")} />
+        {bilgi && <div className="break-words text-[11px] leading-relaxed text-faint">{bilgi}</div>}
+      </div>
+    );
+  } else {
+    altBaslik = t("shell.info");
+    altIcerik = (
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+        <InfoSatir etiket={t("shell.gateway")} deger={hostOf(gateway)} />
+        <InfoSatir etiket={t("settings.name")} deger={isim || "—"} />
+        <InfoSatir etiket={t("shell.info")} deger={SURUM} />
+      </div>
+    );
+  }
+
+  const altDugme = (
+    <button
+      type="button"
+      onClick={() => altDegistir(gosterilen)}
+      aria-pressed={altAcik}
+      className={`flex items-center gap-1 rounded px-1 py-0.5 transition-colors ${
+        altAcik ? "text-text" : "text-faint hover:text-muted"
+      }`}
+    >
+      <PanelBottomIcon size="xs" />
+      <span>{altBaslik}</span>
+    </button>
+  );
+
   // --- uygulamaya gore alt durum cubugu ---
   let durumSol: React.ReactNode = null;
   let durumSag: React.ReactNode = null;
@@ -916,6 +1027,7 @@ export function App() {
     );
     durumSag = (
       <>
+        {altDugme}
         <span>{etkinModel === "auto" ? t("models.auto") : etkinModel}</span>
         <span>
           {aktifThread?.count ?? 0} {t("status.messages")}
@@ -926,17 +1038,7 @@ export function App() {
     durumSol = <span className="truncate">{kokDizin || t("tab.ide")}</span>;
     durumSag = (
       <>
-        <button
-          type="button"
-          onClick={() => setAltAcik((v) => !v)}
-          aria-pressed={altAcik}
-          className={`flex items-center gap-1 rounded px-1 py-0.5 transition-colors ${
-            altAcik ? "text-text" : "text-faint hover:text-muted"
-          }`}
-        >
-          <TerminalIcon size="xs" />
-          <span>{t("ide.terminal")}</span>
-        </button>
+        {altDugme}
         <span>{shellAd}</span>
       </>
     );
@@ -944,19 +1046,28 @@ export function App() {
     durumSol = <span>{t("tab.studio")}</span>;
     durumSag = (
       <>
+        {altDugme}
         <span>SVG</span>
         <span>PNG</span>
       </>
     );
   } else if (gosterilen === "browser") {
     durumSol = <span className="truncate">{tarayiciHost || t("browser.emptyTitle")}</span>;
-    durumSag = <span>Chromium</span>;
+    durumSag = (
+      <>
+        {altDugme}
+        <span>Chromium</span>
+      </>
+    );
   } else if (gosterilen === "logs") {
     durumSol = <span>{t("tab.logs")}</span>;
     durumSag = (
-      <span>
-        {olaylar.length} {t("events.count")}
-      </span>
+      <>
+        {altDugme}
+        <span>
+          {olaylar.length} {t("events.count")}
+        </span>
+      </>
     );
   } else {
     durumSol = (
@@ -967,6 +1078,7 @@ export function App() {
     );
     durumSag = (
       <>
+        {altDugme}
         <span>{hostOf(gateway)}</span>
         <span>{dil === "tr" ? "Türkçe" : "English"}</span>
       </>
@@ -988,8 +1100,11 @@ export function App() {
         onSolAcik={() => yanDegistir(gosterilen, "sol")}
         onSagAcik={() => yanDegistir(gosterilen, "sag")}
         icerik={icerik}
-        altAcik={gosterilen === "ide" && altAcik}
-        altIcerik={<div id="sakai-alt-slot" className="flex h-full min-h-0 flex-col overflow-hidden" />}
+        altAcik={altAcik}
+        altBaslik={altBaslik}
+        altEylemler={altEylemler}
+        altIcerik={altIcerik}
+        onAltKapat={() => altDegistir(gosterilen, false)}
         durumSol={durumSol}
         durumSag={durumSag}
         menuOgeleri={[

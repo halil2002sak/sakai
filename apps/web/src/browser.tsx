@@ -186,7 +186,7 @@ export function BrowserView(props: {
         <RotateCwIcon size="xs" />
       </IconButton>
 
-      <div className="mx-1 flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-border bg-bg-2 px-2 text-faint transition-colors focus-within:border-border-strong">
+      <div className="mx-0.5 flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-transparent px-1.5 text-faint transition-colors hover:bg-surface-2 focus-within:border-border focus-within:bg-bg-2">
         {props.url && guvenli ? <LockIcon size="xs" /> : <GlobeIcon size="xs" />}
         <input
           ref={girdiRef}

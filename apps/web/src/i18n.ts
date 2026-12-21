@@ -510,6 +510,7 @@ const en: Record<string, string> = {
   "shell.view": "View",
   "shell.page": "Page",
   "shell.info": "Info",
+  "shell.document": "Document",
 };
 
 const tr: Record<string, string> = {
@@ -1015,6 +1016,7 @@ const tr: Record<string, string> = {
   "shell.view": "Görünüm",
   "shell.page": "Sayfa",
   "shell.info": "Bilgi",
+  "shell.document": "Belge",
 };
 
 export function ceviri(dil: Dil): (k: string) => string {

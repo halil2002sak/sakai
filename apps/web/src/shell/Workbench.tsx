@@ -14,9 +14,11 @@ import {
   MenuTrigger,
   MessageSquareIcon,
   PaletteIcon,
+  PanelBottomIcon,
   PanelLeftIcon,
   PanelRightIcon,
   SettingsIcon,
+  XIcon,
 } from "monocolor/react";
 import { Wordmark } from "../icons";
 import { PencereKontrol } from "./PencereKontrol";
@@ -63,7 +65,10 @@ export function Workbench(props: {
   onSagAcik: () => void;
   icerik: ReactNode;
   altAcik: boolean;
+  altBaslik: string;
+  altEylemler?: ReactNode;
   altIcerik: ReactNode;
+  onAltKapat: () => void;
   durumSol: ReactNode;
   durumSag: ReactNode;
   menuOgeleri: { etiket: string; ikon: ReactNode; onSelect: () => void }[];
@@ -105,7 +110,7 @@ export function Workbench(props: {
   return (
     <div className="flex h-screen w-screen cursor-default flex-col overflow-hidden bg-bg text-text">
       {/* ust bar: solda Sakai butonu, ortada uygulamaya gore degisen alan, sagda paneller + pencere kontrolleri */}
-      <header className="relative flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-2 [-webkit-app-region:drag]">
+      <header className="relative flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3 [-webkit-app-region:drag]">
         <div className="flex shrink-0 items-center [-webkit-app-region:no-drag]">
           <Menu open={menuAcik} onOpenChange={setMenuAcik}>
             <MenuTrigger asChild>
@@ -206,7 +211,24 @@ export function Workbench(props: {
             className={`${props.altAcik ? "flex" : "hidden"} shrink-0 flex-col overflow-hidden border-t border-border bg-bg`}
             style={{ height: altYuk }}
           >
-            {props.altIcerik}
+            <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border bg-surface px-2.5">
+              <PanelBottomIcon size="xs" className="shrink-0 text-faint" />
+              <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-faint">
+                {props.altBaslik}
+              </span>
+              <span className="flex-1" />
+              {props.altEylemler}
+              <IconButton
+                label={t("action.close")}
+                size="sm"
+                variant="ghost"
+                className="size-6 shrink-0"
+                onClick={props.onAltKapat}
+              >
+                <XIcon size="xs" />
+              </IconButton>
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{props.altIcerik}</div>
           </section>
         </div>
 

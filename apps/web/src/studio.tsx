@@ -676,16 +676,16 @@ export function StudioView({ gateway, t, solAcik, sagAcik }: { gateway: string; 
     value={doc.name}
     onChange={(e) => studioYaz({ ...doc, name: e.target.value })}
     aria-label={t("studio.name")}
-    className="h-7 w-44 shrink-0 text-xs"
+    className="h-7 w-40 shrink-0 border-transparent bg-transparent px-1.5 text-[11.5px] font-medium text-text hover:bg-surface-2 focus:border-border focus:bg-bg-2"
   />
-  <Separator orientation="vertical" className="mx-1 h-5" />
+  <Separator orientation="vertical" className="mx-0.5 h-4" />
   <IconButton label={t("studio.undo")} size="sm" variant="ghost" disabled={!gecmisRef.current.length} onClick={geriAl}>
     <UndoIcon size="sm" />
   </IconButton>
   <IconButton label={t("studio.redo")} size="sm" variant="ghost" disabled={!ileriRef.current.length} onClick={yinele}>
     <RedoIcon size="sm" />
   </IconButton>
-  <Separator orientation="vertical" className="mx-1 h-5" />
+  <Separator orientation="vertical" className="mx-0.5 h-4" />
   {secili ? (
     <>
       <IconButton label={t("studio.duplicate")} size="sm" variant="ghost" onClick={cogalt}>
@@ -706,7 +706,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik }: { gateway: string; 
       >
         <TrashIcon size="sm" />
       </IconButton>
-      <Separator orientation="vertical" className="mx-1 h-5" />
+      <Separator orientation="vertical" className="mx-0.5 h-4" />
     </>
   ) : null}
   <IconButton label={t("studio.zoomOut")} size="sm" variant="ghost" onClick={() => setZoom((z) => Math.max(0.1, Math.round((z - 0.1) * 10) / 10))}>
@@ -722,11 +722,11 @@ export function StudioView({ gateway, t, solAcik, sagAcik }: { gateway: string; 
     <ScanIcon size="sm" />
   </IconButton>
   <span className="flex-1" />
-  <Button variant="outline" size="sm" className="shrink-0 gap-1.5" onClick={exportSvg}>
+  <Button variant="ghost" size="sm" className="h-6 shrink-0 gap-1 px-2 text-[11px] text-muted hover:text-text" onClick={exportSvg}>
     <DownloadIcon size="sm" />
     <span>SVG</span>
   </Button>
-  <Button variant="outline" size="sm" className="shrink-0 gap-1.5" onClick={exportPng}>
+  <Button variant="ghost" size="sm" className="h-6 shrink-0 gap-1 px-2 text-[11px] text-muted hover:text-text" onClick={exportPng}>
     <DownloadIcon size="sm" />
     <span>PNG</span>
   </Button>
