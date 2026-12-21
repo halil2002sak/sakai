@@ -252,6 +252,59 @@ export function App() {
     }
   }
 
+  function sekmeKapatCok(ids: string[], hedefAktif?: string) {
+    if (!ids.length) return;
+    const kapananlar = tabsRef.current.sekmeler.filter((s) => ids.includes(s.id));
+    if (!kapananlar.length) return;
+    const uygula = () => {
+      const cur = tabsRef.current;
+      const kalan = cur.sekmeler.filter((s) => !ids.includes(s.id));
+      if (!kalan.length) {
+        const yeni: Sekme = { id: yeniSekmeId("home"), tur: "home" };
+        yazTab({ sekmeler: [yeni], aktifId: yeni.id });
+        return;
+      }
+      let aktif = cur.aktifId;
+      if (ids.includes(aktif)) {
+        aktif =
+          hedefAktif && kalan.some((s) => s.id === hedefAktif)
+            ? hedefAktif
+            : kalan[Math.max(0, cur.sekmeler.findIndex((s) => s.id === aktif) - 1)]?.id ?? kalan[0]!.id;
+      }
+      yazTab({ sekmeler: kalan, aktifId: aktif });
+    };
+    if (kapananlar.some((s) => s.tur === "editor" && s.path && kirliDosyalar[s.path])) {
+      setOnay({ baslik: t("ide.unsaved"), onay: t("action.close"), tehlike: true, onYes: uygula });
+    } else {
+      uygula();
+    }
+  }
+
+  function sekmeKapatDigerleri(id: string) {
+    const ids = tabsRef.current.sekmeler.filter((s) => s.id !== id).map((s) => s.id);
+    sekmeKapatCok(ids, id);
+  }
+
+  function sekmeKapatSag(id: string) {
+    const cur = tabsRef.current;
+    const idx = cur.sekmeler.findIndex((s) => s.id === id);
+    if (idx < 0) return;
+    const ids = cur.sekmeler.slice(idx + 1).map((s) => s.id);
+    sekmeKapatCok(ids, id);
+  }
+
+  function sekmeTasi(fromId: string, toId: string) {
+    const cur = tabsRef.current;
+    const fromIdx = cur.sekmeler.findIndex((s) => s.id === fromId);
+    const toIdx = cur.sekmeler.findIndex((s) => s.id === toId);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const liste = [...cur.sekmeler];
+    const [oge] = liste.splice(fromIdx, 1);
+    if (!oge) return;
+    liste.splice(toIdx, 0, oge);
+    yazTab({ sekmeler: liste, aktifId: cur.aktifId });
+  }
+
   function sekmeGuncelle(id: string, yama: Partial<Sekme>) {
     const cur = tabsRef.current;
     const s = cur.sekmeler.find((x) => x.id === id);
@@ -1184,6 +1237,9 @@ export function App() {
         aktifId={aktifId}
         onAktif={sekmeyeGit}
         onKapat={sekmeKapat}
+        onKapatDigerleri={sekmeKapatDigerleri}
+        onKapatSag={sekmeKapatSag}
+        onTasi={sekmeTasi}
         onYeniSekme={() => sekmeAc("home")}
         onPalette={() => setPaletAcik(true)}
         sekmeIkon={sekmeIkon}

@@ -1,6 +1,6 @@
 // shell/TabWorkbench.tsx - Chrome benzeri tek pencere kabugu:
 // ustte sekme seridi + pencere kontrolleri, altinda aktif sekmeye ozel arac cubugu, ortada icerik.
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { PlusIcon, XIcon } from "monocolor/react";
 import { Wordmark } from "../icons";
 import { PencereKontrol } from "./PencereKontrol";
@@ -12,6 +12,9 @@ export function TabWorkbench(props: {
   aktifId: string;
   onAktif: (id: string) => void;
   onKapat: (id: string) => void;
+  onKapatDigerleri: (id: string) => void;
+  onKapatSag: (id: string) => void;
+  onTasi: (fromId: string, toId: string) => void;
   onYeniSekme: () => void;
   onPalette: () => void;
   sekmeIkon: (s: Sekme) => ReactNode;
@@ -20,6 +23,36 @@ export function TabWorkbench(props: {
   icerik: ReactNode;
 }) {
   const { t } = props;
+  const [menu, setMenu] = useState<{ x: number; y: number; id: string } | null>(null);
+  const [surukId, setSurukId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    const kapat = (e: PointerEvent) => {
+      const el = document.querySelector("[data-sekme-sagmenu]");
+      if (el && e.target instanceof Node && el.contains(e.target)) return;
+      setMenu(null);
+    };
+    const tus = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenu(null);
+    };
+    const blur = () => setMenu(null);
+    window.addEventListener("pointerdown", kapat, true);
+    window.addEventListener("keydown", tus);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("pointerdown", kapat, true);
+      window.removeEventListener("keydown", tus);
+      window.removeEventListener("blur", blur);
+    };
+  }, [menu]);
+
+  const menuSol = menu ? Math.max(8, Math.min(menu.x, window.innerWidth - 220)) : 0;
+  const menuUst = menu ? Math.max(8, Math.min(menu.y, window.innerHeight - 160)) : 0;
+  const menuIdx = menu ? props.sekmeler.findIndex((x) => x.id === menu.id) : -1;
+  const menuSon = menuIdx === props.sekmeler.length - 1;
+  const menuTek = props.sekmeler.length <= 1;
+
   return (
     <div className="flex h-screen w-screen cursor-default flex-col overflow-hidden bg-bg text-text">
       {/* sekme seridi + pencere kontrolleri */}
@@ -43,8 +76,34 @@ export function TabWorkbench(props: {
                 role="tab"
                 aria-selected={aktif}
                 title={baslik}
+                draggable
                 onClick={() => props.onAktif(s.id)}
+                onAuxClick={(e) => {
+                  if (e.button === 1) {
+                    e.preventDefault();
+                    props.onKapat(s.id);
+                  }
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setMenu({ x: e.clientX, y: e.clientY, id: s.id });
+                }}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData("text/plain", s.id);
+                  e.dataTransfer.effectAllowed = "move";
+                  setSurukId(s.id);
+                }}
+                onDragEnd={() => setSurukId(null)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const from = e.dataTransfer.getData("text/plain");
+                  if (from && from !== s.id) props.onTasi(from, s.id);
+                  setSurukId(null);
+                }}
                 className={`group flex h-8 min-w-0 max-w-[210px] shrink-0 cursor-pointer items-center gap-1.5 rounded-t-lg border border-b-0 px-2.5 text-[12px] transition-colors [-webkit-app-region:no-drag] ${
+                  surukId === s.id ? "opacity-50" : ""
+                } ${
                   aktif
                     ? "border-border bg-surface text-text"
                     : "border-transparent bg-transparent text-muted hover:bg-surface-2 hover:text-text"
@@ -93,7 +152,46 @@ export function TabWorkbench(props: {
       {/* icerik: tum sekmeler mount kalir, yalniz aktif olan gorunur */}
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">{props.icerik}</div>
 
+      {menu && (
+        <div
+          data-sekme-sagmenu
+          className="fixed z-[80] w-52 rounded-lg border border-border bg-surface p-1 text-text"
+          style={{ left: menuSol, top: menuUst }}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setMenu(null);
+              props.onKapat(menu.id);
+            }}
+            className="flex w-full items-center rounded-md px-2 py-2 text-left text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-text"
+          >
+            {t("action.close")}
+          </button>
+          <button
+            type="button"
+            disabled={menuTek}
+            onClick={() => {
+              setMenu(null);
+              props.onKapatDigerleri(menu.id);
+            }}
+            className="flex w-full items-center rounded-md px-2 py-2 text-left text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
+          >
+            {t("tab.closeOthers")}
+          </button>
+          <button
+            type="button"
+            disabled={menuSon}
+            onClick={() => {
+              setMenu(null);
+              props.onKapatSag(menu.id);
+            }}
+            className="flex w-full items-center rounded-md px-2 py-2 text-left text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
+          >
+            {t("tab.closeRight")}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
-
