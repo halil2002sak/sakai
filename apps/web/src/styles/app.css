@@ -1537,3 +1537,6 @@ button.motor-dosya:hover { border-color: var(--line-2); background: var(--panel-
 }
 
 .canvas-dots { background-image: radial-gradient(circle, var(--line) 1px, transparent 1px); background-size: 22px 22px; background-position: center; }
+
+.canvas-parca { animation: canvas-parca-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes canvas-parca-in { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: none; } }

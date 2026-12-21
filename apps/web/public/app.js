@@ -49809,6 +49809,16 @@ function App() {
       t
     });
   }
+  const logoDugme = /* @__PURE__ */ jsx_runtime29.jsx("button", {
+    type: "button",
+    "aria-pressed": duzenleme,
+    title: duzenleme ? t("canvas.done") : t("canvas.edit"),
+    onClick: () => setDuzenleme((v) => !v),
+    className: duzenleme ? "flex items-center rounded-md bg-surface px-1 py-1 text-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]" : "flex items-center rounded-md px-1 py-1 text-white-3 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]",
+    children: /* @__PURE__ */ jsx_runtime29.jsx(Wordmark, {
+      width: 78
+    })
+  });
   return /* @__PURE__ */ jsx_runtime29.jsxs("div", {
     className: "relative flex h-screen w-screen cursor-default flex-col overflow-hidden bg-black-1 text-white-3",
     children: [
@@ -49818,23 +49828,36 @@ function App() {
       }),
       /* @__PURE__ */ jsx_runtime29.jsx("div", {
         className: "flex min-h-0 min-w-0 flex-1 items-center justify-center",
-        children: /* @__PURE__ */ jsx_runtime29.jsxs("div", {
-          className: `flex h-full w-full flex-col overflow-hidden bg-black-1 transition-[transform,border-radius,border-color] duration-300 ease-out ${duzenleme ? "rounded-xl border border-border" : "rounded-none border border-transparent"}`,
-          style: { transform: duzenleme ? "scale(0.84)" : "scale(1)" },
+        children: duzenleme ? /* @__PURE__ */ jsx_runtime29.jsxs("div", {
+          className: "canvas-parcalar flex h-full w-full flex-col gap-2.5 p-6",
+          style: { transform: "scale(0.84)" },
+          children: [
+            /* @__PURE__ */ jsx_runtime29.jsxs("div", {
+              className: "flex items-center justify-between gap-2.5",
+              children: [
+                /* @__PURE__ */ jsx_runtime29.jsx("div", {
+                  className: "canvas-parca flex h-9 items-center rounded-lg border border-border bg-black-1 px-1.5",
+                  children: logoDugme
+                }),
+                /* @__PURE__ */ jsx_runtime29.jsx("div", {
+                  className: "canvas-parca flex h-9 items-center rounded-lg border border-border bg-black-1 px-1.5",
+                  children: /* @__PURE__ */ jsx_runtime29.jsx(PencereKontrol, {
+                    t
+                  })
+                })
+              ]
+            }),
+            /* @__PURE__ */ jsx_runtime29.jsx("div", {
+              className: "canvas-parca min-h-0 flex-1 rounded-xl border border-border bg-black-1"
+            })
+          ]
+        }) : /* @__PURE__ */ jsx_runtime29.jsxs("div", {
+          className: "flex h-full w-full flex-col",
           children: [
             /* @__PURE__ */ jsx_runtime29.jsxs("header", {
-              className: `flex h-9 shrink-0 items-center justify-between px-3 ${duzenleme ? "" : "[-webkit-app-region:drag]"}`,
+              className: "flex h-9 shrink-0 items-center justify-between px-3 [-webkit-app-region:drag]",
               children: [
-                /* @__PURE__ */ jsx_runtime29.jsx("button", {
-                  type: "button",
-                  "aria-pressed": duzenleme,
-                  title: duzenleme ? t("canvas.done") : t("canvas.edit"),
-                  onClick: () => setDuzenleme((v) => !v),
-                  className: duzenleme ? "flex items-center rounded-md bg-surface px-1 py-1 text-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]" : "flex items-center rounded-md px-1 py-1 text-white-3 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]",
-                  children: /* @__PURE__ */ jsx_runtime29.jsx(Wordmark, {
-                    width: 78
-                  })
-                }),
+                logoDugme,
                 /* @__PURE__ */ jsx_runtime29.jsx(PencereKontrol, {
                   t
                 })
