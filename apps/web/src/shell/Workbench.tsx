@@ -187,7 +187,28 @@ export function Workbench(props: {
           </aside>
         )}
 
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">{props.icerik}</main>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">{props.icerik}</main>
+
+          {/* alt panel (orn. terminal): sadece orta alanin altinda, yan panelleri etkilemez */}
+          {props.altAcik && (
+            <div
+              className="group relative h-1 shrink-0 cursor-row-resize"
+              onPointerDown={altBas}
+              onPointerMove={altGit}
+              onPointerUp={altBitir}
+              onPointerCancel={altBitir}
+            >
+              <span className="absolute inset-x-0 top-0 h-px bg-border transition-colors group-hover:bg-accent" />
+            </div>
+          )}
+          <section
+            className={`${props.altAcik ? "flex" : "hidden"} shrink-0 flex-col overflow-hidden border-t border-border bg-bg`}
+            style={{ height: altYuk }}
+          >
+            {props.altIcerik}
+          </section>
+        </div>
 
         {props.sagAcik && (
           <aside className="flex w-64 shrink-0 flex-col overflow-hidden border-l border-border bg-surface">
@@ -195,25 +216,6 @@ export function Workbench(props: {
           </aside>
         )}
       </div>
-
-      {/* alt panel (orn. terminal): kabuga ait, acilip kapanabilir */}
-      {props.altAcik && (
-        <div
-          className="group relative h-1 shrink-0 cursor-row-resize"
-          onPointerDown={altBas}
-          onPointerMove={altGit}
-          onPointerUp={altBitir}
-          onPointerCancel={altBitir}
-        >
-          <span className="absolute inset-x-0 top-0 h-px bg-border transition-colors group-hover:bg-accent" />
-        </div>
-      )}
-      <section
-        className={`${props.altAcik ? "flex" : "hidden"} shrink-0 flex-col overflow-hidden bg-bg`}
-        style={{ height: altYuk }}
-      >
-        {props.altIcerik}
-      </section>
 
       {/* alt durum cubugu: uygulamaya gore degisir */}
       <footer className="flex h-6 shrink-0 items-center justify-between gap-3 border-t border-border bg-surface px-2.5 text-[10.5px] text-faint">
