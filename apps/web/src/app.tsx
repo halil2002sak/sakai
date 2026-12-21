@@ -27,7 +27,8 @@ import {
 } from "monocolor/react";
 import { Wordmark } from "./icons";
 import { DuzenTuvali } from "./duzen-tuval";
-import { okuDuzen, yazDuzen, type DuzenParca } from "./duzen";
+import { okuDuzen, yazDuzen, type DuzenParca, type ParcaKind } from "./duzen";
+import { NotParca, SaatParca } from "./parca-widgets";
 import { PencereKontrol } from "./shell/PencereKontrol";
 import { ModelsPanel } from "./models";
 import { EnginePanel } from "./engine";
@@ -85,6 +86,7 @@ export function App() {
   const [panolar, setPanolar] = useState<Panel[]>(() => okuPanolar());
   const [duzenleme, setDuzenleme] = useState(false);
   const [duzenParcalar, setDuzenParcalar] = useState<DuzenParca[]>(() => okuDuzen());
+  const [widgetThreadId, setWidgetThreadId] = useState(() => localStorage.getItem("sakai_widget_thread") ?? "");
   const [seciliPanel, setSeciliPanel] = useState<string | null>(null);
   const [logSekme, setLogSekme] = useState<"etkinlik" | "gelistirici">("etkinlik");
 
@@ -699,8 +701,35 @@ export function App() {
           <DuzenTuvali
             t={t}
             parcalar={duzenParcalar}
-            logo={logoDugme}
-            kontrol={<PencereKontrol t={t} />}
+            icerik={{
+              logo: logoDugme,
+              kontrol: <PencereKontrol t={t} />,
+              saat: <SaatParca dil={dil} />,
+              not: <NotParca t={t} />,
+              sohbet: (
+                <ChatPane
+                  gateway={gateway}
+                  threadId={widgetThreadId}
+                  ayar={ayar}
+                  t={t}
+                  onThread={(id) => {
+                    setWidgetThreadId(id);
+                    localStorage.setItem("sakai_widget_thread", id);
+                  }}
+                  onThreads={threadlerYukle}
+                  onPick={setSecilenModel}
+                  onEvent={olay}
+                  onInfo={setBilgi}
+                  onWhy={(mesajlar, index) => setWhy({ mesajlar, index })}
+                  onOpenLog={() => panelAc("logs")}
+                  modeller={modeller}
+                  onModel={(ref) => {
+                    setModel(ref);
+                    localStorage.setItem("sakai_model", ref);
+                  }}
+                />
+              ),
+            }}
             onParcalar={setDuzenParcalar}
             onBitir={() => setDuzenleme(false)}
           />

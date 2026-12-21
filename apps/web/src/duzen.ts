@@ -1,7 +1,7 @@
 // duzen.ts - duzenleme modu tuvali: parcalarin serbest konumu, yapisma ve komsuluk.
 import type { Komsu } from "./parca";
 
-export type ParcaKind = "logo" | "kontrol";
+export type ParcaKind = "logo" | "kontrol" | "saat" | "not" | "sohbet";
 
 export type DuzenParca = { kind: ParcaKind; x: number; y: number };
 
@@ -11,10 +11,27 @@ export const IZGARA = 8;
 export const KENAR = 16;
 export const YAPISMA = 7;
 
+/** Basic components available in edit mode (order = right-click menu order). */
+export const KOMPONENTLER: ParcaKind[] = ["logo", "kontrol", "saat", "not", "sohbet"];
+
+/** Header parts keep their natural size; widgets render at their default size. */
+export const BASLIK_PARCA: ParcaKind[] = ["logo", "kontrol"];
+
+export const VARSAYILAN_BOYUT: Record<ParcaKind, Boyut> = {
+  logo: { w: 112, h: 36 },
+  kontrol: { w: 102, h: 36 },
+  saat: { w: 220, h: 104 },
+  not: { w: 280, h: 200 },
+  sohbet: { w: 380, h: 460 },
+};
+
 /** Default spots: window controls sits flush against the logo's right edge. */
 export const VARSAYILAN_KONUM: Record<ParcaKind, { x: number; y: number }> = {
   logo: { x: KENAR, y: KENAR },
   kontrol: { x: KENAR + 112 - 1, y: KENAR },
+  saat: { x: 160, y: 120 },
+  not: { x: 420, y: 120 },
+  sohbet: { x: 160, y: 260 },
 };
 
 const ANAHTAR = "sakai_duzen";
@@ -36,10 +53,11 @@ export function okuDuzen(): DuzenParca[] {
     for (const x of v) {
       if (!x || typeof x !== "object") continue;
       const p = x as Record<string, unknown>;
-      if (p.kind !== "logo" && p.kind !== "kontrol") continue;
+      if (typeof p.kind !== "string" || !KOMPONENTLER.includes(p.kind as ParcaKind)) continue;
       if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
-      if (liste.some((q) => q.kind === p.kind)) continue;
-      liste.push({ kind: p.kind, x: Math.round(p.x as number), y: Math.round(p.y as number) });
+      const kind = p.kind as ParcaKind;
+      if (liste.some((q) => q.kind === kind)) continue;
+      liste.push({ kind, x: Math.round(p.x as number), y: Math.round(p.y as number) });
     }
     return liste;
   } catch {
@@ -110,4 +128,29 @@ export function komsuluk(p: DuzenParca & Boyut, hepsi: (DuzenParca & Boyut)[]): 
     if (Math.abs(p.y + p.h - 1 - o.y) <= 1 && xKesisim > 1) k.alt = true;
   }
   return k;
+}
+
+/** First free spot near the part's default position, clamped to the canvas margin. */
+export function bosKonum(
+  kind: ParcaKind,
+  parcalar: DuzenParca[],
+  boyutlar: Record<ParcaKind, Boyut>,
+  alan: Boyut,
+): { x: number; y: number } {
+  const b = boyutlar[kind];
+  const bas = VARSAYILAN_KONUM[kind];
+  const maxX = Math.max(KENAR, alan.w - b.w - KENAR);
+  const maxY = Math.max(KENAR, alan.h - b.h - KENAR);
+  const bos = (x: number, y: number) =>
+    !parcalar.some((p) => {
+      const o = boyutlar[p.kind];
+      return x < p.x + o.w + 8 && x + b.w + 8 > p.x && y < p.y + o.h + 8 && y + b.h + 8 > p.y;
+    });
+  const adim = 24;
+  for (let i = 0; i < 200; i++) {
+    const x = Math.min(maxX, Math.max(KENAR, bas.x + (i % 10) * adim));
+    const y = Math.min(maxY, Math.max(KENAR, bas.y + Math.floor(i / 10) * adim));
+    if (bos(x, y)) return { x, y };
+  }
+  return { x: Math.max(KENAR, Math.min(maxX, bas.x)), y: Math.max(KENAR, Math.min(maxY, bas.y)) };
 }

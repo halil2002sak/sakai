@@ -10,7 +10,10 @@ import {
   type ReactNode,
 } from "react";
 import {
-  VARSAYILAN_KONUM,
+  BASLIK_PARCA,
+  KOMPONENTLER,
+  VARSAYILAN_BOYUT,
+  bosKonum,
   komsuluk,
   snapKonum,
   varsayilanDuzen,
@@ -38,17 +41,13 @@ function MenuSatir(props: { children: ReactNode; onClick: () => void }) {
 export function DuzenTuvali(props: {
   t: (k: string) => string;
   parcalar: DuzenParca[];
-  logo: ReactNode;
-  kontrol: ReactNode;
+  icerik: Partial<Record<ParcaKind, ReactNode>>;
   onParcalar: (next: DuzenParca[]) => void;
   onBitir: () => void;
 }) {
   const { t, parcalar } = props;
   const api = winApi();
-  const [boyutlar, setBoyutlar] = useState<Record<ParcaKind, Boyut>>({
-    logo: { w: 112, h: 36 },
-    kontrol: { w: 102, h: 36 },
-  });
+  const [boyutlar, setBoyutlar] = useState<Record<ParcaKind, Boyut>>(() => ({ ...VARSAYILAN_BOYUT }));
   const elRef = useRef<Partial<Record<ParcaKind, HTMLDivElement | null>>>({});
   const suruk = useRef<{ kind: ParcaKind; basX: number; basY: number; p: DuzenParca; tasindi: boolean } | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
@@ -70,7 +69,7 @@ export function DuzenTuvali(props: {
       setBoyutlar((eski) => {
         let degisti = false;
         const yeni = { ...eski };
-        for (const kind of ["logo", "kontrol"] as ParcaKind[]) {
+        for (const kind of KOMPONENTLER) {
           const el = elRef.current[kind];
           if (!el) continue;
           const w = el.offsetWidth;
@@ -164,17 +163,8 @@ export function DuzenTuvali(props: {
   }
 
   function ekle(kind: ParcaKind) {
-    const b = boyutlar[kind];
-    const mevcut = parcalar.map((p) => ({ ...p, w: boyutlar[p.kind].w, h: boyutlar[p.kind].h }));
-    let { x, y } = VARSAYILAN_KONUM[kind];
-    const cakisir = (ax: number, ay: number) =>
-      mevcut.some((o) => ax < o.x + o.w && ax + b.w > o.x && ay < o.y + o.h && ay + b.h > o.y);
-    let deneme = 0;
-    while (cakisir(x, y) && deneme < 20) {
-      y += 48;
-      deneme++;
-    }
-    props.onParcalar([...parcalar, { kind, x, y }]);
+    const nokta = bosKonum(kind, parcalar, boyutlar, { w: window.innerWidth, h: window.innerHeight });
+    props.onParcalar([...parcalar, { kind, ...nokta }]);
   }
 
   function parcaDegistir(kind: ParcaKind) {
@@ -197,10 +187,8 @@ export function DuzenTuvali(props: {
     setMenu(null);
   }
 
-  const logoVar = parcalar.some((p) => p.kind === "logo");
-  const kontrolVar = parcalar.some((p) => p.kind === "kontrol");
-  const menuSol = menu ? Math.max(8, Math.min(menu.x, window.innerWidth - 232)) : 0;
-  const menuUst = menu ? Math.max(8, Math.min(menu.y, window.innerHeight - 300)) : 0;
+  const menuSol = menu ? Math.max(8, Math.min(menu.x, window.innerWidth - 248)) : 0;
+  const menuUst = menu ? Math.max(8, Math.min(menu.y, window.innerHeight - 440)) : 0;
 
   return (
     <div
@@ -211,31 +199,45 @@ export function DuzenTuvali(props: {
         const komsu = komsuluk(p, hepsi);
         const suruluyor = surukte === p.kind;
         const gidiyor = giden === p.kind;
+        const baslik = BASLIK_PARCA.includes(p.kind);
         return (
           <div
             key={p.kind}
             ref={(el) => {
               elRef.current[p.kind] = el;
             }}
-            className={`canvas-parca absolute flex h-9 cursor-grab touch-none select-none items-center border bg-black-1 active:cursor-grabbing ${
-              gidiyor ? "duzen-gider" : ""
-            } ${
+            className={`canvas-parca absolute flex cursor-grab touch-none select-none overflow-hidden border bg-black-1 active:cursor-grabbing ${
+              baslik ? "h-9 items-center" : "items-stretch"
+            } ${gidiyor ? "duzen-gider" : ""} ${
               suruluyor
                 ? "z-10 border-accent"
                 : "border-border transition-[left,top,border-radius,border-color] duration-200 ease-out"
             }`}
-            style={{ left: p.x, top: p.y, borderRadius: parcaKose(komsu), animationDelay: `${i * 45}ms` }}
+            style={{
+              left: p.x,
+              top: p.y,
+              width: baslik ? undefined : p.w,
+              height: baslik ? undefined : p.h,
+              borderRadius: parcaKose(komsu),
+              animationDelay: `${i * 45}ms`,
+            }}
             onPointerDown={(e) => bas(e, p)}
             onPointerMove={git}
             onPointerUp={bitir}
             onPointerCancel={iptal}
             onContextMenu={(e) => sagMenu(e, p.kind)}
           >
-            <div
-              className={`pointer-events-none flex items-center ${p.kind === "logo" ? "pl-1.5 pr-2" : "px-1.5"}`}
-            >
-              {p.kind === "logo" ? props.logo : props.kontrol}
-            </div>
+            {baslik ? (
+              <div
+                className={`pointer-events-none flex items-center ${
+                  p.kind === "logo" ? "pl-1.5 pr-2" : "px-1.5"
+                }`}
+              >
+                {props.icerik[p.kind]}
+              </div>
+            ) : (
+              <div className="pointer-events-none h-full w-full overflow-hidden">{props.icerik[p.kind]}</div>
+            )}
           </div>
         );
       })}
@@ -243,7 +245,7 @@ export function DuzenTuvali(props: {
       {menu && (
         <div
           data-duzen-menu
-          className="duzen-menu fixed z-50 w-56 rounded-lg border border-border bg-surface p-1 text-text"
+          className="duzen-menu fixed z-50 max-h-[calc(100vh-16px)] w-60 overflow-y-auto rounded-lg border border-border bg-surface p-1 text-text"
           style={{ left: menuSol, top: menuUst }}
           onPointerDown={(e) => e.stopPropagation()}
           onContextMenu={(e) => {
@@ -263,12 +265,15 @@ export function DuzenTuvali(props: {
           <div className="px-2 pb-1 pt-1 text-[10px] uppercase tracking-wider text-faint">
             {t("canvas.components")}
           </div>
-          <MenuSatir onClick={() => parcaDegistir("logo")}>
-            {logoVar ? t("canvas.removeLogo") : t("canvas.addLogo")}
-          </MenuSatir>
-          <MenuSatir onClick={() => parcaDegistir("kontrol")}>
-            {kontrolVar ? t("canvas.removeControls") : t("canvas.addControls")}
-          </MenuSatir>
+          {KOMPONENTLER.map((kind) => {
+            const varMi = parcalar.some((p) => p.kind === kind);
+            const ad = t(`part.${kind}`);
+            return (
+              <MenuSatir key={kind} onClick={() => parcaDegistir(kind)}>
+                {`${varMi ? t("canvas.menuRemove") : t("canvas.menuAdd")} · ${ad}`}
+              </MenuSatir>
+            );
+          })}
           <div className="my-1 h-px bg-border" />
           <div className="px-2 pb-1 pt-1 text-[10px] uppercase tracking-wider text-faint">
             {t("canvas.window")}

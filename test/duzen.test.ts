@@ -2,7 +2,10 @@ import { describe, expect, test } from "bun:test";
 import {
   IZGARA,
   KENAR,
+  KOMPONENTLER,
+  VARSAYILAN_BOYUT,
   YAPISMA,
+  bosKonum,
   komsuluk,
   snapKonum,
   varsayilanDuzen,
@@ -11,10 +14,7 @@ import {
 import { parcaKose } from "../apps/web/src/parca";
 
 const alan = { w: 1600, h: 900 };
-const boyutlar = {
-  logo: { w: 112, h: 36 },
-  kontrol: { w: 102, h: 36 },
-};
+const boyutlar = VARSAYILAN_BOYUT;
 
 function hepsi(parcalar: DuzenParca[]) {
   return parcalar.map((p) => ({ ...p, ...boyutlar[p.kind] }));
@@ -29,6 +29,29 @@ describe("duzen varsayilan", () => {
     const kontrol = all.find((p) => p.kind === "kontrol")!;
     expect(kontrol.x).toBe(logo.x + logo.w - 1);
     expect(kontrol.y).toBe(logo.y);
+  });
+});
+
+describe("temel bilesenler", () => {
+  test("library ships logo, controls and basic widgets", () => {
+    expect(KOMPONENTLER).toEqual(["logo", "kontrol", "saat", "not", "sohbet"]);
+    for (const kind of KOMPONENTLER) {
+      expect(VARSAYILAN_BOYUT[kind].w).toBeGreaterThan(50);
+      expect(VARSAYILAN_BOYUT[kind].h).toBeGreaterThan(30);
+    }
+  });
+
+  test("bosKonum finds a non-overlapping spot inside the canvas", () => {
+    const ilk = bosKonum("saat", varsayilanDuzen(), VARSAYILAN_BOYUT, alan);
+    const ikinci = bosKonum("not", [...varsayilanDuzen(), { kind: "saat", ...ilk }], VARSAYILAN_BOYUT, alan);
+    const cakisma =
+      ilk.x < ikinci.x + VARSAYILAN_BOYUT.not.w &&
+      ilk.x + VARSAYILAN_BOYUT.saat.w > ikinci.x &&
+      ilk.y < ikinci.y + VARSAYILAN_BOYUT.not.h &&
+      ilk.y + VARSAYILAN_BOYUT.saat.h > ikinci.y;
+    expect(cakisma).toBe(false);
+    expect(ikinci.x).toBeGreaterThanOrEqual(KENAR);
+    expect(ikinci.y).toBeGreaterThanOrEqual(KENAR);
   });
 });
 
