@@ -25,6 +25,8 @@ import {
   PaletteIcon,
   SettingsIcon,
 } from "monocolor/react";
+import { Wordmark } from "./icons";
+import { PencereKontrol } from "./shell/PencereKontrol";
 import { ModelsPanel } from "./models";
 import { EnginePanel } from "./engine";
 import { Palette, type Komut } from "./palette";
@@ -661,7 +663,17 @@ export function App() {
     );
   }
 
-  return <div className="h-screen w-screen cursor-default overflow-hidden bg-black-1 [-webkit-app-region:drag]" />;
+  return (
+    <div className="flex h-screen w-screen cursor-default flex-col overflow-hidden bg-black-1 text-white-3">
+      <header className="flex h-9 shrink-0 items-center justify-between px-3 [-webkit-app-region:drag]">
+        <span className="flex items-center text-white-3">
+          <Wordmark width={78} />
+        </span>
+        <PencereKontrol t={t} />
+      </header>
+      <div className="min-h-0 flex-1 bg-black-1" />
+    </div>
+  );
 }
 
 const kok = document.getElementById("kok");
