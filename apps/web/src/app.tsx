@@ -23,7 +23,6 @@ import {
   HistoryIcon,
   HomeIcon,
   IconButton,
-  InfoIcon,
   Menu,
   MenuContent,
   MenuItem,
@@ -34,7 +33,7 @@ import {
   PanelLeftIcon,
   PlusIcon,
   SettingsIcon,
-  Text,
+  SlidersIcon,
   XIcon,
 } from "monocolor/react";
 import { Wordmark } from "./icons";
@@ -55,6 +54,8 @@ import { ideOlayGonder } from "./ide-bus";
 import { StudioView } from "./studio";
 import { studioUzakUygula } from "./studio-state";
 import { HomeView } from "./home";
+import { CustomizePanel } from "./customize";
+import { okuUi, yazUi, type UiAyar } from "./ui-ayar";
 import { devYakala } from "./devmode";
 import { wasmHazirla } from "./geometri4/core/wasm";
 import { BoardShell, ConsoleShell, ChatShell, ExploreShell } from "./shell/layout";
@@ -95,8 +96,10 @@ export function App() {
   const [gateway, setGateway] = useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
   const [acik, setAcik] = useState(false);
   const [modeller, setModeller] = useState<ModelSatir[]>([]);
-  const [oturumAcik, setOturumAcik] = useState(true);
+  const [oturumAcik, setOturumAcik] = useState(false);
   const [yeniMenu, setYeniMenu] = useState(false);
+  const [customAcik, setCustomAcik] = useState(false);
+  const [ui, setUi] = useState<UiAyar>(() => okuUi());
   const [logSekme, setLogSekme] = useState<"etkinlik" | "gelistirici">("etkinlik");
 
   // eski/geçersiz model seçimi (örn. lmstudio/...) kaldıysa Auto'ya dön
@@ -465,6 +468,7 @@ export function App() {
       setModel: (ref: string) => { setModel(ref); localStorage.setItem("sakai_model", ref); },
       dilSec,
     });
+    liste.push({ id: "customize", label: t("cmd.customize"), run: () => setCustomAcik(true) });
     if (!ai) {
       const gizli = ["chat", "models", "connections", "log"];
       return liste.filter((c) => !gizli.includes(c.id) && !c.id.startsWith("model-"));
@@ -519,12 +523,17 @@ export function App() {
     cn("flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden", id === aktifSekme ? "" : "hidden");
 
   return (
-    <div className="relative grid h-screen grid-cols-[48px_1fr] grid-rows-[38px_34px_1fr_26px] overflow-hidden bg-bg text-text">
+    <div
+      className={cn(
+        "relative grid h-screen grid-cols-[44px_1fr] overflow-hidden bg-bg text-text",
+        ui.tabs ? "grid-rows-[34px_28px_1fr]" : "grid-rows-[34px_1fr]",
+      )}
+    >
       {/* baslik cubugu */}
-      <header className="col-span-full row-start-1 flex min-w-0 items-stretch border-b border-border bg-surface [-webkit-app-region:drag]">
+      <header className="col-span-full row-start-1 flex min-w-0 items-stretch border-b border-border bg-bg [-webkit-app-region:drag]">
         <button
           type="button"
-          className="flex items-center border-r border-border px-3 text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent [-webkit-app-region:no-drag]"
+          className="flex items-center px-3 text-text transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent [-webkit-app-region:no-drag]"
           title={t("home.title")}
           onClick={() => {
             const v = sekmeler.find((x) => x.kind === "home");
@@ -532,18 +541,29 @@ export function App() {
             else sekmeAc("home");
           }}
         >
-          <Wordmark width={88} />
+          <Wordmark width={80} />
         </button>
         <div className="flex min-w-0 flex-1 items-center justify-center px-5">
           <CommandCenter onOpen={() => setPaletAcik(true)} label={t("cmd.search")} hint="Ctrl+K" />
         </div>
-        <div className="ml-auto flex items-center gap-1 pr-1.5">
+        <div className="ml-auto flex items-center gap-0.5 pr-1.5">
+          <IconButton
+            label={t("cmd.customize")}
+            size="sm"
+            variant="ghost"
+            aria-pressed={customAcik}
+            className="size-7 rounded-md"
+            onClick={() => setCustomAcik((v) => !v)}
+          >
+            <SlidersIcon size="sm" />
+          </IconButton>
           <PencereKontrol t={t} />
         </div>
       </header>
 
       {/* aktivite cubugu */}
       <Ray
+        tabs={ui.tabs}
         aktif={aktifSekmeKind}
         ai={ai}
         onOpen={(k) => {
@@ -574,77 +594,79 @@ export function App() {
         t={t}
       />
 
-      {/* global sekme cubugu */}
-      <div className="col-start-2 row-start-2 flex min-w-0 items-stretch border-b border-border bg-surface">
-        {aktifSekmeKind === "chat" && (
-          <div className="flex shrink-0 items-center border-r border-border px-1.5">
-            <IconButton
-              label={t("session.list")}
-              size="sm"
-              variant={oturumAcik ? "secondary" : "ghost"}
-              aria-pressed={oturumAcik}
-              className="size-7"
-              onClick={() => setOturumAcik((v) => !v)}
-            >
-              <PanelLeftIcon size="sm" />
-            </IconButton>
-          </div>
-        )}
-        <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto overflow-y-hidden">
-          {sekmeler.map((s) => {
-            const sec = s.id === aktifSekme;
-            const baslik = sekmeBaslik(s);
-            return (
-              <div
-                key={s.id}
-                className={cn(
-                  "group relative flex h-full max-w-[210px] shrink-0 cursor-pointer items-center gap-1.5 border-r border-border pl-2.5 pr-1 text-xs transition-colors",
-                  sec ? "bg-bg text-text" : "text-muted hover:bg-surface-2 hover:text-text",
-                )}
-                onClick={() => setAktifSekme(s.id)}
-                title={baslik}
+      {/* sade sekme cubugu (kapatilabilir) */}
+      {ui.tabs && (
+        <div className="col-start-2 row-start-2 flex min-w-0 items-stretch border-b border-border bg-bg">
+          {aktifSekmeKind === "chat" && (
+            <div className="flex shrink-0 items-center px-1">
+              <IconButton
+                label={t("session.list")}
+                size="sm"
+                variant={oturumAcik ? "secondary" : "ghost"}
+                aria-pressed={oturumAcik}
+                className="size-6 rounded-md"
+                onClick={() => setOturumAcik((v) => !v)}
               >
-                {sec && <span className="absolute inset-x-0 top-0 h-0.5 bg-accent" />}
-                <span className="shrink-0 text-faint">{sekmeSimge(s)}</span>
-                <span className="min-w-0 flex-1 truncate">{baslik}</span>
-                <IconButton
-                  label={t("action.close")}
-                  size="sm"
-                  variant="ghost"
-                  className={cn("size-5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100", sec && "opacity-70")}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    sekmeKapat(s.id);
-                  }}
-                >
-                  <XIcon size="xs" />
-                </IconButton>
-              </div>
-            );
-          })}
-        </div>
-        <div className="flex shrink-0 items-center gap-0.5 border-l border-border px-1.5">
-          <Menu open={yeniMenu} onOpenChange={setYeniMenu}>
-            <MenuTrigger asChild>
-              <IconButton label={t("tab.menu")} size="sm" variant="ghost" className="size-7">
-                <PlusIcon size="sm" />
+                <PanelLeftIcon size="xs" />
               </IconButton>
-            </MenuTrigger>
-            <MenuContent align="end" side="bottom" className="w-48">
-              <MenuLabel>{t("tab.menu")}</MenuLabel>
-              <MenuItem onSelect={() => ai && sekmeAc("chat")}>{t("tab.newChat")}</MenuItem>
-              <MenuItem onSelect={() => sekmeAc("browser")}>{t("tab.newBrowser")}</MenuItem>
-              <MenuItem onSelect={() => sekmeAc("ide")}>{t("tab.ide")}</MenuItem>
-              <MenuItem onSelect={() => sekmeAc("studio")}>{t("tab.studio")}</MenuItem>
-              <MenuItem onSelect={() => sekmeAc("home")}>{t("tab.home")}</MenuItem>
-              <MenuItem onSelect={() => sekmeAc("settings")}>{t("tab.settings")}</MenuItem>
-            </MenuContent>
-          </Menu>
+            </div>
+          )}
+          <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto overflow-y-hidden">
+            {sekmeler.map((s) => {
+              const sec = s.id === aktifSekme;
+              const baslik = sekmeBaslik(s);
+              return (
+                <div
+                  key={s.id}
+                  className={cn(
+                    "group relative flex h-full max-w-[190px] shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[11.5px] transition-colors",
+                    sec ? "text-text" : "text-faint hover:text-text",
+                  )}
+                  onClick={() => setAktifSekme(s.id)}
+                  title={baslik}
+                >
+                  {sec && <span className="absolute inset-x-2 bottom-0 h-[2px] rounded-t bg-accent" />}
+                  <span className="shrink-0 text-faint">{sekmeSimge(s)}</span>
+                  <span className="min-w-0 flex-1 truncate">{baslik}</span>
+                  <IconButton
+                    label={t("action.close")}
+                    size="sm"
+                    variant="ghost"
+                    className={cn("size-4 rounded-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100", sec && "opacity-60")}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      sekmeKapat(s.id);
+                    }}
+                  >
+                    <XIcon size={10} />
+                  </IconButton>
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex shrink-0 items-center gap-0.5 px-1.5">
+            <Menu open={yeniMenu} onOpenChange={setYeniMenu}>
+              <MenuTrigger asChild>
+                <IconButton label={t("tab.menu")} size="sm" variant="ghost" className="size-6 rounded-md">
+                  <PlusIcon size="xs" />
+                </IconButton>
+              </MenuTrigger>
+              <MenuContent align="end" side="bottom" className="w-48">
+                <MenuLabel>{t("tab.menu")}</MenuLabel>
+                <MenuItem onSelect={() => ai && sekmeAc("chat")}>{t("tab.newChat")}</MenuItem>
+                <MenuItem onSelect={() => sekmeAc("browser")}>{t("tab.newBrowser")}</MenuItem>
+                <MenuItem onSelect={() => sekmeAc("ide")}>{t("tab.ide")}</MenuItem>
+                <MenuItem onSelect={() => sekmeAc("studio")}>{t("tab.studio")}</MenuItem>
+                <MenuItem onSelect={() => sekmeAc("home")}>{t("tab.home")}</MenuItem>
+                <MenuItem onSelect={() => sekmeAc("settings")}>{t("tab.settings")}</MenuItem>
+              </MenuContent>
+            </Menu>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* uygulama alani */}
-      <div className="col-start-2 row-start-3 flex min-h-0 min-w-0 bg-bg">
+      <div className={cn("col-start-2 flex min-h-0 min-w-0 bg-bg", ui.tabs ? "row-start-3" : "row-start-2")}>
         {sekmeler.map((s) => {
           if (s.kind !== "home") return null;
           return (
@@ -673,6 +695,8 @@ export function App() {
                   else if (ai) sekmeAc("chat");
                 }}
                 onOpenThread={(id) => sohbetAc(id)}
+                ui={ui.home}
+                onOpenCustomize={() => setCustomAcik(true)}
               />
             </div>
           );
@@ -867,32 +891,17 @@ export function App() {
         )}
       </div>
 
-      {/* durum cubugu */}
-      <footer className="col-span-full row-start-4 grid min-h-6 grid-cols-[1fr_auto_1fr] items-center gap-3 border-t border-border bg-surface px-2 text-[10.5px] text-faint">
-        <div className="flex items-center gap-1.5">
-          <IconButton
-            label={`${acik ? t("status.connected") : t("status.offline")} · ${t("tab.api")}`}
-            size="sm"
-            variant="ghost"
-            className="size-5 rounded-md"
-            onClick={() => ayarAc("api")}
-          >
-            <span className={cn("size-2 rounded-full", acik ? "bg-green-3" : "bg-red-3")} />
-          </IconButton>
-        </div>
-        <div className="flex items-center justify-center gap-1.5">
-          {ai && (
-            <Text as="span" size="2xs" font="mono" tone="muted" className="max-w-[420px] truncate" title={t("cmd.model")}>
-              {etkinModel === "auto" ? t("models.auto") : etkinModel}
-            </Text>
-          )}
-        </div>
-        <div className="flex items-center justify-end gap-1.5">
-          <IconButton label={t("info.shortcuts")} size="sm" variant="ghost" className="size-5 rounded-md" onClick={() => setInfoAcik(true)}>
-            <InfoIcon size="xs" />
-          </IconButton>
-        </div>
-      </footer>
+      {customAcik && (
+        <CustomizePanel
+          ui={ui}
+          onChange={(next) => {
+            setUi(next);
+            yazUi(next);
+          }}
+          onClose={() => setCustomAcik(false)}
+          t={t}
+        />
+      )}
 
       <InfoDialog
         open={infoAcik}

@@ -275,7 +275,7 @@ const MesajSatir = memo(function MesajSatir(props: {
   if (m.role === "user") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[78%] whitespace-pre-wrap break-words rounded-xl rounded-br-md border border-border bg-surface px-3 py-2 text-sm leading-relaxed text-text">
+        <div className="max-w-[78%] whitespace-pre-wrap break-words rounded-lg rounded-br-sm bg-surface px-3 py-2 text-sm leading-relaxed text-text">
           {yazi || <span className="italic text-faint">{t("msg.empty")}</span>}
         </div>
       </div>
@@ -820,7 +820,7 @@ export function ChatPane(props: {
   if (ev) {
     return (
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-bg">
-        <div className="m-auto flex w-full max-w-[808px] flex-col items-center gap-4 self-center px-6 py-6">
+        <div className="m-auto flex w-full max-w-[712px] flex-col items-center gap-4 self-center px-6 py-10">
           <div className="flex flex-col items-center gap-1 text-center">
             <Text as="h1" size="xl" weight="semibold" tracking="tight">
               {t("chat.emptyTitle")}
@@ -830,22 +830,6 @@ export function ChatPane(props: {
             </Text>
           </div>
           {composer}
-          <div className="flex flex-wrap justify-center gap-1.5">
-            {[1, 2, 3].map((i) => (
-              <Button
-                key={i}
-                variant="outline"
-                size="sm"
-                className="h-7 rounded-md px-2.5 text-[11px] font-normal text-muted hover:text-text"
-                onClick={() => {
-                  setGirdi(t(`scenario.${i}.prompt`));
-                  girdiRef.current?.focus();
-                }}
-              >
-                {t(`scenario.${i}.ad`)}
-              </Button>
-            ))}
-          </div>
         </div>
       </main>
     );

@@ -461,6 +461,19 @@ const en: Record<string, string> = {
   "ide.quickOpen": "Go to file",
   "ide.quickPlaceholder": "Type a file name...",
   "ide.noFiles": "No files found",
+  "cmd.customize": "Customize interface",
+  "customize.title": "Interface",
+  "customize.hint": "Choose what to show. Less is calmer.",
+  "customize.layout": "Layout",
+  "customize.tabs": "Tab bar",
+  "customize.home": "Home",
+  "customize.greeting": "Greeting",
+  "customize.prompt": "Quick prompt",
+  "customize.suggestions": "Suggestions",
+  "customize.recent": "Recent sessions",
+  "customize.apps": "App shortcuts",
+  "customize.status": "Status",
+  "customize.workspace": "Workspace",
 };
 
 const tr: Record<string, string> = {
@@ -917,6 +930,19 @@ const tr: Record<string, string> = {
   "ide.quickOpen": "Dosyaya git",
   "ide.quickPlaceholder": "Dosya adı yaz...",
   "ide.noFiles": "Dosya bulunamadı",
+  "cmd.customize": "Arayüzü özelleştir",
+  "customize.title": "Arayüz",
+  "customize.hint": "Nelerin görüneceğini seç. Az olan daha sakin.",
+  "customize.layout": "Yerleşim",
+  "customize.tabs": "Sekme çubuğu",
+  "customize.home": "Ana sayfa",
+  "customize.greeting": "Karşılama",
+  "customize.prompt": "Hızlı istem",
+  "customize.suggestions": "Öneriler",
+  "customize.recent": "Son oturumlar",
+  "customize.apps": "Uygulama kısayolları",
+  "customize.status": "Durum",
+  "customize.workspace": "Çalışma alanı",
 };
 
 export function ceviri(dil: Dil): (k: string) => string {
