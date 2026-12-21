@@ -1,4 +1,4 @@
-// shell/Ray.tsx - sol ikon rayi (Activity Bar): Home, AI Chat, IDE, Studio, Browser, Settings
+// shell/Ray.tsx - sol aktivite cubugu (VS Code tarzi): Home, AI Chat, IDE, Studio, Browser, Settings
 import type { ReactNode } from "react";
 import {
   cn,
@@ -29,7 +29,7 @@ export function Ray({ aktif, ai, onOpen, t }: {
 
   return (
     <nav
-      className="flex flex-col items-center gap-1 border-r border-border bg-surface py-2 [-webkit-app-region:no-drag]"
+      className="col-start-1 row-span-2 row-start-2 flex flex-col items-center gap-0.5 border-r border-border bg-surface py-1.5 [-webkit-app-region:no-drag]"
       aria-label="Uygulamalar"
     >
       {items.map((x) => {
@@ -40,14 +40,14 @@ export function Ray({ aktif, ai, onOpen, t }: {
             type="button"
             className={cn(
               "relative grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              secili && "bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent",
+              secili && "text-text hover:bg-surface-2 hover:text-text",
             )}
             data-on={secili ? 1 : 0}
             title={x.label}
             aria-label={x.label}
             onClick={() => onOpen(x.kind)}
           >
-            {secili && <span className="absolute -left-2 bottom-2 top-2 w-0.5 rounded-full bg-accent" />}
+            {secili && <span className="absolute -left-1.5 bottom-2 top-2 w-0.5 rounded-full bg-accent" />}
             {x.icon}
           </button>
         );

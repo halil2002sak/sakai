@@ -10,10 +10,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   cn,
-  CodeIcon,
   CopyIcon,
-  GlobeIcon,
-  PaletteIcon,
   IconButton,
   Menu,
   MenuContent,
@@ -28,7 +25,7 @@ import {
   Textarea,
   XIcon,
 } from "monocolor/react";
-import { akis, threadApi, type AracIzi, type CevapMeta, type Mesaj, type ModelSatir, type ThreadSatir } from "./api";
+import { akis, threadApi, type AracIzi, type CevapMeta, type Mesaj, type ModelSatir } from "./api";
 import { Markdown } from "./markdown";
 
 export type ChatAyar = {
@@ -278,7 +275,7 @@ const MesajSatir = memo(function MesajSatir(props: {
   if (m.role === "user") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[78%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md border border-border bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-text">
+        <div className="max-w-[78%] whitespace-pre-wrap break-words rounded-xl rounded-br-md border border-border bg-surface px-3 py-2 text-sm leading-relaxed text-text">
           {yazi || <span className="italic text-faint">{t("msg.empty")}</span>}
         </div>
       </div>
@@ -424,11 +421,6 @@ export function ChatPane(props: {
   taslak?: string;
   ayar: ChatAyar;
   t: (k: string) => string;
-  gezinti: { url: string; ad: string }[];
-  onOpenSite: (url: string) => void;
-  threads?: ThreadSatir[];
-  onOpenThread?: (id: string) => void;
-  onQuick?: (k: "ide" | "studio" | "browser") => void;
   onThread: (id: string) => void;
   onThreads: () => void;
   onPick: (ref: string) => void;
@@ -779,13 +771,13 @@ export function ChatPane(props: {
 
   const composer = (
     <form
-      className={cn("w-full", ev ? "mt-5" : "px-6 pb-4 pt-2")}
+      className={cn("w-full", ev ? "" : "px-6 pb-3 pt-1.5")}
       onSubmit={(e) => {
         e.preventDefault();
         void gonder();
       }}
     >
-      <div className="mx-auto w-full max-w-[760px] rounded-2xl border border-border-strong bg-surface transition-colors focus-within:border-accent">
+      <div className="mx-auto w-full max-w-[760px] rounded-xl border border-border-strong bg-surface transition-colors focus-within:border-accent">
         <Textarea
           ref={girdiRef}
           rows={1}
@@ -799,11 +791,11 @@ export function ChatPane(props: {
             }
           }}
           className={cn(
-            "min-h-0 resize-none border-0 bg-transparent px-4 pb-1 pt-3.5 text-sm leading-relaxed text-text placeholder:text-faint focus:border-transparent focus-visible:outline-none",
-            ev && "min-h-[52px] pt-4",
+            "min-h-0 resize-none border-0 bg-transparent px-3.5 pb-1 pt-3 text-sm leading-relaxed text-text placeholder:text-faint focus:border-transparent focus-visible:outline-none",
+            ev && "min-h-[46px] pt-3",
           )}
         />
-        <div className="flex min-w-0 items-center gap-2 px-2.5 pb-2.5 pt-1">
+        <div className="flex min-w-0 items-center gap-1.5 px-2 pb-2 pt-0.5">
           <ModelSec value={props.ayar.model || "auto"} modeller={props.modeller} t={t} onChange={props.onModel} />
           <span className="flex-1" />
           <Text as="span" size="2xs" tone="faint" className="hidden min-w-0 truncate sm:block">
@@ -812,11 +804,11 @@ export function ChatPane(props: {
           <IconButton
             type="submit"
             variant="primary"
-            size="md"
+            size="sm"
             label={t("composer.send")}
             loading={mesgul}
             disabled={mesgul || !girdi.trim()}
-            className="size-8 shrink-0"
+            className="size-7 shrink-0"
           >
             <SendIcon size="sm" />
           </IconButton>
@@ -828,108 +820,31 @@ export function ChatPane(props: {
   if (ev) {
     return (
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-bg">
-        <div className="m-auto flex w-full max-w-[808px] flex-col items-center self-center px-6 py-7">
-          <div className="flex w-full max-w-[760px] flex-col items-center text-center">
-            <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
-              {t("msg.model")}
+        <div className="m-auto flex w-full max-w-[808px] flex-col items-center gap-4 self-center px-6 py-6">
+          <div className="flex flex-col items-center gap-1 text-center">
+            <Text as="h1" size="xl" weight="semibold" tracking="tight">
+              {t("chat.emptyTitle")}
             </Text>
-            <Text as="h1" font="serif" size="3xl" weight="medium" tracking="tight" leading="tight" className="mt-1.5">
-              {selam}
-            </Text>
-            <Text as="p" size="xs" tone="muted" className="mt-1">
-              {t("home.hint")}
+            <Text as="p" size="xs" tone="muted">
+              {t("chat.emptyHint")}
             </Text>
           </div>
-
           {composer}
-
-          <div className="mt-4 flex w-full max-w-[760px] flex-col gap-5">
-            <div className="flex flex-wrap justify-center gap-1.5">
-              {[1, 2, 3].map((i) => (
-                <Button
-                  key={i}
-                  variant="outline"
-                  size="sm"
-                  className="h-7 rounded-full px-3 text-[11px] font-normal text-muted hover:text-text"
-                  onClick={() => {
-                    setGirdi(t(`scenario.${i}.prompt`));
-                    girdiRef.current?.focus();
-                  }}
-                >
-                  {t(`scenario.${i}.ad`)}
-                </Button>
-              ))}
-            </div>
-
-            {(props.onQuick || (props.threads?.length ?? 0) > 0) && (
-              <div className="grid w-full grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
-                {props.onQuick && (
-                  <section className="flex min-w-0 flex-col gap-1">
-                    <Text as="h2" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="mb-0.5 uppercase">
-                      {t("home.apps")}
-                    </Text>
-                    {(["ide", "studio", "browser"] as const).map((k) => (
-                      <Button
-                        key={k}
-                        variant="ghost"
-                        size="md"
-                        className="h-9 w-full justify-start gap-2 rounded-lg px-2 text-xs font-normal text-text"
-                        onClick={() => props.onQuick?.(k)}
-                      >
-                        {k === "ide" ? (
-                          <CodeIcon size="sm" className="text-faint" />
-                        ) : k === "studio" ? (
-                          <PaletteIcon size="sm" className="text-faint" />
-                        ) : (
-                          <GlobeIcon size="sm" className="text-faint" />
-                        )}
-                        <span>{t(`tab.${k}`)}</span>
-                      </Button>
-                    ))}
-                  </section>
-                )}
-                {(props.threads?.length ?? 0) > 0 && (
-                  <section className="flex min-w-0 flex-col gap-1">
-                    <Text as="h2" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="mb-0.5 uppercase">
-                      {t("home.recent")}
-                    </Text>
-                    {props.threads!.slice(0, 4).map((o) => (
-                      <button
-                        key={o.id}
-                        type="button"
-                        className="flex w-full flex-col items-start gap-0.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        onClick={() => props.onOpenThread?.(o.id)}
-                      >
-                        <Text as="span" size="xs" className="max-w-full truncate">
-                          {o.title || t("session.untitled")}
-                        </Text>
-                        <Text as="span" size="2xs" font="mono" tone="faint" className="max-w-full truncate">
-                          {o.count} {t("status.messages")} · {new Date(o.updatedAt).toLocaleDateString()}
-                        </Text>
-                      </button>
-                    ))}
-                  </section>
-                )}
-              </div>
-            )}
-
-            {props.gezinti.length > 0 && (
-              <div className="flex flex-wrap justify-center gap-1.5">
-                {props.gezinti.map((g) => (
-                  <Button
-                    key={g.url}
-                    variant="outline"
-                    size="sm"
-                    className="h-6 max-w-[220px] gap-1 rounded-full px-2.5 text-[10.5px] font-normal text-muted hover:text-text"
-                    onClick={() => props.onOpenSite(g.url)}
-                    title={g.url}
-                  >
-                    <GlobeIcon size="xs" className="shrink-0" />
-                    <span className="truncate">{g.ad}</span>
-                  </Button>
-                ))}
-              </div>
-            )}
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {[1, 2, 3].map((i) => (
+              <Button
+                key={i}
+                variant="outline"
+                size="sm"
+                className="h-7 rounded-md px-2.5 text-[11px] font-normal text-muted hover:text-text"
+                onClick={() => {
+                  setGirdi(t(`scenario.${i}.prompt`));
+                  girdiRef.current?.focus();
+                }}
+              >
+                {t(`scenario.${i}.ad`)}
+              </Button>
+            ))}
           </div>
         </div>
       </main>
@@ -938,8 +853,8 @@ export function ChatPane(props: {
 
   return (
     <main className="relative grid min-h-0 min-w-0 flex-1 grid-rows-[1fr_auto] bg-bg">
-      <div ref={sonRef} onScroll={kaydirma} className="min-h-0 overflow-y-auto px-6 py-7">
-        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-7">
+      <div ref={sonRef} onScroll={kaydirma} className="min-h-0 overflow-y-auto px-6 py-5">
+        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5">
           {mesajlar.map((m, i) => (
             <MesajSatir
               key={i}
@@ -970,10 +885,10 @@ export function ChatPane(props: {
               <div className="flex min-w-0 flex-col">
                 {akisDurum.araclar.length > 0 && <AracKartlari araclar={akisDurum.araclar} t={t} />}
                 {akisDurum.metin ? (
-                  <Prose font="serif" className="whitespace-pre-wrap break-words text-base leading-[1.7]">
+                  <Prose font="sans" className="whitespace-pre-wrap break-words text-sm leading-relaxed">
                     {akisDurum.metin}
                     <span
-                      className="ml-0.5 inline-block h-4 w-0.5 translate-y-0.5 rounded-full bg-text motion-safe:animate-pulse"
+                      className="ml-0.5 inline-block h-3.5 w-0.5 translate-y-0.5 rounded-full bg-text motion-safe:animate-pulse"
                       aria-hidden
                     />
                   </Prose>
@@ -994,9 +909,9 @@ export function ChatPane(props: {
       {!asagida && (
         <IconButton
           label={t("msg.latest")}
-          size="md"
+          size="sm"
           variant="outline"
-          className="absolute bottom-28 left-1/2 z-10 -translate-x-1/2 rounded-full"
+          className="absolute bottom-24 left-1/2 z-10 -translate-x-1/2 rounded-full"
           onClick={enAlta}
         >
           <ChevronDownIcon size="sm" />

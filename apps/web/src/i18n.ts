@@ -456,6 +456,11 @@ const en: Record<string, string> = {
   "studio.preset.story": "Story",
   "studio.preset.wide": "Wide",
   "studio.aiHint": "AI Chat can read and edit this design with studio tools.",
+  "chat.emptyTitle": "How can I help?",
+  "chat.emptyHint": "Ask, run tools, or tell AI Chat to edit any app.",
+  "ide.quickOpen": "Go to file",
+  "ide.quickPlaceholder": "Type a file name...",
+  "ide.noFiles": "No files found",
 };
 
 const tr: Record<string, string> = {
@@ -907,6 +912,11 @@ const tr: Record<string, string> = {
   "studio.preset.story": "Hikaye",
   "studio.preset.wide": "Geniş",
   "studio.aiHint": "AI Chat, studio araçlarıyla bu tasarımı okuyup düzenleyebilir.",
+  "chat.emptyTitle": "Ne yapabilirim?",
+  "chat.emptyHint": "Sor, araç çalıştır veya AI Chat'e istediğin uygulamayı düzenlet.",
+  "ide.quickOpen": "Dosyaya git",
+  "ide.quickPlaceholder": "Dosya adı yaz...",
+  "ide.noFiles": "Dosya bulunamadı",
 };
 
 export function ceviri(dil: Dil): (k: string) => string {

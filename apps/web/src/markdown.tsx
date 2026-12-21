@@ -26,7 +26,7 @@ export const Markdown = memo(function Markdown({ text, t }: { text: string; t: (
       if (table.parentElement?.classList.contains("mc-tablo-sar")) return;
       table.classList.add("m-0");
       const wrap = document.createElement("div");
-      wrap.className = "mc-tablo-sar mb-3 overflow-x-auto rounded-xl border border-border";
+      wrap.className = "mc-tablo-sar mb-2.5 overflow-x-auto rounded-lg border border-border";
       table.parentNode?.insertBefore(wrap, table);
       wrap.appendChild(table);
     });
@@ -39,9 +39,9 @@ export const Markdown = memo(function Markdown({ text, t }: { text: string; t: (
       if (!wrap || !ust) {
         const lang = /language-([\w+#.-]+)/.exec(code.className)?.[1] ?? "";
         wrap = document.createElement("div");
-        wrap.className = "mc-kod-blok mb-3 overflow-hidden rounded-xl border border-border bg-surface";
+        wrap.className = "mc-kod-blok mb-2.5 overflow-hidden rounded-lg border border-border bg-surface";
         ust = document.createElement("div");
-        ust.className = "mc-kod-ust flex h-8 items-center justify-between gap-2 border-b border-border px-3";
+        ust.className = "mc-kod-ust flex h-7 items-center justify-between gap-2 border-b border-border px-2.5";
         const dil = document.createElement("span");
         dil.className = "mc-kod-dil font-mono text-[10px] uppercase tracking-eyebrow text-faint";
         dil.textContent = lang || t("md.code");
@@ -52,7 +52,7 @@ export const Markdown = memo(function Markdown({ text, t }: { text: string; t: (
         pre.parentNode?.insertBefore(wrap, pre);
         wrap.append(ust, pre);
       }
-      pre.classList.add("m-0", "rounded-none", "border-0", "bg-surface-2", "px-3.5", "py-3");
+      pre.classList.add("m-0", "rounded-none", "border-0", "bg-surface-2", "px-3", "py-2.5", "text-[11px]", "leading-relaxed");
       const btn = ust.querySelector("button");
       if (!btn) return;
       btn.textContent = t("md.copy");
@@ -90,8 +90,8 @@ export const Markdown = memo(function Markdown({ text, t }: { text: string; t: (
   return (
     <Prose
       ref={ref}
-      font="serif"
-      className="mc-sohbet-metin text-base leading-[1.7]"
+      font="sans"
+      className="mc-sohbet-metin text-sm leading-relaxed"
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
