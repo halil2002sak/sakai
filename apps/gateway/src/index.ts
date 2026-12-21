@@ -11,6 +11,7 @@ import { resolve as yolResolve } from "node:path";
 import { appTools, toolDefinitions, type AppCtx, type AppInboxOgesi } from "@sakai/apps";
 import { Store } from "./store";
 import { Engine } from "./engine";
+import { callsCalistir, callsMi } from "./calls";
 
 const PORT = Number(process.env.PORT ?? 8520);
 const HOST = "127.0.0.1";
@@ -459,6 +460,21 @@ async function cagri(req: Request): Promise<Response> {
   const body = await govde(req);
   if (!body) return json({ code: "bad_request", message: "govde json degil" }, 400);
 
+  // Yeni sadelestirilmis calls govdesi: head + body { config, contexts, tasks }
+  if (callsMi(body)) {
+    try {
+      const cevap = await callsCalistir(body, sakai);
+      kayit(`call tasks ${cevap.body.meta.model} ${cevap.body.meta.ms}ms`);
+      return json(cevap);
+    } catch (e) {
+      const err = e as { code?: string; message?: string };
+      const kod = err.code ?? "bad_request";
+      const durum = kod === "llm_error" ? 502 : 400;
+      return json({ code: kod, message: err.message ?? "hata" }, durum);
+    }
+  }
+
+  // Eski/sohbet govdesi (geriye uyumlu): version + messages
   const istek = body as unknown as SakaiRequest;
   if (!istekGecerli(istek)) {
     return json({ code: "bad_request", message: "gecersiz istek: version v1, messages ve roller gerekli" }, 400);
