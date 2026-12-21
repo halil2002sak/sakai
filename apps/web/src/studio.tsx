@@ -536,12 +536,13 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
   }
 
   function metinOdakla() {
+    setOzellikAcik(true);
     window.setTimeout(() => {
       const el = metinRef.current;
       if (!el) return;
       el.focus();
       el.select();
-    }, 40);
+    }, 90);
   }
 
   function pointerDown(e: ReactPointerEvent<SVGSVGElement>) {
@@ -816,6 +817,12 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
         cogalt();
         return;
       }
+      if (mod && k === "a" && !e.shiftKey) {
+        e.preventDefault();
+        const ids = studioAl().elements.filter((x) => !x.hidden).map((x) => x.id);
+        secimAyarla(ids);
+        return;
+      }
       if (e.key === "Delete" || e.key === "Backspace") {
         if (seciliIdlerRef.current.length) {
           e.preventDefault();
@@ -978,7 +985,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
       size="sm"
       variant={arac === d.a ? "secondary" : "ghost"}
       aria-pressed={arac === d.a}
-      className="size-7 shrink-0"
+      className="size-8 shrink-0"
       onClick={() => setArac(d.a)}
     >
       {d.ikon}
@@ -1022,18 +1029,6 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
       <Separator orientation="vertical" className="mx-0.5 h-4" />
     </>
   ) : null}
-  <IconButton label={t("studio.zoomOut")} size="sm" variant="ghost" onClick={() => setZoom((z) => Math.max(0.1, Math.round((z - 0.1) * 10) / 10))}>
-    <ZoomOutIcon size="sm" />
-  </IconButton>
-  <Text as="span" size="2xs" font="mono" tone="faint" className="w-10 shrink-0 text-center tabular-nums">
-    {Math.round(zoom * 100)}%
-  </Text>
-  <IconButton label={t("studio.zoomIn")} size="sm" variant="ghost" onClick={() => setZoom((z) => Math.min(4, Math.round((z + 0.1) * 10) / 10))}>
-    <ZoomInIcon size="sm" />
-  </IconButton>
-  <IconButton label={t("studio.fit")} size="sm" variant="ghost" onClick={sigdir}>
-    <ScanIcon size="sm" />
-  </IconButton>
   <span className="flex-1" />
   <IconButton
     label={t("studio.layers")}
@@ -1344,9 +1339,11 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
   </aside>
   );
 
+  const toolEtiket = aracDugmeleri.find((d) => d.a === arac)?.etiket ?? "";
   const tuval = (
-  <div
-    ref={stageRef}
+    <div className="relative flex min-h-0 min-w-0 flex-1">
+<div
+      ref={stageRef}
     className={`relative min-h-0 min-w-0 flex-1 overflow-auto bg-bg ${bosluk ? "cursor-grab" : ""}`}
     onPointerDownCapture={(e) => {
       if (e.button === 1 || (e.button === 0 && bosluk)) {
@@ -1381,135 +1378,171 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     }}
   >
     <div className="flex min-h-full w-max min-w-full items-center justify-center p-8">
-      <svg
-        ref={svgRef}
-        width={doc.width * zoom}
-        height={doc.height * zoom}
-        viewBox={`0 0 ${doc.width} ${doc.height}`}
-        className={cn(
-          "block shrink-0 touch-none border border-border-strong select-none",
-          arac === "select" ? "cursor-default" : "cursor-crosshair",
-        )}
-        onPointerDown={pointerDown}
-        onPointerMove={pointerMove}
-        onPointerUp={pointerUp}
-        onPointerCancel={pointerUp}
-        onDoubleClick={(e) => {
-          const elId = (e.target as Element).closest("[data-el-id]")?.getAttribute("data-el-id");
-          if (!elId) return;
-          const oge = doc.elements.find((x) => x.id === elId);
-          if (oge?.type === "text") {
-            setArac("select");
-            secimAyarla([elId]);
-            metinOdakla();
-          }
-        }}
-        onContextMenu={(e) => {
-          const elId = (e.target as Element).closest("[data-el-id]")?.getAttribute("data-el-id");
-          if (!elId) return;
-          e.preventDefault();
-          if (!seciliIdlerRef.current.includes(elId)) secimAyarla([elId]);
-          setCtxMenu({ x: e.clientX, y: e.clientY, id: elId });
-        }}
-      >
-        <rect width={doc.width} height={doc.height} fill={doc.background} />
-        {doc.elements.filter((e) => !e.hidden).map((e) => (
-          <OgeSvg key={e.id} e={e} />
-        ))}
-        {seciliKutular.map(({ id, k }) => {
-          const el = doc.elements.find((e) => e.id === id);
-          const rot = el?.rotation ?? 0;
-          return (
-            <rect
-              key={id}
-              x={k.x}
-              y={k.y}
-              width={k.w}
-              height={k.h}
-              fill="none"
-              stroke="var(--color-blue-3)"
-              strokeWidth={1.5 / zoom}
-              strokeDasharray={`${6 / zoom} ${4 / zoom}`}
-              pointerEvents="none"
-              transform={rot ? `rotate(${rot} ${k.x + k.w / 2} ${k.y + k.h / 2})` : undefined}
-            />
-          );
-        })}
-        {seciliIdler.length === 1 &&
-          secili &&
-          seciliKutu &&
-          seciliKutu.w > 0 &&
-          seciliKutu.h > 0 &&
-          (() => {
-            const k = seciliKutu;
-            const rot = secili.rotation ?? 0;
-            const cx = k.x + k.w / 2;
-            const cy = k.y + k.h / 2;
-            const tut: readonly [string, number, number, string][] = [
-              ["nw", k.x, k.y, "nwse-resize"],
-              ["n", cx, k.y, "ns-resize"],
-              ["ne", k.x + k.w, k.y, "nesw-resize"],
-              ["e", k.x + k.w, cy, "ew-resize"],
-              ["se", k.x + k.w, k.y + k.h, "nwse-resize"],
-              ["s", cx, k.y + k.h, "ns-resize"],
-              ["sw", k.x, k.y + k.h, "nesw-resize"],
-              ["w", k.x, cy, "ew-resize"],
-            ];
+        <svg
+          ref={svgRef}
+          width={doc.width * zoom}
+          height={doc.height * zoom}
+          viewBox={`0 0 ${doc.width} ${doc.height}`}
+          className={cn(
+            "block shrink-0 touch-none border border-border-strong select-none",
+            arac === "select" ? "cursor-default" : "cursor-crosshair",
+          )}
+          onPointerDown={pointerDown}
+          onPointerMove={pointerMove}
+          onPointerUp={pointerUp}
+          onPointerCancel={pointerUp}
+          onDoubleClick={(e) => {
+            const elId = (e.target as Element).closest("[data-el-id]")?.getAttribute("data-el-id");
+            if (!elId) return;
+            const oge = doc.elements.find((x) => x.id === elId);
+            if (oge?.type === "text") {
+              setArac("select");
+              secimAyarla([elId]);
+              metinOdakla();
+            }
+          }}
+          onContextMenu={(e) => {
+            const elId = (e.target as Element).closest("[data-el-id]")?.getAttribute("data-el-id");
+            if (!elId) return;
+            e.preventDefault();
+            if (!seciliIdlerRef.current.includes(elId)) secimAyarla([elId]);
+            setCtxMenu({ x: e.clientX, y: e.clientY, id: elId });
+          }}
+        >
+          <rect width={doc.width} height={doc.height} fill={doc.background} />
+          {doc.elements.filter((e) => !e.hidden).map((e) => (
+            <OgeSvg key={e.id} e={e} />
+          ))}
+          {seciliKutular.map(({ id, k }) => {
+            const el = doc.elements.find((e) => e.id === id);
+            const rot = el?.rotation ?? 0;
             return (
-              <g transform={rot ? `rotate(${rot} ${cx} ${cy})` : undefined}>
-                {tut.map(([kol, hx, hy, cur]) => (
-                  <rect
-                    key={kol}
-                    data-handle={kol}
-                    x={hx - 4 / zoom}
-                    y={hy - 4 / zoom}
-                    width={8 / zoom}
-                    height={8 / zoom}
+              <rect
+                key={id}
+                x={k.x}
+                y={k.y}
+                width={k.w}
+                height={k.h}
+                fill="none"
+                stroke="var(--color-blue-3)"
+                strokeWidth={1.5 / zoom}
+                strokeDasharray={`${6 / zoom} ${4 / zoom}`}
+                pointerEvents="none"
+                transform={rot ? `rotate(${rot} ${k.x + k.w / 2} ${k.y + k.h / 2})` : undefined}
+              />
+            );
+          })}
+          {seciliIdler.length === 1 &&
+            secili &&
+            seciliKutu &&
+            seciliKutu.w > 0 &&
+            seciliKutu.h > 0 &&
+            (() => {
+              const k = seciliKutu;
+              const rot = secili.rotation ?? 0;
+              const cx = k.x + k.w / 2;
+              const cy = k.y + k.h / 2;
+              const tut: readonly [string, number, number, string][] = [
+                ["nw", k.x, k.y, "nwse-resize"],
+                ["n", cx, k.y, "ns-resize"],
+                ["ne", k.x + k.w, k.y, "nesw-resize"],
+                ["e", k.x + k.w, cy, "ew-resize"],
+                ["se", k.x + k.w, k.y + k.h, "nwse-resize"],
+                ["s", cx, k.y + k.h, "ns-resize"],
+                ["sw", k.x, k.y + k.h, "nesw-resize"],
+                ["w", k.x, cy, "ew-resize"],
+              ];
+              return (
+                <g transform={rot ? `rotate(${rot} ${cx} ${cy})` : undefined}>
+                  {tut.map(([kol, hx, hy, cur]) => (
+                    <rect
+                      key={kol}
+                      data-handle={kol}
+                      x={hx - 4 / zoom}
+                      y={hy - 4 / zoom}
+                      width={8 / zoom}
+                      height={8 / zoom}
+                      fill="var(--color-white-6)"
+                      stroke="var(--color-blue-3)"
+                      strokeWidth={1.5 / zoom}
+                      style={{ cursor: cur }}
+                    />
+                  ))}
+                  <line
+                    x1={cx}
+                    y1={k.y}
+                    x2={cx}
+                    y2={k.y - 24 / zoom}
+                    stroke="var(--color-blue-3)"
+                    strokeWidth={1.2 / zoom}
+                    pointerEvents="none"
+                  />
+                  <circle
+                    data-handle="rotate"
+                    cx={cx}
+                    cy={k.y - 24 / zoom}
+                    r={5 / zoom}
                     fill="var(--color-white-6)"
                     stroke="var(--color-blue-3)"
                     strokeWidth={1.5 / zoom}
-                    style={{ cursor: cur }}
+                    style={{ cursor: "grab" }}
                   />
-                ))}
-                <line
-                  x1={cx}
-                  y1={k.y}
-                  x2={cx}
-                  y2={k.y - 24 / zoom}
-                  stroke="var(--color-blue-3)"
-                  strokeWidth={1.2 / zoom}
-                  pointerEvents="none"
-                />
-                <circle
-                  data-handle="rotate"
-                  cx={cx}
-                  cy={k.y - 24 / zoom}
-                  r={5 / zoom}
-                  fill="var(--color-white-6)"
-                  stroke="var(--color-blue-3)"
-                  strokeWidth={1.5 / zoom}
-                  style={{ cursor: "grab" }}
-                />
-              </g>
-            );
-          })()}
-        {marquee && (
-          <rect
-            x={Math.min(marquee.x1, marquee.x2)}
-            y={Math.min(marquee.y1, marquee.y2)}
-            width={Math.abs(marquee.x2 - marquee.x1)}
-            height={Math.abs(marquee.y2 - marquee.y1)}
-            fill="var(--color-blue-3)"
-            fillOpacity={0.08}
-            stroke="var(--color-blue-3)"
-            strokeWidth={1 / zoom}
-            strokeDasharray={`${4 / zoom} ${3 / zoom}`}
-            pointerEvents="none"
-          />
-        )}
-      </svg>
+                </g>
+              );
+            })()}
+          {marquee && (
+            <rect
+              x={Math.min(marquee.x1, marquee.x2)}
+              y={Math.min(marquee.y1, marquee.y2)}
+              width={Math.abs(marquee.x2 - marquee.x1)}
+              height={Math.abs(marquee.y2 - marquee.y1)}
+              fill="var(--color-blue-3)"
+              fillOpacity={0.08}
+              stroke="var(--color-blue-3)"
+              strokeWidth={1 / zoom}
+              strokeDasharray={`${4 / zoom} ${3 / zoom}`}
+              pointerEvents="none"
+            />
+          )}
+        </svg>
+      </div>
     </div>
-  </div>
+      <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex max-w-[min(58%,460px)] items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[10.5px] text-faint">
+        <span className="shrink-0 font-medium text-muted">{toolEtiket}</span>
+        <span className="truncate">{t(`studio.hint.${arac}`)}</span>
+      </div>
+      <div className="absolute bottom-3 right-3 z-10 flex items-center gap-0.5 rounded-lg border border-border bg-surface p-0.5">
+        <IconButton
+          label={t("studio.zoomOut")}
+          size="sm"
+          variant="ghost"
+          className="size-7"
+          onClick={() => setZoom((z) => Math.max(0.1, Math.round((z - 0.1) * 10) / 10))}
+        >
+          <ZoomOutIcon size="sm" />
+        </IconButton>
+        <button
+          type="button"
+          title={t("studio.fit")}
+          onClick={sigdir}
+          className="h-7 min-w-11 rounded-md px-1.5 text-center font-mono text-[10.5px] tabular-nums text-muted transition-colors hover:bg-surface-2 hover:text-text"
+        >
+          {Math.round(zoom * 100)}%
+        </button>
+        <IconButton
+          label={t("studio.zoomIn")}
+          size="sm"
+          variant="ghost"
+          className="size-7"
+          onClick={() => setZoom((z) => Math.min(4, Math.round((z + 0.1) * 10) / 10))}
+        >
+          <ZoomInIcon size="sm" />
+        </IconButton>
+        <IconButton label={t("studio.fit")} size="sm" variant="ghost" className="size-7" onClick={sigdir}>
+          <ScanIcon size="sm" />
+        </IconButton>
+      </div>
+    </div>
   );
 
   return (

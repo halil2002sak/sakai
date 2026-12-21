@@ -31971,6 +31971,12 @@ var en = {
   "studio.intersect": "Intersect",
   "studio.exclude": "Exclude",
   "studio.rotation": "Angle",
+  "studio.hint.select": "Click to select; Shift+click or drag to multi-select",
+  "studio.hint.rect": "Drag to draw a rectangle",
+  "studio.hint.ellipse": "Drag to draw an ellipse",
+  "studio.hint.line": "Drag to draw a line",
+  "studio.hint.text": "Click on the canvas and type",
+  "studio.hint.pen": "Hold and draw freely",
   "studio.selection": "Selection",
   "studio.selected": "selected",
   "studio.subtractHint": "Subtract removes the front shapes from the back shape.",
@@ -32505,6 +32511,12 @@ var tr = {
   "studio.intersect": "Kesişim",
   "studio.exclude": "Dışla",
   "studio.rotation": "Açı",
+  "studio.hint.select": "Tıkla seç; Shift+tıkla veya sürükle çoklu seç",
+  "studio.hint.rect": "Sürükleyerek dikdörtgen çiz",
+  "studio.hint.ellipse": "Sürükleyerek elips çiz",
+  "studio.hint.line": "Sürükleyerek çizgi çiz",
+  "studio.hint.text": "Tuvale tıkla ve yaz",
+  "studio.hint.pen": "Basılı tutup serbest çiz",
   "studio.selection": "Seçim",
   "studio.selected": "öğe seçili",
   "studio.subtractHint": "Çıkar: öndeki şekiller arkadakinden düşülür.",
@@ -55937,13 +55949,14 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
     return null;
   }
   function metinOdakla() {
+    setOzellikAcik(true);
     window.setTimeout(() => {
       const el = metinRef.current;
       if (!el)
         return;
       el.focus();
       el.select();
-    }, 40);
+    }, 90);
   }
   function pointerDown(e) {
     if (e.button !== 0)
@@ -56228,6 +56241,12 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
         cogalt();
         return;
       }
+      if (mod && k === "a" && !e.shiftKey) {
+        e.preventDefault();
+        const ids = studioAl().elements.filter((x) => !x.hidden).map((x) => x.id);
+        secimAyarla(ids);
+        return;
+      }
       if (e.key === "Delete" || e.key === "Backspace") {
         if (seciliIdlerRef.current.length) {
           e.preventDefault();
@@ -56365,7 +56384,7 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
         size: "sm",
         variant: arac === d.a ? "secondary" : "ghost",
         "aria-pressed": arac === d.a,
-        className: "size-7 shrink-0",
+        className: "size-8 shrink-0",
         onClick: () => setArac(d.a),
         children: d.ikon
       }, d.a)),
@@ -56452,44 +56471,6 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
           })
         ]
       }) : null,
-      /* @__PURE__ */ jsx_runtime25.jsx(IconButton, {
-        label: t("studio.zoomOut"),
-        size: "sm",
-        variant: "ghost",
-        onClick: () => setZoom((z) => Math.max(0.1, Math.round((z - 0.1) * 10) / 10)),
-        children: /* @__PURE__ */ jsx_runtime25.jsx(ZoomOutIcon, {
-          size: "sm"
-        })
-      }),
-      /* @__PURE__ */ jsx_runtime25.jsxs(Text2, {
-        as: "span",
-        size: "2xs",
-        font: "mono",
-        tone: "faint",
-        className: "w-10 shrink-0 text-center tabular-nums",
-        children: [
-          Math.round(zoom * 100),
-          "%"
-        ]
-      }),
-      /* @__PURE__ */ jsx_runtime25.jsx(IconButton, {
-        label: t("studio.zoomIn"),
-        size: "sm",
-        variant: "ghost",
-        onClick: () => setZoom((z) => Math.min(4, Math.round((z + 0.1) * 10) / 10)),
-        children: /* @__PURE__ */ jsx_runtime25.jsx(ZoomInIcon, {
-          size: "sm"
-        })
-      }),
-      /* @__PURE__ */ jsx_runtime25.jsx(IconButton, {
-        label: t("studio.fit"),
-        size: "sm",
-        variant: "ghost",
-        onClick: sigdir,
-        children: /* @__PURE__ */ jsx_runtime25.jsx(ScanIcon, {
-          size: "sm"
-        })
-      }),
       /* @__PURE__ */ jsx_runtime25.jsx("span", {
         className: "flex-1"
       }),
@@ -57007,163 +56988,227 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
       })
     ]
   });
-  const tuval = /* @__PURE__ */ jsx_runtime25.jsx("div", {
-    ref: stageRef,
-    className: `relative min-h-0 min-w-0 flex-1 overflow-auto bg-bg ${bosluk ? "cursor-grab" : ""}`,
-    onPointerDownCapture: (e) => {
-      if (e.button === 1 || e.button === 0 && bosluk) {
-        e.preventDefault();
-        e.stopPropagation();
-        e.currentTarget.setPointerCapture(e.pointerId);
-        panRef.current = {
-          x: e.clientX,
-          y: e.clientY,
-          l: e.currentTarget.scrollLeft,
-          t: e.currentTarget.scrollTop
-        };
-      }
-    },
-    onPointerMove: (e) => {
-      const p = panRef.current;
-      if (!p)
-        return;
-      e.currentTarget.scrollLeft = p.l - (e.clientX - p.x);
-      e.currentTarget.scrollTop = p.t - (e.clientY - p.y);
-    },
-    onPointerUp: (e) => {
-      if (!panRef.current)
-        return;
-      panRef.current = null;
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch {}
-    },
-    onPointerCancel: () => {
-      panRef.current = null;
-    },
-    children: /* @__PURE__ */ jsx_runtime25.jsx("div", {
-      className: "flex min-h-full w-max min-w-full items-center justify-center p-8",
-      children: /* @__PURE__ */ jsx_runtime25.jsxs("svg", {
-        ref: svgRef,
-        width: doc.width * zoom,
-        height: doc.height * zoom,
-        viewBox: `0 0 ${doc.width} ${doc.height}`,
-        className: cn("block shrink-0 touch-none border border-border-strong select-none", arac === "select" ? "cursor-default" : "cursor-crosshair"),
-        onPointerDown: pointerDown,
-        onPointerMove: pointerMove,
-        onPointerUp: pointerUp,
-        onPointerCancel: pointerUp,
-        onDoubleClick: (e) => {
-          const elId = e.target.closest("[data-el-id]")?.getAttribute("data-el-id");
-          if (!elId)
-            return;
-          const oge = doc.elements.find((x) => x.id === elId);
-          if (oge?.type === "text") {
-            setArac("select");
-            secimAyarla([elId]);
-            metinOdakla();
+  const toolEtiket = aracDugmeleri.find((d) => d.a === arac)?.etiket ?? "";
+  const tuval = /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+    className: "relative flex min-h-0 min-w-0 flex-1",
+    children: [
+      /* @__PURE__ */ jsx_runtime25.jsx("div", {
+        ref: stageRef,
+        className: `relative min-h-0 min-w-0 flex-1 overflow-auto bg-bg ${bosluk ? "cursor-grab" : ""}`,
+        onPointerDownCapture: (e) => {
+          if (e.button === 1 || e.button === 0 && bosluk) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.currentTarget.setPointerCapture(e.pointerId);
+            panRef.current = {
+              x: e.clientX,
+              y: e.clientY,
+              l: e.currentTarget.scrollLeft,
+              t: e.currentTarget.scrollTop
+            };
           }
         },
-        onContextMenu: (e) => {
-          const elId = e.target.closest("[data-el-id]")?.getAttribute("data-el-id");
-          if (!elId)
+        onPointerMove: (e) => {
+          const p = panRef.current;
+          if (!p)
             return;
-          e.preventDefault();
-          if (!seciliIdlerRef.current.includes(elId))
-            secimAyarla([elId]);
-          setCtxMenu({ x: e.clientX, y: e.clientY, id: elId });
+          e.currentTarget.scrollLeft = p.l - (e.clientX - p.x);
+          e.currentTarget.scrollTop = p.t - (e.clientY - p.y);
         },
+        onPointerUp: (e) => {
+          if (!panRef.current)
+            return;
+          panRef.current = null;
+          try {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+          } catch {}
+        },
+        onPointerCancel: () => {
+          panRef.current = null;
+        },
+        children: /* @__PURE__ */ jsx_runtime25.jsx("div", {
+          className: "flex min-h-full w-max min-w-full items-center justify-center p-8",
+          children: /* @__PURE__ */ jsx_runtime25.jsxs("svg", {
+            ref: svgRef,
+            width: doc.width * zoom,
+            height: doc.height * zoom,
+            viewBox: `0 0 ${doc.width} ${doc.height}`,
+            className: cn("block shrink-0 touch-none border border-border-strong select-none", arac === "select" ? "cursor-default" : "cursor-crosshair"),
+            onPointerDown: pointerDown,
+            onPointerMove: pointerMove,
+            onPointerUp: pointerUp,
+            onPointerCancel: pointerUp,
+            onDoubleClick: (e) => {
+              const elId = e.target.closest("[data-el-id]")?.getAttribute("data-el-id");
+              if (!elId)
+                return;
+              const oge = doc.elements.find((x) => x.id === elId);
+              if (oge?.type === "text") {
+                setArac("select");
+                secimAyarla([elId]);
+                metinOdakla();
+              }
+            },
+            onContextMenu: (e) => {
+              const elId = e.target.closest("[data-el-id]")?.getAttribute("data-el-id");
+              if (!elId)
+                return;
+              e.preventDefault();
+              if (!seciliIdlerRef.current.includes(elId))
+                secimAyarla([elId]);
+              setCtxMenu({ x: e.clientX, y: e.clientY, id: elId });
+            },
+            children: [
+              /* @__PURE__ */ jsx_runtime25.jsx("rect", {
+                width: doc.width,
+                height: doc.height,
+                fill: doc.background
+              }),
+              doc.elements.filter((e) => !e.hidden).map((e) => /* @__PURE__ */ jsx_runtime25.jsx(OgeSvg, {
+                e
+              }, e.id)),
+              seciliKutular.map(({ id, k }) => {
+                const el = doc.elements.find((e) => e.id === id);
+                const rot = el?.rotation ?? 0;
+                return /* @__PURE__ */ jsx_runtime25.jsx("rect", {
+                  x: k.x,
+                  y: k.y,
+                  width: k.w,
+                  height: k.h,
+                  fill: "none",
+                  stroke: "var(--color-blue-3)",
+                  strokeWidth: 1.5 / zoom,
+                  strokeDasharray: `${6 / zoom} ${4 / zoom}`,
+                  pointerEvents: "none",
+                  transform: rot ? `rotate(${rot} ${k.x + k.w / 2} ${k.y + k.h / 2})` : undefined
+                }, id);
+              }),
+              seciliIdler.length === 1 && secili && seciliKutu && seciliKutu.w > 0 && seciliKutu.h > 0 && (() => {
+                const k = seciliKutu;
+                const rot = secili.rotation ?? 0;
+                const cx = k.x + k.w / 2;
+                const cy = k.y + k.h / 2;
+                const tut = [
+                  ["nw", k.x, k.y, "nwse-resize"],
+                  ["n", cx, k.y, "ns-resize"],
+                  ["ne", k.x + k.w, k.y, "nesw-resize"],
+                  ["e", k.x + k.w, cy, "ew-resize"],
+                  ["se", k.x + k.w, k.y + k.h, "nwse-resize"],
+                  ["s", cx, k.y + k.h, "ns-resize"],
+                  ["sw", k.x, k.y + k.h, "nesw-resize"],
+                  ["w", k.x, cy, "ew-resize"]
+                ];
+                return /* @__PURE__ */ jsx_runtime25.jsxs("g", {
+                  transform: rot ? `rotate(${rot} ${cx} ${cy})` : undefined,
+                  children: [
+                    tut.map(([kol, hx, hy, cur]) => /* @__PURE__ */ jsx_runtime25.jsx("rect", {
+                      "data-handle": kol,
+                      x: hx - 4 / zoom,
+                      y: hy - 4 / zoom,
+                      width: 8 / zoom,
+                      height: 8 / zoom,
+                      fill: "var(--color-white-6)",
+                      stroke: "var(--color-blue-3)",
+                      strokeWidth: 1.5 / zoom,
+                      style: { cursor: cur }
+                    }, kol)),
+                    /* @__PURE__ */ jsx_runtime25.jsx("line", {
+                      x1: cx,
+                      y1: k.y,
+                      x2: cx,
+                      y2: k.y - 24 / zoom,
+                      stroke: "var(--color-blue-3)",
+                      strokeWidth: 1.2 / zoom,
+                      pointerEvents: "none"
+                    }),
+                    /* @__PURE__ */ jsx_runtime25.jsx("circle", {
+                      "data-handle": "rotate",
+                      cx,
+                      cy: k.y - 24 / zoom,
+                      r: 5 / zoom,
+                      fill: "var(--color-white-6)",
+                      stroke: "var(--color-blue-3)",
+                      strokeWidth: 1.5 / zoom,
+                      style: { cursor: "grab" }
+                    })
+                  ]
+                });
+              })(),
+              marquee && /* @__PURE__ */ jsx_runtime25.jsx("rect", {
+                x: Math.min(marquee.x1, marquee.x2),
+                y: Math.min(marquee.y1, marquee.y2),
+                width: Math.abs(marquee.x2 - marquee.x1),
+                height: Math.abs(marquee.y2 - marquee.y1),
+                fill: "var(--color-blue-3)",
+                fillOpacity: 0.08,
+                stroke: "var(--color-blue-3)",
+                strokeWidth: 1 / zoom,
+                strokeDasharray: `${4 / zoom} ${3 / zoom}`,
+                pointerEvents: "none"
+              })
+            ]
+          })
+        })
+      }),
+      /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+        className: "pointer-events-none absolute bottom-3 left-3 z-10 flex max-w-[min(58%,460px)] items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[10.5px] text-faint",
         children: [
-          /* @__PURE__ */ jsx_runtime25.jsx("rect", {
-            width: doc.width,
-            height: doc.height,
-            fill: doc.background
+          /* @__PURE__ */ jsx_runtime25.jsx("span", {
+            className: "shrink-0 font-medium text-muted",
+            children: toolEtiket
           }),
-          doc.elements.filter((e) => !e.hidden).map((e) => /* @__PURE__ */ jsx_runtime25.jsx(OgeSvg, {
-            e
-          }, e.id)),
-          seciliKutular.map(({ id, k }) => {
-            const el = doc.elements.find((e) => e.id === id);
-            const rot = el?.rotation ?? 0;
-            return /* @__PURE__ */ jsx_runtime25.jsx("rect", {
-              x: k.x,
-              y: k.y,
-              width: k.w,
-              height: k.h,
-              fill: "none",
-              stroke: "var(--color-blue-3)",
-              strokeWidth: 1.5 / zoom,
-              strokeDasharray: `${6 / zoom} ${4 / zoom}`,
-              pointerEvents: "none",
-              transform: rot ? `rotate(${rot} ${k.x + k.w / 2} ${k.y + k.h / 2})` : undefined
-            }, id);
+          /* @__PURE__ */ jsx_runtime25.jsx("span", {
+            className: "truncate",
+            children: t(`studio.hint.${arac}`)
+          })
+        ]
+      }),
+      /* @__PURE__ */ jsx_runtime25.jsxs("div", {
+        className: "absolute bottom-3 right-3 z-10 flex items-center gap-0.5 rounded-lg border border-border bg-surface p-0.5",
+        children: [
+          /* @__PURE__ */ jsx_runtime25.jsx(IconButton, {
+            label: t("studio.zoomOut"),
+            size: "sm",
+            variant: "ghost",
+            className: "size-7",
+            onClick: () => setZoom((z) => Math.max(0.1, Math.round((z - 0.1) * 10) / 10)),
+            children: /* @__PURE__ */ jsx_runtime25.jsx(ZoomOutIcon, {
+              size: "sm"
+            })
           }),
-          seciliIdler.length === 1 && secili && seciliKutu && seciliKutu.w > 0 && seciliKutu.h > 0 && (() => {
-            const k = seciliKutu;
-            const rot = secili.rotation ?? 0;
-            const cx = k.x + k.w / 2;
-            const cy = k.y + k.h / 2;
-            const tut = [
-              ["nw", k.x, k.y, "nwse-resize"],
-              ["n", cx, k.y, "ns-resize"],
-              ["ne", k.x + k.w, k.y, "nesw-resize"],
-              ["e", k.x + k.w, cy, "ew-resize"],
-              ["se", k.x + k.w, k.y + k.h, "nwse-resize"],
-              ["s", cx, k.y + k.h, "ns-resize"],
-              ["sw", k.x, k.y + k.h, "nesw-resize"],
-              ["w", k.x, cy, "ew-resize"]
-            ];
-            return /* @__PURE__ */ jsx_runtime25.jsxs("g", {
-              transform: rot ? `rotate(${rot} ${cx} ${cy})` : undefined,
-              children: [
-                tut.map(([kol, hx, hy, cur]) => /* @__PURE__ */ jsx_runtime25.jsx("rect", {
-                  "data-handle": kol,
-                  x: hx - 4 / zoom,
-                  y: hy - 4 / zoom,
-                  width: 8 / zoom,
-                  height: 8 / zoom,
-                  fill: "var(--color-white-6)",
-                  stroke: "var(--color-blue-3)",
-                  strokeWidth: 1.5 / zoom,
-                  style: { cursor: cur }
-                }, kol)),
-                /* @__PURE__ */ jsx_runtime25.jsx("line", {
-                  x1: cx,
-                  y1: k.y,
-                  x2: cx,
-                  y2: k.y - 24 / zoom,
-                  stroke: "var(--color-blue-3)",
-                  strokeWidth: 1.2 / zoom,
-                  pointerEvents: "none"
-                }),
-                /* @__PURE__ */ jsx_runtime25.jsx("circle", {
-                  "data-handle": "rotate",
-                  cx,
-                  cy: k.y - 24 / zoom,
-                  r: 5 / zoom,
-                  fill: "var(--color-white-6)",
-                  stroke: "var(--color-blue-3)",
-                  strokeWidth: 1.5 / zoom,
-                  style: { cursor: "grab" }
-                })
-              ]
-            });
-          })(),
-          marquee && /* @__PURE__ */ jsx_runtime25.jsx("rect", {
-            x: Math.min(marquee.x1, marquee.x2),
-            y: Math.min(marquee.y1, marquee.y2),
-            width: Math.abs(marquee.x2 - marquee.x1),
-            height: Math.abs(marquee.y2 - marquee.y1),
-            fill: "var(--color-blue-3)",
-            fillOpacity: 0.08,
-            stroke: "var(--color-blue-3)",
-            strokeWidth: 1 / zoom,
-            strokeDasharray: `${4 / zoom} ${3 / zoom}`,
-            pointerEvents: "none"
+          /* @__PURE__ */ jsx_runtime25.jsxs("button", {
+            type: "button",
+            title: t("studio.fit"),
+            onClick: sigdir,
+            className: "h-7 min-w-11 rounded-md px-1.5 text-center font-mono text-[10.5px] tabular-nums text-muted transition-colors hover:bg-surface-2 hover:text-text",
+            children: [
+              Math.round(zoom * 100),
+              "%"
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime25.jsx(IconButton, {
+            label: t("studio.zoomIn"),
+            size: "sm",
+            variant: "ghost",
+            className: "size-7",
+            onClick: () => setZoom((z) => Math.min(4, Math.round((z + 0.1) * 10) / 10)),
+            children: /* @__PURE__ */ jsx_runtime25.jsx(ZoomInIcon, {
+              size: "sm"
+            })
+          }),
+          /* @__PURE__ */ jsx_runtime25.jsx(IconButton, {
+            label: t("studio.fit"),
+            size: "sm",
+            variant: "ghost",
+            className: "size-7",
+            onClick: sigdir,
+            children: /* @__PURE__ */ jsx_runtime25.jsx(ScanIcon, {
+              size: "sm"
+            })
           })
         ]
       })
-    })
+    ]
   });
   return /* @__PURE__ */ jsx_runtime25.jsxs("div", {
     className: "flex min-h-0 min-w-0 flex-1 flex-col bg-bg text-text",
