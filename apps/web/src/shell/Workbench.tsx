@@ -95,7 +95,7 @@ export function Workbench(props: {
           </Menu>
         </div>
 
-        <div className="pointer-events-auto absolute left-1/2 top-1/2 flex h-7 min-w-0 max-w-[52vw] -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-lg border border-border bg-bg-2 px-2 [-webkit-app-region:no-drag]">
+        <div className="pointer-events-auto absolute left-1/2 top-1/2 flex h-8 min-w-0 max-w-[calc(100vw-320px)] -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-lg border border-border bg-bg-2 px-1.5 [-webkit-app-region:no-drag]">
           {props.ustBar}
         </div>
 
@@ -137,7 +137,7 @@ export function Workbench(props: {
                 title={t(`tab.${u.id}`)}
                 aria-current={secili ? "page" : undefined}
                 onClick={() => props.onAktif(u.id)}
-                className={`relative flex w-12 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[9px] leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
+                className={`relative flex w-12 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
                   secili ? "bg-surface-2 text-text" : "text-faint hover:bg-surface-2 hover:text-muted"
                 }`}
               >

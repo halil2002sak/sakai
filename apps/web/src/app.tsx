@@ -56,6 +56,7 @@ import { type Gezinti } from "./shell/types";
 import { oku, yaz, saat } from "./shell/storage";
 import { buildCommands } from "./shell/komutlar";
 import { useHotkeys } from "./shell/useHotkeys";
+import { Segmented } from "./ui";
 import { useThreads } from "./shell/useThreads";
 import { useAyarlar } from "./shell/useAyarlar";
 
@@ -91,8 +92,8 @@ export function App() {
   const [yanlar, setYanlar] = useState<Record<Uygulama, { sol: boolean; sag: boolean }>>(() => {
     const varsayilan: Record<Uygulama, { sol: boolean; sag: boolean }> = {
       chat: { sol: true, sag: false },
-      ide: { sol: false, sag: false },
-      studio: { sol: false, sag: false },
+      ide: { sol: true, sag: false },
+      studio: { sol: true, sag: true },
       browser: { sol: true, sag: false },
       logs: { sol: true, sag: false },
       settings: { sol: true, sag: false },
@@ -542,19 +543,9 @@ export function App() {
         <MessageSquareIcon size="xs" className="shrink-0 text-faint" />
         <span className="shrink-0 text-[11.5px] font-medium text-text">{t("tab.chat")}</span>
         <span className="h-4 w-px shrink-0 bg-border" />
-        <select
-          value={etkinModel}
-          onChange={(e) => modelSec(e.target.value)}
-          aria-label={t("cmd.model")}
-          className="h-5 min-w-0 max-w-[200px] rounded border-0 bg-transparent text-[11px] text-muted outline-none"
-        >
-          <option value="auto">{t("models.auto")}</option>
-          {modeller.map((m) => (
-            <option key={m.ref} value={m.ref}>
-              {m.ref}
-            </option>
-          ))}
-        </select>
+        <span className="max-w-[240px] truncate text-[11px] text-muted">
+          {aktifThread?.title || t("cmd.newChat")}
+        </span>
         <IconButton label={t("cmd.newChat")} size="sm" variant="ghost" className="size-6 shrink-0" onClick={yeniSohbet}>
           <PlusIcon size="xs" />
         </IconButton>
@@ -574,25 +565,9 @@ export function App() {
       </>
     );
   } else if (gosterilen === "studio") {
-    ustBar = (
-      <>
-        <PaletteIcon size="xs" className="shrink-0 text-faint" />
-        <span className="shrink-0 text-[11.5px] font-medium text-text">{t("tab.studio")}</span>
-      </>
-    );
+    ustBar = <div id="sakai-studio-ust" className="flex w-[min(80vw,880px)] min-w-0 items-center" />;
   } else if (gosterilen === "browser") {
-    ustBar = (
-      <>
-        <GlobeIcon size="xs" className="shrink-0 text-faint" />
-        <span className="shrink-0 text-[11.5px] font-medium text-text">{t("tab.browser")}</span>
-        {tarayiciHost && (
-          <>
-            <span className="h-4 w-px shrink-0 bg-border" />
-            <span className="truncate font-mono text-[10.5px] text-muted">{tarayiciHost}</span>
-          </>
-        )}
-      </>
-    );
+    ustBar = <div id="sakai-browser-ust" className="flex w-[min(64vw,760px)] min-w-0 items-center" />;
   } else if (gosterilen === "logs") {
     ustBar = (
       <>
@@ -608,7 +583,15 @@ export function App() {
         <SettingsIcon size="xs" className="shrink-0 text-faint" />
         <span className="shrink-0 text-[11.5px] font-medium text-text">{t("tab.settings")}</span>
         <span className="h-4 w-px shrink-0 bg-border" />
-        <span className="font-mono text-[10.5px] text-muted">{SURUM}</span>
+        <Segmented
+          size="sm"
+          value={ayarMod}
+          options={[
+            { value: "view" as const, label: t("settings.view") },
+            { value: "edit" as const, label: t("settings.edit") },
+          ]}
+          onChange={ayarModSec}
+        />
       </>
     );
   }
@@ -630,30 +613,9 @@ export function App() {
       />
     );
   } else if (gosterilen === "ide") {
-    solIcerik = (
-      <div className="flex h-full flex-col">
-        <YanBaslik>{t("shell.workspace")}</YanBaslik>
-        <div className="flex flex-1 flex-col gap-3 p-3">
-          <div>
-            <div className="text-[10px] uppercase tracking-wider text-faint">{t("shell.folder")}</div>
-            <div className="mt-1 break-all font-mono text-[11px] leading-relaxed text-muted">{kokDizin || "—"}</div>
-          </div>
-          <p className="text-[11px] leading-relaxed text-faint">{t("ide.shortcutHint")}</p>
-        </div>
-      </div>
-    );
+    solIcerik = <div id="sakai-sol-slot" className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" />;
   } else if (gosterilen === "studio") {
-    solIcerik = (
-      <div className="flex h-full flex-col">
-        <YanBaslik>{t("shell.shortcuts")}</YanBaslik>
-        <div className="flex flex-col gap-2 p-3">
-          {kisayolSatiri("Ctrl+Z", t("studio.undo"))}
-          {kisayolSatiri("Ctrl+Shift+Z", t("studio.redo"))}
-          {kisayolSatiri("Ctrl+D", t("studio.duplicate"))}
-          {kisayolSatiri("Delete", t("studio.delete"))}
-        </div>
-      </div>
-    );
+    solIcerik = <div id="sakai-sol-slot" className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" />;
   } else if (gosterilen === "browser") {
     solIcerik = (
       <div className="flex h-full flex-col">
@@ -770,14 +732,7 @@ export function App() {
       </div>
     );
   } else if (gosterilen === "studio") {
-    sagIcerik = (
-      <div className="flex h-full flex-col">
-        <YanBaslik>{t("shell.info")}</YanBaslik>
-        <div className="flex flex-col gap-2 p-3">
-          <p className="text-[11px] leading-relaxed text-faint">{t("studio.aiHint")}</p>
-        </div>
-      </div>
-    );
+    sagIcerik = <div id="sakai-sag-slot" className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" />;
   } else if (gosterilen === "browser") {
     sagIcerik = (
       <div className="flex h-full flex-col">
@@ -851,10 +806,11 @@ export function App() {
           localStorage.setItem("sakai_shell", id);
         }}
         aktif
+        solAcik={solAcik}
       />
     );
   } else if (gosterilen === "studio") {
-    icerik = <StudioView gateway={gateway} t={t} />;
+    icerik = <StudioView gateway={gateway} t={t} solAcik={solAcik} sagAcik={sagAcik} />;
   } else if (gosterilen === "browser") {
     icerik = (
       <BrowserView

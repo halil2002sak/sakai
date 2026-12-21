@@ -2,6 +2,7 @@
 // AI Chat, gateway uzerinden studio_* araclariyla belgeyi dogrudan degistirebilir (studio.apply inbox olayi).
 import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import {
   Button,
   ChevronDownIcon,
@@ -239,7 +240,7 @@ function RenkSecici(props: {
   );
 }
 
-export function StudioView({ gateway, t }: { gateway: string; t: (k: string) => string }) {
+export function StudioView({ gateway, t, solAcik, sagAcik }: { gateway: string; t: (k: string) => string; solAcik?: boolean; sagAcik?: boolean }) {
   const doc = useSyncExternalStore(studioDinle, studioAl, studioAl);
   const [arac, setArac] = useState<Arac>("select");
   const [seciliId, setSeciliId] = useState<string | null>(null);
@@ -248,6 +249,15 @@ export function StudioView({ gateway, t }: { gateway: string; t: (k: string) => 
   const gecmisRef = useRef<StudioDoc[]>([]);
   const ileriRef = useRef<StudioDoc[]>([]);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const [ustHedef, setUstHedef] = useState<HTMLElement | null>(null);
+  const [solHedef, setSolHedef] = useState<HTMLElement | null>(null);
+  const [sagHedef, setSagHedef] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    setUstHedef(document.getElementById("sakai-studio-ust"));
+    setSolHedef(solAcik ? document.getElementById("sakai-sol-slot") : null);
+    setSagHedef(sagAcik ? document.getElementById("sakai-sag-slot") : null);
+  }, [solAcik, sagAcik]);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const basDocRef = useRef<StudioDoc | null>(null);
   const suruklemeRef = useRef<
@@ -660,368 +670,380 @@ export function StudioView({ gateway, t }: { gateway: string; t: (k: string) => 
 
   const seciliKutu = kutu;
 
+  const aracCubugu = (
+<div className="flex w-full min-w-0 items-center gap-1 overflow-x-auto">
+  <Input
+    value={doc.name}
+    onChange={(e) => studioYaz({ ...doc, name: e.target.value })}
+    aria-label={t("studio.name")}
+    className="h-7 w-44 shrink-0 text-xs"
+  />
+  <Separator orientation="vertical" className="mx-1 h-5" />
+  <IconButton label={t("studio.undo")} size="sm" variant="ghost" disabled={!gecmisRef.current.length} onClick={geriAl}>
+    <UndoIcon size="sm" />
+  </IconButton>
+  <IconButton label={t("studio.redo")} size="sm" variant="ghost" disabled={!ileriRef.current.length} onClick={yinele}>
+    <RedoIcon size="sm" />
+  </IconButton>
+  <Separator orientation="vertical" className="mx-1 h-5" />
+  {secili ? (
+    <>
+      <IconButton label={t("studio.duplicate")} size="sm" variant="ghost" onClick={cogalt}>
+        <CopyIcon size="sm" />
+      </IconButton>
+      <IconButton label={t("studio.front")} size="sm" variant="ghost" onClick={() => katmanTasi(1)}>
+        <ChevronUpIcon size="sm" />
+      </IconButton>
+      <IconButton label={t("studio.back")} size="sm" variant="ghost" onClick={() => katmanTasi(-1)}>
+        <ChevronDownIcon size="sm" />
+      </IconButton>
+      <IconButton
+        label={t("studio.delete")}
+        size="sm"
+        variant="ghost"
+        className="hover:bg-red-1/30 hover:text-red-3"
+        onClick={() => ogeSil(secili.id)}
+      >
+        <TrashIcon size="sm" />
+      </IconButton>
+      <Separator orientation="vertical" className="mx-1 h-5" />
+    </>
+  ) : null}
+  <IconButton label={t("studio.zoomOut")} size="sm" variant="ghost" onClick={() => setZoom((z) => Math.max(0.1, Math.round((z - 0.1) * 10) / 10))}>
+    <ZoomOutIcon size="sm" />
+  </IconButton>
+  <Text as="span" size="2xs" font="mono" tone="faint" className="w-10 shrink-0 text-center tabular-nums">
+    {Math.round(zoom * 100)}%
+  </Text>
+  <IconButton label={t("studio.zoomIn")} size="sm" variant="ghost" onClick={() => setZoom((z) => Math.min(4, Math.round((z + 0.1) * 10) / 10))}>
+    <ZoomInIcon size="sm" />
+  </IconButton>
+  <IconButton label={t("studio.fit")} size="sm" variant="ghost" onClick={sigdir}>
+    <ScanIcon size="sm" />
+  </IconButton>
+  <span className="flex-1" />
+  <Button variant="outline" size="sm" className="shrink-0 gap-1.5" onClick={exportSvg}>
+    <DownloadIcon size="sm" />
+    <span>SVG</span>
+  </Button>
+  <Button variant="outline" size="sm" className="shrink-0 gap-1.5" onClick={exportPng}>
+    <DownloadIcon size="sm" />
+    <span>PNG</span>
+  </Button>
+</div>
+  );
+
+  const studioSol = (
+    <div className="flex h-full min-h-0 min-w-0 flex-1 overflow-hidden bg-surface">
+  {/* arac rayi */}
+  <div className="flex w-11 shrink-0 flex-col items-center gap-1 border-r border-border bg-surface py-2">
+    {aracDugmeleri.map((d) => (
+      <IconButton
+        key={d.a}
+        label={d.etiket}
+        size="md"
+        variant={arac === d.a ? "secondary" : "ghost"}
+        aria-pressed={arac === d.a}
+        onClick={() => setArac(d.a)}
+      >
+        {d.ikon}
+      </IconButton>
+    ))}
+  </div>
+
+  {/* katmanlar */}
+  <aside className="flex min-w-0 flex-1 flex-col bg-surface">
+    <div className="flex items-center gap-1.5 border-b border-border px-3 py-2">
+      <LayersIcon size="xs" className="text-faint" />
+      <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+        {t("studio.layers")}
+      </Text>
+      <Text as="span" size="2xs" font="mono" tone="faint" className="ml-auto tabular-nums">
+        {doc.elements.length}
+      </Text>
+    </div>
+    <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1.5">
+      {doc.elements.length === 0 && (
+        <Text as="span" size="xs" tone="faint" className="px-1.5 py-2">
+          {t("studio.empty")}
+        </Text>
+      )}
+      {[...doc.elements].reverse().map((e) => {
+        const sec = e.id === seciliId;
+        const ikon =
+          e.type === "rect" ? (
+            <SquareIcon size="xs" />
+          ) : e.type === "ellipse" ? (
+            <CircleIcon size="xs" />
+          ) : e.type === "line" ? (
+            <MinusIcon size="xs" />
+          ) : e.type === "text" ? (
+            <TypeIcon size="xs" />
+          ) : (
+            <PenToolIcon size="xs" />
+          );
+        return (
+          <button
+            key={e.id}
+            type="button"
+            className={cn(
+              "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
+              sec ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text",
+            )}
+            onClick={() => setSeciliId(e.id)}
+          >
+            <span className="grid size-4 shrink-0 place-items-center text-faint">{ikon}</span>
+            <span className="min-w-0 flex-1 truncate">{ogeEtiket(e)}</span>
+          </button>
+        );
+      })}
+    </div>
+  </aside>
+    </div>
+  );
+
+  const studioSag = (
+  <aside className="flex h-full min-h-0 w-full flex-col gap-3 overflow-y-auto bg-surface p-2.5">
+    <div className="flex items-center gap-1.5">
+      <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+        {secili ? t("studio.properties") : t("studio.canvas")}
+      </Text>
+      {secili && (
+        <button
+          type="button"
+          className="ml-auto text-[10.5px] text-faint hover:text-text"
+          onClick={() => setSeciliId(null)}
+        >
+          {t("studio.canvas")}
+        </button>
+      )}
+    </div>
+
+    {secili ? (
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+            {t("studio.position")}
+          </Text>
+          <div className="grid grid-cols-2 gap-1.5">
+            {secili.type === "line" ? (
+              <>
+                <SayiGirdi etiket="X1" deger={secili.x1 ?? 0} onChange={(v) => guncelleOge(secili.id, { x1: v })} />
+                <SayiGirdi etiket="Y1" deger={secili.y1 ?? 0} onChange={(v) => guncelleOge(secili.id, { y1: v })} />
+                <SayiGirdi etiket="X2" deger={secili.x2 ?? 0} onChange={(v) => guncelleOge(secili.id, { x2: v })} />
+                <SayiGirdi etiket="Y2" deger={secili.y2 ?? 0} onChange={(v) => guncelleOge(secili.id, { y2: v })} />
+              </>
+            ) : (
+              <>
+                <SayiGirdi etiket={t("studio.x")} deger={secili.x ?? 0} onChange={(v) => guncelleOge(secili.id, { x: v })} />
+                <SayiGirdi etiket={t("studio.y")} deger={secili.y ?? 0} onChange={(v) => guncelleOge(secili.id, { y: v })} />
+                {(secili.type === "rect" || secili.type === "ellipse") && (
+                  <>
+                    <SayiGirdi etiket={t("studio.width")} deger={secili.w ?? 0} onChange={(v) => guncelleOge(secili.id, { w: Math.max(0, v) })} />
+                    <SayiGirdi etiket={t("studio.height")} deger={secili.h ?? 0} onChange={(v) => guncelleOge(secili.id, { h: Math.max(0, v) })} />
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+
+        {secili.type === "text" && (
+          <div className="flex flex-col gap-1.5">
+            <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+              {t("studio.text")}
+            </Text>
+            <textarea
+              rows={2}
+              value={secili.text ?? ""}
+              onChange={(e) => guncelleOge(secili.id, { text: e.target.value }, false)}
+              className="w-full resize-y rounded-lg border border-border-strong bg-surface-2 px-2.5 py-2 text-xs leading-relaxed text-text outline-none focus:border-accent"
+            />
+            <div className="grid grid-cols-2 gap-1.5">
+              <SayiGirdi etiket={t("studio.size")} deger={secili.size ?? 32} onChange={(v) => guncelleOge(secili.id, { size: Math.max(6, v) })} />
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] uppercase tracking-eyebrow text-faint">{t("studio.font")}</span>
+                <select
+                  value={secili.font ?? "sans"}
+                  onChange={(e) => guncelleOge(secili.id, { font: e.target.value as StudioFont })}
+                  className="h-7 rounded-lg border border-border-strong bg-surface-2 px-1.5 text-[11px] text-text outline-none focus:border-accent"
+                >
+                  <option value="sans">Sans</option>
+                  <option value="serif">Serif</option>
+                  <option value="mono">Mono</option>
+                </select>
+              </label>
+            </div>
+            <SayiGirdi etiket={t("studio.weight")} deger={secili.weight ?? 500} onChange={(v) => guncelleOge(secili.id, { weight: Math.max(100, Math.min(900, v)) })} />
+          </div>
+        )}
+
+        {secili.type !== "line" && (
+          <RenkSecici
+            etiket={t("studio.fill")}
+            deger={secili.fill ?? "transparent"}
+            onChange={(v) => guncelleOge(secili.id, { fill: v })}
+          />
+        )}
+
+        {secili.type !== "text" && (
+          <>
+            <RenkSecici
+              etiket={t("studio.stroke")}
+              deger={secili.stroke ?? "transparent"}
+              onChange={(v) => guncelleOge(secili.id, { stroke: v })}
+            />
+            <SayiGirdi
+              etiket={t("studio.strokeWidth")}
+              deger={secili.strokeWidth ?? 0}
+              onChange={(v) => guncelleOge(secili.id, { strokeWidth: Math.max(0, v) })}
+            />
+          </>
+        )}
+
+        {secili.type === "rect" && (
+          <SayiGirdi etiket={t("studio.radius")} deger={secili.radius ?? 0} onChange={(v) => guncelleOge(secili.id, { radius: Math.max(0, v) })} />
+        )}
+
+        <div className="flex flex-col gap-1.5">
+          <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+            {t("studio.opacity")} · {Math.round((secili.opacity ?? 1) * 100)}%
+          </Text>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={Math.round((secili.opacity ?? 1) * 100)}
+            onChange={(e) => guncelleOge(secili.id, { opacity: Number(e.target.value) / 100 }, false)}
+            className="w-full accent-[var(--mc-accent)]"
+          />
+        </div>
+      </div>
+    ) : (
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+            {t("studio.size")}
+          </Text>
+          <div className="grid grid-cols-2 gap-1.5">
+            {(
+              [
+                ["square", 1080, 1080],
+                ["poster", 1080, 1350],
+                ["story", 1080, 1920],
+                ["wide", 1600, 900],
+              ] as const
+            ).map(([ad, w, h]) => (
+              <Button
+                key={ad}
+                variant={doc.width === w && doc.height === h ? "secondary" : "outline"}
+                size="sm"
+                className="justify-start text-[10.5px]"
+                onClick={() => studioYaz({ ...doc, width: w, height: h })}
+              >
+                {t(`studio.preset.${ad}`)} · {w}×{h}
+              </Button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <SayiGirdi etiket={t("studio.width")} deger={doc.width} onChange={(v) => studioYaz({ ...doc, width: Math.max(100, Math.min(4000, v)) })} />
+            <SayiGirdi etiket={t("studio.height")} deger={doc.height} onChange={(v) => studioYaz({ ...doc, height: Math.max(100, Math.min(4000, v)) })} />
+          </div>
+        </div>
+        <RenkSecici etiket={t("studio.background")} deger={doc.background} onChange={(v) => studioYaz({ ...doc, background: v === "transparent" ? "var(--color-white-2)" : v })} />
+        <Separator />
+        <Button
+          variant="outline"
+          size="sm"
+          className="justify-start gap-1.5 text-red-3 hover:bg-red-1/20 hover:text-red-3"
+          onClick={() => {
+            histKaydet(studioAl());
+            studioYaz({ ...studioAl(), elements: [] });
+            setSeciliId(null);
+          }}
+        >
+          <TrashIcon size="sm" />
+          <span>{t("studio.clear")}</span>
+        </Button>
+        <Text as="p" size="2xs" tone="faint" className="leading-relaxed">
+          {t("studio.aiHint")}
+        </Text>
+      </div>
+    )}
+  </aside>
+  );
+
+  const tuval = (
+  <div ref={stageRef} className="relative min-h-0 min-w-0 flex-1 overflow-auto bg-bg">
+    <div className="flex min-h-full w-max min-w-full items-center justify-center p-8">
+      <svg
+        ref={svgRef}
+        width={doc.width * zoom}
+        height={doc.height * zoom}
+        viewBox={`0 0 ${doc.width} ${doc.height}`}
+        className={cn(
+          "block shrink-0 touch-none border border-border-strong select-none",
+          arac === "select" ? "cursor-default" : "cursor-crosshair",
+        )}
+        onPointerDown={pointerDown}
+        onPointerMove={pointerMove}
+        onPointerUp={pointerUp}
+        onPointerCancel={pointerUp}
+      >
+        <rect width={doc.width} height={doc.height} fill={doc.background} />
+        {doc.elements.filter((e) => !e.hidden).map((e) => (
+          <OgeSvg key={e.id} e={e} />
+        ))}
+        {seciliKutu && (
+          <rect
+            x={seciliKutu.x}
+            y={seciliKutu.y}
+            width={seciliKutu.w}
+            height={seciliKutu.h}
+            fill="none"
+            stroke="var(--color-blue-3)"
+            strokeWidth={1.5 / zoom}
+            strokeDasharray={`${6 / zoom} ${4 / zoom}`}
+            pointerEvents="none"
+          />
+        )}
+        {secili && seciliKutu && (secili.type === "rect" || secili.type === "ellipse") && (
+          <g>
+            {(
+              [
+                ["nw", seciliKutu.x, seciliKutu.y],
+                ["ne", seciliKutu.x + seciliKutu.w, seciliKutu.y],
+                ["sw", seciliKutu.x, seciliKutu.y + seciliKutu.h],
+                ["se", seciliKutu.x + seciliKutu.w, seciliKutu.y + seciliKutu.h],
+              ] as const
+            ).map(([kol, hx, hy]) => (
+              <rect
+                key={kol}
+                data-handle={kol}
+                x={hx - 4 / zoom}
+                y={hy - 4 / zoom}
+                width={8 / zoom}
+                height={8 / zoom}
+                fill="var(--color-white-6)"
+                stroke="var(--color-blue-3)"
+                strokeWidth={1.5 / zoom}
+                style={{ cursor: kol === "nw" || kol === "se" ? "nwse-resize" : "nesw-resize" }}
+              />
+            ))}
+          </g>
+        )}
+      </svg>
+    </div>
+  </div>
+  );
+
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg text-text">
-      {/* ust arac cubugu */}
-      <div className="flex min-h-9 flex-wrap items-center gap-1.5 border-b border-border bg-surface px-2.5 py-1.5">
-        <Input
-          value={doc.name}
-          onChange={(e) => studioYaz({ ...doc, name: e.target.value })}
-          aria-label={t("studio.name")}
-          className="h-7 w-48 text-xs"
-        />
-        <Separator orientation="vertical" className="mx-1 h-5" />
-        <IconButton label={t("studio.undo")} size="sm" variant="ghost" disabled={!gecmisRef.current.length} onClick={geriAl}>
-          <UndoIcon size="sm" />
-        </IconButton>
-        <IconButton label={t("studio.redo")} size="sm" variant="ghost" disabled={!ileriRef.current.length} onClick={yinele}>
-          <RedoIcon size="sm" />
-        </IconButton>
-        <Separator orientation="vertical" className="mx-1 h-5" />
-        {secili ? (
-          <>
-            <IconButton label={t("studio.duplicate")} size="sm" variant="ghost" onClick={cogalt}>
-              <CopyIcon size="sm" />
-            </IconButton>
-            <IconButton label={t("studio.front")} size="sm" variant="ghost" onClick={() => katmanTasi(1)}>
-              <ChevronUpIcon size="sm" />
-            </IconButton>
-            <IconButton label={t("studio.back")} size="sm" variant="ghost" onClick={() => katmanTasi(-1)}>
-              <ChevronDownIcon size="sm" />
-            </IconButton>
-            <IconButton
-              label={t("studio.delete")}
-              size="sm"
-              variant="ghost"
-              className="hover:bg-red-1/30 hover:text-red-3"
-              onClick={() => ogeSil(secili.id)}
-            >
-              <TrashIcon size="sm" />
-            </IconButton>
-            <Separator orientation="vertical" className="mx-1 h-5" />
-          </>
-        ) : null}
-        <IconButton label={t("studio.zoomOut")} size="sm" variant="ghost" onClick={() => setZoom((z) => Math.max(0.1, Math.round((z - 0.1) * 10) / 10))}>
-          <ZoomOutIcon size="sm" />
-        </IconButton>
-        <Text as="span" size="2xs" font="mono" tone="faint" className="w-10 text-center tabular-nums">
-          {Math.round(zoom * 100)}%
-        </Text>
-        <IconButton label={t("studio.zoomIn")} size="sm" variant="ghost" onClick={() => setZoom((z) => Math.min(4, Math.round((z + 0.1) * 10) / 10))}>
-          <ZoomInIcon size="sm" />
-        </IconButton>
-        <IconButton label={t("studio.fit")} size="sm" variant="ghost" onClick={sigdir}>
-          <ScanIcon size="sm" />
-        </IconButton>
-        <span className="flex-1" />
-        <Button variant="outline" size="sm" className="gap-1.5" onClick={exportSvg}>
-          <DownloadIcon size="sm" />
-          <span>SVG</span>
-        </Button>
-        <Button variant="outline" size="sm" className="gap-1.5" onClick={exportPng}>
-          <DownloadIcon size="sm" />
-          <span>PNG</span>
-        </Button>
-      </div>
-
+      {ustHedef && createPortal(aracCubugu, ustHedef)}
       <div className="flex min-h-0 min-w-0 flex-1">
-        {/* arac rayi */}
-        <div className="flex w-11 shrink-0 flex-col items-center gap-1 border-r border-border bg-surface py-2">
-          {aracDugmeleri.map((d) => (
-            <IconButton
-              key={d.a}
-              label={d.etiket}
-              size="md"
-              variant={arac === d.a ? "secondary" : "ghost"}
-              aria-pressed={arac === d.a}
-              onClick={() => setArac(d.a)}
-            >
-              {d.ikon}
-            </IconButton>
-          ))}
-        </div>
-
-        {/* katmanlar */}
-        <aside className="flex w-52 shrink-0 flex-col border-r border-border bg-surface">
-          <div className="flex items-center gap-1.5 border-b border-border px-3 py-2">
-            <LayersIcon size="xs" className="text-faint" />
-            <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
-              {t("studio.layers")}
-            </Text>
-            <Text as="span" size="2xs" font="mono" tone="faint" className="ml-auto tabular-nums">
-              {doc.elements.length}
-            </Text>
-          </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1.5">
-            {doc.elements.length === 0 && (
-              <Text as="span" size="xs" tone="faint" className="px-1.5 py-2">
-                {t("studio.empty")}
-              </Text>
-            )}
-            {[...doc.elements].reverse().map((e) => {
-              const sec = e.id === seciliId;
-              const ikon =
-                e.type === "rect" ? (
-                  <SquareIcon size="xs" />
-                ) : e.type === "ellipse" ? (
-                  <CircleIcon size="xs" />
-                ) : e.type === "line" ? (
-                  <MinusIcon size="xs" />
-                ) : e.type === "text" ? (
-                  <TypeIcon size="xs" />
-                ) : (
-                  <PenToolIcon size="xs" />
-                );
-              return (
-                <button
-                  key={e.id}
-                  type="button"
-                  className={cn(
-                    "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
-                    sec ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text",
-                  )}
-                  onClick={() => setSeciliId(e.id)}
-                >
-                  <span className="grid size-4 shrink-0 place-items-center text-faint">{ikon}</span>
-                  <span className="min-w-0 flex-1 truncate">{ogeEtiket(e)}</span>
-                </button>
-              );
-            })}
-          </div>
-        </aside>
-
-        {/* tuval */}
-        <div ref={stageRef} className="relative min-h-0 min-w-0 flex-1 overflow-auto bg-bg">
-          <div className="flex min-h-full w-max min-w-full items-center justify-center p-8">
-            <svg
-              ref={svgRef}
-              width={doc.width * zoom}
-              height={doc.height * zoom}
-              viewBox={`0 0 ${doc.width} ${doc.height}`}
-              className={cn(
-                "block shrink-0 touch-none border border-border-strong select-none",
-                arac === "select" ? "cursor-default" : "cursor-crosshair",
-              )}
-              onPointerDown={pointerDown}
-              onPointerMove={pointerMove}
-              onPointerUp={pointerUp}
-              onPointerCancel={pointerUp}
-            >
-              <rect width={doc.width} height={doc.height} fill={doc.background} />
-              {doc.elements.filter((e) => !e.hidden).map((e) => (
-                <OgeSvg key={e.id} e={e} />
-              ))}
-              {seciliKutu && (
-                <rect
-                  x={seciliKutu.x}
-                  y={seciliKutu.y}
-                  width={seciliKutu.w}
-                  height={seciliKutu.h}
-                  fill="none"
-                  stroke="var(--color-blue-3)"
-                  strokeWidth={1.5 / zoom}
-                  strokeDasharray={`${6 / zoom} ${4 / zoom}`}
-                  pointerEvents="none"
-                />
-              )}
-              {secili && seciliKutu && (secili.type === "rect" || secili.type === "ellipse") && (
-                <g>
-                  {(
-                    [
-                      ["nw", seciliKutu.x, seciliKutu.y],
-                      ["ne", seciliKutu.x + seciliKutu.w, seciliKutu.y],
-                      ["sw", seciliKutu.x, seciliKutu.y + seciliKutu.h],
-                      ["se", seciliKutu.x + seciliKutu.w, seciliKutu.y + seciliKutu.h],
-                    ] as const
-                  ).map(([kol, hx, hy]) => (
-                    <rect
-                      key={kol}
-                      data-handle={kol}
-                      x={hx - 4 / zoom}
-                      y={hy - 4 / zoom}
-                      width={8 / zoom}
-                      height={8 / zoom}
-                      fill="var(--color-white-6)"
-                      stroke="var(--color-blue-3)"
-                      strokeWidth={1.5 / zoom}
-                      style={{ cursor: kol === "nw" || kol === "se" ? "nwse-resize" : "nesw-resize" }}
-                    />
-                  ))}
-                </g>
-              )}
-            </svg>
-          </div>
-        </div>
-
-        {/* ozellikler */}
-        <aside className="flex w-64 shrink-0 flex-col gap-3 overflow-y-auto border-l border-border bg-surface p-2.5">
-          <div className="flex items-center gap-1.5">
-            <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
-              {secili ? t("studio.properties") : t("studio.canvas")}
-            </Text>
-            {secili && (
-              <button
-                type="button"
-                className="ml-auto text-[10.5px] text-faint hover:text-text"
-                onClick={() => setSeciliId(null)}
-              >
-                {t("studio.canvas")}
-              </button>
-            )}
-          </div>
-
-          {secili ? (
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1.5">
-                <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
-                  {t("studio.position")}
-                </Text>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {secili.type === "line" ? (
-                    <>
-                      <SayiGirdi etiket="X1" deger={secili.x1 ?? 0} onChange={(v) => guncelleOge(secili.id, { x1: v })} />
-                      <SayiGirdi etiket="Y1" deger={secili.y1 ?? 0} onChange={(v) => guncelleOge(secili.id, { y1: v })} />
-                      <SayiGirdi etiket="X2" deger={secili.x2 ?? 0} onChange={(v) => guncelleOge(secili.id, { x2: v })} />
-                      <SayiGirdi etiket="Y2" deger={secili.y2 ?? 0} onChange={(v) => guncelleOge(secili.id, { y2: v })} />
-                    </>
-                  ) : (
-                    <>
-                      <SayiGirdi etiket={t("studio.x")} deger={secili.x ?? 0} onChange={(v) => guncelleOge(secili.id, { x: v })} />
-                      <SayiGirdi etiket={t("studio.y")} deger={secili.y ?? 0} onChange={(v) => guncelleOge(secili.id, { y: v })} />
-                      {(secili.type === "rect" || secili.type === "ellipse") && (
-                        <>
-                          <SayiGirdi etiket={t("studio.width")} deger={secili.w ?? 0} onChange={(v) => guncelleOge(secili.id, { w: Math.max(0, v) })} />
-                          <SayiGirdi etiket={t("studio.height")} deger={secili.h ?? 0} onChange={(v) => guncelleOge(secili.id, { h: Math.max(0, v) })} />
-                        </>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {secili.type === "text" && (
-                <div className="flex flex-col gap-1.5">
-                  <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
-                    {t("studio.text")}
-                  </Text>
-                  <textarea
-                    rows={2}
-                    value={secili.text ?? ""}
-                    onChange={(e) => guncelleOge(secili.id, { text: e.target.value }, false)}
-                    className="w-full resize-y rounded-lg border border-border-strong bg-surface-2 px-2.5 py-2 text-xs leading-relaxed text-text outline-none focus:border-accent"
-                  />
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <SayiGirdi etiket={t("studio.size")} deger={secili.size ?? 32} onChange={(v) => guncelleOge(secili.id, { size: Math.max(6, v) })} />
-                    <label className="flex flex-col gap-1">
-                      <span className="text-[10px] uppercase tracking-eyebrow text-faint">{t("studio.font")}</span>
-                      <select
-                        value={secili.font ?? "sans"}
-                        onChange={(e) => guncelleOge(secili.id, { font: e.target.value as StudioFont })}
-                        className="h-7 rounded-lg border border-border-strong bg-surface-2 px-1.5 text-[11px] text-text outline-none focus:border-accent"
-                      >
-                        <option value="sans">Sans</option>
-                        <option value="serif">Serif</option>
-                        <option value="mono">Mono</option>
-                      </select>
-                    </label>
-                  </div>
-                  <SayiGirdi etiket={t("studio.weight")} deger={secili.weight ?? 500} onChange={(v) => guncelleOge(secili.id, { weight: Math.max(100, Math.min(900, v)) })} />
-                </div>
-              )}
-
-              {secili.type !== "line" && (
-                <RenkSecici
-                  etiket={t("studio.fill")}
-                  deger={secili.fill ?? "transparent"}
-                  onChange={(v) => guncelleOge(secili.id, { fill: v })}
-                />
-              )}
-
-              {secili.type !== "text" && (
-                <>
-                  <RenkSecici
-                    etiket={t("studio.stroke")}
-                    deger={secili.stroke ?? "transparent"}
-                    onChange={(v) => guncelleOge(secili.id, { stroke: v })}
-                  />
-                  <SayiGirdi
-                    etiket={t("studio.strokeWidth")}
-                    deger={secili.strokeWidth ?? 0}
-                    onChange={(v) => guncelleOge(secili.id, { strokeWidth: Math.max(0, v) })}
-                  />
-                </>
-              )}
-
-              {secili.type === "rect" && (
-                <SayiGirdi etiket={t("studio.radius")} deger={secili.radius ?? 0} onChange={(v) => guncelleOge(secili.id, { radius: Math.max(0, v) })} />
-              )}
-
-              <div className="flex flex-col gap-1.5">
-                <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
-                  {t("studio.opacity")} · {Math.round((secili.opacity ?? 1) * 100)}%
-                </Text>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={Math.round((secili.opacity ?? 1) * 100)}
-                  onChange={(e) => guncelleOge(secili.id, { opacity: Number(e.target.value) / 100 }, false)}
-                  className="w-full accent-[var(--mc-accent)]"
-                />
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1.5">
-                <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
-                  {t("studio.size")}
-                </Text>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {(
-                    [
-                      ["square", 1080, 1080],
-                      ["poster", 1080, 1350],
-                      ["story", 1080, 1920],
-                      ["wide", 1600, 900],
-                    ] as const
-                  ).map(([ad, w, h]) => (
-                    <Button
-                      key={ad}
-                      variant={doc.width === w && doc.height === h ? "secondary" : "outline"}
-                      size="sm"
-                      className="justify-start text-[10.5px]"
-                      onClick={() => studioYaz({ ...doc, width: w, height: h })}
-                    >
-                      {t(`studio.preset.${ad}`)} · {w}×{h}
-                    </Button>
-                  ))}
-                </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <SayiGirdi etiket={t("studio.width")} deger={doc.width} onChange={(v) => studioYaz({ ...doc, width: Math.max(100, Math.min(4000, v)) })} />
-                  <SayiGirdi etiket={t("studio.height")} deger={doc.height} onChange={(v) => studioYaz({ ...doc, height: Math.max(100, Math.min(4000, v)) })} />
-                </div>
-              </div>
-              <RenkSecici etiket={t("studio.background")} deger={doc.background} onChange={(v) => studioYaz({ ...doc, background: v === "transparent" ? "var(--color-white-2)" : v })} />
-              <Separator />
-              <Button
-                variant="outline"
-                size="sm"
-                className="justify-start gap-1.5 text-red-3 hover:bg-red-1/20 hover:text-red-3"
-                onClick={() => {
-                  histKaydet(studioAl());
-                  studioYaz({ ...studioAl(), elements: [] });
-                  setSeciliId(null);
-                }}
-              >
-                <TrashIcon size="sm" />
-                <span>{t("studio.clear")}</span>
-              </Button>
-              <Text as="p" size="2xs" tone="faint" className="leading-relaxed">
-                {t("studio.aiHint")}
-              </Text>
-            </div>
-          )}
-        </aside>
+        {solHedef && createPortal(studioSol, solHedef)}
+        {tuval}
+        {sagHedef && createPortal(studioSag, sagHedef)}
       </div>
     </div>
   );

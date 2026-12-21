@@ -2,6 +2,7 @@
 // AI Chat, ide-bus uzerinden (open/command/refresh) bu uygulamayi dogrudan kullanir.
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Button,
   Card,
@@ -42,6 +43,7 @@ export function IdeView(props: {
   shells: ShellDef[];
   onShell: (id: string) => void;
   aktif: boolean;
+  solAcik?: boolean;
 }) {
   const { gateway, t, shell, shells, onShell, aktif } = props;
   const api = winApi();
@@ -56,6 +58,11 @@ export function IdeView(props: {
   const [terminalAcik, setTerminalAcik] = useState(true);
   const [nesil, setNesil] = useState(0);
   const [yanGen, setYanGen] = useState(240);
+  const [yanHedef, setYanHedef] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    setYanHedef(props.solAcik ? document.getElementById("sakai-sol-slot") : null);
+  }, [props.solAcik]);
   const [termYuk, setTermYuk] = useState(240);
   const [hizliAcik, setHizliAcik] = useState(false);
   const [hizliQ, setHizliQ] = useState("");
@@ -428,11 +435,8 @@ export function IdeView(props: {
     );
   }
 
-  return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg text-text">
-      <div className="flex min-h-0 min-w-0 flex-1">
-        {/* dosya gezgini */}
-        <aside className="flex shrink-0 flex-col bg-surface" style={{ width: yanGen }}>
+  const gezgin = (
+    <aside className="flex h-full min-h-0 w-full shrink-0 flex-col overflow-hidden bg-surface">
           <div className="flex h-8 shrink-0 items-center gap-1 border-b border-border pl-2.5 pr-1">
             <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="min-w-0 flex-1 truncate uppercase" title={kok}>
               {kok ? kok.split(/[\\/]/).filter(Boolean).pop() : t("ide.explorer")}
@@ -461,17 +465,13 @@ export function IdeView(props: {
               </div>
             )}
           </div>
-        </aside>
+    </aside>
+  );
 
-        <div
-          className="group relative w-1 shrink-0 cursor-col-resize bg-transparent"
-          onPointerDown={(e) => surukleBasla(e, "yan")}
-          onPointerMove={surukleGit}
-          onPointerUp={surukleBitir}
-          onPointerCancel={surukleBitir}
-        >
-          <span className="absolute inset-y-0 left-0 w-px bg-border transition-colors group-hover:bg-accent" />
-        </div>
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg text-text">
+      <div className="flex min-h-0 min-w-0 flex-1">
+        {yanHedef && createPortal(gezgin, yanHedef)}
 
         {/* editor + terminal */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">

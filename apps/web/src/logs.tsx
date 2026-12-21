@@ -104,33 +104,6 @@ export function LogsView(props: {
   return (
     <div className="panel-kaydir">
       <div className="sayfa-icerik">
-        <header className="sayfa-bas">
-          <div className="sayfa-kim">
-            <h2>{t("events.title")}</h2>
-            <p>
-              {props.olaylar.length}{" "}
-              {props.olaylar.length === 1 ? t("events.one") : t("events.count")}
-            </p>
-          </div>
-          <div className="sayfa-eylem">
-            <Segmented
-              value={props.sekme}
-              onChange={props.onSekme}
-              size="sm"
-              options={[
-                { value: "etkinlik", label: t("logs.tab.activity") },
-                { value: "gelistirici", label: t("logs.tab.dev") },
-              ]}
-            />
-            {props.sekme === "etkinlik" && (
-              <Btn onClick={props.onClear}>
-                <Trash size={13} />
-                <span>{t("action.clear")}</span>
-              </Btn>
-            )}
-          </div>
-        </header>
-
         {props.sekme === "gelistirici" ? (
           <DevModeView />
         ) : (

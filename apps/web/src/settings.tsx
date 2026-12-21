@@ -157,19 +157,6 @@ export function SettingsView(props: {
     <div className="ayar-sayfa">
       <div className="ayar-icerik" ref={kapRef}>
         <div className="ayar-kolon">
-          <div className="ayar-ustbar">
-          <span className="ayar-ustbar-ad">{t("settings.title")}</span>
-          <Segmented
-            size="sm"
-            value={props.mod}
-            options={[
-              { value: "view" as const, label: t("settings.view") },
-              { value: "edit" as const, label: t("settings.edit") },
-            ]}
-            onChange={props.onMod}
-          />
-        </div>
-
         <section className="ayar-blok" ref={generalRef}>
           <header className="ayar-bas">
             <h2>{t("settings.general")}</h2>

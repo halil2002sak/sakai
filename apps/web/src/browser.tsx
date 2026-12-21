@@ -1,5 +1,6 @@
 // browser.tsx - gercek chromium gorunumu (Electron webview), tarayicida iframe yedegi
 import { createElement, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -48,6 +49,11 @@ export function BrowserView(props: {
   const [ileri, setIleri] = useState(false);
   const [yukleniyor, setYukleniyor] = useState(false);
   const [anahtar, setAnahtar] = useState(0);
+  const [ustHedef, setUstHedef] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    setUstHedef(document.getElementById("sakai-browser-ust"));
+  }, []);
 
   const girdiRef = useRef<HTMLInputElement | null>(null);
   const cerceveRef = useRef<WebviewEl | null>(null);
@@ -141,71 +147,78 @@ export function BrowserView(props: {
 
   const guvenli = props.url.startsWith("https://");
 
-  return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg">
-      <form
-        className="flex items-center gap-1 border-b border-border bg-surface px-2.5 py-1.5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          git(adres);
+  const ustBar = (
+    <form
+      className="flex w-full min-w-0 items-center gap-0.5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        git(adres);
+      }}
+    >
+      <IconButton
+        label={t("browser.back")}
+        size="sm"
+        variant="ghost"
+        className="size-6 shrink-0"
+        disabled={!chromium || !geri}
+        onClick={geriGit}
+      >
+        <ArrowLeftIcon size="xs" />
+      </IconButton>
+      <IconButton
+        label={t("browser.forward")}
+        size="sm"
+        variant="ghost"
+        className="size-6 shrink-0"
+        disabled={!chromium || !ileri}
+        onClick={ileriGit}
+      >
+        <ArrowRightIcon size="xs" />
+      </IconButton>
+      <IconButton
+        label={t("browser.reload")}
+        size="sm"
+        variant="ghost"
+        className="size-6 shrink-0"
+        disabled={!props.url}
+        onClick={yenile}
+      >
+        <RotateCwIcon size="xs" />
+      </IconButton>
+
+      <div className="mx-1 flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-border bg-bg-2 px-2 text-faint transition-colors focus-within:border-border-strong">
+        {props.url && guvenli ? <LockIcon size="xs" /> : <GlobeIcon size="xs" />}
+        <input
+          ref={girdiRef}
+          value={adres}
+          spellCheck={false}
+          placeholder={t("browser.address")}
+          aria-label={t("browser.address")}
+          className="min-w-0 flex-1 border-0 bg-transparent font-mono text-[11px] text-text outline-none placeholder:text-faint"
+          onChange={(e) => setAdres(e.target.value)}
+          onBlur={() => setAdres(props.url || adres)}
+        />
+      </div>
+
+      <a
+        className="grid size-6 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        href={props.url || undefined}
+        target="_blank"
+        rel="noreferrer"
+        title={t("browser.external")}
+        aria-label={t("browser.external")}
+        onClick={(e) => {
+          if (!props.url) e.preventDefault();
         }}
       >
-        <IconButton
-          label={t("browser.back")}
-          size="sm"
-          variant="ghost"
-          disabled={!chromium || !geri}
-          onClick={geriGit}
-        >
-          <ArrowLeftIcon size="sm" />
-        </IconButton>
-        <IconButton
-          label={t("browser.forward")}
-          size="sm"
-          variant="ghost"
-          disabled={!chromium || !ileri}
-          onClick={ileriGit}
-        >
-          <ArrowRightIcon size="sm" />
-        </IconButton>
-        <IconButton
-          label={t("browser.reload")}
-          size="sm"
-          variant="ghost"
-          disabled={!props.url}
-          onClick={yenile}
-        >
-          <RotateCwIcon size="sm" />
-        </IconButton>
+        <ExternalLinkIcon size="xs" />
+      </a>
+    </form>
+  );
 
-        <div className="mx-1 flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-bg-2 px-2.5 text-faint transition-colors focus-within:border-border-strong">
-          {props.url && guvenli ? <LockIcon size="xs" /> : <GlobeIcon size="xs" />}
-          <input
-            ref={girdiRef}
-            value={adres}
-            spellCheck={false}
-            placeholder={t("browser.address")}
-            aria-label={t("browser.address")}
-            className="min-w-0 flex-1 border-0 bg-transparent font-mono text-[11.5px] text-text outline-none placeholder:text-faint"
-            onChange={(e) => setAdres(e.target.value)}
-            onBlur={() => setAdres(props.url || adres)}
-          />
-        </div>
-
-        <a
-          className="grid size-7 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          href={props.url || undefined}
-          target="_blank"
-          rel="noreferrer"
-          title={t("browser.external")}
-          aria-label={t("browser.external")}
-          onClick={(e) => {
-            if (!props.url) e.preventDefault();
-          }}
-        >
-          <ExternalLinkIcon size="sm" />
-        </a>
-      </form>
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg">
+      {ustHedef && createPortal(ustBar, ustHedef)}
 
       {yukleniyor && props.url && (
         <div className="h-0.5 shrink-0 overflow-hidden bg-surface">
