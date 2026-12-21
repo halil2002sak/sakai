@@ -44,6 +44,8 @@ export function IdeView(props: {
   onShell: (id: string) => void;
   aktif: boolean;
   solAcik?: boolean;
+  altAcik?: boolean;
+  onAlt?: (acik: boolean) => void;
 }) {
   const { gateway, t, shell, shells, onShell, aktif } = props;
   const api = winApi();
@@ -59,6 +61,12 @@ export function IdeView(props: {
   const [nesil, setNesil] = useState(0);
   const [yanGen, setYanGen] = useState(240);
   const [yanHedef, setYanHedef] = useState<HTMLElement | null>(null);
+  const [altHedef, setAltHedef] = useState<HTMLElement | null>(null);
+  const termAcik = props.altAcik ?? terminalAcik;
+
+  useEffect(() => {
+    setAltHedef(document.getElementById("sakai-alt-slot"));
+  }, []);
 
   useEffect(() => {
     setYanHedef(props.solAcik ? document.getElementById("sakai-sol-slot") : null);
@@ -306,7 +314,8 @@ export function IdeView(props: {
     } else if (o.tip === "refresh") {
       void refreshTree();
     } else if (o.tip === "command") {
-      setTerminalAcik(true);
+      if (props.onAlt) props.onAlt(true);
+      else setTerminalAcik(true);
       if (termGonderRef.current) termGonderRef.current(`${o.command}\r`);
       else bekleyenKomutRef.current.push(`${o.command}\r`);
     }
@@ -336,13 +345,14 @@ export function IdeView(props: {
       } else if (e.key === "`") {
         e.preventDefault();
         e.stopPropagation();
-        setTerminalAcik((v) => !v);
+        if (props.onAlt) props.onAlt(!termAcik);
+        else setTerminalAcik((v) => !v);
       }
     };
     window.addEventListener("keydown", tus, true);
     return () => window.removeEventListener("keydown", tus, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aktif, kok]);
+  }, [aktif, kok, termAcik]);
 
   function surukleBasla(e: ReactPointerEvent<HTMLDivElement>, tip: "yan" | "term") {
     e.preventDefault();
@@ -434,6 +444,56 @@ export function IdeView(props: {
       </>
     );
   }
+
+  const terminalPanel = (
+    <div className="flex h-full min-h-0 flex-col bg-bg">
+      <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border bg-surface px-2.5">
+              <TerminalIcon size="xs" className="text-faint" />
+              <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+                {t("ide.terminal")}
+              </Text>
+              {shells.length > 0 && (
+                <Select
+                  boyut="sm"
+                  value={shell}
+                  title={t("terminal.shell")}
+                  aria-label={t("terminal.shell")}
+                  onChange={(e) => onShell(e.target.value)}
+                  className="h-5 w-auto px-1.5 text-[10.5px]"
+                >
+                  {shells.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.ad}
+                    </option>
+                  ))}
+                </Select>
+              )}
+              <span className="flex-1" />
+              <IconButton label={t("terminal.restart")} size="sm" variant="ghost" className="size-6" onClick={() => setNesil((n) => n + 1)}>
+                <RotateCwIcon size="xs" />
+              </IconButton>
+              <IconButton label={t("action.close")} size="sm" variant="ghost" className="size-6" onClick={() => (props.onAlt ? props.onAlt(false) : setTerminalAcik(false))}>
+                <XIcon size="xs" />
+              </IconButton>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col">
+              <TerminalView
+                id={TERM_ID}
+                shell={shell}
+                nesil={nesil}
+                cwd={kok || undefined}
+                aktif={aktif && termAcik}
+                onReady={(gonder) => {
+                  termGonderRef.current = gonder;
+                  const bekleyen = bekleyenKomutRef.current.splice(0);
+                  for (const d of bekleyen) gonder(d);
+                }}
+                onRestart={() => setNesil((n) => n + 1)}
+                t={t}
+              />
+      </div>
+    </div>
+  );
 
   const gezgin = (
     <aside className="flex h-full min-h-0 w-full shrink-0 flex-col overflow-hidden bg-surface">
@@ -527,10 +587,10 @@ export function IdeView(props: {
               <IconButton
                 label={t("ide.terminal")}
                 size="sm"
-                variant={terminalAcik ? "secondary" : "ghost"}
-                aria-pressed={terminalAcik}
+                variant={termAcik ? "secondary" : "ghost"}
+                aria-pressed={termAcik}
                 className="size-6"
-                onClick={() => setTerminalAcik((v) => !v)}
+                onClick={() => (props.onAlt ? props.onAlt(!termAcik) : setTerminalAcik((v) => !v))}
               >
                 <PanelBottomIcon size="sm" />
               </IconButton>
@@ -562,70 +622,6 @@ export function IdeView(props: {
             )}
           </div>
 
-          {terminalAcik && (
-            <div
-              className="group relative h-1 shrink-0 cursor-row-resize"
-              onPointerDown={(e) => surukleBasla(e, "term")}
-              onPointerMove={surukleGit}
-              onPointerUp={surukleBitir}
-              onPointerCancel={surukleBitir}
-            >
-              <span className="absolute inset-x-0 top-0 h-px bg-border transition-colors group-hover:bg-accent" />
-            </div>
-          )}
-
-          {/* entegre terminal */}
-          <div
-            className={cn("flex shrink-0 flex-col bg-bg", !terminalAcik && "hidden")}
-            style={{ height: termYuk }}
-          >
-            <div className="flex h-7 shrink-0 items-center gap-2 border-b border-border bg-surface px-2.5">
-              <TerminalIcon size="xs" className="text-faint" />
-              <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
-                {t("ide.terminal")}
-              </Text>
-              {shells.length > 0 && (
-                <Select
-                  boyut="sm"
-                  value={shell}
-                  title={t("terminal.shell")}
-                  aria-label={t("terminal.shell")}
-                  onChange={(e) => onShell(e.target.value)}
-                  className="h-5 w-auto px-1.5 text-[10.5px]"
-                >
-                  {shells.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.ad}
-                    </option>
-                  ))}
-                </Select>
-              )}
-              <span className="flex-1" />
-              <IconButton label={t("terminal.restart")} size="sm" variant="ghost" className="size-6" onClick={() => setNesil((n) => n + 1)}>
-                <RotateCwIcon size="xs" />
-              </IconButton>
-              <IconButton label={t("action.close")} size="sm" variant="ghost" className="size-6" onClick={() => setTerminalAcik(false)}>
-                <XIcon size="xs" />
-              </IconButton>
-            </div>
-            <div className="flex min-h-0 flex-1 flex-col">
-              <TerminalView
-                id={TERM_ID}
-                shell={shell}
-                nesil={nesil}
-                cwd={kok || undefined}
-                aktif={aktif && terminalAcik}
-                onReady={(gonder) => {
-                  termGonderRef.current = gonder;
-                  const bekleyen = bekleyenKomutRef.current.splice(0);
-                  for (const d of bekleyen) gonder(d);
-                }}
-                onRestart={() => setNesil((n) => n + 1)}
-                t={t}
-              />
-            </div>
-          </div>
-
           {hata && (
             <div className="flex items-center gap-2 border-t border-red-2 bg-red-1/20 px-3 py-1.5 text-[11px] text-red-3">
               <span className="min-w-0 flex-1 truncate">{hata}</span>
@@ -636,6 +632,8 @@ export function IdeView(props: {
           )}
         </div>
       </div>
+
+      {altHedef && createPortal(terminalPanel, altHedef)}
 
       {/* Ctrl+P: hizli dosya acma */}
       {hizliAcik && (

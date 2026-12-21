@@ -28,6 +28,7 @@ import {
   PaletteIcon,
   PlusIcon,
   SettingsIcon,
+  TerminalIcon,
 } from "monocolor/react";
 import { Workbench, YanBaslik, InfoSatir, type Uygulama } from "./shell/Workbench";
 import { ModelsPanel } from "./models";
@@ -111,6 +112,7 @@ export function App() {
     }
     return varsayilan;
   });
+  const [altAcik, setAltAcik] = useState(true);
   const [tarayiciUrl, setTarayiciUrl] = useState(() => localStorage.getItem("sakai_browser_url") ?? "");
   const [tarayiciAd, setTarayiciAd] = useState(() => localStorage.getItem("sakai_browser_title") ?? "");
   const [widgetThreadId, setWidgetThreadId] = useState(() => localStorage.getItem("sakai_widget_thread") ?? "");
@@ -807,6 +809,8 @@ export function App() {
         }}
         aktif
         solAcik={solAcik}
+        altAcik={altAcik}
+        onAlt={(v) => setAltAcik(v)}
       />
     );
   } else if (gosterilen === "studio") {
@@ -920,7 +924,22 @@ export function App() {
     );
   } else if (gosterilen === "ide") {
     durumSol = <span className="truncate">{kokDizin || t("tab.ide")}</span>;
-    durumSag = <span>{shellAd}</span>;
+    durumSag = (
+      <>
+        <button
+          type="button"
+          onClick={() => setAltAcik((v) => !v)}
+          aria-pressed={altAcik}
+          className={`flex items-center gap-1 rounded px-1 py-0.5 transition-colors ${
+            altAcik ? "text-text" : "text-faint hover:text-muted"
+          }`}
+        >
+          <TerminalIcon size="xs" />
+          <span>{t("ide.terminal")}</span>
+        </button>
+        <span>{shellAd}</span>
+      </>
+    );
   } else if (gosterilen === "studio") {
     durumSol = <span>{t("tab.studio")}</span>;
     durumSag = (
@@ -969,6 +988,8 @@ export function App() {
         onSolAcik={() => yanDegistir(gosterilen, "sol")}
         onSagAcik={() => yanDegistir(gosterilen, "sag")}
         icerik={icerik}
+        altAcik={gosterilen === "ide" && altAcik}
+        altIcerik={<div id="sakai-alt-slot" className="flex h-full min-h-0 flex-col overflow-hidden" />}
         durumSol={durumSol}
         durumSag={durumSag}
         menuOgeleri={[

@@ -1,6 +1,6 @@
 // shell/Workbench.tsx - VS Code benzeri sade kabuk: ust bar, uygulama rayi,
 // uygulamaya gore degisen sol/sag paneller, ana icerik ve alt durum cubugu.
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   CodeIcon,
   CommandIcon,
@@ -62,12 +62,44 @@ export function Workbench(props: {
   onSolAcik: () => void;
   onSagAcik: () => void;
   icerik: ReactNode;
+  altAcik: boolean;
+  altIcerik: ReactNode;
   durumSol: ReactNode;
   durumSag: ReactNode;
   menuOgeleri: { etiket: string; ikon: ReactNode; onSelect: () => void }[];
 }) {
   const { t, aktif } = props;
   const [menuAcik, setMenuAcik] = useState(false);
+  const [altYuk, setAltYuk] = useState(() => {
+    const k = Number(localStorage.getItem("sakai_alt_yuk"));
+    return Number.isFinite(k) && k >= 120 ? k : 240;
+  });
+  const altSuruk = useRef<{ basY: number; bas: number } | null>(null);
+
+  function altBas(e: React.PointerEvent<HTMLDivElement>) {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    altSuruk.current = { basY: e.clientY, bas: altYuk };
+  }
+  function altGit(e: React.PointerEvent<HTMLDivElement>) {
+    const s = altSuruk.current;
+    if (!s) return;
+    const y = Math.max(120, Math.min(window.innerHeight * 0.65, s.bas + (s.basY - e.clientY)));
+    setAltYuk(y);
+    try {
+      localStorage.setItem("sakai_alt_yuk", String(Math.round(y)));
+    } catch {
+      /* kota */
+    }
+  }
+  function altBitir(e: React.PointerEvent<HTMLDivElement>) {
+    altSuruk.current = null;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      /* */
+    }
+  }
   const uygulamalar = props.ai ? UYGULAMALAR : UYGULAMALAR.filter((u) => u.id !== "chat" && u.id !== "logs");
 
   return (
@@ -163,6 +195,25 @@ export function Workbench(props: {
           </aside>
         )}
       </div>
+
+      {/* alt panel (orn. terminal): kabuga ait, acilip kapanabilir */}
+      {props.altAcik && (
+        <div
+          className="group relative h-1 shrink-0 cursor-row-resize"
+          onPointerDown={altBas}
+          onPointerMove={altGit}
+          onPointerUp={altBitir}
+          onPointerCancel={altBitir}
+        >
+          <span className="absolute inset-x-0 top-0 h-px bg-border transition-colors group-hover:bg-accent" />
+        </div>
+      )}
+      <section
+        className={`${props.altAcik ? "flex" : "hidden"} shrink-0 flex-col overflow-hidden bg-bg`}
+        style={{ height: altYuk }}
+      >
+        {props.altIcerik}
+      </section>
 
       {/* alt durum cubugu: uygulamaya gore degisir */}
       <footer className="flex h-6 shrink-0 items-center justify-between gap-3 border-t border-border bg-surface px-2.5 text-[10.5px] text-faint">
