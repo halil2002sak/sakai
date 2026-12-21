@@ -1,6 +1,15 @@
 // browser.tsx - gercek chromium gorunumu (Electron webview), tarayicida iframe yedegi
 import { createElement, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ExternalLink, Globe, Lock, RotateCw } from "./icons";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ExternalLinkIcon,
+  GlobeIcon,
+  IconButton,
+  LockIcon,
+  RotateCwIcon,
+  Text,
+} from "monocolor/react";
 import { winApi } from "./win";
 
 type WebviewEl = HTMLElement & {
@@ -133,57 +142,58 @@ export function BrowserView(props: {
   const guvenli = props.url.startsWith("https://");
 
   return (
-    <div className="tarayici">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg">
       <form
-        className="tarayici-bar"
+        className="flex items-center gap-1 border-b border-border bg-surface px-2.5 py-1.5"
         onSubmit={(e) => {
           e.preventDefault();
           git(adres);
         }}
       >
-        <button
-          type="button"
-          className="tarayici-btn"
-          title={t("browser.back")}
+        <IconButton
+          label={t("browser.back")}
+          size="sm"
+          variant="ghost"
           disabled={!chromium || !geri}
           onClick={geriGit}
         >
-          <ArrowLeft />
-        </button>
-        <button
-          type="button"
-          className="tarayici-btn"
-          title={t("browser.forward")}
+          <ArrowLeftIcon size="sm" />
+        </IconButton>
+        <IconButton
+          label={t("browser.forward")}
+          size="sm"
+          variant="ghost"
           disabled={!chromium || !ileri}
           onClick={ileriGit}
         >
-          <ArrowRight />
-        </button>
-        <button
-          type="button"
-          className="tarayici-btn"
-          title={t("browser.reload")}
+          <ArrowRightIcon size="sm" />
+        </IconButton>
+        <IconButton
+          label={t("browser.reload")}
+          size="sm"
+          variant="ghost"
           disabled={!props.url}
           onClick={yenile}
         >
-          <RotateCw size={14} />
-        </button>
+          <RotateCwIcon size="sm" />
+        </IconButton>
 
-        <div className="tarayici-adres">
-          {props.url && guvenli ? <Lock size={12} /> : <Globe size={12} />}
+        <div className="mx-1 flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-bg-2 px-2.5 text-faint transition-colors focus-within:border-border-strong">
+          {props.url && guvenli ? <LockIcon size="xs" /> : <GlobeIcon size="xs" />}
           <input
             ref={girdiRef}
             value={adres}
             spellCheck={false}
             placeholder={t("browser.address")}
             aria-label={t("browser.address")}
+            className="min-w-0 flex-1 border-0 bg-transparent font-mono text-[11.5px] text-text outline-none placeholder:text-faint"
             onChange={(e) => setAdres(e.target.value)}
             onBlur={() => setAdres(props.url || adres)}
           />
         </div>
 
         <a
-          className="tarayici-btn"
+          className="grid size-7 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           href={props.url || undefined}
           target="_blank"
           rel="noreferrer"
@@ -193,11 +203,15 @@ export function BrowserView(props: {
             if (!props.url) e.preventDefault();
           }}
         >
-          <ExternalLink size={14} />
+          <ExternalLinkIcon size="sm" />
         </a>
       </form>
 
-      <div className={`tarayici-yuk ${yukleniyor && props.url ? "acik" : ""}`} />
+      {yukleniyor && props.url && (
+        <div className="h-0.5 shrink-0 overflow-hidden bg-surface">
+          <div className="h-full w-1/3 animate-pulse rounded-full bg-accent" />
+        </div>
+      )}
 
       {props.url ? (
         chromium ? (
@@ -208,12 +222,12 @@ export function BrowserView(props: {
             },
             src: ilkUrl.current,
             allowpopups: "true",
-            className: "tarayici-cerceve",
+            className: "w-full flex-1 border-0 bg-white-6",
           })
         ) : (
           <iframe
             key={anahtar}
-            className="tarayici-cerceve"
+            className="w-full flex-1 border-0 bg-white-6"
             src={props.url}
             title={goster(props.url)}
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
@@ -222,13 +236,13 @@ export function BrowserView(props: {
           />
         )
       ) : (
-        <div className="tarayici-bos">
-          <div className="tarayici-bos-kart">
-            <span className="tarayici-bos-ikon">
-              <Globe size={22} />
+        <div className="grid flex-1 place-items-center p-6">
+          <div className="flex max-w-[380px] flex-col items-center gap-2 text-center">
+            <span className="mb-1 grid size-12 place-items-center rounded-full border border-border bg-surface text-muted">
+              <GlobeIcon size="lg" />
             </span>
-            <h3>{t("browser.emptyTitle")}</h3>
-            <p>{t("browser.hint")}</p>
+            <Text as="h3" size="sm" weight="semibold">{t("browser.emptyTitle")}</Text>
+            <Text as="p" size="xs" tone="muted" className="leading-relaxed">{t("browser.hint")}</Text>
           </div>
         </div>
       )}

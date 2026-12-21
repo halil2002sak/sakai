@@ -342,12 +342,26 @@ export const engineApi = {
 
 // --- uygulama araclari (calisma alani + tarayici komut kutusu) ---
 
-export type AppInboxItem = { id: string; action: string; url?: string; at: number };
+export type AppInboxItem = {
+  id: string;
+  action: string;
+  url?: string;
+  path?: string;
+  app?: string;
+  command?: string;
+  line?: number;
+  data?: unknown;
+  at: number;
+};
 
 export const appsApi = {
   workspace: (g: string, root: string) => yaz<{ ok: boolean; root: string }>(g, "/sakai/v1/apps/workspace", { root }),
   workspaceAl: (g: string) => al<{ root: string }>(g, "/sakai/v1/apps/workspace"),
   inbox: (g: string) => al<{ count: number; items: AppInboxItem[] }>(g, "/sakai/v1/apps/inbox"),
+  stateAl: <T = unknown>(g: string, key: string) =>
+    al<{ key: string; value: T | null }>(g, `/sakai/v1/apps/state?key=${encodeURIComponent(key)}`),
+  stateYaz: (g: string, key: string, value: unknown) =>
+    yaz<{ ok: boolean; key: string }>(g, "/sakai/v1/apps/state", { key, value }),
 };
 
 // --- thread kaydi ---

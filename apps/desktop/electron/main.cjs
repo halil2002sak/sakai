@@ -532,7 +532,7 @@ function shellTanim(id) {
   }
 }
 
-function terminalBaslat(id, cols, rows, shellId) {
+function terminalBaslat(id, cols, rows, shellId, cwd) {
   if (terminaller.has(id)) return;
 
   const tanim = shellTanim(String(shellId || "pwsh")) ?? shellTanim("cmd");
@@ -543,13 +543,14 @@ function terminalBaslat(id, cols, rows, shellId) {
     return;
   }
 
+  const baslangic = cwd && fs.existsSync(String(cwd)) && fs.statSync(String(cwd)).isDirectory() ? String(cwd) : process.cwd();
   let proc;
   try {
     proc = pty.spawn(tanim.exe, tanim.args, {
       name: "xterm-256color",
       cols: Math.max(20, Number(cols) || 100),
       rows: Math.max(5, Number(rows) || 30),
-      cwd: process.cwd(),
+      cwd: baslangic,
       env: { ...process.env, TERM: "xterm-256color" },
     });
   } catch (err) {
@@ -690,8 +691,8 @@ ipcMain.handle("files:new", (_event, rel) => {
   return true;
 });
 
-ipcMain.on("term:create", (_event, id, cols, rows, shell) =>
-  terminalBaslat(String(id), cols, rows, shell),
+ipcMain.on("term:create", (_event, id, cols, rows, shell, cwd) =>
+  terminalBaslat(String(id), cols, rows, shell, cwd),
 );
 
 ipcMain.on("term:input", (_event, id, data) => {

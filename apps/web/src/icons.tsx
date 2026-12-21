@@ -70,15 +70,23 @@ export function Logo({ size = 22 }: P) {
   );
 }
 
-// kelime logu: public/logo.svg maskelenir, rengi currentColor'dan gelir.
+// marka kilidi: 1:1 kare logo (public/logo.svg maskesi) + serif kelime; renk currentColor'dan gelir.
 export function Wordmark({ width = 88, className }: { width?: number; className?: string }) {
+  const oran = width / 88;
+  const isaret = Math.round(30 * oran);
+  const yazi = Math.round(23 * oran);
   return (
     <span
       className={className ? `kelime-logo ${className}` : "kelime-logo"}
-      style={{ width }}
+      style={{ gap: Math.max(4, Math.round(8 * oran)) }}
       role="img"
       aria-label={APP_NAME}
-    />
+    >
+      <span className="kelime-isaret" style={{ width: isaret, height: isaret }} aria-hidden />
+      <span className="kelime-yazi" style={{ fontSize: yazi }} aria-hidden>
+        {APP_NAME}
+      </span>
+    </span>
   );
 }
 

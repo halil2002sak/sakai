@@ -44,6 +44,7 @@ try {
   if (typeof j.root === "string" && existsSync(j.root) && statSync(j.root).isDirectory()) workspaceRoot = yolResolve(j.root);
 } catch {}
 const appInbox: AppInboxOgesi[] = [];
+const appState: Record<string, unknown> = {};
 const aktivite: string[] = [];
 function kayit(satir: string) {
   aktivite.push(`${new Date().toISOString().slice(11, 19)} ${satir}`);
@@ -54,6 +55,7 @@ const appCtx: AppCtx = {
   workspaceRoot: () => workspaceRoot,
   store,
   appInbox,
+  appState,
   activity: () => aktivite.slice(-120),
   info: () => ({
     platform: process.platform,
@@ -819,6 +821,19 @@ async function yonlendir(req: Request): Promise<Response> {
   if (yol === "/sakai/v1/apps/inbox" && req.method === "GET") {
     const items = appInbox.splice(0, appInbox.length);
     return json({ count: items.length, items });
+  }
+  if (yol === "/sakai/v1/apps/state" && req.method === "GET") {
+    const key = new URL(req.url).searchParams.get("key") ?? "";
+    if (!key) return json({ error: "key gerekli" }, 400);
+    return json({ key, value: appState[key] ?? null });
+  }
+  if (yol === "/sakai/v1/apps/state" && req.method === "POST") {
+    const b = (await govde(req)) ?? {};
+    const key = String(b.key ?? "").trim();
+    if (!key) return json({ error: "key gerekli" }, 400);
+    if (b.value === null || b.value === undefined) delete appState[key];
+    else appState[key] = b.value;
+    return json({ ok: true, key });
   }
   if (yol === "/sakai/v1/apps/tools" && req.method === "GET") {
     return json({ count: aracTanimlari.length, tools: aracTanimlari.map((t) => ({ name: t.name, description: t.description })) });

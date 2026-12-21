@@ -10,12 +10,24 @@ export type StoreBenzeri = {
   ac(id: string): { thread: { id: string; title: string }; events: { role: string; content: { type: string; text?: string }[] }[] } | null;
 };
 
-export type AppInboxOgesi = { id: string; action: string; url?: string; at: number };
+export type AppInboxOgesi = {
+  id: string;
+  action: string;
+  url?: string;
+  path?: string;
+  app?: string;
+  command?: string;
+  line?: number;
+  data?: unknown;
+  at: number;
+};
 
 export type AppCtx = {
   workspaceRoot: () => string;
   store: StoreBenzeri;
   appInbox: AppInboxOgesi[];
+  /** Uygulamalar arasi paylasilan JSON durum (orn. studio belgesi) */
+  appState?: Record<string, unknown>;
   activity: () => string[];
   info: () => Record<string, unknown>;
   fetch?: typeof fetch;
@@ -82,8 +94,228 @@ function yurume(_kok: string, bas: string, cb: (dosya: string) => boolean): void
 export function appTools(ctx: AppCtx): AppTool[] {
   const kok = () => ctx.workspaceRoot();
   const getir = ctx.fetch ?? fetch;
+  const durum = () => (ctx.appState ??= {});
+  const gonder = (oge: Omit<AppInboxOgesi, "id" | "at">) => {
+    ctx.appInbox.push({ id: crypto.randomUUID(), at: Date.now(), ...oge });
+  };
+  const studioVarsayilan = () => ({
+    name: "Untitled",
+    width: 1200,
+    height: 800,
+    background: "var(--color-white-2)",
+    elements: [] as Record<string, unknown>[],
+  });
+  const studioAl = (): { name: string; width: number; height: number; background: string; elements: Record<string, unknown>[] } => {
+    const s = durum().studio;
+    if (s && typeof s === "object") {
+      const d = s as Record<string, unknown>;
+      return {
+        name: metin(d.name, "Untitled"),
+        width: sayi(d.width, 1200),
+        height: sayi(d.height, 800),
+        background: metin(d.background, "var(--color-white-2)"),
+        elements: Array.isArray(d.elements) ? (d.elements as Record<string, unknown>[]) : [],
+      };
+    }
+    return studioVarsayilan();
+  };
+  const studioYaz = (d: ReturnType<typeof studioAl>) => {
+    durum().studio = d;
+    gonder({ action: "studio.apply", data: d });
+  };
+  const studioOzet = (d: ReturnType<typeof studioAl>) =>
+    JSON.stringify({
+      name: d.name,
+      width: d.width,
+      height: d.height,
+      background: d.background,
+      elements: d.elements.map((e) => {
+        const k = { ...e } as Record<string, unknown>;
+        if (typeof k.text === "string" && k.text.length > 120) k.text = `${k.text.slice(0, 120)}…`;
+        if (typeof k.d === "string" && k.d.length > 160) k.d = `${k.d.slice(0, 160)}…`;
+        return k;
+      }),
+    });
 
   const araclar: AppTool[] = [
+    {
+      name: "app_open",
+      description: "Open/focus a Sakai app: home, chat, ide, studio, browser, settings. Optionally pass path (IDE file), url (Browser) or command (IDE terminal).",
+      parameters: {
+        type: "object",
+        properties: {
+          app: { type: "string", enum: ["home", "chat", "ide", "studio", "browser", "settings"] },
+          path: { type: "string", description: "File path to open in IDE (optional)" },
+          url: { type: "string", description: "URL to open in Browser (optional)" },
+          command: { type: "string", description: "Command to run in IDE terminal (optional)" },
+        },
+        required: ["app"],
+      },
+      async run(a) {
+        const uygulama = metin(a.app).trim();
+        if (!["home", "chat", "ide", "studio", "browser", "settings"].includes(uygulama)) {
+          return `Bilinmeyen uygulama: ${uygulama}`;
+        }
+        if (uygulama === "browser" && metin(a.url)) {
+          const url = metin(a.url);
+          if (/^https?:\/\//i.test(url)) gonder({ action: "browser.open", url });
+        }
+        gonder({
+          action: "app.open",
+          app: uygulama,
+          ...(metin(a.path) ? { path: metin(a.path) } : {}),
+          ...(metin(a.command) ? { command: metin(a.command) } : {}),
+          ...(metin(a.url) ? { url: metin(a.url) } : {}),
+        });
+        return `Açılıyor: ${uygulama}${metin(a.path) ? ` (${metin(a.path)})` : ""}`;
+      },
+    },
+    {
+      name: "ide_open",
+      description: "Open a workspace file in the Sakai IDE editor (and refresh the file tree).",
+      parameters: {
+        type: "object",
+        properties: {
+          path: { type: "string", description: "Relative file path in the workspace" },
+          line: { type: "number", description: "Optional line number" },
+        },
+        required: ["path"],
+      },
+      async run(a) {
+        const yol = metin(a.path).trim();
+        if (!yol) return "path gerekli";
+        gonder({ action: "app.open", app: "ide", path: yol, ...(typeof a.line === "number" ? { line: a.line } : {}) });
+        return `IDE açılıyor: ${yol}`;
+      },
+    },
+    {
+      name: "ide_terminal",
+      description: "Run a command visibly in the Sakai IDE terminal (opens IDE terminal panel). Use terminal_run when you need captured stdout/exit code.",
+      parameters: {
+        type: "object",
+        properties: { command: { type: "string", description: "Shell command to type/run in the IDE terminal" } },
+        required: ["command"],
+      },
+      async run(a) {
+        const komut = metin(a.command).trim();
+        if (!komut) return "command gerekli";
+        gonder({ action: "ide.command", command: komut });
+        return `IDE terminalinde çalıştırılıyor: ${komut}`;
+      },
+    },
+    {
+      name: "studio_get",
+      description: "Read the current Sakai Studio design document (canvas size, background, elements/layers).",
+      parameters: { type: "object", properties: {} },
+      async run() {
+        return studioOzet(studioAl());
+      },
+    },
+    {
+      name: "studio_set",
+      description:
+        "Replace the Sakai Studio design. doc: { name?, width?, height?, background?, elements: [...] }. Elements: {id,type:'rect'|'ellipse'|'line'|'text'|'path', ...props}. Use monocolor CSS vars like 'var(--color-blue-3)' or hex colors.",
+      parameters: {
+        type: "object",
+        properties: {
+          name: { type: "string" },
+          width: { type: "number" },
+          height: { type: "number" },
+          background: { type: "string" },
+          elements: { type: "array", items: { type: "object" } },
+        },
+        required: ["elements"],
+      },
+      async run(a) {
+        const eski = studioAl();
+        const ogeler = Array.isArray(a.elements) ? (a.elements as Record<string, unknown>[]) : [];
+        const doc = {
+          name: metin(a.name, eski.name),
+          width: Math.max(100, Math.min(4000, sayi(a.width, eski.width))),
+          height: Math.max(100, Math.min(4000, sayi(a.height, eski.height))),
+          background: metin(a.background, eski.background),
+          elements: ogeler.map((e, i) => ({ id: metin(e.id, `el-${i + 1}`), type: metin(e.type, "rect"), ...e })),
+        };
+        studioYaz(doc);
+        return `Studio güncellendi: ${doc.width}x${doc.height}, ${doc.elements.length} öğe`;
+      },
+    },
+    {
+      name: "studio_add",
+      description:
+        "Add one or more elements to the Sakai Studio design. element types: rect {x,y,w,h,fill,stroke,strokeWidth,radius,opacity}, ellipse {x,y,w,h,fill,...}, line {x1,y1,x2,y2,stroke,strokeWidth,opacity}, text {x,y,text,size,font:'sans'|'serif'|'mono',weight,fill,opacity}, path {d,stroke,strokeWidth,fill,opacity}.",
+      parameters: {
+        type: "object",
+        properties: {
+          element: { type: "object" },
+          elements: { type: "array", items: { type: "object" } },
+        },
+      },
+      async run(a) {
+        const doc = studioAl();
+        const yeni = [
+          ...(a.element && typeof a.element === "object" ? [a.element as Record<string, unknown>] : []),
+          ...(Array.isArray(a.elements) ? (a.elements as Record<string, unknown>[]) : []),
+        ];
+        if (!yeni.length) return "element veya elements gerekli";
+        const eklenen = yeni.map((e, i) => {
+          const id = metin(e.id) || `el-${Date.now().toString(36)}-${i}`;
+          const oge = { ...e, id, type: metin(e.type, "rect") };
+          doc.elements.push(oge);
+          return id;
+        });
+        studioYaz(doc);
+        return `Eklenen öğeler: ${eklenen.join(", ")} (toplam ${doc.elements.length})`;
+      },
+    },
+    {
+      name: "studio_update",
+      description: "Update properties of an existing Sakai Studio element by id.",
+      parameters: {
+        type: "object",
+        properties: {
+          id: { type: "string" },
+          patch: { type: "object" },
+        },
+        required: ["id", "patch"],
+      },
+      async run(a) {
+        const id = metin(a.id);
+        const patch = a.patch && typeof a.patch === "object" ? (a.patch as Record<string, unknown>) : null;
+        if (!id || !patch) return "id ve patch gerekli";
+        const doc = studioAl();
+        const i = doc.elements.findIndex((e) => e.id === id);
+        if (i < 0) return `Öğe yok: ${id}`;
+        doc.elements[i] = { ...doc.elements[i], ...patch, id, type: metin(patch.type, metin(doc.elements[i]!.type, "rect")) };
+        studioYaz(doc);
+        return `Güncellendi: ${id}`;
+      },
+    },
+    {
+      name: "studio_remove",
+      description: "Remove a Sakai Studio element by id.",
+      parameters: { type: "object", properties: { id: { type: "string" } }, required: ["id"] },
+      async run(a) {
+        const id = metin(a.id);
+        const doc = studioAl();
+        const once = doc.elements.length;
+        doc.elements = doc.elements.filter((e) => e.id !== id);
+        if (doc.elements.length === once) return `Öğe yok: ${id}`;
+        studioYaz(doc);
+        return `Silindi: ${id}`;
+      },
+    },
+    {
+      name: "studio_clear",
+      description: "Clear all elements from the Sakai Studio design.",
+      parameters: { type: "object", properties: {} },
+      async run() {
+        const doc = studioAl();
+        doc.elements = [];
+        studioYaz(doc);
+        return "Studio temizlendi";
+      },
+    },
     {
       name: "files_list",
       description: "List files and folders in the Sakai Files workspace. Use relative paths (empty = root).",

@@ -1,38 +1,56 @@
-// shell/types.ts - kabuk tipleri (sekmeler, oturum, gezinti)
+// shell/types.ts - kabuk tipleri (sekmeler, oturum, gezinme) + eski sekme gocu.
 import type { Mesaj } from "../api";
 
 export type Oturum = { id: string; ad: string; mesajlar: Mesaj[]; guncelleme: number };
 
 export type Sekme =
+  | { id: string; kind: "home" }
   | { id: string; kind: "chat"; threadId: string; taslak?: string }
+  | { id: string; kind: "ide" }
+  | { id: string; kind: "studio" }
   | { id: string; kind: "settings" }
   | { id: string; kind: "browser"; url: string }
-  | { id: string; kind: "logs" }
-  | { id: string; kind: "terminal"; shell?: string; nesil?: number }
-  | { id: string; kind: "files" }
-  | { id: string; kind: "svg" };
+  | { id: string; kind: "logs" };
 
 export type SekmeKind = Sekme["kind"];
 
 export type Gezinti = { url: string; ad: string };
 
-export const SEKME_TURLERI: SekmeKind[] = ["chat", "settings", "browser", "logs", "terminal", "files", "svg"];
+export const SEKME_TURLERI: SekmeKind[] = ["home", "chat", "ide", "studio", "settings", "browser", "logs"];
 
-// eski kayitlardaki "home" sekmeleri chat'in evine cevrilir
-export function eskiSekmeDuzelt(x: unknown): Sekme | null {
+export const TEKIL_KINDS: SekmeKind[] = ["home", "ide", "studio", "settings", "logs"];
+
+/** Eski kayitlari (home chat, files/terminal, svg) yeni uygulama yapisina cevirir. */
+export function sekmeGoc(x: unknown): Sekme | null {
   if (typeof x !== "object" || x === null) return null;
   const v = x as Record<string, unknown>;
-  if (v.kind === "home" && typeof v.id === "string") return { id: "home", kind: "chat", threadId: "" };
+  const id = typeof v.id === "string" && v.id ? v.id : "";
+  const kind = typeof v.kind === "string" ? v.kind : "";
+  if (kind === "home" || (kind === "chat" && id === "home" && !v.threadId)) {
+    return { id: "home", kind: "home" };
+  }
+  if (kind === "files" || kind === "terminal") return { id: "ide", kind: "ide" };
+  if (kind === "svg") return { id: "studio", kind: "studio" };
+  if (kind === "ide") return { id: "ide", kind: "ide" };
+  if (kind === "studio") return { id: "studio", kind: "studio" };
+  if (kind === "settings") return { id: "settings", kind: "settings" };
+  if (kind === "logs") return { id: "logs", kind: "logs" };
+  if (kind === "browser") {
+    if (!id) return null;
+    return { id, kind: "browser", url: typeof v.url === "string" ? v.url : "" };
+  }
+  if (kind === "chat") {
+    if (!id) return null;
+    return {
+      id,
+      kind: "chat",
+      threadId: typeof v.threadId === "string" ? v.threadId : "",
+      ...(typeof v.taslak === "string" && v.taslak ? { taslak: v.taslak } : {}),
+    };
+  }
   return null;
 }
 
 export function sekmeGecerli(x: unknown): x is Sekme {
-  if (typeof x !== "object" || x === null) return false;
-  const v = x as Record<string, unknown>;
-  if (typeof v.id !== "string" || !v.id) return false;
-  if (typeof v.kind !== "string" || !SEKME_TURLERI.includes(v.kind as SekmeKind)) return false;
-  if (v.kind === "chat" && typeof v.threadId !== "string") return false;
-  if (v.kind === "browser" && typeof v.url !== "string") return false;
-  if (v.taslak !== undefined && typeof v.taslak !== "string") return false;
-  return true;
+  return sekmeGoc(x) !== null;
 }

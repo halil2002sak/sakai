@@ -1,8 +1,9 @@
-// markdown.tsx - guvenli markdown; kod bloklarina dil etiketi + kopyala, tablolara yatay kaydirma.
+// markdown.tsx - guvenli markdown (monocolor Prose); kod bloklarina dil etiketi + kopyala, tablolara yatay kaydirma.
 // memoized: ayni metin yeniden parse edilmez. Ham HTML DOMPurify'dan gecer; model ciktisi calistirilmaz.
 import { memo, useEffect, useMemo, useRef } from "react";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
+import { Prose } from "monocolor/react";
 
 marked.setOptions({ gfm: true, breaks: true });
 
@@ -22,9 +23,10 @@ export const Markdown = memo(function Markdown({ text, t }: { text: string; t: (
     if (!el) return;
 
     el.querySelectorAll("table").forEach((table) => {
-      if (table.parentElement?.classList.contains("tablo-sar")) return;
+      if (table.parentElement?.classList.contains("mc-tablo-sar")) return;
+      table.classList.add("m-0");
       const wrap = document.createElement("div");
-      wrap.className = "tablo-sar";
+      wrap.className = "mc-tablo-sar mb-3 overflow-x-auto rounded-xl border border-border";
       table.parentNode?.insertBefore(wrap, table);
       wrap.appendChild(table);
     });
@@ -32,24 +34,25 @@ export const Markdown = memo(function Markdown({ text, t }: { text: string; t: (
     el.querySelectorAll("pre").forEach((pre) => {
       const code = pre.querySelector("code");
       if (!code) return;
-      let wrap = pre.parentElement?.classList.contains("kod-blok") ? pre.parentElement : null;
-      let ust: HTMLElement | null = wrap?.querySelector(".kod-ust") ?? null;
+      let wrap = pre.parentElement?.classList.contains("mc-kod-blok") ? pre.parentElement : null;
+      let ust: HTMLElement | null = wrap?.querySelector(".mc-kod-ust") ?? null;
       if (!wrap || !ust) {
         const lang = /language-([\w+#.-]+)/.exec(code.className)?.[1] ?? "";
         wrap = document.createElement("div");
-        wrap.className = "kod-blok";
+        wrap.className = "mc-kod-blok mb-3 overflow-hidden rounded-xl border border-border bg-surface";
         ust = document.createElement("div");
-        ust.className = "kod-ust";
+        ust.className = "mc-kod-ust flex h-8 items-center justify-between gap-2 border-b border-border px-3";
         const dil = document.createElement("span");
-        dil.className = "kod-dil";
+        dil.className = "mc-kod-dil font-mono text-[10px] uppercase tracking-eyebrow text-faint";
         dil.textContent = lang || t("md.code");
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "kod-kopya";
+        btn.className = "mc-kod-kopya h-5 rounded-md px-1.5 text-[10px] text-muted transition-colors hover:bg-surface-2 hover:text-text";
         ust.append(dil, btn);
         pre.parentNode?.insertBefore(wrap, pre);
         wrap.append(ust, pre);
       }
+      pre.classList.add("m-0", "rounded-none", "border-0", "bg-surface-2", "px-3.5", "py-3");
       const btn = ust.querySelector("button");
       if (!btn) return;
       btn.textContent = t("md.copy");
@@ -84,5 +87,12 @@ export const Markdown = memo(function Markdown({ text, t }: { text: string; t: (
     return () => el.removeEventListener("click", tikla);
   }, [html]);
 
-  return <div className="md" ref={ref} dangerouslySetInnerHTML={{ __html: html }} />;
+  return (
+    <Prose
+      ref={ref}
+      font="serif"
+      className="mc-sohbet-metin text-base leading-[1.7]"
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
 });

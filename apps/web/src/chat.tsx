@@ -1,9 +1,34 @@
-// chat.tsx - tek sohbet paneli. her sekme kendi kopyasini tasir.
+// chat.tsx - tek sohbet paneli (monocolor bilesenleri + anlamsal token siniflari).
 // Performans: akis parcalari rAF ile tamponlanir; eski mesajlar memoized (MesajSatir) -> akista yeniden cizilmez.
 // Akis sirasinda duz metin + imlec (markdown parse yok); bitince bir kez Markdown olarak cizilir.
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Badge,
+  type BadgeTone,
+  Button,
+  Card,
+  CheckIcon,
+  ChevronDownIcon,
+  cn,
+  CodeIcon,
+  CopyIcon,
+  GlobeIcon,
+  PaletteIcon,
+  IconButton,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuLabel,
+  MenuTrigger,
+  Prose,
+  RotateCwIcon,
+  SendIcon,
+  Spinner,
+  Text,
+  Textarea,
+  XIcon,
+} from "monocolor/react";
 import { akis, threadApi, type AracIzi, type CevapMeta, type Mesaj, type ModelSatir, type ThreadSatir } from "./api";
-import { Check, ChevronDown, Close, Copy, FolderIcon, Globe, RotateCw, Send, TerminalIcon } from "./icons";
 import { Markdown } from "./markdown";
 
 export type ChatAyar = {
@@ -94,82 +119,130 @@ function aracOzetleri(araclar: AracGorunum[]): AracIzi[] {
     }));
 }
 
-const AracKarti = memo(function AracKarti(props: { a: AracKartiVeri; t: (k: string) => string }) {
-  const { a, t } = props;
-  const [acik, setAcik] = useState(true);
-  const [kopya, setKopya] = useState<"" | "args" | "out">("");
-  const bitti = a.phase === "done" || (a.phase === undefined && a.output !== undefined);
-  const calisiyor = !a.isError && !bitti;
-  const durum = a.isError ? t("tool.error") : bitti ? t("tool.done") : t("tool.running");
-  const args = aracArgsYazi(a);
-  const ozet = aracArgsOzet(a);
-
-  const kopyala = (tur: "args" | "out", metin: string) => {
+const KopyaDugmesi = memo(function KopyaDugmesi(props: { metin: string; t: (k: string) => string }) {
+  const { metin, t } = props;
+  const [kopyalandi, setKopyalandi] = useState(false);
+  const kopyala = () => {
     void navigator.clipboard
       .writeText(metin)
       .then(() => {
-        setKopya(tur);
-        window.setTimeout(() => setKopya((x) => (x === tur ? "" : x)), 1200);
+        setKopyalandi(true);
+        window.setTimeout(() => setKopyalandi(false), 1200);
       })
       .catch(() => {});
   };
-
   return (
-    <section className={`arac ${a.isError ? "hata" : calisiyor ? "calisiyor" : "bitti"}`}>
-      <button type="button" className="arac-ust" onClick={() => setAcik((v) => !v)} aria-expanded={acik}>
-        <span className="arac-ikon" aria-hidden>
-          {a.isError ? <Close size={11} /> : calisiyor ? <span className="arac-nokta" /> : <Check size={11} />}
-        </span>
-        <span className="arac-ad">{a.name}</span>
-        {ozet && <span className="arac-ozet">{ozet}</span>}
-        <span className="arac-sag">
-          {a.ms != null && (
-            <span className="arac-sure">
-              {a.ms < 1000 ? `${a.ms} ms` : `${(a.ms / 1000).toFixed(1)} ${t("unit.sec")}`}
-            </span>
-          )}
-          <span className="arac-durum">{durum}</span>
-          <ChevronDown size={12} className={`arac-ok ${acik ? "acik" : ""}`} />
-        </span>
-      </button>
-      {acik && (
-        <div className="arac-govde">
-          {args && (
-            <div className="arac-bolum">
-              <div className="arac-bas">
-                <span>{t("tool.request")}</span>
-                <button type="button" onClick={() => kopyala("args", args)}>
-                  {kopya === "args" ? t("md.copied") : t("md.copy")}
-                </button>
-              </div>
-              <pre className="arac-kod">{args}</pre>
-            </div>
-          )}
-          {a.output !== undefined ? (
-            <div className="arac-bolum">
-              <div className="arac-bas">
-                <span>{t("tool.result")}</span>
-                <button type="button" onClick={() => kopyala("out", a.output ?? "")}>
-                  {kopya === "out" ? t("md.copied") : t("md.copy")}
-                </button>
-              </div>
-              <pre className="arac-kod">{a.output || t("tool.empty")}</pre>
-            </div>
-          ) : calisiyor ? (
-            <div className="arac-bolum arac-bekliyor">
-              <span>{t("tool.running")}…</span>
-            </div>
-          ) : null}
-        </div>
-      )}
-    </section>
+    <Button
+      variant="ghost"
+      size="sm"
+      className="h-5 gap-1 rounded-md px-1.5 text-[10px] font-normal text-faint hover:text-text"
+      onClick={kopyala}
+    >
+      {kopyalandi ? <CheckIcon size="xs" /> : <CopyIcon size="xs" />}
+      <span>{kopyalandi ? t("md.copied") : t("md.copy")}</span>
+    </Button>
   );
 });
 
-const AracKartlari = memo(function AracKartlari(props: { araclar: AracKartiVeri[]; t: (k: string) => string }) {
+const AracKarti = memo(function AracKarti(props: { a: AracKartiVeri; t: (k: string) => string }) {
+  const { a, t } = props;
+  const [acik, setAcik] = useState(true);
+  const bitti = a.phase === "done" || (a.phase === undefined && a.output !== undefined);
+  const calisiyor = !a.isError && !bitti;
+  const durum = a.isError ? t("tool.error") : bitti ? t("tool.done") : t("tool.running");
+  const tone: BadgeTone = a.isError ? "danger" : calisiyor ? "accent" : "neutral";
+  const args = aracArgsYazi(a);
+  const ozet = aracArgsOzet(a);
+
+  return (
+    <Card
+      className={cn(
+        "overflow-hidden rounded-xl",
+        a.isError && "border-red-2",
+        calisiyor && "border-border-strong",
+      )}
+    >
+      <button
+        type="button"
+        className="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+        onClick={() => setAcik((v) => !v)}
+        aria-expanded={acik}
+      >
+        <span className="grid size-4 shrink-0 place-items-center text-muted" aria-hidden>
+          {a.isError ? (
+            <XIcon size="xs" className="text-red-3" />
+          ) : calisiyor ? (
+            <Spinner className="size-3.5 text-accent" />
+          ) : (
+            <CheckIcon size="xs" />
+          )}
+        </span>
+        <Text as="span" font="mono" size="xs" weight="semibold" className="shrink-0">
+          {a.name}
+        </Text>
+        {ozet && (
+          <Text as="span" font="mono" size="2xs" tone="faint" className="min-w-0 flex-1 truncate">
+            {ozet}
+          </Text>
+        )}
+        <span className="ml-auto flex shrink-0 items-center gap-2">
+          {a.ms != null && (
+            <Text as="span" font="mono" size="2xs" tone="faint" className="tabular-nums">
+              {a.ms < 1000 ? `${a.ms} ms` : `${(a.ms / 1000).toFixed(1)} ${t("unit.sec")}`}
+            </Text>
+          )}
+          <Badge tone={tone}>{durum}</Badge>
+          <ChevronDownIcon
+            size="xs"
+            className={cn("text-faint transition-transform", acik && "rotate-180")}
+          />
+        </span>
+      </button>
+      {acik && (
+        <div className="flex flex-col gap-3 border-t border-border px-3 pb-3 pt-2.5">
+          {args && (
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+                  {t("tool.request")}
+                </Text>
+                <KopyaDugmesi metin={args} t={t} />
+              </div>
+              <pre className="max-h-44 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-surface-2 p-2.5 font-mono text-[11px] leading-relaxed text-text">
+                {args}
+              </pre>
+            </div>
+          )}
+          {a.output !== undefined ? (
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+                  {t("tool.result")}
+                </Text>
+                <KopyaDugmesi metin={a.output} t={t} />
+              </div>
+              <pre className="max-h-44 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-surface-2 p-2.5 font-mono text-[11px] leading-relaxed text-text">
+                {a.output || t("tool.empty")}
+              </pre>
+            </div>
+          ) : calisiyor ? (
+            <Text as="span" size="xs" tone="muted">
+              {t("tool.running")}…
+            </Text>
+          ) : null}
+        </div>
+      )}
+    </Card>
+  );
+});
+
+const AracKartlari = memo(function AracKartlari(props: {
+  araclar: AracKartiVeri[];
+  t: (k: string) => string;
+}) {
   if (!props.araclar.length) return null;
   return (
-    <div className="araclar">
+    <div className="mb-3 flex flex-col gap-1.5">
       {props.araclar.map((a, i) => (
         <AracKarti key={a.id || `${i}-${a.name}`} a={a} t={props.t} />
       ))}
@@ -177,7 +250,7 @@ const AracKartlari = memo(function AracKartlari(props: { araclar: AracKartiVeri[
   );
 });
 
-/** tek mesaj satiri — memoized: akis sirasinda eski mesajlar (ve markdown'lari) yeniden cizilmez */
+/** tek mesaj satiri - memoized: akis sirasinda eski mesajlar (ve markdown'lari) yeniden cizilmez */
 const MesajSatir = memo(function MesajSatir(props: {
   m: Mesaj;
   index: number;
@@ -201,58 +274,102 @@ const MesajSatir = memo(function MesajSatir(props: {
       .catch(() => {});
   };
   const bekliyor = !yazi && !medya.length;
-  const kullanici = m.role === "user";
+
+  if (m.role === "user") {
+    return (
+      <div className="flex justify-end">
+        <div className="max-w-[78%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md border border-border bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-text">
+          {yazi || <span className="italic text-faint">{t("msg.empty")}</span>}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className={`msg ${kullanici ? "kullanici" : "asistan"}`}>
-      {!kullanici && (m.meta?.model || m.meta?.ms != null) && (
-        <div className="msg-ust">
-          <span className="msg-marka">{t("msg.model")}</span>
-          {m.meta?.model && <span className="msg-model">{kisa(m.meta.model)}</span>}
+    <article className="group flex min-w-0 flex-col gap-1.5">
+      {(m.meta?.model || m.meta?.ms != null) && (
+        <div className="flex min-w-0 items-center gap-2">
+          <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="muted" className="shrink-0 uppercase">
+            {t("msg.model")}
+          </Text>
+          {m.meta?.model && (
+            <Text as="span" size="2xs" font="mono" tone="faint" className="min-w-0 truncate">
+              {kisa(m.meta.model)}
+            </Text>
+          )}
           {m.meta?.ms != null && (
-            <span className="msg-sure">
+            <Text as="span" size="2xs" font="mono" tone="faint" className="ml-auto shrink-0 tabular-nums">
               {(m.meta.ms / 1000).toFixed(1)} {t("unit.sec")}
-            </span>
+            </Text>
           )}
         </div>
       )}
-      <div className="msg-govde">
+      <div className="flex min-w-0 flex-col">
         {medya.length > 0 && (
-          <div className="msg-medya">
+          <div className="mb-2 flex flex-wrap gap-1.5">
             {medya.map((b, i) => {
-              if (b.type === "image") return <img key={i} src={b.url} alt={t("attach.image")} className="msg-resim" />;
-              if (b.type === "video") return <video key={i} src={b.url} controls className="msg-video" />;
-              if (b.type === "audio") return <audio key={i} src={b.url} controls className="msg-ses" />;
+              if (b.type === "image") {
+                return (
+                  <img
+                    key={i}
+                    src={b.url}
+                    alt={t("attach.image")}
+                    className="block max-h-[180px] max-w-[220px] rounded-xl border border-border-strong"
+                  />
+                );
+              }
+              if (b.type === "video") return <video key={i} src={b.url} controls className="block max-w-[280px] rounded-xl" />;
+              if (b.type === "audio") return <audio key={i} src={b.url} controls className="max-w-[260px]" />;
               return null;
             })}
           </div>
         )}
-        {!kullanici && m.meta?.tools && m.meta.tools.length > 0 && <AracKartlari araclar={m.meta.tools} t={t} />}
-        {yazi ? kullanici ? <div className="msg-metin">{yazi}</div> : <Markdown text={yazi} t={t} /> : null}
-        {bekliyor && <span className="msg-bos">{t("msg.empty")}</span>}
+        {m.meta?.tools && m.meta.tools.length > 0 && <AracKartlari araclar={m.meta.tools} t={t} />}
+        {yazi ? (
+          <Markdown text={yazi} t={t} />
+        ) : bekliyor ? (
+          <Text as="span" size="sm" tone="faint" className="italic">
+            {t("msg.empty")}
+          </Text>
+        ) : null}
       </div>
-      {!kullanici && (
-        <div className="msg-eylem">
-          {yazi && (
-            <button type="button" onClick={kopyala} title={t("msg.copy")}>
-              <Copy size={11} />
-              <span>{kopyalandi ? t("md.copied") : t("msg.copy")}</span>
-            </button>
-          )}
-          {props.sonMu && !props.mesgul && (
-            <button type="button" onClick={() => props.onRetry(index)} title={t("msg.retry")}>
-              <RotateCw size={11} />
-              <span>{t("msg.retry")}</span>
-            </button>
-          )}
-          {m.meta && (
-            <button type="button" className="why-btn" onClick={() => props.onWhy(index)}>
-              {t("why.button")}
-            </button>
-          )}
-        </div>
-      )}
-    </div>
+      <div className="flex items-center gap-0.5 opacity-70 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+        {yazi && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-6 gap-1 px-1.5 text-[10.5px] font-normal text-faint hover:text-text"
+            onClick={kopyala}
+            title={t("msg.copy")}
+          >
+            {kopyalandi ? <CheckIcon size="xs" /> : <CopyIcon size="xs" />}
+            <span>{kopyalandi ? t("md.copied") : t("msg.copy")}</span>
+          </Button>
+        )}
+        {props.sonMu && !props.mesgul && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-6 gap-1 px-1.5 text-[10.5px] font-normal text-faint hover:text-text"
+            onClick={() => props.onRetry(index)}
+            title={t("msg.retry")}
+          >
+            <RotateCwIcon size="xs" />
+            <span>{t("msg.retry")}</span>
+          </Button>
+        )}
+        {m.meta && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-6 px-1.5 text-[10.5px] font-normal text-faint hover:text-text"
+            onClick={() => props.onWhy(index)}
+          >
+            {t("why.button")}
+          </Button>
+        )}
+      </div>
+    </article>
   );
 });
 
@@ -264,81 +381,40 @@ function ModelSec(props: {
 }) {
   const { value, modeller, t } = props;
   const [acik, setAcik] = useState(false);
-  const ref = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!acik) return;
-    const dinle = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setAcik(false);
-    };
-    const tus = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setAcik(false);
-    };
-    document.addEventListener("mousedown", dinle);
-    document.addEventListener("keydown", tus);
-    return () => {
-      document.removeEventListener("mousedown", dinle);
-      document.removeEventListener("keydown", tus);
-    };
-  }, [acik]);
-
   const oto = !value || value === "auto";
   const etiket = oto ? t("models.auto") : kisa(value);
 
   return (
-    <div className="chat-model" ref={ref}>
-      <button
-        type="button"
-        className={`chat-model-btn ${acik ? "acik" : ""}`}
-        onClick={() => setAcik((v) => !v)}
-        title={t("cmd.model")}
-        aria-haspopup="listbox"
-        aria-expanded={acik}
-      >
-        <span className="chat-model-ad">{etiket}</span>
-        <ChevronDown size={12} className={acik ? "acik" : ""} />
-      </button>
-      {acik && (
-        <div className="chat-model-menu" role="listbox" aria-label={t("cmd.model")}>
-          <div className="chat-model-menu-ust">{t("cmd.model")}</div>
-          <button
-            type="button"
-            role="option"
-            aria-selected={oto}
-            className={`chat-model-opt ${oto ? "on" : ""}`}
-            title={t("models.autoHint")}
-            onClick={() => {
-              props.onChange("auto");
-              setAcik(false);
-            }}
+    <Menu open={acik} onOpenChange={setAcik}>
+      <MenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="max-w-[280px] gap-1 px-2 text-[11.5px] font-normal text-muted hover:text-text"
+          title={t("cmd.model")}
+        >
+          <span className="min-w-0 truncate">{etiket}</span>
+          <ChevronDownIcon size="xs" className={cn("shrink-0 transition-transform", acik && "rotate-180")} />
+        </Button>
+      </MenuTrigger>
+      <MenuContent side="top" align="start" className="max-h-72 w-72 overflow-y-auto">
+        <MenuLabel>{t("cmd.model")}</MenuLabel>
+        <MenuItem selected={oto} onSelect={() => props.onChange("auto")} title={t("models.autoHint")}>
+          {t("models.auto")}
+        </MenuItem>
+        {modeller.map((m) => (
+          <MenuItem
+            key={m.ref}
+            selected={value === m.ref}
+            description={m.provider}
+            onSelect={() => props.onChange(m.ref)}
+            title={m.ref}
           >
-            <span className="chat-model-opt-ad">{t("models.auto")}</span>
-            {oto && <Check size={12} />}
-          </button>
-          {modeller.map((m) => {
-            const on = value === m.ref;
-            return (
-              <button
-                key={m.ref}
-                type="button"
-                role="option"
-                aria-selected={on}
-                className={`chat-model-opt ${on ? "on" : ""}`}
-                title={m.ref}
-                onClick={() => {
-                  props.onChange(m.ref);
-                  setAcik(false);
-                }}
-              >
-                <span className="chat-model-opt-ad">{m.native}</span>
-                <small>{m.provider}</small>
-                {on && <Check size={12} />}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
+            {m.native}
+          </MenuItem>
+        ))}
+      </MenuContent>
+    </Menu>
   );
 }
 
@@ -352,7 +428,7 @@ export function ChatPane(props: {
   onOpenSite: (url: string) => void;
   threads?: ThreadSatir[];
   onOpenThread?: (id: string) => void;
-  onQuick?: (k: "browser" | "terminal" | "files") => void;
+  onQuick?: (k: "ide" | "studio" | "browser") => void;
   onThread: (id: string) => void;
   onThreads: () => void;
   onPick: (ref: string) => void;
@@ -378,7 +454,14 @@ export function ChatPane(props: {
   const gonderiliyorRef = useRef(false);
 
   // akis tamponu (state'i her token'da degil, kare basina bir kez guncelle)
-  const akisRef = useRef<{ metin: string; arac: string; bas: number; model: string; araclar: AracGorunum[]; meta?: CevapMeta } | null>(null);
+  const akisRef = useRef<{
+    metin: string;
+    arac: string;
+    bas: number;
+    model: string;
+    araclar: AracGorunum[];
+    meta?: CevapMeta;
+  } | null>(null);
   const rafRef = useRef(0);
   const yapistiRef = useRef(true);
   const mesajlarRef = useRef(mesajlar);
@@ -395,10 +478,18 @@ export function ChatPane(props: {
       rafRef.current = 0;
       const a = akisRef.current;
       if (!a) return;
-      setAkisDurum({ metin: a.metin, arac: a.arac, bas: a.bas, model: a.model, araclar: a.araclar.map((x) => ({ ...x })) });
+      setAkisDurum({
+        metin: a.metin,
+        arac: a.arac,
+        bas: a.bas,
+        model: a.model,
+        araclar: a.araclar.map((x) => ({ ...x })),
+      });
     });
   }, []);
-  useEffect(() => () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); }, []);
+  useEffect(() => () => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+  }, []);
 
   // --- thread yukleme
   useEffect(() => {
@@ -545,7 +636,14 @@ export function ChatPane(props: {
             const ad = ev.name ?? `araç ${evIndex}`;
             let x = bulAktif();
             if (!x) {
-              x = { key: `${a.araclar.length}-${evIndex}`, index: evIndex, id: evId ?? "", name: ad, argsText: "", phase: "streaming" };
+              x = {
+                key: `${a.araclar.length}-${evIndex}`,
+                index: evIndex,
+                id: evId ?? "",
+                name: ad,
+                argsText: "",
+                phase: "streaming",
+              };
               a.araclar.push(x);
             } else {
               if (evId) x.id = evId;
@@ -568,7 +666,14 @@ export function ChatPane(props: {
           } else if (ev.phase === "result") {
             let x = bulAktif() ?? (evId ? a.araclar.find((y) => y.phase === "done" && y.id === evId) : undefined);
             if (!x) {
-              x = { key: `${a.araclar.length}-${evIndex}`, index: evIndex, id: evId ?? "", name: ev.name ?? `araç ${evIndex}`, argsText: "", phase: "done" };
+              x = {
+                key: `${a.araclar.length}-${evIndex}`,
+                index: evIndex,
+                id: evId ?? "",
+                name: ev.name ?? `araç ${evIndex}`,
+                argsText: "",
+                phase: "done",
+              };
               a.araclar.push(x);
             }
             if (evId) x.id = evId;
@@ -609,7 +714,10 @@ export function ChatPane(props: {
       const m = `${t("msg.error")}: ${(e as Error).message}`;
       const canliAraclar = aracOzetleri(akisRef.current?.araclar ?? []);
       const hataMeta: CevapMeta | undefined = canliAraclar.length ? { tools: canliAraclar } : undefined;
-      setMesajlar((g) => [...g, { role: "assistant", content: [{ type: "text", text: m }], ...(hataMeta ? { meta: hataMeta } : {}) }]);
+      setMesajlar((g) => [
+        ...g,
+        { role: "assistant", content: [{ type: "text", text: m }], ...(hataMeta ? { meta: hataMeta } : {}) },
+      ]);
       propsRef.current.onEvent(m);
     } finally {
       if (rafRef.current) {
@@ -669,20 +777,169 @@ export function ChatPane(props: {
   const ev = !threadId || mesajlar.length === 0;
   const akisVar = Boolean(akisDurum);
 
-  return (
-    <main className={`sohbet ${ev ? "ev" : ""}`}>
-      {ev && (
-        <div className="ev-ic">
-          <div className="ev-bas">
-            <span className="ev-eyebrow">{t("msg.model")}</span>
-            <div className="ev-selam">{selam}</div>
-            <p className="ev-not">{t("home.hint")}</p>
+  const composer = (
+    <form
+      className={cn("w-full", ev ? "mt-5" : "px-6 pb-4 pt-2")}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void gonder();
+      }}
+    >
+      <div className="mx-auto w-full max-w-[760px] rounded-2xl border border-border-strong bg-surface transition-colors focus-within:border-accent">
+        <Textarea
+          ref={girdiRef}
+          rows={1}
+          value={girdi}
+          placeholder={t("composer.placeholder")}
+          onChange={(e) => setGirdi(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              void gonder();
+            }
+          }}
+          className={cn(
+            "min-h-0 resize-none border-0 bg-transparent px-4 pb-1 pt-3.5 text-sm leading-relaxed text-text placeholder:text-faint focus:border-transparent focus-visible:outline-none",
+            ev && "min-h-[52px] pt-4",
+          )}
+        />
+        <div className="flex min-w-0 items-center gap-2 px-2.5 pb-2.5 pt-1">
+          <ModelSec value={props.ayar.model || "auto"} modeller={props.modeller} t={t} onChange={props.onModel} />
+          <span className="flex-1" />
+          <Text as="span" size="2xs" tone="faint" className="hidden min-w-0 truncate sm:block">
+            {t("composer.enter")}
+          </Text>
+          <IconButton
+            type="submit"
+            variant="primary"
+            size="md"
+            label={t("composer.send")}
+            loading={mesgul}
+            disabled={mesgul || !girdi.trim()}
+            className="size-8 shrink-0"
+          >
+            <SendIcon size="sm" />
+          </IconButton>
+        </div>
+      </div>
+    </form>
+  );
+
+  if (ev) {
+    return (
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-bg">
+        <div className="m-auto flex w-full max-w-[808px] flex-col items-center self-center px-6 py-7">
+          <div className="flex w-full max-w-[760px] flex-col items-center text-center">
+            <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+              {t("msg.model")}
+            </Text>
+            <Text as="h1" font="serif" size="3xl" weight="medium" tracking="tight" leading="tight" className="mt-1.5">
+              {selam}
+            </Text>
+            <Text as="p" size="xs" tone="muted" className="mt-1">
+              {t("home.hint")}
+            </Text>
+          </div>
+
+          {composer}
+
+          <div className="mt-4 flex w-full max-w-[760px] flex-col gap-5">
+            <div className="flex flex-wrap justify-center gap-1.5">
+              {[1, 2, 3].map((i) => (
+                <Button
+                  key={i}
+                  variant="outline"
+                  size="sm"
+                  className="h-7 rounded-full px-3 text-[11px] font-normal text-muted hover:text-text"
+                  onClick={() => {
+                    setGirdi(t(`scenario.${i}.prompt`));
+                    girdiRef.current?.focus();
+                  }}
+                >
+                  {t(`scenario.${i}.ad`)}
+                </Button>
+              ))}
+            </div>
+
+            {(props.onQuick || (props.threads?.length ?? 0) > 0) && (
+              <div className="grid w-full grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
+                {props.onQuick && (
+                  <section className="flex min-w-0 flex-col gap-1">
+                    <Text as="h2" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="mb-0.5 uppercase">
+                      {t("home.apps")}
+                    </Text>
+                    {(["ide", "studio", "browser"] as const).map((k) => (
+                      <Button
+                        key={k}
+                        variant="ghost"
+                        size="md"
+                        className="h-9 w-full justify-start gap-2 rounded-lg px-2 text-xs font-normal text-text"
+                        onClick={() => props.onQuick?.(k)}
+                      >
+                        {k === "ide" ? (
+                          <CodeIcon size="sm" className="text-faint" />
+                        ) : k === "studio" ? (
+                          <PaletteIcon size="sm" className="text-faint" />
+                        ) : (
+                          <GlobeIcon size="sm" className="text-faint" />
+                        )}
+                        <span>{t(`tab.${k}`)}</span>
+                      </Button>
+                    ))}
+                  </section>
+                )}
+                {(props.threads?.length ?? 0) > 0 && (
+                  <section className="flex min-w-0 flex-col gap-1">
+                    <Text as="h2" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="mb-0.5 uppercase">
+                      {t("home.recent")}
+                    </Text>
+                    {props.threads!.slice(0, 4).map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        className="flex w-full flex-col items-start gap-0.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        onClick={() => props.onOpenThread?.(o.id)}
+                      >
+                        <Text as="span" size="xs" className="max-w-full truncate">
+                          {o.title || t("session.untitled")}
+                        </Text>
+                        <Text as="span" size="2xs" font="mono" tone="faint" className="max-w-full truncate">
+                          {o.count} {t("status.messages")} · {new Date(o.updatedAt).toLocaleDateString()}
+                        </Text>
+                      </button>
+                    ))}
+                  </section>
+                )}
+              </div>
+            )}
+
+            {props.gezinti.length > 0 && (
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {props.gezinti.map((g) => (
+                  <Button
+                    key={g.url}
+                    variant="outline"
+                    size="sm"
+                    className="h-6 max-w-[220px] gap-1 rounded-full px-2.5 text-[10.5px] font-normal text-muted hover:text-text"
+                    onClick={() => props.onOpenSite(g.url)}
+                    title={g.url}
+                  >
+                    <GlobeIcon size="xs" className="shrink-0" />
+                    <span className="truncate">{g.ad}</span>
+                  </Button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
-      )}
+      </main>
+    );
+  }
 
-      {!ev && (
-        <div className="mesajlar" ref={sonRef} onScroll={kaydirma}>
+  return (
+    <main className="relative grid min-h-0 min-w-0 flex-1 grid-rows-[1fr_auto] bg-bg">
+      <div ref={sonRef} onScroll={kaydirma} className="min-h-0 overflow-y-auto px-6 py-7">
+        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-7">
           {mesajlar.map((m, i) => (
             <MesajSatir
               key={i}
@@ -696,159 +953,57 @@ export function ChatPane(props: {
             />
           ))}
           {akisDurum && (
-            <div className="msg asistan akis">
-              <div className="msg-ust">
-                <span className="msg-marka">{t("msg.model")}</span>
-                {akisDurum.model && <span className="msg-model">{kisa(akisDurum.model)}</span>}
-                <span className="msg-sure">
+            <article className="flex min-w-0 flex-col gap-1.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="muted" className="shrink-0 uppercase">
+                  {t("msg.model")}
+                </Text>
+                {akisDurum.model && (
+                  <Text as="span" size="2xs" font="mono" tone="faint" className="min-w-0 truncate">
+                    {kisa(akisDurum.model)}
+                  </Text>
+                )}
+                <Text as="span" size="2xs" font="mono" tone="faint" className="ml-auto shrink-0 tabular-nums">
                   {gecen} {t("unit.sec")}
-                </span>
+                </Text>
               </div>
-              <div className="msg-govde">
+              <div className="flex min-w-0 flex-col">
                 {akisDurum.araclar.length > 0 && <AracKartlari araclar={akisDurum.araclar} t={t} />}
                 {akisDurum.metin ? (
-                  <div className="md akis-metin">
+                  <Prose font="serif" className="whitespace-pre-wrap break-words text-base leading-[1.7]">
                     {akisDurum.metin}
-                    <span className="imlec" aria-hidden />
-                  </div>
+                    <span
+                      className="ml-0.5 inline-block h-4 w-0.5 translate-y-0.5 rounded-full bg-text motion-safe:animate-pulse"
+                      aria-hidden
+                    />
+                  </Prose>
                 ) : (
-                  <div className="akis-bekle">
-                    <span className="akis-noktalar" aria-hidden>
-                      <i />
-                      <i />
-                      <i />
-                    </span>
-                    <span>{akisDurum.arac || `${t("status.thinking")}…`}</span>
+                  <div className="flex items-center gap-2.5 py-0.5">
+                    <Spinner className="size-3.5 text-accent" />
+                    <Text as="span" size="xs" tone="muted">
+                      {akisDurum.arac || `${t("status.thinking")}…`}
+                    </Text>
                   </div>
                 )}
               </div>
-            </div>
+            </article>
           )}
         </div>
+      </div>
+
+      {!asagida && (
+        <IconButton
+          label={t("msg.latest")}
+          size="md"
+          variant="outline"
+          className="absolute bottom-28 left-1/2 z-10 -translate-x-1/2 rounded-full"
+          onClick={enAlta}
+        >
+          <ChevronDownIcon size="sm" />
+        </IconButton>
       )}
 
-      {!ev && !asagida && (
-        <button type="button" className="mesaj-asagi" title={t("msg.latest")} aria-label={t("msg.latest")} onClick={enAlta}>
-          <ChevronDown size={14} />
-        </button>
-      )}
-
-      <form
-        className={`yaz ${ev ? "buyuk" : ""}`}
-        onSubmit={(e) => {
-          e.preventDefault();
-          void gonder();
-        }}
-      >
-        <div className="yaz-kutu">
-          <textarea
-            ref={girdiRef}
-            className="girdi-alani"
-            rows={1}
-            value={girdi}
-            placeholder={t("composer.placeholder")}
-            onChange={(e) => setGirdi(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void gonder();
-              }
-            }}
-          />
-
-          <div className="yaz-alt">
-            <ModelSec value={props.ayar.model || "auto"} modeller={props.modeller} t={t} onChange={props.onModel} />
-            <span className="esnek" />
-            <span className="yaz-ipucu">{t("composer.enter")}</span>
-            <button
-              className={`gonder ${mesgul ? "calisiyor" : ""}`}
-              type="submit"
-              title={t("composer.send")}
-              aria-label={t("composer.send")}
-              disabled={mesgul || !girdi.trim()}
-            >
-              {mesgul ? (
-                <span className="bekle">
-                  <span className="nokta-nabiz" />
-                  {gecen}
-                </span>
-              ) : (
-                <Send size={14} />
-              )}
-            </button>
-          </div>
-        </div>
-      </form>
-
-      {ev && (
-        <div className="ev-alt">
-          <div className="ev-kisa">
-            {[1, 2, 3].map((i) => (
-              <button
-                key={i}
-                type="button"
-                className="ev-chip"
-                onClick={() => {
-                  setGirdi(t(`scenario.${i}.prompt`));
-                  girdiRef.current?.focus();
-                }}
-              >
-                {t(`scenario.${i}.ad`)}
-              </button>
-            ))}
-          </div>
-
-          {(props.onQuick || (props.threads?.length ?? 0) > 0) && (
-            <div className="ev-pano">
-              {props.onQuick && (
-                <section className="ev-bolum">
-                  <h2>{t("home.apps")}</h2>
-                  <div className="ev-hizli">
-                    {(["browser", "terminal", "files"] as const).map((k) => (
-                      <button key={k} type="button" onClick={() => props.onQuick?.(k)}>
-                        {k === "browser" ? <Globe size={13} /> : k === "terminal" ? <TerminalIcon size={13} /> : <FolderIcon size={13} />}
-                        <span>{t(`tab.${k}`)}</span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              )}
-              {(props.threads?.length ?? 0) > 0 && (
-                <section className="ev-bolum">
-                  <h2>{t("home.recent")}</h2>
-                  <div className="ev-oturumlar">
-                    {props.threads!.slice(0, 4).map((o) => (
-                      <button key={o.id} type="button" onClick={() => props.onOpenThread?.(o.id)}>
-                        <span>{o.title || t("session.untitled")}</span>
-                        <small>
-                          {o.count} {t("status.messages")} · {new Date(o.updatedAt).toLocaleDateString()}
-                        </small>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              )}
-            </div>
-          )}
-
-          {props.gezinti.length > 0 && (
-            <div className="ev-siteler">
-              {props.gezinti.map((g) => (
-                <button
-                  key={g.url}
-                  type="button"
-                  className="ev-site"
-                  onClick={() => props.onOpenSite(g.url)}
-                  title={g.url}
-                >
-                  <Globe size={11} />
-                  <span>{g.ad}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      {composer}
     </main>
   );
 }

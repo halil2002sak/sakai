@@ -1668,13 +1668,28 @@ body,
 /* --- kabuk: baslik markasi, durum cubugu --- */
 
 .kelime-logo {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: currentColor;
+}
+.kelime-isaret {
   display: block;
   flex: none;
-  aspect-ratio: 400 / 140;
+  aspect-ratio: 1 / 1;
   background-color: currentColor;
   -webkit-mask: url("/logo.svg") center / contain no-repeat;
   mask: url("/logo.svg") center / contain no-repeat;
-}.baslik-marka {
+}
+.kelime-yazi {
+  display: block;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  transform: translateY(-1px);
+}
+.baslik-marka {
     @apply flex items-center border-0 bg-transparent text-[var(--text)] cursor-pointer;
     padding: 0 16px;
     border-right: 1px solid var(--line);

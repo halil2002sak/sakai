@@ -1,7 +1,5 @@
-// terminal.tsx - ConPTY uzerinden gercek kabuk + xterm gorunumu
 import { useEffect, useRef, useState } from "react";
-
-import { Btn } from "./ui";
+import { Button } from "monocolor/react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { winApi } from "./win";
@@ -16,6 +14,8 @@ export function TerminalView(props: {
   shell: string;
   nesil: number;
   aktif: boolean;
+  cwd?: string;
+  onReady?: (gonder: (data: string) => void) => void;
   onRestart: () => void;
   t: (k: string) => string;
 }) {
@@ -58,7 +58,7 @@ export function TerminalView(props: {
     termRef.current = term;
     fitRef.current = fit;
 
-    api.term.create(oturum, term.cols, term.rows, props.shell);
+    api.term.create(oturum, term.cols, term.rows, props.shell, props.cwd);
     const offData = api.term.onData((id, data) => {
       if (id === oturum) term.write(data);
     });
@@ -70,18 +70,28 @@ export function TerminalView(props: {
     const yaz = term.onData((data) => api.term.input(oturum, data));
     const boyut = term.onResize(({ cols, rows }) => api.term.resize(oturum, cols, rows));
 
-    const ro = new ResizeObserver(() => {
-      try {
-        fit.fit();
-      } catch {
-        /* kucuk gecis */
+    const disKomut = (e: Event) => {
+      const det = (e as CustomEvent<{ id?: string; data?: string }>).detail;
+      if (det?.id === props.id && typeof det.data === "string") {
+        api.term.input(oturum, det.data);
+        term.focus();
       }
+    };
+    window.addEventListener("sakai:terminal-input", disKomut);
+    props.onReady?.((data: string) => {
+      api.term.input(oturum, data);
+      term.focus();
+    });
+
+    const ro = new ResizeObserver(() => {
+      try { fit.fit(); } catch { /* kucuk gecis */ }
     });
     ro.observe(kap);
     term.focus();
 
     return () => {
       ro.disconnect();
+      window.removeEventListener("sakai:terminal-input", disKomut);
       boyut.dispose();
       yaz.dispose();
       offData();
@@ -90,27 +100,26 @@ export function TerminalView(props: {
       term.dispose();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.id, props.shell, props.nesil]);
+  }, [props.id, props.shell, props.nesil, props.cwd]);
 
   useEffect(() => {
     if (!props.aktif) return;
-    try {
-      fitRef.current?.fit();
-    } catch {
-      /* kucuk gecis */
-    }
+    try { fitRef.current?.fit(); } catch { /* kucuk gecis */ }
     termRef.current?.focus();
-  }, [props.aktif]);
+  }, [props.aktif, props.shell]);
 
   return (
-    <div className="terminal-govde">
-      <div className="terminal-kap" ref={kapRef} />
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        ref={kapRef}
+        className="min-h-0 flex-1 overflow-hidden bg-bg px-3 pb-2 pt-2.5 [&_.xterm]:h-full"
+      />
       {cikti !== null && (
-        <div className="terminal-alt">
+        <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2.5 rounded-lg border border-border-strong bg-surface-2 px-3 py-2 text-[11.5px] text-muted">
           <span>{props.t("terminal.exited")}</span>
-          <Btn onClick={props.onRestart}>
+          <Button variant="outline" size="sm" onClick={props.onRestart}>
             {props.t("terminal.restart")}
-          </Btn>
+          </Button>
         </div>
       )}
     </div>

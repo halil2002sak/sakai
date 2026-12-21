@@ -17,27 +17,16 @@ import {
 } from "./api";
 import { ceviri, type Dil } from "./i18n";
 import {
-  Check,
-  ChevronDown,
-  ChatIcon,
-  Close,
-  FileIcon,
-  Globe,
-  HomeIcon,
+  Badge,
+  cn,
+  IconButton,
   InfoIcon,
-  LogIcon,
-  Minus,
-  More,
-  PanelIcon,
-  Plug,
-  Plus,
-  RotateCw,
-  Settings as SettingsIcon,
-  Square,
-  TerminalIcon,
-  UserIcon,
-  Wordmark,
-} from "./icons";
+  PanelLeftIcon,
+  PlusIcon,
+  Text,
+  XIcon,
+} from "monocolor/react";
+import { Wordmark } from "./icons";
 import { ModelsPanel } from "./models";
 import { EnginePanel } from "./engine";
 import { Palette, type Komut } from "./palette";
@@ -50,15 +39,16 @@ import { ChatPane } from "./chat";
 import { SessionsPanel } from "./sessions";
 import { LogsView } from "./logs";
 import { ApiView } from "./api-view";
-import { TerminalView } from "./terminal";
-import { FilesView } from "./files";
-import { Editor } from "./geometri4/Editor";
+import { IdeView } from "./ide";
+import { ideOlayGonder } from "./ide-bus";
+import { StudioView } from "./studio";
+import { studioUzakUygula } from "./studio-state";
+import { HomeView } from "./home";
 import { devYakala } from "./devmode";
 import { wasmHazirla } from "./geometri4/core/wasm";
-import { BoardShell, ConsoleShell, ChatShell, ExploreShell, CanvasShell } from "./shell/layout";
+import { BoardShell, ConsoleShell, ChatShell, ExploreShell } from "./shell/layout";
 import { SAKAI_BILGI } from "./knowledge";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
-import { IconBtn } from "./ui";
 import { winApi, type ShellDef } from "./win";
 import { type Sekme, type Oturum, type Gezinti } from "./shell/types";
 import { oku, yaz, saat, kimlik, adOf } from "./shell/storage";
@@ -231,7 +221,7 @@ export function App() {
     if (root) void appsApi.workspace(gateway, root).catch(() => {});
   }, [gateway]);
 
-  // uygulama komut kutusu: LLM browser_open cagirinca Sakai Browser sekmesi ac
+  // uygulama komut kutusu: AI Chat'in uygulama mudahalelerini (browser, IDE, Studio, terminal) uygula
   useEffect(() => {
     if (!ai) return;
     let iptal = false;
@@ -245,13 +235,52 @@ export function App() {
             if (varOlan) setAktifSekme(varOlan.id);
             else siteAc(it.url);
             olay(`app: browser ${it.url}`);
+          } else if (it.action === "app.open" && it.app) {
+            const u = it.app;
+            if (u === "home") {
+              const v = sekmeler.find((s) => s.kind === "home");
+              if (v) setAktifSekme(v.id);
+              else sekmeAc("home");
+            } else if (u === "chat") {
+              const son = [...sekmeler].reverse().find((s) => s.kind === "chat");
+              if (son) setAktifSekme(son.id);
+              else if (ai) sekmeAc("chat");
+            } else if (u === "ide") {
+              sekmeAc("ide");
+              if (it.path) ideOlayGonder({ tip: "open", path: it.path, line: it.line });
+              else ideOlayGonder({ tip: "refresh" });
+              if (it.command) ideOlayGonder({ tip: "command", command: it.command });
+            } else if (u === "studio") {
+              sekmeAc("studio");
+            } else if (u === "browser") {
+              if (it.url && /^https?:\/\//i.test(it.url)) {
+                const v = sekmeler.find((s) => s.kind === "browser" && s.url === it.url);
+                if (v) setAktifSekme(v.id);
+                else siteAc(it.url);
+              } else {
+                const v = sekmeler.find((s) => s.kind === "browser");
+                if (v) setAktifSekme(v.id);
+                else sekmeAc("browser");
+              }
+            } else if (u === "settings") {
+              ayarAc("general");
+            }
+            olay(`app: open ${u}${it.path ? ` ${it.path}` : ""}`);
+          } else if (it.action === "ide.command" && it.command) {
+            sekmeAc("ide");
+            ideOlayGonder({ tip: "command", command: it.command });
+            olay(`app: ide terminal ${it.command}`);
+          } else if (it.action === "studio.apply" && it.data) {
+            studioUzakUygula(it.data);
+            olay("app: studio guncellendi");
           }
         }
       } catch {
         /* gateway kapali olabilir */
       }
     };
-    const z = setInterval(() => void calis(), 2000);
+    const z = setInterval(() => void calis(), 1500);
+    void calis();
     return () => {
       iptal = true;
       clearInterval(z);
@@ -287,8 +316,7 @@ export function App() {
     if (v) return;
     setSekmeler((l) => {
       const kalan = l.filter((s) => s.kind !== "chat" && s.kind !== "logs");
-      // AI kapali: chat/sessions/logs sekmeleri kapanir; bos chat (ev) kalir
-      const son: Sekme[] = [{ id: "home", kind: "chat", threadId: "" }, ...kalan];
+      const son: Sekme[] = kalan.length ? kalan : [{ id: "home", kind: "home" }];
       setAktifSekme((aktif) => (son.some((s) => s.id === aktif) ? aktif : son[0]!.id));
       return son;
     });
@@ -368,7 +396,7 @@ export function App() {
     if (!etkilenen) return;
     const kalan = sekmeler.filter((s) => !(s.kind === "chat" && s.threadId === id));
     if (!kalan.length) {
-      const yeni: Sekme = { id: `chat-${kimlik()}`, kind: "chat", threadId: "" };
+      const yeni: Sekme = { id: "home", kind: "home" };
       setSekmeler([yeni]);
       setAktifSekme(yeni.id);
     } else {
@@ -418,22 +446,6 @@ export function App() {
     olay(`gateway: ${temiz}`);
   }
 
-  // SVG Editör sekmesindeki komutlar (window.__geoCommands) — tek Ctrl+K paletinde birleşir
-  const [geoKomutlar, setGeoKomutlar] = useState<Komut[]>([]);
-  useEffect(() => {
-    const al = () => {
-      const list = (window as unknown as { __geoCommands?: { id: string; label: string; hint?: string; run: () => void }[] }).__geoCommands ?? [];
-      setGeoKomutlar(list.map((c) => ({ id: `geo-${c.id}`, label: c.label, hint: c.hint, run: c.run })));
-    };
-    al();
-    const t1 = setInterval(al, 500);
-    return () => clearInterval(t1);
-  }, []);
-  useEffect(() => {
-    (window as unknown as { __geoOpenPalette?: () => void }).__geoOpenPalette = () => setPaletAcik(true);
-    return () => { delete (window as unknown as { __geoOpenPalette?: () => void }).__geoOpenPalette; };
-  }, []);
-
   const komutlar: Komut[] = useMemo(() => {
     const liste = buildCommands({
       t, dil, model, models: modeller,
@@ -451,36 +463,7 @@ export function App() {
   const aktif = sekmeler.find((s) => s.id === aktifSekme) ?? sekmeler[0]!;
   const aktifThreadId = aktif.kind === "chat" ? aktif.threadId : "";
 
-  function sekmeAd(s: Sekme): string {
-    if (s.kind === "chat") {
-      if (!s.threadId) return t("tab.chat");
-      const th = threads.find((x) => x.id === s.threadId);
-      return th?.title || t("session.untitled");
-    }
-    if (s.kind === "settings") return t("tab.settings");
-    if (s.kind === "logs") return t("tab.logs");
-    if (s.kind === "terminal") return t("tab.terminal");
-    if (s.kind === "files") return t("tab.files");
-    if (s.kind === "svg") return t("tab.svg");
-    if (s.url) {
-      try {
-        return new URL(s.url).host.replace(/^www\./, "");
-      } catch {
-        return s.url.slice(0, 30);
-      }
-    }
-    return t("tab.browser");
-  }
-
-  function sekmeIkon(s: Sekme) {
-    if (s.kind === "chat") return <ChatIcon size={12} />;
-    if (s.kind === "browser") return <Globe size={12} />;
-    if (s.kind === "logs") return <LogIcon size={12} />;
-    if (s.kind === "terminal") return <TerminalIcon size={12} />;
-    if (s.kind === "files") return <FileIcon size={12} />;
-    if (s.kind === "svg") return <FileIcon size={12} />;
-    return <SettingsIcon size={12} />;
-  }
+  const chatTabs = sekmeler.filter((x): x is Extract<Sekme, { kind: "chat" }> => x.kind === "chat");
 
   const etkinModel = model === "auto" || modeller.some((m) => m.ref === model) ? model : "auto";
   const ayar = {
@@ -490,346 +473,389 @@ export function App() {
   };
 
   return (
-    <div className="uygulama">
-      <header className="baslik">
+    <div className="relative grid h-screen grid-cols-1 grid-rows-[48px_1fr_32px] bg-bg text-text">
+      <header className="baslik flex min-w-0 items-stretch border-b border-border bg-surface">
         <button
           type="button"
-          className="baslik-marka"
+          className="flex items-center border-r border-border px-4 text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
           title={t("home.title")}
-          onClick={() => { const son = [...sekmeler].reverse().find((x) => x.kind === "chat"); setAktifSekme(son ? son.id : (sekmeAc("chat"), aktifSekme)); }}
+          onClick={() => {
+            const v = sekmeler.find((x) => x.kind === "home");
+            if (v) setAktifSekme(v.id);
+            else sekmeAc("home");
+          }}
         >
-          <Wordmark width={88} />
+          <Wordmark width={96} />
         </button>
-        <div className="baslik-orta">
+        <div className="flex min-w-0 flex-1 items-center justify-center px-5">
           <CommandCenter onOpen={() => setPaletAcik(true)} label={t("cmd.search")} hint="Ctrl+K" />
         </div>
-        <div className="baslik-sag">
+        <div className="ml-auto flex items-center gap-1.5 pr-2">
           <PencereKontrol t={t} />
         </div>
       </header>
 
-      <div className="kabuk-govde">
-        <Ray aktif={aktifSekmeKind} ai={ai} onOpen={(k) => {
-          if (k === "settings") { ayarAc("general"); return; }
-          if (k === "chat") { const son = [...sekmeler].reverse().find((x) => x.kind === "chat"); if (son) setAktifSekme(son.id); else sekmeAc("chat"); return; }
-          if (k === "browser") { const vr = sekmeler.find((x) => x.kind === "browser"); if (vr) setAktifSekme(vr.id); else sekmeAc("browser"); return; }
-          if (k === "terminal") { const vr = sekmeler.find((x) => x.kind === "terminal"); if (vr) setAktifSekme(vr.id); else sekmeAc("terminal"); return; }
-          sekmeAc(k);
-        }} t={t} />
-        <div className="icerik">
-        {sekmeler.map((s) => {
-          if (s.kind !== "chat") return null;
-          return (
-            <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
-              <ChatShell solGen={248} ust={
-                <div className="chat-sekmeler">
-                  <button
-                    type="button"
-                    className={`chat-bar-btn ${oturumAcik ? "aktif" : ""}`}
-                    title={t("session.list")}
-                    aria-label={t("session.list")}
-                    aria-pressed={oturumAcik}
-                    onClick={() => setOturumAcik((v) => !v)}
-                  >
-                    <PanelIcon size={14} />
-                  </button>
-                  <div className="chat-sekmeler-liste">
-                    {sekmeler.filter((x) => x.kind === "chat").map((c) => {
-                      const th = c.kind === "chat" ? threads.find((x) => x.id === c.threadId) : undefined;
-                      const ad = !c.threadId ? t("tab.chat") : th?.title || t("session.untitled");
-                      return (
-                        <div key={c.id} className={`chat-sekme ${c.id === aktifSekme ? "aktif" : ""}`} onClick={() => setAktifSekme(c.id)} title={ad}>
-                          <span className="chat-sekme-ad">{ad}</span>
-                          <button
-                            type="button"
-                            className="chat-sekme-kapat"
-                            onClick={(e) => { e.stopPropagation(); sekmeKapat(c.id); }}
-                            title={t("action.close")}
-                            aria-label={t("action.close")}
-                          >
-                            <Close size={10} />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <button
-                    type="button"
-                    className="chat-bar-btn"
-                    title={t("session.new")}
-                    aria-label={t("session.new")}
-                    onClick={() => { sekmeAc("chat"); }}
-                  >
-                    <Plus size={13} />
-                  </button>
-                </div>
-              } sol={oturumAcik ? (
-                <SessionsPanel
-                  threads={threads}
-                  arsiv={arsiv}
-                  aktifId={s.threadId}
-                  onArsiv={setArsiv}
-                  onOpen={(id) => { sohbetAc(id); }}
-                  onNew={() => { sekmeAc("chat"); }}
-                  onDelete={(id) => { void oturumSil(id); }}
-                  onRestore={(id) => { void oturumGeriAl(id); }}
+      <div className="grid min-h-0 min-w-0 grid-cols-[52px_1fr]">
+        <Ray
+          aktif={aktifSekmeKind}
+          ai={ai}
+          onOpen={(k) => {
+            if (k === "settings") {
+              ayarAc("general");
+              return;
+            }
+            if (k === "home") {
+              const v = sekmeler.find((x) => x.kind === "home");
+              if (v) setAktifSekme(v.id);
+              else sekmeAc("home");
+              return;
+            }
+            if (k === "chat") {
+              const son = [...sekmeler].reverse().find((x) => x.kind === "chat");
+              if (son) setAktifSekme(son.id);
+              else sekmeAc("chat");
+              return;
+            }
+            if (k === "browser") {
+              const vr = sekmeler.find((x) => x.kind === "browser");
+              if (vr) setAktifSekme(vr.id);
+              else sekmeAc("browser");
+              return;
+            }
+            sekmeAc(k);
+          }}
+          t={t}
+        />
+        <div className="flex min-h-0 min-w-0">
+          {sekmeler.map((s) => {
+            if (s.kind !== "home") return null;
+            return (
+              <div key={s.id} className={cn("panel", s.id === aktifSekme ? "" : "gizli")}>
+                <HomeView
                   t={t}
-                />
-              ) : null}>
-                <ChatPane
+                  isim={isim}
                   gateway={gateway}
-                  threadId={s.threadId}
-                  taslak={s.taslak}
-                  ayar={ayar}
-                  t={t}
-                  gezinti={gezinti}
-                  onOpenSite={siteAc}
+                  model={etkinModel === "auto" ? t("models.auto") : etkinModel}
+                  ai={ai}
+                  acik={acik}
                   threads={threads}
-                  onOpenThread={(id) => sohbetAc(id)}
-                  onQuick={(k) => sekmeAc(k)}
-                  onThread={(id) => {
-                    sekmeThread(s.id, id);
-                    threadlerYukle();
+                  onOpenApp={(k) => {
+                    if (k === "settings") ayarAc("general");
+                    else if (k === "chat") yeniSohbet();
+                    else sekmeAc(k);
                   }}
-                  onThreads={threadlerYukle}
-                  onPick={setSecilenModel}
-                  onEvent={olay}
-                  onInfo={setBilgi}
-                  onWhy={(mesajlar, index) => setWhy({ mesajlar, index })}
-                  onOpenLog={() => sekmeAc("logs")}
-                  modeller={modeller}
-                  onModel={(ref) => { setModel(ref); localStorage.setItem("sakai_model", ref); }}
+                  onNewChat={(taslak) => {
+                    if (!ai) return;
+                    sekmeAc("chat", taslak ?? "");
+                  }}
+                  onOpenSessions={() => {
+                    setOturumAcik(true);
+                    const son = [...sekmeler].reverse().find((x) => x.kind === "chat");
+                    if (son) setAktifSekme(son.id);
+                    else if (ai) sekmeAc("chat");
+                  }}
+                  onOpenThread={(id) => sohbetAc(id)}
                 />
-              </ChatShell>
-            </div>
-          );
-        })}
+              </div>
+            );
+          })}
 
-        {aktif.kind === "settings" && (
-          <div className="panel">
-            <BoardShell ust={<><span className="uk-baslik">{t("tab.settings")}</span><span style={{ flex: 1 }} /><span className="uk-aciklama">{gateway}</span></>}>
-            <SettingsView
-              gateway={gateway}
-              onGateway={kaydetAdres}
-              name={isim}
-              onName={(v) => {
-                setIsim(v);
-                localStorage.setItem("sakai_isim", v);
-              }}
-              lang={dil}
-              onLang={dilSec}
-              ai={ai}
-              onAi={aiAyarla}
-              shell={shell}
-              shells={shells}
-              onShell={(v) => {
-                setShell(v);
-                localStorage.setItem("sakai_shell", v);
-              }}
-              version={SURUM}
-              hedef={ayarHedef?.bolum ?? null}
-              hedefAnahtar={ayarHedef?.n ?? 0}
-              mod={ayarMod}
-              onMod={ayarModSec}
-              models={
-                <ModelsPanel
-                  gateway={gateway}
-                  onChanged={() => setYenile((n) => n + 1)}
-                  models={modeller}
-                  model={model}
-                  onModel={(ref) => { setModel(ref); localStorage.setItem("sakai_model", ref); }}
-                  duzenle={ayarMod === "edit"}
-                  t={t}
-                />
-              }
-              account={
-                <ProfileView
-                  name={isim}
-                  lang={dil}
-                  gateway={gateway}
-                  version={SURUM}
-                  sessions={threads.length}
-                  messages={threads.reduce((a, x) => a + x.count, 0)}
-                  models={modeller.length}
-                  t={t}
-                />
-              }
-              api={<ApiView gateway={gateway} acik={acik} t={t} />}
-              themes={
-                <ThemesView
-                  temalar={temalar}
-                  aktifId={aktifTema.id}
-                  duzenle={ayarMod === "edit"}
-                  onSec={temaSec}
-                  onKaydet={temaKaydet}
-                  onSil={(id) =>
-                    setOnay({
-                      baslik: t("theme.deleteAsk"),
-                      onay: t("theme.delete"),
-                      tehlike: true,
-                      onYes: () => temaSil(id),
-                    })
+          {sekmeler.map((s) => {
+            if (s.kind !== "chat") return null;
+            return (
+              <div key={s.id} className={cn("panel", s.id === aktifSekme ? "" : "gizli")}>
+                <ChatShell
+                  solGen={248}
+                  ust={
+                    <div className="flex h-9 w-full min-w-0 items-center gap-1">
+                      <IconButton
+                        label={t("session.list")}
+                        size="sm"
+                        variant={oturumAcik ? "secondary" : "ghost"}
+                        aria-pressed={oturumAcik}
+                        onClick={() => setOturumAcik((v) => !v)}
+                      >
+                        <PanelLeftIcon size="sm" />
+                      </IconButton>
+                      <div className="flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto overflow-y-hidden px-1">
+                        {chatTabs.map((c) => {
+                          const th = threads.find((x) => x.id === c.threadId);
+                          const ad = !c.threadId ? t("tab.chat") : th?.title || t("session.untitled");
+                          const sec = c.id === aktifSekme;
+                          return (
+                            <div
+                              key={c.id}
+                              className={cn(
+                                "group relative flex h-9 max-w-[210px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-2.5 text-xs transition-colors",
+                                sec ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text",
+                              )}
+                              onClick={() => setAktifSekme(c.id)}
+                              title={ad}
+                            >
+                              {sec && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-t bg-accent" />}
+                              <span className="min-w-0 truncate">{ad}</span>
+                              <IconButton
+                                label={t("action.close")}
+                                size="sm"
+                                variant="ghost"
+                                className={cn("size-5 opacity-60 group-hover:opacity-100", sec && "opacity-100")}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  sekmeKapat(c.id);
+                                }}
+                              >
+                                <XIcon size="xs" />
+                              </IconButton>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <IconButton label={t("session.new")} size="sm" variant="ghost" onClick={() => sekmeAc("chat")}>
+                        <PlusIcon size="sm" />
+                      </IconButton>
+                    </div>
                   }
+                  sol={
+                    oturumAcik ? (
+                      <SessionsPanel
+                        threads={threads}
+                        arsiv={arsiv}
+                        aktifId={s.threadId}
+                        onArsiv={setArsiv}
+                        onOpen={(id) => {
+                          sohbetAc(id);
+                        }}
+                        onNew={() => {
+                          sekmeAc("chat");
+                        }}
+                        onDelete={(id) => {
+                          void oturumSil(id);
+                        }}
+                        onRestore={(id) => {
+                          void oturumGeriAl(id);
+                        }}
+                        t={t}
+                      />
+                    ) : null
+                  }
+                >
+                  <ChatPane
+                    gateway={gateway}
+                    threadId={s.threadId}
+                    taslak={s.taslak}
+                    ayar={ayar}
+                    t={t}
+                    gezinti={gezinti}
+                    onOpenSite={siteAc}
+                    threads={threads}
+                    onOpenThread={(id) => sohbetAc(id)}
+                    onQuick={(k) => sekmeAc(k)}
+                    onThread={(id) => {
+                      sekmeThread(s.id, id);
+                      threadlerYukle();
+                    }}
+                    onThreads={threadlerYukle}
+                    onPick={setSecilenModel}
+                    onEvent={olay}
+                    onInfo={setBilgi}
+                    onWhy={(mesajlar, index) => setWhy({ mesajlar, index })}
+                    onOpenLog={() => sekmeAc("logs")}
+                    modeller={modeller}
+                    onModel={(ref) => {
+                      setModel(ref);
+                      localStorage.setItem("sakai_model", ref);
+                    }}
+                  />
+                </ChatShell>
+              </div>
+            );
+          })}
+
+          {sekmeler.map((s) => {
+            if (s.kind !== "ide") return null;
+            return (
+              <div key={s.id} className={cn("panel", s.id === aktifSekme ? "" : "gizli")}>
+                <IdeView
+                  gateway={gateway}
+                  t={t}
+                  shell={shell}
+                  shells={shells}
+                  onShell={(id) => {
+                    setShell(id);
+                    localStorage.setItem("sakai_shell", id);
+                  }}
+                  aktif={s.id === aktifSekme}
+                />
+              </div>
+            );
+          })}
+
+          {sekmeler.map((s) => {
+            if (s.kind !== "studio") return null;
+            return (
+              <div key={s.id} className={cn("panel", s.id === aktifSekme ? "" : "gizli")}>
+                <StudioView gateway={gateway} t={t} />
+              </div>
+            );
+          })}
+
+          {aktif.kind === "settings" && (
+            <div className="panel">
+              <BoardShell
+                ust={
+                  <>
+                    <Text as="span" size="sm" weight="semibold">{t("tab.settings")}</Text>
+                    <span className="flex-1" />
+                    <Text as="span" size="2xs" font="mono" tone="faint">{gateway}</Text>
+                  </>
+                }
+              >
+                <SettingsView
+                  gateway={gateway}
+                  onGateway={kaydetAdres}
+                  name={isim}
+                  onName={(v) => {
+                    setIsim(v);
+                    localStorage.setItem("sakai_isim", v);
+                  }}
+                  lang={dil}
+                  onLang={dilSec}
+                  ai={ai}
+                  onAi={aiAyarla}
+                  shell={shell}
+                  shells={shells}
+                  onShell={(v) => {
+                    setShell(v);
+                    localStorage.setItem("sakai_shell", v);
+                  }}
+                  version={SURUM}
+                  hedef={ayarHedef?.bolum ?? null}
+                  hedefAnahtar={ayarHedef?.n ?? 0}
+                  mod={ayarMod}
+                  onMod={ayarModSec}
+                  models={
+                    <ModelsPanel
+                      gateway={gateway}
+                      onChanged={() => setYenile((n) => n + 1)}
+                      models={modeller}
+                      model={model}
+                      onModel={(ref) => {
+                        setModel(ref);
+                        localStorage.setItem("sakai_model", ref);
+                      }}
+                      duzenle={ayarMod === "edit"}
+                      t={t}
+                    />
+                  }
+                  account={
+                    <ProfileView
+                      name={isim}
+                      lang={dil}
+                      gateway={gateway}
+                      version={SURUM}
+                      sessions={threads.length}
+                      messages={threads.reduce((a, x) => a + x.count, 0)}
+                      models={modeller.length}
+                      t={t}
+                    />
+                  }
+                  api={<ApiView gateway={gateway} acik={acik} t={t} />}
+                  themes={
+                    <ThemesView
+                      temalar={temalar}
+                      aktifId={aktifTema.id}
+                      duzenle={ayarMod === "edit"}
+                      onSec={temaSec}
+                      onKaydet={temaKaydet}
+                      onSil={(id) =>
+                        setOnay({
+                          baslik: t("theme.deleteAsk"),
+                          onay: t("theme.delete"),
+                          tehlike: true,
+                          onYes: () => temaSil(id),
+                        })
+                      }
+                      t={t}
+                    />
+                  }
+                  engine={<EnginePanel gateway={gateway} onChanged={() => setYenile((n) => n + 1)} t={t} />}
                   t={t}
                 />
-              }
-              engine={<EnginePanel gateway={gateway} onChanged={() => setYenile((n) => n + 1)} t={t} />}
-              t={t}
-            />
-            </BoardShell>
-          </div>
-        )}
-
-
-        {sekmeler.map((s) => {
-          if (s.kind !== "browser") return null;
-          return (
-            <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
-              <ExploreShell ust={<span className="uk-baslik">{t("tab.browser")}</span>}>
-              <BrowserView
-                url={s.url}
-                onUrl={(u, ad) => {
-                  setSekmeler((l) => l.map((x) => (x.id === s.id ? { ...x, url: u } : x)));
-                  gezintiEkle(u, ad);
-                }}
-                t={t}
-              />
-              </ExploreShell>
+              </BoardShell>
             </div>
-          );
-        })}
+          )}
 
-        {sekmeler.map((s) => {
-          if (s.kind !== "terminal") return null;
-          return (
-            <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
-              <ConsoleShell ust={<><span className="uk-baslik">{t("tab.terminal")}</span><span className="uk-aciklama">{shells.find((x) => x.id === (s.shell ?? shell))?.ad ?? shell}</span></>}>
-              <TerminalView
-                id={s.id}
-                shell={s.shell ?? shell}
-                nesil={s.nesil ?? 0}
-                aktif={s.id === aktifSekme}
-                onRestart={() =>
-                  setSekmeler((l) =>
-                    l.map((x) =>
-                      x.id === s.id && x.kind === "terminal" ? { ...x, nesil: (x.nesil ?? 0) + 1 } : x,
-                    ),
-                  )
+          {sekmeler.map((s) => {
+            if (s.kind !== "browser") return null;
+            return (
+              <div key={s.id} className={cn("panel", s.id === aktifSekme ? "" : "gizli")}>
+                <ExploreShell ust={<Text as="span" size="sm" weight="semibold">{t("tab.browser")}</Text>}>
+                  <BrowserView
+                    url={s.url}
+                    onUrl={(u, ad) => {
+                      setSekmeler((l) => l.map((x) => (x.id === s.id ? { ...x, url: u } : x)));
+                      gezintiEkle(u, ad);
+                    }}
+                    t={t}
+                  />
+                </ExploreShell>
+              </div>
+            );
+          })}
+
+          {aktif.kind === "logs" && (
+            <div className="panel">
+              <ConsoleShell
+                ust={
+                  <>
+                    <Text as="span" size="sm" weight="semibold">{t("tab.logs")}</Text>
+                    <Text as="span" size="2xs" font="mono" tone="faint">
+                      {logSekme === "etkinlik" ? `${olaylar.length} ${t("logs.events")}` : t("logs.tab.dev")}
+                    </Text>
+                    <span className="flex-1" />
+                  </>
                 }
-                t={t}
-              />
+                alt={<Text as="span" size="2xs" font="mono" tone="faint">gateway: {gateway}</Text>}
+              >
+                <LogsView
+                  olaylar={olaylar}
+                  bilgi={bilgi}
+                  why={why}
+                  onCloseWhy={() => setWhy(null)}
+                  onClear={() => setOlaylar([])}
+                  sekme={logSekme}
+                  onSekme={setLogSekme}
+                  t={t}
+                />
               </ConsoleShell>
             </div>
-          );
-        })}
-
-        {aktif.kind === "logs" && (
-          <div className="panel">
-            <ConsoleShell
-              ust={<>
-                <span className="uk-baslik">{t("tab.logs")}</span>
-                <span className="uk-aciklama">{logSekme === "etkinlik" ? `${olaylar.length} ${t("logs.events")}` : t("logs.tab.dev")}</span>
-                <span style={{ flex: 1 }} />
-              </>}
-              alt={<span className="uk-aciklama">gateway: {gateway}</span>}
-            >
-              <LogsView
-                olaylar={olaylar}
-                bilgi={bilgi}
-                why={why}
-                onCloseWhy={() => setWhy(null)}
-                onClear={() => setOlaylar([])}
-                sekme={logSekme}
-                onSekme={setLogSekme}
-                t={t}
-              />
-            </ConsoleShell>
-          </div>
-        )}
-
-        {sekmeler.map((s) => {
-          if (s.kind !== "files") return null;
-          return (
-            <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
-              <ExploreShell ust={<span className="uk-baslik">{t("tab.files")}</span>} solGen={0} sagGen={0}>
-                <FilesView t={t} gateway={gateway} />
-              </ExploreShell>
-            </div>
-          );
-        })}
-
-        {sekmeler.map((s) => {
-          if (s.kind !== "svg") return null;
-          return (
-            <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
-              <CanvasShell>
-                <Editor t={t} />
-              </CanvasShell>
-            </div>
-          );
-        })}
-
-                </div>
-      </div>
-
-      <footer className={`durum ${ai ? "" : "ai-yok"}`}>
-        <div className="durum-sol">
-          <button
-            type="button"
-            className="durum-nokta"
-            title={`${acik ? t("status.connected") : t("status.offline")} · ${t("tab.api")}`}
-            onClick={() => ayarAc("api")}
-          >
-            <span className={`nokta ${acik ? "iyi" : "kotu"}`} />
-          </button>
-          {aktif.kind === "terminal" && shells.length > 0 && (
-            <span className="durum-term">
-              <select
-                className="durum-sec"
-                value={aktif.shell ?? shell}
-                title={t("terminal.shell")}
-                onChange={(e) =>
-                  setSekmeler((l) =>
-                    l.map((x) =>
-                      x.id === aktif.id ? { ...x, kind: "terminal", shell: e.target.value } : x,
-                    ),
-                  )
-                }
-              >
-                {shells.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.ad}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="durum-term-btn"
-                title={t("terminal.restart")}
-                onClick={() =>
-                  setSekmeler((l) =>
-                    l.map((x) =>
-                      x.id === aktif.id && x.kind === "terminal"
-                        ? { ...x, nesil: (x.nesil ?? 0) + 1 }
-                        : x,
-                    ),
-                  )
-                }
-              >
-                <RotateCw size={12} />
-              </button>
-            </span>
           )}
         </div>
-        <div className="durum-orta">
-          <span className="durum-model" title={t("cmd.model")}>
-            {etkinModel === "auto" ? t("models.auto") : etkinModel}
-          </span>
+      </div>
+
+      <footer className="grid min-h-8 grid-cols-[1fr_auto_1fr] items-center gap-3 border-t border-border bg-surface px-2.5 text-[10.5px] text-faint">
+        <div className="flex items-center gap-1.5">
+          <IconButton
+            label={`${acik ? t("status.connected") : t("status.offline")} · ${t("tab.api")}`}
+            size="sm"
+            variant="ghost"
+            className="size-6"
+            onClick={() => ayarAc("api")}
+          >
+            <span className={cn("size-2 rounded-full", acik ? "bg-green-3" : "bg-red-3")} />
+          </IconButton>
         </div>
-        <div className="durum-sag">
-          <IconBtn title={t("info.shortcuts")} onClick={() => setInfoAcik(true)}>
-            <InfoIcon />
-          </IconBtn>
+        <div className="flex items-center justify-center gap-1.5">
+          {ai && (
+            <Badge tone="neutral" className="max-w-[420px] font-mono text-[10px]" title={t("cmd.model")}>
+              <span className="truncate">{etkinModel === "auto" ? t("models.auto") : etkinModel}</span>
+            </Badge>
+          )}
+        </div>
+        <div className="flex items-center justify-end gap-1.5">
+          <IconButton label={t("info.shortcuts")} size="sm" variant="ghost" className="size-6" onClick={() => setInfoAcik(true)}>
+            <InfoIcon size="xs" />
+          </IconButton>
         </div>
       </footer>
 
@@ -842,7 +868,7 @@ export function App() {
       />
       <ConfirmDialog onay={onay} onClose={() => setOnay(null)} t={t} />
 
-      <Palette open={paletAcik} onClose={() => setPaletAcik(false)} commands={aktifSekmeKind === "svg" ? [...komutlar, ...geoKomutlar] : komutlar} t={t} />
+      <Palette open={paletAcik} onClose={() => setPaletAcik(false)} commands={komutlar} t={t} />
     </div>
   );
 }

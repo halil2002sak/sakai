@@ -27,7 +27,7 @@ contextBridge.exposeInMainWorld("sakaiWin", {
   },
   term: {
     shells: () => ipcRenderer.invoke("term:shells"),
-    create: (id, cols, rows, shell) => ipcRenderer.send("term:create", id, cols, rows, shell),
+    create: (id, cols, rows, shell, cwd) => ipcRenderer.send("term:create", id, cols, rows, shell, cwd),
     input: (id, data) => ipcRenderer.send("term:input", id, data),
     resize: (id, cols, rows) => ipcRenderer.send("term:resize", id, cols, rows),
     kill: (id) => ipcRenderer.send("term:kill", id),

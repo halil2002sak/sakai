@@ -1,6 +1,6 @@
-// shell/PencereKontrol.tsx - pencere denetimleri + dev "Build & Reload" düğmesi
+// shell/PencereKontrol.tsx - pencere denetimleri + dev "Build & Reload" dugmesi (monocolor bilesenleri)
 import { useEffect, useState } from "react";
-import { Close, Minus, More, Square } from "../icons";
+import { Button, cn, IconButton, MinusIcon, MoreHorizontalIcon, SquareIcon, XIcon } from "monocolor/react";
 import { winApi } from "../win";
 
 export function PencereKontrol({ t }: { t: (k: string) => string }) {
@@ -41,51 +41,68 @@ export function PencereKontrol({ t }: { t: (k: string) => string }) {
   if (!api) return null;
 
   return (
-    <div className={`pencere ${acik ? "acik" : ""}`}>
+    <div className="relative flex items-center gap-0.5 [-webkit-app-region:no-drag]">
       {dev && (
         <>
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-6 px-2 font-mono text-[10px]"
             title="Değişiklikleri derle ve sayfayı yenile (dev)"
             onClick={buildReload}
             disabled={yapiyor}
-            style={{ height: 24, padding: "0 8px", borderRadius: 6, border: "1px solid var(--line-2)", background: yapiyor ? "var(--panel-3)" : "var(--panel-2)", color: "var(--text)", fontSize: 10.5, fontFamily: "var(--mono)", whiteSpace: "nowrap", cursor: yapiyor ? "default" : "pointer" }}
           >
-            {yapiyor ? "Derleniyor…" : "Build & Reload"}
-          </button>
-          <span style={{ width: 1, height: 16, background: "var(--line-2)", margin: "0 4px" }} />
+            {yapiyor ? "Derleniyor" : "Build & Reload"}
+          </Button>
+          <span className="mx-1 h-4 w-px bg-border-strong" />
         </>
       )}
-      <div className="pencere-grup">
-        <button
-          type="button"
-          title={t("window.minimize")}
+      <div
+        className={cn(
+          "flex items-center gap-0.5 overflow-hidden transition-all",
+          acik ? "max-w-24 opacity-100" : "max-w-0 opacity-0",
+        )}
+      >
+        <IconButton
+          label={t("window.minimize")}
+          size="sm"
+          variant="ghost"
+          className="size-6 rounded-md"
           onClick={() => {
             api.minimize();
             setAcik(false);
           }}
         >
-          <Minus />
-        </button>
-        <button
-          type="button"
-          title={max ? t("window.restore") : t("window.maximize")}
+          <MinusIcon size="sm" />
+        </IconButton>
+        <IconButton
+          label={max ? t("window.restore") : t("window.maximize")}
+          size="sm"
+          variant="ghost"
+          className="size-6 rounded-md"
           onClick={() => api.toggleMax()}
         >
-          <Square size={max ? 9 : 11} />
-        </button>
-        <button type="button" className="kapat" title={t("window.close")} onClick={() => api.close()}>
-          <Close size={13} />
-        </button>
+          <SquareIcon size={max ? 9 : 11} />
+        </IconButton>
+        <IconButton
+          label={t("window.close")}
+          size="sm"
+          variant="ghost"
+          className="size-6 rounded-md hover:bg-danger-solid hover:text-white-6"
+          onClick={() => api.close()}
+        >
+          <XIcon size="sm" />
+        </IconButton>
       </div>
-      <button
-        type="button"
-        className="pencere-tek"
-        title={t("window.controls")}
+      <IconButton
+        label={t("window.controls")}
+        size="sm"
+        variant={acik ? "secondary" : "ghost"}
+        className="size-7 rounded-md"
         onClick={() => setAcik((v) => !v)}
       >
-        <More />
-      </button>
+        <MoreHorizontalIcon size="sm" />
+      </IconButton>
     </div>
   );
 }

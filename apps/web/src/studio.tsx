@@ -1,0 +1,1047 @@
+// studio.tsx - Sakai Studio: monocolor tasarim uygulamasi (vektor sekiller, metin, katmanlar, ozellikler, SVG/PNG disa aktarma).
+// AI Chat, gateway uzerinden studio_* araclariyla belgeyi dogrudan degistirebilir (studio.apply inbox olayi).
+import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  Button,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  CircleIcon,
+  cn,
+  CopyIcon,
+  DownloadIcon,
+  IconButton,
+  Input,
+  LayersIcon,
+  MinusIcon,
+  MousePointer2Icon,
+  PenToolIcon,
+  RedoIcon,
+  ScanIcon,
+  Separator,
+  SquareIcon,
+  Text,
+  TrashIcon,
+  TypeIcon,
+  UndoIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+} from "monocolor/react";
+import { appsApi } from "./api";
+import {
+  STUDIO_PALET,
+  studioAl,
+  studioDinle,
+  studioUzakUygula,
+  studioYaz,
+  studioYeniId,
+  type StudioDoc,
+  type StudioFont,
+  type StudioOge,
+} from "./studio-state";
+
+type Arac = "select" | "rect" | "ellipse" | "line" | "text" | "pen";
+
+const FONT_CSS: Record<StudioFont, string> = {
+  sans: "var(--font-sans)",
+  serif: "var(--font-serif)",
+  mono: "var(--font-mono)",
+};
+
+const FONT_EXPORT: Record<StudioFont, string> = {
+  sans: "Inter, Segoe UI, sans-serif",
+  serif: "Source Serif 4, Georgia, serif",
+  mono: "JetBrains Mono, Consolas, monospace",
+};
+
+const RENK_SINIF: Record<string, string> = {
+  "var(--color-black-2)": "bg-black-2",
+  "var(--color-black-6)": "bg-black-6",
+  "var(--color-gray-2)": "bg-gray-2",
+  "var(--color-gray-4)": "bg-gray-4",
+  "var(--color-gray-6)": "bg-gray-6",
+  "var(--color-white-2)": "bg-white-2",
+  "var(--color-white-6)": "bg-white-6",
+  "var(--color-blue-3)": "bg-blue-3",
+  "var(--color-red-3)": "bg-red-3",
+  "var(--color-green-3)": "bg-green-3",
+  "var(--color-amber-3)": "bg-amber-3",
+  "var(--color-violet-3)": "bg-violet-3",
+};
+
+function cozRenk(deger: string | undefined): string {
+  if (!deger || deger === "transparent") return "transparent";
+  const m = /^var\((--[\w-]+)\)$/.exec(deger.trim());
+  if (!m) return deger;
+  const v = getComputedStyle(document.documentElement).getPropertyValue(m[1]!).trim();
+  return v || "#000000";
+}
+
+function ogeKutu(e: StudioOge): { x: number; y: number; w: number; h: number } | null {
+  if (e.type === "rect" || e.type === "ellipse") {
+    return { x: e.x ?? 0, y: e.y ?? 0, w: e.w ?? 0, h: e.h ?? 0 };
+  }
+  if (e.type === "text") {
+    const size = e.size ?? 32;
+    const metin = e.text ?? "";
+    const satirlar = metin.split("\n");
+    const en = Math.max(size * 0.5, ...satirlar.map((s) => s.length * size * 0.56));
+    return { x: e.x ?? 0, y: e.y ?? 0, w: en, h: size * 1.16 * satirlar.length };
+  }
+  if (e.type === "line") {
+    const x1 = e.x1 ?? 0;
+    const y1 = e.y1 ?? 0;
+    const x2 = e.x2 ?? 0;
+    const y2 = e.y2 ?? 0;
+    return { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) };
+  }
+  if (e.type === "path" && e.x !== undefined && e.y !== undefined && e.w !== undefined && e.h !== undefined) {
+    return { x: e.x, y: e.y, w: e.w, h: e.h };
+  }
+  return null;
+}
+
+function ogeEtiket(e: StudioOge): string {
+  if (e.name) return e.name;
+  if (e.type === "text") return (e.text ?? "").trim().slice(0, 24) || "Text";
+  if (e.type === "rect") return "Rectangle";
+  if (e.type === "ellipse") return "Ellipse";
+  if (e.type === "line") return "Line";
+  return "Path";
+}
+
+function OgeSvg({ e }: { e: StudioOge }) {
+  const op = e.opacity ?? 1;
+  const sw = e.strokeWidth ?? 0;
+  const dolgu = e.fill && e.fill !== "transparent" ? e.fill : "none";
+  const cizgi = e.stroke && e.stroke !== "transparent" ? e.stroke : "none";
+  if (e.type === "rect") {
+    return (
+      <rect
+        data-el-id={e.id}
+        x={e.x ?? 0}
+        y={e.y ?? 0}
+        width={Math.max(0, e.w ?? 0)}
+        height={Math.max(0, e.h ?? 0)}
+        rx={e.radius ?? 0}
+        fill={dolgu}
+        stroke={sw > 0 ? cizgi : "none"}
+        strokeWidth={sw}
+        opacity={op}
+      />
+    );
+  }
+  if (e.type === "ellipse") {
+    return (
+      <ellipse
+        data-el-id={e.id}
+        cx={(e.x ?? 0) + (e.w ?? 0) / 2}
+        cy={(e.y ?? 0) + (e.h ?? 0) / 2}
+        rx={Math.max(0, (e.w ?? 0) / 2)}
+        ry={Math.max(0, (e.h ?? 0) / 2)}
+        fill={dolgu}
+        stroke={sw > 0 ? cizgi : "none"}
+        strokeWidth={sw}
+        opacity={op}
+      />
+    );
+  }
+  if (e.type === "line") {
+    return (
+      <line
+        data-el-id={e.id}
+        x1={e.x1 ?? 0}
+        y1={e.y1 ?? 0}
+        x2={e.x2 ?? 0}
+        y2={e.y2 ?? 0}
+        stroke={e.stroke && e.stroke !== "transparent" ? e.stroke : "var(--color-black-2)"}
+        strokeWidth={sw || 3}
+        strokeLinecap="round"
+        opacity={op}
+      />
+    );
+  }
+  if (e.type === "text") {
+    const size = e.size ?? 32;
+    return (
+      <text
+        data-el-id={e.id}
+        x={e.x ?? 0}
+        y={e.y ?? 0}
+        fill={dolgu}
+        opacity={op}
+        dominantBaseline="hanging"
+        style={{
+          fontFamily: FONT_CSS[e.font ?? "sans"],
+          fontSize: size,
+          fontWeight: e.weight ?? 500,
+          whiteSpace: "pre",
+        }}
+      >
+        {e.text ?? ""}
+      </text>
+    );
+  }
+  if (e.type === "path") {
+    return (
+      <path
+        data-el-id={e.id}
+        transform={`translate(${e.x ?? 0} ${e.y ?? 0})`}
+        d={e.d ?? ""}
+        fill={dolgu}
+        stroke={e.stroke && e.stroke !== "transparent" ? e.stroke : "var(--color-black-2)"}
+        strokeWidth={sw || 3}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity={op}
+      />
+    );
+  }
+  return null;
+}
+
+function RenkSecici(props: {
+  etiket: string;
+  deger: string;
+  onChange: (v: string) => void;
+  izinVerYok?: boolean;
+}) {
+  const { etiket, deger, onChange } = props;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+        {etiket}
+      </Text>
+      <div className="flex flex-wrap gap-1.5">
+        {STUDIO_PALET.map((renk) => {
+          const yok = renk === "transparent";
+          const secili = deger === renk || (yok && (!deger || deger === "transparent"));
+          const sinif = RENK_SINIF[renk];
+          return (
+            <button
+              key={renk}
+              type="button"
+              title={yok ? "none" : renk.replace("var(--color-", "").replace(")", "")}
+              aria-label={yok ? "none" : renk}
+              className={cn(
+                "size-5 rounded-md border border-border-strong transition-transform hover:scale-110",
+                sinif ?? "",
+                yok && "border-dashed bg-transparent",
+                secili && "outline outline-2 outline-offset-1 outline-accent",
+              )}
+              style={!yok && !sinif ? { background: renk } : undefined}
+              onClick={() => onChange(renk)}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function StudioView({ gateway, t }: { gateway: string; t: (k: string) => string }) {
+  const doc = useSyncExternalStore(studioDinle, studioAl, studioAl);
+  const [arac, setArac] = useState<Arac>("select");
+  const [seciliId, setSeciliId] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(0.7);
+  const [, setHistVer] = useState(0);
+  const gecmisRef = useRef<StudioDoc[]>([]);
+  const ileriRef = useRef<StudioDoc[]>([]);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const basDocRef = useRef<StudioDoc | null>(null);
+  const suruklemeRef = useRef<
+    | { tip: "tasima"; id: string; bas: { x: number; y: number }; oge: StudioOge }
+    | { tip: "cizim"; id: string; arac: "rect" | "ellipse" | "line"; bas: { x: number; y: number } }
+    | { tip: "boyut"; id: string; kol: string; bas: { x: number; y: number }; oge: StudioOge }
+    | { tip: "kalem"; id: string; noktalar: [number, number][] }
+    | null
+  >(null);
+  const seciliIdRef = useRef(seciliId);
+  seciliIdRef.current = seciliId;
+
+  const secili = useMemo(() => doc.elements.find((e) => e.id === seciliId) ?? null, [doc, seciliId]);
+  const kutu = secili ? ogeKutu(secili) : null;
+
+  const histYenile = useCallback(() => setHistVer((v) => v + 1), []);
+
+  const histKaydet = useCallback((once: StudioDoc) => {
+    gecmisRef.current.push(once);
+    if (gecmisRef.current.length > 60) gecmisRef.current.shift();
+    ileriRef.current = [];
+    histYenile();
+  }, [histYenile]);
+
+  const geriAl = useCallback(() => {
+    const once = gecmisRef.current.pop();
+    if (!once) return;
+    ileriRef.current.push(studioAl());
+    studioYaz(once);
+    histYenile();
+  }, [histYenile]);
+
+  const yinele = useCallback(() => {
+    const sonra = ileriRef.current.pop();
+    if (!sonra) return;
+    gecmisRef.current.push(studioAl());
+    studioYaz(sonra);
+    histYenile();
+  }, [histYenile]);
+
+  const guncelleOge = useCallback((id: string, patch: Partial<StudioOge>, hist = true) => {
+    const once = studioAl();
+    const oge = once.elements.find((e) => e.id === id);
+    if (!oge) return;
+    if (hist) histKaydet(once);
+    studioYaz({ ...once, elements: once.elements.map((e) => (e.id === id ? { ...e, ...patch, id: e.id, type: e.type } : e)) });
+  }, [histKaydet]);
+
+  const ogeSil = useCallback((id: string) => {
+    const once = studioAl();
+    histKaydet(once);
+    studioYaz({ ...once, elements: once.elements.filter((e) => e.id !== id) });
+    setSeciliId((s) => (s === id ? null : s));
+  }, [histKaydet]);
+
+  const cogalt = useCallback(() => {
+    const once = studioAl();
+    const kaynak = once.elements.find((e) => e.id === seciliIdRef.current);
+    if (!kaynak) return;
+    const kopya: StudioOge = {
+      ...kaynak,
+      id: studioYeniId(),
+      x: (kaynak.x ?? 0) + 24,
+      y: (kaynak.y ?? 0) + 24,
+      x1: kaynak.x1 !== undefined ? kaynak.x1 + 24 : undefined,
+      y1: kaynak.y1 !== undefined ? kaynak.y1 + 24 : undefined,
+      x2: kaynak.x2 !== undefined ? kaynak.x2 + 24 : undefined,
+      y2: kaynak.y2 !== undefined ? kaynak.y2 + 24 : undefined,
+      name: undefined,
+    };
+    histKaydet(once);
+    studioYaz({ ...once, elements: [...once.elements, kopya] });
+    setSeciliId(kopya.id);
+  }, [histKaydet]);
+
+  const katmanTasi = useCallback((yon: 1 | -1) => {
+    const id = seciliIdRef.current;
+    if (!id) return;
+    const once = studioAl();
+    const i = once.elements.findIndex((e) => e.id === id);
+    const j = i + yon;
+    if (i < 0 || j < 0 || j >= once.elements.length) return;
+    const kopya = [...once.elements];
+    [kopya[i], kopya[j]] = [kopya[j]!, kopya[i]!];
+    histKaydet(once);
+    studioYaz({ ...once, elements: kopya });
+  }, [histKaydet]);
+
+  const sigdir = useCallback(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const z = Math.min((el.clientWidth - 64) / doc.width, (el.clientHeight - 64) / doc.height);
+    if (Number.isFinite(z) && z > 0) setZoom(Math.max(0.1, Math.min(4, z)));
+  }, [doc.width, doc.height]);
+
+  useEffect(() => {
+    const zaman = window.setTimeout(() => sigdir(), 60);
+    return () => window.clearTimeout(zaman);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // belge degisince gateway uygulama durumuna yaz (AI araclari ayni belgeyi okur)
+  useEffect(() => {
+    const zaman = window.setTimeout(() => {
+      void appsApi.stateYaz(gateway, "studio", doc).catch(() => {});
+    }, 400);
+    return () => window.clearTimeout(zaman);
+  }, [doc, gateway]);
+
+  function noktaAl(e: ReactPointerEvent<SVGSVGElement>): { x: number; y: number } {
+    const r = e.currentTarget.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / Math.max(1, r.width)) * doc.width,
+      y: ((e.clientY - r.top) / Math.max(1, r.height)) * doc.height,
+    };
+  }
+
+  function bosOge(tip: Arac, p: { x: number; y: number }): StudioOge | null {
+    const id = studioYeniId();
+    if (tip === "rect") {
+      return { id, type: "rect", x: p.x, y: p.y, w: 1, h: 1, fill: "var(--color-blue-3)", stroke: "var(--color-black-2)", strokeWidth: 0, radius: 0, opacity: 1 };
+    }
+    if (tip === "ellipse") {
+      return { id, type: "ellipse", x: p.x, y: p.y, w: 1, h: 1, fill: "var(--color-blue-3)", stroke: "var(--color-black-2)", strokeWidth: 0, opacity: 1 };
+    }
+    if (tip === "line") {
+      return { id, type: "line", x1: p.x, y1: p.y, x2: p.x, y2: p.y, stroke: "var(--color-black-2)", strokeWidth: 4, opacity: 1 };
+    }
+    if (tip === "text") {
+      return { id, type: "text", x: p.x, y: p.y, text: "Text", size: 64, font: "sans", weight: 600, fill: "var(--color-black-2)", opacity: 1 };
+    }
+    if (tip === "pen") {
+      return { id, type: "path", x: 0, y: 0, w: 0, h: 0, d: `M ${p.x} ${p.y}`, stroke: "var(--color-black-2)", strokeWidth: 5, fill: "transparent", opacity: 1 };
+    }
+    return null;
+  }
+
+  function pointerDown(e: ReactPointerEvent<SVGSVGElement>) {
+    if (e.button !== 0) return;
+    const p = noktaAl(e);
+    const hedef = e.target as Element;
+    const tutam = hedef.closest("[data-handle]")?.getAttribute("data-handle");
+    if (arac === "select") {
+      if (tutam && secili && kutu) {
+        basDocRef.current = studioAl();
+        suruklemeRef.current = { tip: "boyut", id: secili.id, kol: tutam, bas: p, oge: secili };
+        e.currentTarget.setPointerCapture(e.pointerId);
+        return;
+      }
+      const elId = hedef.closest("[data-el-id]")?.getAttribute("data-el-id");
+      if (elId) {
+        const oge = doc.elements.find((x) => x.id === elId);
+        if (!oge) return;
+        setSeciliId(elId);
+        basDocRef.current = studioAl();
+        suruklemeRef.current = { tip: "tasima", id: elId, bas: p, oge };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } else {
+        setSeciliId(null);
+      }
+      return;
+    }
+    if (arac === "text") {
+      const oge = bosOge("text", p);
+      if (!oge) return;
+      histKaydet(studioAl());
+      studioYaz({ ...studioAl(), elements: [...studioAl().elements, oge] });
+      setSeciliId(oge.id);
+      setArac("select");
+      return;
+    }
+    const oge = bosOge(arac, p);
+    if (!oge) return;
+    basDocRef.current = studioAl();
+    histKaydet(basDocRef.current);
+    studioYaz({ ...studioAl(), elements: [...studioAl().elements, oge] });
+    setSeciliId(oge.id);
+    if (arac === "pen") {
+      suruklemeRef.current = { tip: "kalem", id: oge.id, noktalar: [[p.x, p.y]] };
+    } else {
+      suruklemeRef.current = { tip: "cizim", id: oge.id, arac, bas: p };
+    }
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+
+  function pointerMove(e: ReactPointerEvent<SVGSVGElement>) {
+    const s = suruklemeRef.current;
+    if (!s) return;
+    const p = noktaAl(e);
+    const cur = studioAl();
+    if (s.tip === "tasima") {
+      const dx = p.x - s.bas.x;
+      const dy = p.y - s.bas.y;
+      const o = s.oge;
+      const yama: Partial<StudioOge> =
+        o.type === "line"
+          ? { x1: (o.x1 ?? 0) + dx, y1: (o.y1 ?? 0) + dy, x2: (o.x2 ?? 0) + dx, y2: (o.y2 ?? 0) + dy }
+          : o.type === "path"
+            ? { x: (o.x ?? 0) + dx, y: (o.y ?? 0) + dy }
+            : { x: (o.x ?? 0) + dx, y: (o.y ?? 0) + dy };
+      studioYaz({ ...cur, elements: cur.elements.map((x) => (x.id === s.id ? { ...x, ...yama } : x)) });
+      return;
+    }
+    if (s.tip === "cizim") {
+      const dx = p.x - s.bas.x;
+      const dy = p.y - s.bas.y;
+      const yama: Partial<StudioOge> =
+        s.arac === "line"
+          ? { x2: p.x, y2: p.y }
+          : { x: Math.min(s.bas.x, p.x), y: Math.min(s.bas.y, p.y), w: Math.abs(dx), h: Math.abs(dy) };
+      studioYaz({ ...cur, elements: cur.elements.map((x) => (x.id === s.id ? { ...x, ...yama } : x)) });
+      return;
+    }
+    if (s.tip === "boyut") {
+      const o = s.oge;
+      const x0 = o.x ?? 0;
+      const y0 = o.y ?? 0;
+      const x1 = x0 + (o.w ?? 0);
+      const y1 = y0 + (o.h ?? 0);
+      let nx0 = x0;
+      let ny0 = y0;
+      let nx1 = x1;
+      let ny1 = y1;
+      if (s.kol.includes("w")) nx0 = p.x;
+      if (s.kol.includes("e")) nx1 = p.x;
+      if (s.kol.includes("n")) ny0 = p.y;
+      if (s.kol.includes("s")) ny1 = p.y;
+      studioYaz({
+        ...cur,
+        elements: cur.elements.map((x) =>
+          x.id === s.id
+            ? { ...x, x: Math.min(nx0, nx1), y: Math.min(ny0, ny1), w: Math.max(1, Math.abs(nx1 - nx0)), h: Math.max(1, Math.abs(ny1 - ny0)) }
+            : x,
+        ),
+      });
+      return;
+    }
+    if (s.tip === "kalem") {
+      const son = s.noktalar[s.noktalar.length - 1]!;
+      if (Math.hypot(p.x - son[0], p.y - son[1]) < 3) return;
+      s.noktalar.push([p.x, p.y]);
+      const d = s.noktalar.map((n, i) => `${i === 0 ? "M" : "L"} ${n[0].toFixed(1)} ${n[1].toFixed(1)}`).join(" ");
+      studioYaz({ ...cur, elements: cur.elements.map((x) => (x.id === s.id ? { ...x, d } : x)) });
+    }
+  }
+
+  function pointerUp(e: ReactPointerEvent<SVGSVGElement>) {
+    const s = suruklemeRef.current;
+    suruklemeRef.current = null;
+    basDocRef.current = null;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      /* */
+    }
+    if (!s) return;
+    const cur = studioAl();
+    if (s.tip === "cizim") {
+      const oge = cur.elements.find((x) => x.id === s.id);
+      if (!oge) return;
+      if ((s.arac === "rect" || s.arac === "ellipse") && ((oge.w ?? 0) < 4 || (oge.h ?? 0) < 4)) {
+        studioYaz({ ...cur, elements: cur.elements.filter((x) => x.id !== s.id) });
+        setSeciliId(null);
+        return;
+      }
+      if (s.arac === "line" && Math.hypot((oge.x2 ?? 0) - (oge.x1 ?? 0), (oge.y2 ?? 0) - (oge.y1 ?? 0)) < 4) {
+        studioYaz({ ...cur, elements: cur.elements.filter((x) => x.id !== s.id) });
+        setSeciliId(null);
+      }
+      return;
+    }
+    if (s.tip === "kalem" && s.noktalar.length > 1) {
+      const xs = s.noktalar.map((n) => n[0]);
+      const ys = s.noktalar.map((n) => n[1]);
+      const minX = Math.min(...xs);
+      const minY = Math.min(...ys);
+      const w = Math.max(1, Math.max(...xs) - minX);
+      const h = Math.max(1, Math.max(...ys) - minY);
+      const d = s.noktalar.map((n, i) => `${i === 0 ? "M" : "L"} ${(n[0] - minX).toFixed(1)} ${(n[1] - minY).toFixed(1)}`).join(" ");
+      studioYaz({ ...cur, elements: cur.elements.map((x) => (x.id === s.id ? { ...x, x: minX, y: minY, w, h, d } : x)) });
+    }
+  }
+
+  // klavye kisayollari
+  useEffect(() => {
+    const dinle = (e: KeyboardEvent) => {
+      const hedef = e.target as HTMLElement | null;
+      if (hedef && ["INPUT", "TEXTAREA", "SELECT"].includes(hedef.tagName)) return;
+      const mod = e.ctrlKey || e.metaKey;
+      const k = e.key.toLowerCase();
+      if (mod && k === "z") {
+        e.preventDefault();
+        if (e.shiftKey) yinele();
+        else geriAl();
+        return;
+      }
+      if (mod && k === "y") {
+        e.preventDefault();
+        yinele();
+        return;
+      }
+      if (mod && k === "d") {
+        e.preventDefault();
+        cogalt();
+        return;
+      }
+      if (e.key === "Delete" || e.key === "Backspace") {
+        if (seciliIdRef.current) {
+          e.preventDefault();
+          ogeSil(seciliIdRef.current);
+        }
+        return;
+      }
+      if (e.key === "Escape") {
+        setSeciliId(null);
+        setArac("select");
+        return;
+      }
+      if (e.key.startsWith("Arrow") && seciliIdRef.current) {
+        e.preventDefault();
+        const adim = e.shiftKey ? 10 : 1;
+        const o = studioAl().elements.find((x) => x.id === seciliIdRef.current);
+        if (!o) return;
+        const dx = e.key === "ArrowLeft" ? -adim : e.key === "ArrowRight" ? adim : 0;
+        const dy = e.key === "ArrowUp" ? -adim : e.key === "ArrowDown" ? adim : 0;
+        const yama =
+          o.type === "line"
+            ? { x1: (o.x1 ?? 0) + dx, y1: (o.y1 ?? 0) + dy, x2: (o.x2 ?? 0) + dx, y2: (o.y2 ?? 0) + dy }
+            : { x: (o.x ?? 0) + dx, y: (o.y ?? 0) + dy };
+        guncelleOge(o.id, yama);
+      }
+    };
+    window.addEventListener("keydown", dinle);
+    return () => window.removeEventListener("keydown", dinle);
+  }, [geriAl, yinele, cogalt, ogeSil, guncelleOge]);
+
+  function svgMetni(d: StudioDoc): string {
+    const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const govde = d.elements
+      .filter((e) => !e.hidden)
+      .map((e) => {
+        const op = e.opacity ?? 1;
+        const sw = e.strokeWidth ?? 0;
+        const dolgu = cozRenk(e.fill);
+        const cizgi = cozRenk(e.stroke);
+        if (e.type === "rect") {
+          return `<rect x="${e.x ?? 0}" y="${e.y ?? 0}" width="${Math.max(0, e.w ?? 0)}" height="${Math.max(0, e.h ?? 0)}" rx="${e.radius ?? 0}" fill="${dolgu}" stroke="${sw > 0 ? cizgi : "none"}" stroke-width="${sw}" opacity="${op}"/>`;
+        }
+        if (e.type === "ellipse") {
+          const cx = (e.x ?? 0) + (e.w ?? 0) / 2;
+          const cy = (e.y ?? 0) + (e.h ?? 0) / 2;
+          return `<ellipse cx="${cx}" cy="${cy}" rx="${Math.max(0, (e.w ?? 0) / 2)}" ry="${Math.max(0, (e.h ?? 0) / 2)}" fill="${dolgu}" stroke="${sw > 0 ? cizgi : "none"}" stroke-width="${sw}" opacity="${op}"/>`;
+        }
+        if (e.type === "line") {
+          return `<line x1="${e.x1 ?? 0}" y1="${e.y1 ?? 0}" x2="${e.x2 ?? 0}" y2="${e.y2 ?? 0}" stroke="${cozRenk(e.stroke) === "transparent" ? "#000" : cizgi}" stroke-width="${sw || 3}" stroke-linecap="round" opacity="${op}"/>`;
+        }
+        if (e.type === "text") {
+          return `<text x="${e.x ?? 0}" y="${e.y ?? 0}" fill="${dolgu}" opacity="${op}" dominant-baseline="hanging" style="font-family:${FONT_EXPORT[e.font ?? "sans"]};font-size:${e.size ?? 32}px;font-weight:${e.weight ?? 500};white-space:pre">${esc(e.text ?? "")}</text>`;
+        }
+        return `<path transform="translate(${e.x ?? 0} ${e.y ?? 0})" d="${esc(e.d ?? "")}" fill="${dolgu}" stroke="${cozRenk(e.stroke) === "transparent" ? "#000" : cizgi}" stroke-width="${sw || 3}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`;
+      })
+      .join("");
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${d.width}" height="${d.height}" viewBox="0 0 ${d.width} ${d.height}"><rect width="100%" height="100%" fill="${cozRenk(d.background)}"/>${govde}</svg>`;
+  }
+
+  function indir(veri: Blob, ad: string) {
+    const url = URL.createObjectURL(veri);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = ad;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportSvg() {
+    indir(new Blob([svgMetni(doc)], { type: "image/svg+xml" }), `${(doc.name || "studio").trim().replace(/[^\w.-]+/g, "-")}.svg`);
+  }
+
+  function exportPng() {
+    const svg = svgMetni(doc);
+    const img = new Image();
+    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = doc.width;
+      c.height = doc.height;
+      const ctx = c.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob((b) => {
+          if (b) indir(b, `${(doc.name || "studio").trim().replace(/[^\w.-]+/g, "-")}.png`);
+        }, "image/png");
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => URL.revokeObjectURL(url);
+    img.src = url;
+  }
+
+  const aracDugmeleri: { a: Arac; ikon: ReactNode; etiket: string }[] = [
+    { a: "select", ikon: <MousePointer2Icon size="sm" />, etiket: t("studio.tool.select") },
+    { a: "rect", ikon: <SquareIcon size="sm" />, etiket: t("studio.tool.rect") },
+    { a: "ellipse", ikon: <CircleIcon size="sm" />, etiket: t("studio.tool.ellipse") },
+    { a: "line", ikon: <MinusIcon size="sm" />, etiket: t("studio.tool.line") },
+    { a: "text", ikon: <TypeIcon size="sm" />, etiket: t("studio.tool.text") },
+    { a: "pen", ikon: <PenToolIcon size="sm" />, etiket: t("studio.tool.pen") },
+  ];
+
+  const seciliKutu = kutu;
+
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg text-text">
+      {/* ust arac cubugu */}
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-border bg-surface px-3 py-2">
+        <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+          {t("tab.studio")}
+        </Text>
+        <Input
+          value={doc.name}
+          onChange={(e) => studioYaz({ ...doc, name: e.target.value })}
+          aria-label={t("studio.name")}
+          className="h-7 w-48 text-xs"
+        />
+        <Separator orientation="vertical" className="mx-1 h-5" />
+        <IconButton label={t("studio.undo")} size="sm" variant="ghost" disabled={!gecmisRef.current.length} onClick={geriAl}>
+          <UndoIcon size="sm" />
+        </IconButton>
+        <IconButton label={t("studio.redo")} size="sm" variant="ghost" disabled={!ileriRef.current.length} onClick={yinele}>
+          <RedoIcon size="sm" />
+        </IconButton>
+        <Separator orientation="vertical" className="mx-1 h-5" />
+        {secili ? (
+          <>
+            <IconButton label={t("studio.duplicate")} size="sm" variant="ghost" onClick={cogalt}>
+              <CopyIcon size="sm" />
+            </IconButton>
+            <IconButton label={t("studio.front")} size="sm" variant="ghost" onClick={() => katmanTasi(1)}>
+              <ChevronUpIcon size="sm" />
+            </IconButton>
+            <IconButton label={t("studio.back")} size="sm" variant="ghost" onClick={() => katmanTasi(-1)}>
+              <ChevronDownIcon size="sm" />
+            </IconButton>
+            <IconButton
+              label={t("studio.delete")}
+              size="sm"
+              variant="ghost"
+              className="hover:bg-red-1/30 hover:text-red-3"
+              onClick={() => ogeSil(secili.id)}
+            >
+              <TrashIcon size="sm" />
+            </IconButton>
+            <Separator orientation="vertical" className="mx-1 h-5" />
+          </>
+        ) : null}
+        <IconButton label={t("studio.zoomOut")} size="sm" variant="ghost" onClick={() => setZoom((z) => Math.max(0.1, Math.round((z - 0.1) * 10) / 10))}>
+          <ZoomOutIcon size="sm" />
+        </IconButton>
+        <Text as="span" size="2xs" font="mono" tone="faint" className="w-10 text-center tabular-nums">
+          {Math.round(zoom * 100)}%
+        </Text>
+        <IconButton label={t("studio.zoomIn")} size="sm" variant="ghost" onClick={() => setZoom((z) => Math.min(4, Math.round((z + 0.1) * 10) / 10))}>
+          <ZoomInIcon size="sm" />
+        </IconButton>
+        <IconButton label={t("studio.fit")} size="sm" variant="ghost" onClick={sigdir}>
+          <ScanIcon size="sm" />
+        </IconButton>
+        <span className="flex-1" />
+        <Button variant="outline" size="sm" className="gap-1.5" onClick={exportSvg}>
+          <DownloadIcon size="sm" />
+          <span>SVG</span>
+        </Button>
+        <Button variant="outline" size="sm" className="gap-1.5" onClick={exportPng}>
+          <DownloadIcon size="sm" />
+          <span>PNG</span>
+        </Button>
+      </div>
+
+      <div className="flex min-h-0 min-w-0 flex-1">
+        {/* arac rayi */}
+        <div className="flex w-11 shrink-0 flex-col items-center gap-1 border-r border-border bg-surface py-2">
+          {aracDugmeleri.map((d) => (
+            <IconButton
+              key={d.a}
+              label={d.etiket}
+              size="md"
+              variant={arac === d.a ? "secondary" : "ghost"}
+              aria-pressed={arac === d.a}
+              onClick={() => setArac(d.a)}
+            >
+              {d.ikon}
+            </IconButton>
+          ))}
+        </div>
+
+        {/* katmanlar */}
+        <aside className="flex w-56 shrink-0 flex-col border-r border-border bg-surface">
+          <div className="flex items-center gap-1.5 border-b border-border px-3 py-2">
+            <LayersIcon size="xs" className="text-faint" />
+            <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+              {t("studio.layers")}
+            </Text>
+            <Text as="span" size="2xs" font="mono" tone="faint" className="ml-auto tabular-nums">
+              {doc.elements.length}
+            </Text>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1.5">
+            {doc.elements.length === 0 && (
+              <Text as="span" size="xs" tone="faint" className="px-1.5 py-2">
+                {t("studio.empty")}
+              </Text>
+            )}
+            {[...doc.elements].reverse().map((e) => {
+              const sec = e.id === seciliId;
+              const ikon =
+                e.type === "rect" ? (
+                  <SquareIcon size="xs" />
+                ) : e.type === "ellipse" ? (
+                  <CircleIcon size="xs" />
+                ) : e.type === "line" ? (
+                  <MinusIcon size="xs" />
+                ) : e.type === "text" ? (
+                  <TypeIcon size="xs" />
+                ) : (
+                  <PenToolIcon size="xs" />
+                );
+              return (
+                <button
+                  key={e.id}
+                  type="button"
+                  className={cn(
+                    "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
+                    sec ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text",
+                  )}
+                  onClick={() => setSeciliId(e.id)}
+                >
+                  <span className="grid size-4 shrink-0 place-items-center text-faint">{ikon}</span>
+                  <span className="min-w-0 flex-1 truncate">{ogeEtiket(e)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+
+        {/* tuval */}
+        <div ref={stageRef} className="relative min-h-0 min-w-0 flex-1 overflow-auto bg-bg">
+          <div className="flex min-h-full w-max min-w-full items-center justify-center p-8">
+            <svg
+              ref={svgRef}
+              width={doc.width * zoom}
+              height={doc.height * zoom}
+              viewBox={`0 0 ${doc.width} ${doc.height}`}
+              className={cn(
+                "block shrink-0 touch-none border border-border-strong select-none",
+                arac === "select" ? "cursor-default" : "cursor-crosshair",
+              )}
+              onPointerDown={pointerDown}
+              onPointerMove={pointerMove}
+              onPointerUp={pointerUp}
+              onPointerCancel={pointerUp}
+            >
+              <rect width={doc.width} height={doc.height} fill={doc.background} />
+              {doc.elements.filter((e) => !e.hidden).map((e) => (
+                <OgeSvg key={e.id} e={e} />
+              ))}
+              {seciliKutu && (
+                <rect
+                  x={seciliKutu.x}
+                  y={seciliKutu.y}
+                  width={seciliKutu.w}
+                  height={seciliKutu.h}
+                  fill="none"
+                  stroke="var(--color-blue-3)"
+                  strokeWidth={1.5 / zoom}
+                  strokeDasharray={`${6 / zoom} ${4 / zoom}`}
+                  pointerEvents="none"
+                />
+              )}
+              {secili && seciliKutu && (secili.type === "rect" || secili.type === "ellipse") && (
+                <g>
+                  {(
+                    [
+                      ["nw", seciliKutu.x, seciliKutu.y],
+                      ["ne", seciliKutu.x + seciliKutu.w, seciliKutu.y],
+                      ["sw", seciliKutu.x, seciliKutu.y + seciliKutu.h],
+                      ["se", seciliKutu.x + seciliKutu.w, seciliKutu.y + seciliKutu.h],
+                    ] as const
+                  ).map(([kol, hx, hy]) => (
+                    <rect
+                      key={kol}
+                      data-handle={kol}
+                      x={hx - 4 / zoom}
+                      y={hy - 4 / zoom}
+                      width={8 / zoom}
+                      height={8 / zoom}
+                      fill="var(--color-white-6)"
+                      stroke="var(--color-blue-3)"
+                      strokeWidth={1.5 / zoom}
+                      style={{ cursor: kol === "nw" || kol === "se" ? "nwse-resize" : "nesw-resize" }}
+                    />
+                  ))}
+                </g>
+              )}
+            </svg>
+          </div>
+        </div>
+
+        {/* ozellikler */}
+        <aside className="flex w-72 shrink-0 flex-col gap-4 overflow-y-auto border-l border-border bg-surface p-3">
+          <div className="flex items-center gap-1.5">
+            <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+              {secili ? t("studio.properties") : t("studio.canvas")}
+            </Text>
+            {secili && (
+              <button
+                type="button"
+                className="ml-auto text-[10.5px] text-faint hover:text-text"
+                onClick={() => setSeciliId(null)}
+              >
+                {t("studio.canvas")}
+              </button>
+            )}
+          </div>
+
+          {secili ? (
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+                  {t("studio.position")}
+                </Text>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {secili.type === "line" ? (
+                    <>
+                      <SayiGirdi etiket="X1" deger={secili.x1 ?? 0} onChange={(v) => guncelleOge(secili.id, { x1: v })} />
+                      <SayiGirdi etiket="Y1" deger={secili.y1 ?? 0} onChange={(v) => guncelleOge(secili.id, { y1: v })} />
+                      <SayiGirdi etiket="X2" deger={secili.x2 ?? 0} onChange={(v) => guncelleOge(secili.id, { x2: v })} />
+                      <SayiGirdi etiket="Y2" deger={secili.y2 ?? 0} onChange={(v) => guncelleOge(secili.id, { y2: v })} />
+                    </>
+                  ) : (
+                    <>
+                      <SayiGirdi etiket={t("studio.x")} deger={secili.x ?? 0} onChange={(v) => guncelleOge(secili.id, { x: v })} />
+                      <SayiGirdi etiket={t("studio.y")} deger={secili.y ?? 0} onChange={(v) => guncelleOge(secili.id, { y: v })} />
+                      {(secili.type === "rect" || secili.type === "ellipse") && (
+                        <>
+                          <SayiGirdi etiket={t("studio.width")} deger={secili.w ?? 0} onChange={(v) => guncelleOge(secili.id, { w: Math.max(0, v) })} />
+                          <SayiGirdi etiket={t("studio.height")} deger={secili.h ?? 0} onChange={(v) => guncelleOge(secili.id, { h: Math.max(0, v) })} />
+                        </>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {secili.type === "text" && (
+                <div className="flex flex-col gap-1.5">
+                  <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+                    {t("studio.text")}
+                  </Text>
+                  <textarea
+                    rows={2}
+                    value={secili.text ?? ""}
+                    onChange={(e) => guncelleOge(secili.id, { text: e.target.value }, false)}
+                    className="w-full resize-y rounded-lg border border-border-strong bg-surface-2 px-2.5 py-2 text-xs leading-relaxed text-text outline-none focus:border-accent"
+                  />
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <SayiGirdi etiket={t("studio.size")} deger={secili.size ?? 32} onChange={(v) => guncelleOge(secili.id, { size: Math.max(6, v) })} />
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[10px] uppercase tracking-eyebrow text-faint">{t("studio.font")}</span>
+                      <select
+                        value={secili.font ?? "sans"}
+                        onChange={(e) => guncelleOge(secili.id, { font: e.target.value as StudioFont })}
+                        className="h-7 rounded-lg border border-border-strong bg-surface-2 px-1.5 text-[11px] text-text outline-none focus:border-accent"
+                      >
+                        <option value="sans">Sans</option>
+                        <option value="serif">Serif</option>
+                        <option value="mono">Mono</option>
+                      </select>
+                    </label>
+                  </div>
+                  <SayiGirdi etiket={t("studio.weight")} deger={secili.weight ?? 500} onChange={(v) => guncelleOge(secili.id, { weight: Math.max(100, Math.min(900, v)) })} />
+                </div>
+              )}
+
+              {secili.type !== "line" && (
+                <RenkSecici
+                  etiket={t("studio.fill")}
+                  deger={secili.fill ?? "transparent"}
+                  onChange={(v) => guncelleOge(secili.id, { fill: v })}
+                />
+              )}
+
+              {secili.type !== "text" && (
+                <>
+                  <RenkSecici
+                    etiket={t("studio.stroke")}
+                    deger={secili.stroke ?? "transparent"}
+                    onChange={(v) => guncelleOge(secili.id, { stroke: v })}
+                  />
+                  <SayiGirdi
+                    etiket={t("studio.strokeWidth")}
+                    deger={secili.strokeWidth ?? 0}
+                    onChange={(v) => guncelleOge(secili.id, { strokeWidth: Math.max(0, v) })}
+                  />
+                </>
+              )}
+
+              {secili.type === "rect" && (
+                <SayiGirdi etiket={t("studio.radius")} deger={secili.radius ?? 0} onChange={(v) => guncelleOge(secili.id, { radius: Math.max(0, v) })} />
+              )}
+
+              <div className="flex flex-col gap-1.5">
+                <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+                  {t("studio.opacity")} · {Math.round((secili.opacity ?? 1) * 100)}%
+                </Text>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round((secili.opacity ?? 1) * 100)}
+                  onChange={(e) => guncelleOge(secili.id, { opacity: Number(e.target.value) / 100 }, false)}
+                  className="w-full accent-[var(--mc-accent)]"
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+                  {t("studio.size")}
+                </Text>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      ["square", 1080, 1080],
+                      ["poster", 1080, 1350],
+                      ["story", 1080, 1920],
+                      ["wide", 1600, 900],
+                    ] as const
+                  ).map(([ad, w, h]) => (
+                    <Button
+                      key={ad}
+                      variant={doc.width === w && doc.height === h ? "secondary" : "outline"}
+                      size="sm"
+                      className="justify-start text-[10.5px]"
+                      onClick={() => studioYaz({ ...doc, width: w, height: h })}
+                    >
+                      {t(`studio.preset.${ad}`)} · {w}×{h}
+                    </Button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <SayiGirdi etiket={t("studio.width")} deger={doc.width} onChange={(v) => studioYaz({ ...doc, width: Math.max(100, Math.min(4000, v)) })} />
+                  <SayiGirdi etiket={t("studio.height")} deger={doc.height} onChange={(v) => studioYaz({ ...doc, height: Math.max(100, Math.min(4000, v)) })} />
+                </div>
+              </div>
+              <RenkSecici etiket={t("studio.background")} deger={doc.background} onChange={(v) => studioYaz({ ...doc, background: v === "transparent" ? "var(--color-white-2)" : v })} />
+              <Separator />
+              <Button
+                variant="outline"
+                size="sm"
+                className="justify-start gap-1.5 text-red-3 hover:bg-red-1/20 hover:text-red-3"
+                onClick={() => {
+                  histKaydet(studioAl());
+                  studioYaz({ ...studioAl(), elements: [] });
+                  setSeciliId(null);
+                }}
+              >
+                <TrashIcon size="sm" />
+                <span>{t("studio.clear")}</span>
+              </Button>
+              <Text as="p" size="2xs" tone="faint" className="leading-relaxed">
+                {t("studio.aiHint")}
+              </Text>
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function SayiGirdi(props: { etiket: string; deger: number; onChange: (v: number) => void }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-[10px] uppercase tracking-eyebrow text-faint">{props.etiket}</span>
+      <Input
+        type="number"
+        value={Number.isFinite(props.deger) ? Math.round(props.deger * 100) / 100 : 0}
+        onChange={(e) => props.onChange(Number(e.target.value) || 0)}
+        className="h-7 px-2 font-mono text-[11px] tabular-nums"
+      />
+    </label>
+  );
+}
+
+export { studioUzakUygula };

@@ -14,15 +14,15 @@ Tek doğru kaynak: `ANA-FIKIR.md`. Kalıcı hafıza/günlük: `NOTES.md` (uzun; 
 - Kullanıcı **prototip değil v1** istiyor: bozuk bırakma, çalışır durumda bırak.
 
 ## Mimari özet
-- `apps/web` — React arayüzü (7 uygulama: Chat, SVG, Browser, Terminal, Files, Logs, Settings) +
-  editör (Paper.js). Üretim çıktısı `apps/web/public/app.js` + `style.css` (build.ts `naming:"[name].[ext]"`).
+- `apps/web` — React arayüzü (uygulamalar: Home, AI Chat, IDE [dosya gezgini + Monaco + entegre terminal], Studio [vektör tasarım], Browser, Settings; Logs "Neden?"/palet ile). Eski Files/Terminal/SVG sekmeleri IDE/Studio'ya taşınır. Üretim çıktısı `apps/web/public/app.js` + `style.css` (build.ts `naming:"[name].[ext]"`).
+  AI Chat, gateway `appInbox` + `appState` üzerinden uygulamalara müdahale eder (`app_open`, `ide_open`, `ide_terminal`, `studio_*`; Studio belgesi `apps/state` anahtarı `studio`).
 - `apps/gateway` — Bun HTTP (8520): sade AI katmanı (tek çağrı/akış + tool döngüsü), yerel stüdyo motoru (llama.cpp: GGUF indirme, model yükleme/boşaltma), oturumlar, API. Tek sağlayıcı `local` (llama-server, anahtarsız). Güvenlik varsayılanı sıkı.
 - `apps/desktop/electron` — Electron main/preload; `app://sakai/` protokolü, IPC köprüsü, tray.
 - `data/engine/llama/` — llama.cpp `llama-server.exe` (Vulkan/CPU runtime, gitignored); `data/models/` — indirilen GGUF'lar (gitignored).
 - `crates/geo-core` — Rust/WASM geometri çekirdeği (şimdilik kullanılmıyor, tarihte kalmış).
 - `test/` — bun test.
 - Marka tek kaynağı: `apps/web/src/brand.json` → `brand.ts` + Electron main `brandOku()`.
-  Logo/ikonlar `scripts/make-brand.py` ile üretilir ("akış S" yuvarlak iz + merkez düğüm; küçük harf monoline "sakai" kelime logosu; `public/logo.svg`, `public/icon.svg`, `electron/icon.png`, `electron/tray/*.ico`, `data/desktop/brand-preview.png`).
+  Logo/ikonlar `scripts/make-brand.py` ile üretilir (1:1 kare: Source Serif 4 "s" + sağ altta düğüm noktası; başlıkta kare işaret + serif "sakai" kilidi; `public/logo.svg`, `public/icon.svg`, `electron/icon.png`, `electron/tray/*.ico`, `data/desktop/brand-preview.png`).
 - **Tasarım sistemi: `monocolor`** (`file:../monocolor` bağımlılığı) — renk token'ları (88), fontlar
   (Inter / JetBrains Mono / Source Serif 4), ikonlar (677) ve React bileşenleri. `app.css` monocolor
   token'larını + `fonts.css` + `prose.css`'i içe alır, `@source` ile `monocolor/src/react` taranır;

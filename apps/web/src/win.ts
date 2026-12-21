@@ -29,7 +29,7 @@ export type WinApi = {
   gwAkis?: (id: string, onParca: (parca: string) => void, onBitti: () => void) => () => void;
   term: {
     shells: () => Promise<ShellDef[]>;
-    create: (id: string, cols: number, rows: number, shell: string) => void;
+    create: (id: string, cols: number, rows: number, shell: string, cwd?: string) => void;
     input: (id: string, data: string) => void;
     resize: (id: string, cols: number, rows: number) => void;
     kill: (id: string) => void;

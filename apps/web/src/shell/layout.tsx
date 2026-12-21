@@ -1,20 +1,20 @@
-// shell/layout.tsx - uygulama kabuk şablonları (üst / sol / orta / sağ / alt)
-// Yeni uygulama eklerken: bir şablon seç (Canvas/Chat/Explore/Board/Console) ve içeriği `orta`ya koy.
+// shell/layout.tsx - uygulama kabuk sablonlari (monocolor anlamsal siniflar)
+// Yeni uygulama eklerken: bir sablon sec (Canvas/Chat/Explore/Board/Console) ve icerigi `orta`ya koy.
 import type { CSSProperties, ReactNode } from "react";
 
 type Bolum = ReactNode | undefined | null | false;
 
 export type UygulamaProps = {
-  ust?: Bolum;    // üst çubuk (uygulama başlığı + eylemler)
-  sol?: Bolum;    // sol çubuk (liste / navigasyon)
-  sag?: Bolum;    // sağ çubuk (panel / ayarlar)
-  alt?: Bolum;    // alt çubuk (durum / giriş)
-  solGen?: number; // sol çubuk genişliği (px)
-  sagGen?: number; // sağ çubuk genişliği (px)
-  children: ReactNode; // orta içerik
+  ust?: Bolum;    // ust cubuk (uygulama basligi + eylemler)
+  sol?: Bolum;    // sol cubuk (liste / navigasyon)
+  sag?: Bolum;    // sag cubuk (panel / ayarlar)
+  alt?: Bolum;    // alt cubuk (durum / giris)
+  solGen?: number; // sol cubuk genisligi (px)
+  sagGen?: number; // sag cubuk genisligi (px)
+  children: ReactNode; // orta icerik
 };
 
-/** Genel uygulama iskeleti: 3 sütun (sol | orta | sag) × 3 satır (ust / orta / alt). */
+/** Genel uygulama iskeleti: 3 sutun (sol | orta | sag) x 3 satir (ust / orta / alt). */
 export function UygulamaKabuk({ ust, sol, sag, alt, solGen, sagGen, children }: UygulamaProps) {
   const style: CSSProperties = {
     display: "grid",
@@ -23,27 +23,65 @@ export function UygulamaKabuk({ ust, sol, sag, alt, solGen, sagGen, children }: 
     minHeight: 0, minWidth: 0, flex: 1, height: "100%",
   };
   return (
-    <div className="uygulama-kabuk" style={style}>
-      {ust && <div className="uk-ust" style={{ gridColumn: "1 / -1", gridRow: 1 }}>{ust}</div>}
-      {sol && <div className="uk-sol" style={{ gridColumn: 1, gridRow: 2 }}>{sol}</div>}
-      <div className="uk-orta" style={{ gridColumn: 2, gridRow: 2 }}>{children}</div>
-      {sag && <div className="uk-sag" style={{ gridColumn: 3, gridRow: 2 }}>{sag}</div>}
-      {alt && <div className="uk-alt" style={{ gridColumn: "1 / -1", gridRow: 3 }}>{alt}</div>}
+    <div className="bg-bg text-text" style={style} data-slot="app-shell">
+      {ust && (
+        <div
+          className="flex min-h-9 flex-wrap items-center gap-2 border-b border-border bg-surface px-3"
+          style={{ gridColumn: "1 / -1", gridRow: 1 }}
+          data-slot="app-shell-top"
+        >
+          {ust}
+        </div>
+      )}
+      {sol && (
+        <div
+          className="min-h-0 min-w-0 overflow-auto border-r border-border bg-surface"
+          style={{ gridColumn: 1, gridRow: 2 }}
+          data-slot="app-shell-left"
+        >
+          {sol}
+        </div>
+      )}
+      <div
+        className="flex min-h-0 min-w-0 flex-col overflow-auto"
+        style={{ gridColumn: 2, gridRow: 2 }}
+        data-slot="app-shell-main"
+      >
+        {children}
+      </div>
+      {sag && (
+        <div
+          className="min-h-0 min-w-0 overflow-auto border-l border-border bg-surface"
+          style={{ gridColumn: 3, gridRow: 2 }}
+          data-slot="app-shell-right"
+        >
+          {sag}
+        </div>
+      )}
+      {alt && (
+        <div
+          className="flex min-h-9 items-center gap-2 border-t border-border bg-surface px-3"
+          style={{ gridColumn: "1 / -1", gridRow: 3 }}
+          data-slot="app-shell-bottom"
+        >
+          {alt}
+        </div>
+      )}
     </div>
   );
 }
 
-/** 1) KANVAS: üst bar + tam ekran orta + (sağ panel) — SVG Editör gibi çizim uygulamaları */
+/** 1) KANVAS: ust bar + tam ekran orta + (sag panel) - SVG Editor gibi cizim uygulamalari */
 export function CanvasShell(p: UygulamaProps) { return <UygulamaKabuk {...p} />; }
 
-/** 2) SOHBET: üst (sohbet sekmeleri) + orta (mesajlar) + alt (giriş) — Chat */
+/** 2) SOHBET: ust (sohbet sekmeleri) + orta (mesajlar) + alt (giris) - Chat */
 export function ChatShell(p: UygulamaProps) { return <UygulamaKabuk {...p} />; }
 
-/** 3) KEŞİF: sol ağaç + orta içerik + sağ önizleme — Files / Browser */
+/** 3) KESIF: sol agac + orta icerik + sag onizleme - Files / Browser */
 export function ExploreShell(p: UygulamaProps) { return <UygulamaKabuk {...p} solGen={p.solGen ?? 240} sagGen={p.sagGen ?? 280} />; }
 
-/** 4) PANO: üst bar + ortalanmış kart ızgarası — Home / Sessions / Settings */
+/** 4) PANO: ust bar + ortalanmis kart izgarasi - Home / Sessions / Settings */
 export function BoardShell(p: UygulamaProps) { return <UygulamaKabuk {...p} />; }
 
-/** 5) KONSOL: üst bar + monospace içerik + alt durum — Terminal / Logs / API / Dev */
+/** 5) KONSOL: ust bar + monospace icerik + alt durum - Terminal / Logs / API / Dev */
 export function ConsoleShell(p: UygulamaProps) { return <UygulamaKabuk {...p} />; }

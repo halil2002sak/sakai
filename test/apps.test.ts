@@ -83,6 +83,37 @@ describe("terminal araci", () => {
   });
 });
 
+describe("uygulama mudahale araclari", () => {
+  test("app_open / ide_open / ide_terminal inbox'a duser", async () => {
+    await al("app_open").run({ app: "studio" });
+    expect(inbox.at(-1)).toMatchObject({ action: "app.open", app: "studio" });
+    await al("ide_open").run({ path: "src/not.txt" });
+    expect(inbox.at(-1)).toMatchObject({ action: "app.open", app: "ide", path: "src/not.txt" });
+    await al("ide_terminal").run({ command: "echo hi" });
+    expect(inbox.at(-1)).toMatchObject({ action: "ide.command", command: "echo hi" });
+  });
+
+  test("studio araclari belgeyi gunceller ve studio.apply yollar", async () => {
+    const ilk = JSON.parse(await al("studio_get").run({})) as { elements: unknown[] };
+    expect(Array.isArray(ilk.elements)).toBe(true);
+    await al("studio_clear").run({});
+    const ekle = await al("studio_add").run({
+      element: { type: "rect", x: 10, y: 20, w: 100, h: 50, fill: "var(--color-blue-3)" },
+    });
+    expect(ekle).toContain("el-");
+    const doc = JSON.parse(await al("studio_get").run({})) as { elements: { id: string; type: string }[] };
+    expect(doc.elements).toHaveLength(1);
+    expect(doc.elements[0]).toMatchObject({ type: "rect", x: 10, w: 100 });
+    await al("studio_update").run({ id: doc.elements[0]!.id, patch: { fill: "var(--color-red-3)" } });
+    const guncel = JSON.parse(await al("studio_get").run({})) as { elements: { fill: string }[] };
+    expect(guncel.elements[0]?.fill).toBe("var(--color-red-3)");
+    await al("studio_remove").run({ id: doc.elements[0]!.id });
+    const bos = JSON.parse(await al("studio_get").run({})) as { elements: unknown[] };
+    expect(bos.elements).toHaveLength(0);
+    expect(inbox.at(-1)?.action).toBe("studio.apply");
+  });
+});
+
 describe("tarayici & oturum araclari", () => {
   test("browser_open komut kutusuna duser", async () => {
     const r = await al("browser_open").run({ url: "https://example.com/x" });
