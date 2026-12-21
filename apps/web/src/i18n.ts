@@ -474,6 +474,13 @@ const en: Record<string, string> = {
   "customize.apps": "App shortcuts",
   "customize.status": "Status",
   "customize.workspace": "Workspace",
+  "canvas.add": "Add panel",
+  "canvas.edit": "Edit layout",
+  "canvas.done": "Done",
+  "canvas.tile": "Tile",
+  "canvas.clear": "Clear canvas",
+  "canvas.editing": "Editing layout",
+  "canvas.empty": "Empty window. Add a panel to start.",
 };
 
 const tr: Record<string, string> = {
@@ -943,6 +950,13 @@ const tr: Record<string, string> = {
   "customize.apps": "Uygulama kısayolları",
   "customize.status": "Durum",
   "customize.workspace": "Çalışma alanı",
+  "canvas.add": "Panel ekle",
+  "canvas.edit": "Düzenleme modu",
+  "canvas.done": "Bitti",
+  "canvas.tile": "Döşe",
+  "canvas.clear": "Tuvali temizle",
+  "canvas.editing": "Düzenleniyor",
+  "canvas.empty": "Boş pencere. Başlamak için bir panel ekle.",
 };
 
 export function ceviri(dil: Dil): (k: string) => string {

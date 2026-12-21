@@ -17,26 +17,14 @@ import {
 } from "./api";
 import { ceviri, type Dil } from "./i18n";
 import {
-  cn,
   CodeIcon,
   GlobeIcon,
   HistoryIcon,
-  HomeIcon,
-  IconButton,
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuLabel,
-  MenuTrigger,
+  ListIcon,
   MessageSquareIcon,
   PaletteIcon,
-  PanelLeftIcon,
-  PlusIcon,
   SettingsIcon,
-  SlidersIcon,
-  XIcon,
 } from "monocolor/react";
-import { Wordmark } from "./icons";
 import { ModelsPanel } from "./models";
 import { EnginePanel } from "./engine";
 import { Palette, type Komut } from "./palette";
@@ -53,25 +41,19 @@ import { IdeView } from "./ide";
 import { ideOlayGonder } from "./ide-bus";
 import { StudioView } from "./studio";
 import { studioUzakUygula } from "./studio-state";
-import { HomeView } from "./home";
-import { CustomizePanel } from "./customize";
-import { okuUi, yazUi, type UiAyar } from "./ui-ayar";
+import { Workbench, type EkleOge } from "./workbench";
+import { okuPanolar, yazPanolar, yeniPanel, TEKIL_PANELLER, sinirlaPanel, type Panel, type PanelKind } from "./canvas-state";
 import { devYakala } from "./devmode";
 import { wasmHazirla } from "./geometri4/core/wasm";
-import { BoardShell, ConsoleShell, ChatShell, ExploreShell } from "./shell/layout";
 import { SAKAI_BILGI } from "./knowledge";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
 import { winApi, type ShellDef } from "./win";
-import { type Sekme, type Oturum, type Gezinti } from "./shell/types";
-import { oku, yaz, saat, kimlik, adOf } from "./shell/storage";
-import { useSekmeler } from "./shell/useSekmeler";
+import { type Gezinti } from "./shell/types";
+import { oku, yaz, saat } from "./shell/storage";
 import { buildCommands } from "./shell/komutlar";
 import { useHotkeys } from "./shell/useHotkeys";
 import { useThreads } from "./shell/useThreads";
 import { useAyarlar } from "./shell/useAyarlar";
-import { PencereKontrol } from "./shell/PencereKontrol";
-import { Ray } from "./shell/Ray";
-import { CommandCenter } from "./shell/CommandCenter";
 
 const SURUM = "v1.0";
 
@@ -96,10 +78,9 @@ export function App() {
   const [gateway, setGateway] = useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
   const [acik, setAcik] = useState(false);
   const [modeller, setModeller] = useState<ModelSatir[]>([]);
-  const [oturumAcik, setOturumAcik] = useState(false);
-  const [yeniMenu, setYeniMenu] = useState(false);
-  const [customAcik, setCustomAcik] = useState(false);
-  const [ui, setUi] = useState<UiAyar>(() => okuUi());
+  const [panolar, setPanolar] = useState<Panel[]>(() => okuPanolar());
+  const [duzenleme, setDuzenleme] = useState(false);
+  const [seciliPanel, setSeciliPanel] = useState<string | null>(null);
   const [logSekme, setLogSekme] = useState<"etkinlik" | "gelistirici">("etkinlik");
 
   // eski/geçersiz model seçimi (örn. lmstudio/...) kaldıysa Auto'ya dön
@@ -142,19 +123,26 @@ export function App() {
   const [onay, setOnay] = useState<Onay | null>(null);
   const [gezinti, setGezinti] = useState<Gezinti[]>(() => oku<Gezinti[]>("sakai_gezinti", []));
   const [paletAcik, setPaletAcik] = useState(false);
-  const [menuAcik, setMenuAcik] = useState(false);
   const [ayarHedef, setAyarHedef] = useState<{ bolum: AyarBolum; n: number } | null>(null);
   const [ayarMod, setAyarMod] = useState<"view" | "edit">(() =>
     oku<"view" | "edit">("sakai_ayar_duzen", "edit"),
   );
   const [yenile, setYenile] = useState(0);
 
-  const { sekmeler, setSekmeler, aktifSekme, setAktifSekme, sekmeAc, sekmeKapat, sohbetAc } = useSekmeler(ai);
-
-  const menuRef = useRef<HTMLDivElement | null>(null);
-  const dragRef = useRef<string | null>(null);
+  const panolarRef = useRef(panolar);
+  panolarRef.current = panolar;
 
   const t = useMemo(() => ceviri(dil), [dil]);
+
+  useEffect(() => {
+    yazPanolar(panolar);
+  }, [panolar]);
+
+  useEffect(() => {
+    const yeniden = () => setPanolar((l) => l.map(sinirlaPanel));
+    window.addEventListener("resize", yeniden);
+    return () => window.removeEventListener("resize", yeniden);
+  }, []);
 
   useEffect(() => {
     let iptal = false;
@@ -184,6 +172,40 @@ export function App() {
 
   function olay(yazi: string) {
     setOlaylar((o) => [`${saat()} ${yazi}`, ...o].slice(0, 200));
+  }
+
+  function panelOne(id: string) {
+    const enUst = Math.max(0, ...panolarRef.current.map((p) => p.z));
+    const p = panolarRef.current.find((x) => x.id === id);
+    if (!p || p.z >= enUst) return;
+    setPanolar((l) => l.map((x) => (x.id === id ? { ...x, z: enUst + 1 } : x)));
+  }
+
+  function panelAc(kind: PanelKind, ek?: Partial<Panel>) {
+    if (!ai && (kind === "chat" || kind === "sessions" || kind === "logs")) return;
+    if (TEKIL_PANELLER.includes(kind)) {
+      const varOlan = panolarRef.current.find((p) => p.kind === kind);
+      if (varOlan) {
+        panelOne(varOlan.id);
+        setSeciliPanel(varOlan.id);
+        return;
+      }
+    }
+    if (kind === "chat" && ek?.threadId) {
+      const varOlan = panolarRef.current.find((p) => p.kind === "chat" && p.threadId === ek.threadId);
+      if (varOlan) {
+        panelOne(varOlan.id);
+        setSeciliPanel(varOlan.id);
+        return;
+      }
+    }
+    const p = yeniPanel(kind, panolarRef.current, ek);
+    setPanolar((l) => [...l, p]);
+    setSeciliPanel(p.id);
+  }
+
+  function panelGuncelle(id: string, yama: Partial<Panel>) {
+    setPanolar((l) => l.map((p) => (p.id === id ? { ...p, ...yama, id: p.id, kind: p.kind } : p)));
   }
   const T = useThreads(gateway, arsiv, olay);
   const threads = T.threads;
@@ -221,15 +243,6 @@ export function App() {
     };
   }, [gateway, yenile]);
 
-  useEffect(() => {
-    if (!menuAcik) return;
-    const kapat = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuAcik(false);
-    };
-    window.addEventListener("mousedown", kapat);
-    return () => window.removeEventListener("mousedown", kapat);
-  }, [menuAcik]);
-
   // calisma alani kokunu gateway'e bildir (uygulama araclari ayni klasorde calisir)
   useEffect(() => {
     const root = localStorage.getItem("sakai_klasor");
@@ -246,43 +259,37 @@ export function App() {
         if (iptal) return;
         for (const it of r.items) {
           if (it.action === "browser.open" && it.url) {
-            const varOlan = sekmeler.find((s) => s.kind === "browser" && s.url === it.url);
-            if (varOlan) setAktifSekme(varOlan.id);
+            const varOlan = panolarRef.current.find((p) => p.kind === "browser" && p.url === it.url);
+            if (varOlan) panelOne(varOlan.id);
             else siteAc(it.url);
             olay(`app: browser ${it.url}`);
           } else if (it.action === "app.open" && it.app) {
             const u = it.app;
-            if (u === "home") {
-              const v = sekmeler.find((s) => s.kind === "home");
-              if (v) setAktifSekme(v.id);
-              else sekmeAc("home");
-            } else if (u === "chat") {
-              const son = [...sekmeler].reverse().find((s) => s.kind === "chat");
-              if (son) setAktifSekme(son.id);
-              else if (ai) sekmeAc("chat");
+            if (u === "chat") {
+              panelAc("chat");
             } else if (u === "ide") {
-              sekmeAc("ide");
+              panelAc("ide");
               if (it.path) ideOlayGonder({ tip: "open", path: it.path, line: it.line });
               else ideOlayGonder({ tip: "refresh" });
               if (it.command) ideOlayGonder({ tip: "command", command: it.command });
             } else if (u === "studio") {
-              sekmeAc("studio");
+              panelAc("studio");
             } else if (u === "browser") {
               if (it.url && /^https?:\/\//i.test(it.url)) {
-                const v = sekmeler.find((s) => s.kind === "browser" && s.url === it.url);
-                if (v) setAktifSekme(v.id);
+                const v = panolarRef.current.find((p) => p.kind === "browser" && p.url === it.url);
+                if (v) panelOne(v.id);
                 else siteAc(it.url);
               } else {
-                const v = sekmeler.find((s) => s.kind === "browser");
-                if (v) setAktifSekme(v.id);
-                else sekmeAc("browser");
+                panelAc("browser");
               }
             } else if (u === "settings") {
               ayarAc("general");
+            } else if (u === "home") {
+              panelAc("sessions");
             }
             olay(`app: open ${u}${it.path ? ` ${it.path}` : ""}`);
           } else if (it.action === "ide.command" && it.command) {
-            sekmeAc("ide");
+            panelAc("ide");
             ideOlayGonder({ tip: "command", command: it.command });
             olay(`app: ide terminal ${it.command}`);
           } else if (it.action === "studio.apply" && it.data) {
@@ -300,19 +307,23 @@ export function App() {
       iptal = true;
       clearInterval(z);
     };
-  }, [gateway, ai, sekmeler]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gateway, ai]);
 
   useHotkeys({
     togglePalette: () => setPaletAcik((v) => !v),
     openSettings: () => ayarAc("general"),
-    newChat: () => sekmeAc("chat"),
-    closeActiveTab: () => sekmeKapat(aktifSekme),
-    openSessions: () => setOturumAcik((v) => !v),
-    openLogs: () => sekmeAc("logs"),
+    newChat: () => yeniSohbet(),
+    closeActiveTab: () => {
+      const id = seciliPanel;
+      if (!id) return;
+      setPanolar((l) => l.filter((p) => p.id !== id));
+      setSeciliPanel(null);
+    },
+    openSessions: () => panelAc("sessions"),
+    openLogs: () => panelAc("logs"),
     openApi: () => ayarAc("api"),
   });
-
-  const aktifSekmeKind = sekmeler.find((x) => x.id === aktifSekme)?.kind;
 
   function ayarYaz(anahtar: string, deger: unknown) {
     yaz(anahtar, deger);
@@ -329,12 +340,8 @@ export function App() {
     setAi(v);
     yaz("sakai_ai", v);
     if (v) return;
-    setSekmeler((l) => {
-      const kalan = l.filter((s) => s.kind !== "chat" && s.kind !== "logs");
-      const son: Sekme[] = kalan.length ? kalan : [{ id: "home", kind: "home" }];
-      setAktifSekme((aktif) => (son.some((s) => s.id === aktif) ? aktif : son[0]!.id));
-      return son;
-    });
+    setPanolar((l) => l.filter((p) => p.kind !== "chat" && p.kind !== "sessions" && p.kind !== "logs"));
+    setSeciliPanel(null);
   }
 
   function temaSec(id: string) {
@@ -366,7 +373,7 @@ export function App() {
 
   function ayarAc(b: AyarBolum) {
     setAyarHedef({ bolum: b, n: Date.now() });
-    sekmeAc("settings");
+    panelAc("settings");
   }
 
   function ayarModSec(v: "view" | "edit") {
@@ -378,18 +385,12 @@ export function App() {
 
   function yeniSohbet() {
     if (!ai) return;
-    const aktif = sekmeler.find((s) => s.id === aktifSekme);
-    if (aktif?.kind === "chat" && !aktif.threadId) return;
-    const varBos = sekmeler.find((s) => s.kind === "chat" && !s.threadId);
-    if (varBos) {
-      setAktifSekme(varBos.id);
-      return;
-    }
-    sekmeAc("chat");
+    panelAc("chat");
   }
 
-  function sekmeThread(tabId: string, threadId: string) {
-    setSekmeler((l) => l.map((s) => (s.id === tabId && s.kind === "chat" ? { ...s, threadId } : s)));
+  function sohbetAc(id: string) {
+    if (!ai) return;
+    panelAc("chat", id ? { threadId: id } : undefined);
   }
 
   async function oturumSil(id: string) {
@@ -407,27 +408,15 @@ export function App() {
   async function silOnay(id: string) {
     const ok = await T.sil(id);
     if (!ok) return;
-    const etkilenen = sekmeler.some((s) => s.kind === "chat" && s.threadId === id);
-    if (!etkilenen) return;
-    const kalan = sekmeler.filter((s) => !(s.kind === "chat" && s.threadId === id));
-    if (!kalan.length) {
-      const yeni: Sekme = { id: "home", kind: "home" };
-      setSekmeler([yeni]);
-      setAktifSekme(yeni.id);
-    } else {
-      setSekmeler(kalan);
-      if (!kalan.some((s) => s.id === aktifSekme)) {
-        setAktifSekme(kalan[kalan.length - 1]!.id);
-      }
-    }
+    const kalan = panolarRef.current.filter((p) => !(p.kind === "chat" && p.threadId === id));
+    setPanolar(kalan);
+    if (seciliPanel && !kalan.some((p) => p.id === seciliPanel)) setSeciliPanel(null);
   }
 
   async function oturumGeriAl(id: string) { await T.geriAl(id); }
 
   function siteAc(url: string) {
-    const id = `br-${kimlik()}`;
-    setSekmeler((l) => [...l, { id, kind: "browser", url }]);
-    setAktifSekme(id);
+    panelAc("browser", { url });
   }
 
   function gezintiEkle(url: string, ad?: string) {
@@ -464,445 +453,230 @@ export function App() {
   const komutlar: Komut[] = useMemo(() => {
     const liste = buildCommands({
       t, dil, model, models: modeller,
-      yeniSohbet, ayarAc, sekmeAc, setInfoAcik, setOlaylar,
+      yeniSohbet, ayarAc, panelAc, setInfoAcik, setOlaylar,
       setModel: (ref: string) => { setModel(ref); localStorage.setItem("sakai_model", ref); },
       dilSec,
     });
-    liste.push({ id: "customize", label: t("cmd.customize"), run: () => setCustomAcik(true) });
     if (!ai) {
       const gizli = ["chat", "models", "connections", "log"];
       return liste.filter((c) => !gizli.includes(c.id) && !c.id.startsWith("model-"));
     }
     return liste;
-  }, [t, dil, model, modeller.length, sekmeler, aktifSekme, ai]);
-
-  const aktif = sekmeler.find((s) => s.id === aktifSekme) ?? sekmeler[0]!;
-  const aktifThreadId = aktif.kind === "chat" ? aktif.threadId : "";
-
-  const chatTabs = sekmeler.filter((x): x is Extract<Sekme, { kind: "chat" }> => x.kind === "chat");
+  }, [t, dil, model, modeller.length, ai]);
 
   const etkinModel = model === "auto" || modeller.some((m) => m.ref === model) ? model : "auto";
+  const ayar = { model: etkinModel, instructions: SAKAI_BILGI, isim };
 
-  function sekmeBaslik(s: Sekme): string {
-    if (s.kind === "home") return t("tab.home");
-    if (s.kind === "chat") {
-      if (!s.threadId) return t("tab.chat");
-      const th = threads.find((x) => x.id === s.threadId);
-      return th?.title || t("session.untitled");
+  const ekleOgeleri: EkleOge[] = [
+    { kind: "chat", ad: t("tab.chat"), ikon: <MessageSquareIcon size="xs" /> },
+    { kind: "sessions", ad: t("tab.sessions"), ikon: <ListIcon size="xs" /> },
+    { kind: "ide", ad: t("tab.ide"), ikon: <CodeIcon size="xs" /> },
+    { kind: "studio", ad: t("tab.studio"), ikon: <PaletteIcon size="xs" /> },
+    { kind: "browser", ad: t("tab.browser"), ikon: <GlobeIcon size="xs" /> },
+    { kind: "settings", ad: t("tab.settings"), ikon: <SettingsIcon size="xs" /> },
+    { kind: "logs", ad: t("tab.logs"), ikon: <HistoryIcon size="xs" /> },
+  ];
+  const panelIkon = (p: Panel) => ekleOgeleri.find((o) => o.kind === p.kind)?.ikon ?? null;
+
+  function panelBaslik(p: Panel): string {
+    if (p.kind === "chat") {
+      if (!p.threadId) return t("tab.chat");
+      const th = threads.find((x) => x.id === p.threadId);
+      return th?.title || t("tab.chat");
     }
-    if (s.kind === "ide") return t("tab.ide");
-    if (s.kind === "studio") return t("tab.studio");
-    if (s.kind === "settings") return t("tab.settings");
-    if (s.kind === "logs") return t("tab.logs");
-    if (s.url) {
+    if (p.kind === "sessions") return t("tab.sessions");
+    if (p.kind === "ide") return t("tab.ide");
+    if (p.kind === "studio") return t("tab.studio");
+    if (p.kind === "settings") return t("tab.settings");
+    if (p.kind === "logs") return t("tab.logs");
+    if (p.url) {
       try {
-        return new URL(s.url).host.replace(/^www\./, "");
+        return new URL(p.url).host.replace(/^www\./, "");
       } catch {
-        return s.url.slice(0, 30);
+        return p.url.slice(0, 30);
       }
     }
     return t("tab.browser");
   }
 
-  function sekmeSimge(s: Sekme) {
-    if (s.kind === "home") return <HomeIcon size="xs" />;
-    if (s.kind === "chat") return <MessageSquareIcon size="xs" />;
-    if (s.kind === "ide") return <CodeIcon size="xs" />;
-    if (s.kind === "studio") return <PaletteIcon size="xs" />;
-    if (s.kind === "settings") return <SettingsIcon size="xs" />;
-    if (s.kind === "logs") return <HistoryIcon size="xs" />;
-    return <GlobeIcon size="xs" />;
-  }
-  const ayar = {
-    model: etkinModel,
-    instructions: SAKAI_BILGI,
-    isim,
-  };
-
-  const panelSinif = (id: string) =>
-    cn("flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden", id === aktifSekme ? "" : "hidden");
-
-  return (
-    <div
-      className={cn(
-        "relative grid h-screen grid-cols-[44px_1fr] overflow-hidden bg-bg text-text",
-        ui.tabs ? "grid-rows-[34px_28px_1fr]" : "grid-rows-[34px_1fr]",
-      )}
-    >
-      {/* baslik cubugu */}
-      <header className="col-span-full row-start-1 flex min-w-0 items-stretch border-b border-border bg-bg [-webkit-app-region:drag]">
-        <button
-          type="button"
-          className="flex items-center px-3 text-text transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent [-webkit-app-region:no-drag]"
-          title={t("home.title")}
-          onClick={() => {
-            const v = sekmeler.find((x) => x.kind === "home");
-            if (v) setAktifSekme(v.id);
-            else sekmeAc("home");
+  function panelIcerik(p: Panel) {
+    if (p.kind === "chat") {
+      return (
+        <ChatPane
+          gateway={gateway}
+          threadId={p.threadId ?? ""}
+          ayar={ayar}
+          t={t}
+          onThread={(id) => {
+            panelGuncelle(p.id, { threadId: id });
+            threadlerYukle();
           }}
-        >
-          <Wordmark width={80} />
-        </button>
-        <div className="flex min-w-0 flex-1 items-center justify-center px-5">
-          <CommandCenter onOpen={() => setPaletAcik(true)} label={t("cmd.search")} hint="Ctrl+K" />
-        </div>
-        <div className="ml-auto flex items-center gap-0.5 pr-1.5">
-          <IconButton
-            label={t("cmd.customize")}
-            size="sm"
-            variant="ghost"
-            aria-pressed={customAcik}
-            className="size-7 rounded-md"
-            onClick={() => setCustomAcik((v) => !v)}
-          >
-            <SlidersIcon size="sm" />
-          </IconButton>
-          <PencereKontrol t={t} />
-        </div>
-      </header>
-
-      {/* aktivite cubugu */}
-      <Ray
-        tabs={ui.tabs}
-        aktif={aktifSekmeKind}
-        ai={ai}
-        onOpen={(k) => {
-          if (k === "settings") {
-            ayarAc("general");
-            return;
-          }
-          if (k === "home") {
-            const v = sekmeler.find((x) => x.kind === "home");
-            if (v) setAktifSekme(v.id);
-            else sekmeAc("home");
-            return;
-          }
-          if (k === "chat") {
-            const son = [...sekmeler].reverse().find((x) => x.kind === "chat");
-            if (son) setAktifSekme(son.id);
-            else sekmeAc("chat");
-            return;
-          }
-          if (k === "browser") {
-            const vr = sekmeler.find((x) => x.kind === "browser");
-            if (vr) setAktifSekme(vr.id);
-            else sekmeAc("browser");
-            return;
-          }
-          sekmeAc(k);
-        }}
-        t={t}
-      />
-
-      {/* sade sekme cubugu (kapatilabilir) */}
-      {ui.tabs && (
-        <div className="col-start-2 row-start-2 flex min-w-0 items-stretch border-b border-border bg-bg">
-          {aktifSekmeKind === "chat" && (
-            <div className="flex shrink-0 items-center px-1">
-              <IconButton
-                label={t("session.list")}
-                size="sm"
-                variant={oturumAcik ? "secondary" : "ghost"}
-                aria-pressed={oturumAcik}
-                className="size-6 rounded-md"
-                onClick={() => setOturumAcik((v) => !v)}
-              >
-                <PanelLeftIcon size="xs" />
-              </IconButton>
-            </div>
-          )}
-          <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto overflow-y-hidden">
-            {sekmeler.map((s) => {
-              const sec = s.id === aktifSekme;
-              const baslik = sekmeBaslik(s);
-              return (
-                <div
-                  key={s.id}
-                  className={cn(
-                    "group relative flex h-full max-w-[190px] shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[11.5px] transition-colors",
-                    sec ? "text-text" : "text-faint hover:text-text",
-                  )}
-                  onClick={() => setAktifSekme(s.id)}
-                  title={baslik}
-                >
-                  {sec && <span className="absolute inset-x-2 bottom-0 h-[2px] rounded-t bg-accent" />}
-                  <span className="shrink-0 text-faint">{sekmeSimge(s)}</span>
-                  <span className="min-w-0 flex-1 truncate">{baslik}</span>
-                  <IconButton
-                    label={t("action.close")}
-                    size="sm"
-                    variant="ghost"
-                    className={cn("size-4 rounded-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100", sec && "opacity-60")}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      sekmeKapat(s.id);
-                    }}
-                  >
-                    <XIcon size={10} />
-                  </IconButton>
-                </div>
-              );
-            })}
-          </div>
-          <div className="flex shrink-0 items-center gap-0.5 px-1.5">
-            <Menu open={yeniMenu} onOpenChange={setYeniMenu}>
-              <MenuTrigger asChild>
-                <IconButton label={t("tab.menu")} size="sm" variant="ghost" className="size-6 rounded-md">
-                  <PlusIcon size="xs" />
-                </IconButton>
-              </MenuTrigger>
-              <MenuContent align="end" side="bottom" className="w-48">
-                <MenuLabel>{t("tab.menu")}</MenuLabel>
-                <MenuItem onSelect={() => ai && sekmeAc("chat")}>{t("tab.newChat")}</MenuItem>
-                <MenuItem onSelect={() => sekmeAc("browser")}>{t("tab.newBrowser")}</MenuItem>
-                <MenuItem onSelect={() => sekmeAc("ide")}>{t("tab.ide")}</MenuItem>
-                <MenuItem onSelect={() => sekmeAc("studio")}>{t("tab.studio")}</MenuItem>
-                <MenuItem onSelect={() => sekmeAc("home")}>{t("tab.home")}</MenuItem>
-                <MenuItem onSelect={() => sekmeAc("settings")}>{t("tab.settings")}</MenuItem>
-              </MenuContent>
-            </Menu>
-          </div>
-        </div>
-      )}
-
-      {/* uygulama alani */}
-      <div className={cn("col-start-2 flex min-h-0 min-w-0 bg-bg", ui.tabs ? "row-start-3" : "row-start-2")}>
-        {sekmeler.map((s) => {
-          if (s.kind !== "home") return null;
-          return (
-            <div key={s.id} className={panelSinif(s.id)}>
-              <HomeView
-                t={t}
-                isim={isim}
-                gateway={gateway}
-                model={etkinModel === "auto" ? t("models.auto") : etkinModel}
-                ai={ai}
-                acik={acik}
-                threads={threads}
-                onOpenApp={(k) => {
-                  if (k === "settings") ayarAc("general");
-                  else if (k === "chat") yeniSohbet();
-                  else sekmeAc(k);
-                }}
-                onNewChat={(taslak) => {
-                  if (!ai) return;
-                  sekmeAc("chat", taslak ?? "");
-                }}
-                onOpenSessions={() => {
-                  setOturumAcik(true);
-                  const son = [...sekmeler].reverse().find((x) => x.kind === "chat");
-                  if (son) setAktifSekme(son.id);
-                  else if (ai) sekmeAc("chat");
-                }}
-                onOpenThread={(id) => sohbetAc(id)}
-                ui={ui.home}
-                onOpenCustomize={() => setCustomAcik(true)}
-              />
-            </div>
-          );
-        })}
-
-        {sekmeler.map((s) => {
-          if (s.kind !== "chat") return null;
-          return (
-            <div key={s.id} className={cn("flex min-h-0 min-w-0 flex-1", s.id === aktifSekme ? "" : "hidden")}>
-              {oturumAcik && (
-                <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-surface">
-                  <SessionsPanel
-                    threads={threads}
-                    arsiv={arsiv}
-                    aktifId={s.threadId}
-                    onArsiv={setArsiv}
-                    onOpen={(id) => {
-                      sohbetAc(id);
-                    }}
-                    onNew={() => {
-                      sekmeAc("chat");
-                    }}
-                    onDelete={(id) => {
-                      void oturumSil(id);
-                    }}
-                    onRestore={(id) => {
-                      void oturumGeriAl(id);
-                    }}
-                    t={t}
-                  />
-                </aside>
-              )}
-              <ChatPane
-                gateway={gateway}
-                threadId={s.threadId}
-                taslak={s.taslak}
-                ayar={ayar}
-                t={t}
-                onThread={(id) => {
-                  sekmeThread(s.id, id);
-                  threadlerYukle();
-                }}
-                onThreads={threadlerYukle}
-                onPick={setSecilenModel}
-                onEvent={olay}
-                onInfo={setBilgi}
-                onWhy={(mesajlar, index) => setWhy({ mesajlar, index })}
-                onOpenLog={() => sekmeAc("logs")}
-                modeller={modeller}
-                onModel={(ref) => {
-                  setModel(ref);
-                  localStorage.setItem("sakai_model", ref);
-                }}
-              />
-            </div>
-          );
-        })}
-
-        {sekmeler.map((s) => {
-          if (s.kind !== "ide") return null;
-          return (
-            <div key={s.id} className={panelSinif(s.id)}>
-              <IdeView
-                gateway={gateway}
-                t={t}
-                shell={shell}
-                shells={shells}
-                onShell={(id) => {
-                  setShell(id);
-                  localStorage.setItem("sakai_shell", id);
-                }}
-                aktif={s.id === aktifSekme}
-              />
-            </div>
-          );
-        })}
-
-        {sekmeler.map((s) => {
-          if (s.kind !== "studio") return null;
-          return (
-            <div key={s.id} className={panelSinif(s.id)}>
-              <StudioView gateway={gateway} t={t} />
-            </div>
-          );
-        })}
-
-        {aktif.kind === "settings" && (
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-            <SettingsView
-              gateway={gateway}
-              onGateway={kaydetAdres}
-              name={isim}
-              onName={(v) => {
-                setIsim(v);
-                localStorage.setItem("sakai_isim", v);
-              }}
-              lang={dil}
-              onLang={dilSec}
-              ai={ai}
-              onAi={aiAyarla}
-              shell={shell}
-              shells={shells}
-              onShell={(v) => {
-                setShell(v);
-                localStorage.setItem("sakai_shell", v);
-              }}
-              version={SURUM}
-              hedef={ayarHedef?.bolum ?? null}
-              hedefAnahtar={ayarHedef?.n ?? 0}
-              mod={ayarMod}
-              onMod={ayarModSec}
-              models={
-                <ModelsPanel
-                  gateway={gateway}
-                  onChanged={() => setYenile((n) => n + 1)}
-                  models={modeller}
-                  model={model}
-                  onModel={(ref) => {
-                    setModel(ref);
-                    localStorage.setItem("sakai_model", ref);
-                  }}
-                  duzenle={ayarMod === "edit"}
-                  t={t}
-                />
-              }
-              account={
-                <ProfileView
-                  name={isim}
-                  lang={dil}
-                  gateway={gateway}
-                  version={SURUM}
-                  sessions={threads.length}
-                  messages={threads.reduce((a, x) => a + x.count, 0)}
-                  models={modeller.length}
-                  t={t}
-                />
-              }
-              api={<ApiView gateway={gateway} acik={acik} t={t} />}
-              themes={
-                <ThemesView
-                  temalar={temalar}
-                  aktifId={aktifTema.id}
-                  duzenle={ayarMod === "edit"}
-                  onSec={temaSec}
-                  onKaydet={temaKaydet}
-                  onSil={(id) =>
-                    setOnay({
-                      baslik: t("theme.deleteAsk"),
-                      onay: t("theme.delete"),
-                      tehlike: true,
-                      onYes: () => temaSil(id),
-                    })
-                  }
-                  t={t}
-                />
-              }
-              engine={<EnginePanel gateway={gateway} onChanged={() => setYenile((n) => n + 1)} t={t} />}
-              t={t}
-            />
-          </div>
-        )}
-
-        {sekmeler.map((s) => {
-          if (s.kind !== "browser") return null;
-          return (
-            <div key={s.id} className={panelSinif(s.id)}>
-              <BrowserView
-                url={s.url}
-                onUrl={(u, ad) => {
-                  setSekmeler((l) => l.map((x) => (x.id === s.id ? { ...x, url: u } : x)));
-                  gezintiEkle(u, ad);
-                }}
-                t={t}
-              />
-            </div>
-          );
-        })}
-
-        {aktif.kind === "logs" && (
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-            <LogsView
-              olaylar={olaylar}
-              bilgi={bilgi}
-              why={why}
-              onCloseWhy={() => setWhy(null)}
-              onClear={() => setOlaylar([])}
-              sekme={logSekme}
-              onSekme={setLogSekme}
-              t={t}
-            />
-          </div>
-        )}
-      </div>
-
-      {customAcik && (
-        <CustomizePanel
-          ui={ui}
-          onChange={(next) => {
-            setUi(next);
-            yazUi(next);
+          onThreads={threadlerYukle}
+          onPick={setSecilenModel}
+          onEvent={olay}
+          onInfo={setBilgi}
+          onWhy={(mesajlar, index) => setWhy({ mesajlar, index })}
+          onOpenLog={() => panelAc("logs")}
+          modeller={modeller}
+          onModel={(ref) => {
+            setModel(ref);
+            localStorage.setItem("sakai_model", ref);
           }}
-          onClose={() => setCustomAcik(false)}
+        />
+      );
+    }
+    if (p.kind === "sessions") {
+      return (
+        <SessionsPanel
+          threads={threads}
+          arsiv={arsiv}
+          aktifId={panolar.find((x) => x.kind === "chat" && x.threadId)?.threadId}
+          onArsiv={setArsiv}
+          onOpen={sohbetAc}
+          onNew={yeniSohbet}
+          onDelete={(id) => {
+            void oturumSil(id);
+          }}
+          onRestore={(id) => {
+            void oturumGeriAl(id);
+          }}
           t={t}
         />
-      )}
+      );
+    }
+    if (p.kind === "ide") {
+      return (
+        <IdeView
+          gateway={gateway}
+          t={t}
+          shell={shell}
+          shells={shells}
+          onShell={(id) => {
+            setShell(id);
+            localStorage.setItem("sakai_shell", id);
+          }}
+          aktif
+        />
+      );
+    }
+    if (p.kind === "studio") return <StudioView gateway={gateway} t={t} />;
+    if (p.kind === "browser") {
+      return (
+        <BrowserView
+          url={p.url ?? ""}
+          onUrl={(u, ad) => {
+            panelGuncelle(p.id, { url: u });
+            gezintiEkle(u, ad);
+          }}
+          t={t}
+        />
+      );
+    }
+    if (p.kind === "logs") {
+      return (
+        <LogsView
+          olaylar={olaylar}
+          bilgi={bilgi}
+          why={why}
+          onCloseWhy={() => setWhy(null)}
+          onClear={() => setOlaylar([])}
+          sekme={logSekme}
+          onSekme={setLogSekme}
+          t={t}
+        />
+      );
+    }
+    return (
+      <SettingsView
+        gateway={gateway}
+        onGateway={kaydetAdres}
+        name={isim}
+        onName={(v) => {
+          setIsim(v);
+          localStorage.setItem("sakai_isim", v);
+        }}
+        lang={dil}
+        onLang={dilSec}
+        ai={ai}
+        onAi={aiAyarla}
+        shell={shell}
+        shells={shells}
+        onShell={(v) => {
+          setShell(v);
+          localStorage.setItem("sakai_shell", v);
+        }}
+        version={SURUM}
+        hedef={ayarHedef?.bolum ?? null}
+        hedefAnahtar={ayarHedef?.n ?? 0}
+        mod={ayarMod}
+        onMod={ayarModSec}
+        models={
+          <ModelsPanel
+            gateway={gateway}
+            onChanged={() => setYenile((n) => n + 1)}
+            models={modeller}
+            model={model}
+            onModel={(ref) => {
+              setModel(ref);
+              localStorage.setItem("sakai_model", ref);
+            }}
+            duzenle={ayarMod === "edit"}
+            t={t}
+          />
+        }
+        account={
+          <ProfileView
+            name={isim}
+            lang={dil}
+            gateway={gateway}
+            version={SURUM}
+            sessions={threads.length}
+            messages={threads.reduce((a, x) => a + x.count, 0)}
+            models={modeller.length}
+            t={t}
+          />
+        }
+        api={<ApiView gateway={gateway} acik={acik} t={t} />}
+        themes={
+          <ThemesView
+            temalar={temalar}
+            aktifId={aktifTema.id}
+            duzenle={ayarMod === "edit"}
+            onSec={temaSec}
+            onKaydet={temaKaydet}
+            onSil={(id) =>
+              setOnay({
+                baslik: t("theme.deleteAsk"),
+                onay: t("theme.delete"),
+                tehlike: true,
+                onYes: () => temaSil(id),
+              })
+            }
+            t={t}
+          />
+        }
+        engine={<EnginePanel gateway={gateway} onChanged={() => setYenile((n) => n + 1)} t={t} />}
+        t={t}
+      />
+    );
+  }
 
+  return (
+    <>
+      <Workbench
+        t={t}
+        panolar={panolar}
+        duzenleme={duzenleme}
+        seciliId={seciliPanel}
+        ekleOgeleri={ekleOgeleri}
+        panelBaslik={panelBaslik}
+        panelIkon={panelIkon}
+        panelIcerik={panelIcerik}
+        onPanolar={(next) => setPanolar(next)}
+        onDuzenleme={setDuzenleme}
+        onSecili={setSeciliPanel}
+        onEkle={(k) => panelAc(k)}
+      />
       <InfoDialog
         open={infoAcik}
         onClose={() => setInfoAcik(false)}
@@ -912,7 +686,7 @@ export function App() {
       />
       <ConfirmDialog onay={onay} onClose={() => setOnay(null)} t={t} />
       <Palette open={paletAcik} onClose={() => setPaletAcik(false)} commands={komutlar} t={t} />
-    </div>
+    </>
   );
 }
 
