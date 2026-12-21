@@ -28,6 +28,7 @@ import {
   LogIcon,
   Minus,
   More,
+  PanelIcon,
   Plug,
   Plus,
   RotateCw,
@@ -520,15 +521,17 @@ export function App() {
           if (s.kind !== "chat") return null;
           return (
             <div key={s.id} className={`panel ${s.id === aktifSekme ? "" : "gizli"}`}>
-              <ChatShell ust={
+              <ChatShell solGen={248} ust={
                 <div className="chat-sekmeler">
                   <button
                     type="button"
-                    className={`chat-sekme-ekle ${oturumAcik ? "aktif" : ""}`}
+                    className={`chat-bar-btn ${oturumAcik ? "aktif" : ""}`}
                     title={t("session.list")}
+                    aria-label={t("session.list")}
+                    aria-pressed={oturumAcik}
                     onClick={() => setOturumAcik((v) => !v)}
                   >
-                    <ChatIcon size={13} />
+                    <PanelIcon size={14} />
                   </button>
                   <div className="chat-sekmeler-liste">
                     {sekmeler.filter((x) => x.kind === "chat").map((c) => {
@@ -537,12 +540,28 @@ export function App() {
                       return (
                         <div key={c.id} className={`chat-sekme ${c.id === aktifSekme ? "aktif" : ""}`} onClick={() => setAktifSekme(c.id)} title={ad}>
                           <span className="chat-sekme-ad">{ad}</span>
-                          <button type="button" className="chat-sekme-kapat" onClick={(e) => { e.stopPropagation(); sekmeKapat(c.id); }} aria-label="Kapat"><Close size={10} /></button>
+                          <button
+                            type="button"
+                            className="chat-sekme-kapat"
+                            onClick={(e) => { e.stopPropagation(); sekmeKapat(c.id); }}
+                            title={t("action.close")}
+                            aria-label={t("action.close")}
+                          >
+                            <Close size={10} />
+                          </button>
                         </div>
                       );
                     })}
                   </div>
-                  <button type="button" className="chat-sekme-ekle" title="Yeni sohbet" onClick={() => { sekmeAc("chat"); }}><Plus size={13} /></button>
+                  <button
+                    type="button"
+                    className="chat-bar-btn"
+                    title={t("session.new")}
+                    aria-label={t("session.new")}
+                    onClick={() => { sekmeAc("chat"); }}
+                  >
+                    <Plus size={13} />
+                  </button>
                 </div>
               } sol={oturumAcik ? (
                 <SessionsPanel

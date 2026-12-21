@@ -126,14 +126,32 @@ export function SessionsPanel(props: {
 
   return (
     <div className="oturum-panel">
-      <div className="oturum-panel-bas">
-        <span>{t("session.list")}</span>
-        <Btn variant="ghost" size="sm" onClick={props.onNew} title={t("session.new")}>
-          <Plus size={13} />
-        </Btn>
+      <div className="oturum-ust">
+        <span className="oturum-baslik">{t("session.list")}</span>
+        <div className="oturum-ust-eylem">
+          <button
+            type="button"
+            className={`oturum-ikon ${arsiv ? "on" : ""}`}
+            onClick={() => props.onArsiv(!arsiv)}
+            title={t("session.archive")}
+            aria-label={t("session.archive")}
+            aria-pressed={arsiv}
+          >
+            <Archive size={13} />
+          </button>
+          <button
+            type="button"
+            className="oturum-ikon"
+            onClick={props.onNew}
+            title={t("session.new")}
+            aria-label={t("session.new")}
+          >
+            <Plus size={13} />
+          </button>
+        </div>
       </div>
-      <label className="sayfa-ara">
-        <Search size={13} />
+      <label className="oturum-ara">
+        <Search size={12} />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -141,17 +159,9 @@ export function SessionsPanel(props: {
           spellCheck={false}
         />
       </label>
-      <button
-        type="button"
-        className={`sayfa-btn ${arsiv ? "acik" : ""}`}
-        onClick={() => props.onArsiv(!arsiv)}
-      >
-        <Archive size={13} />
-        <span>{t("session.archive")}</span>
-      </button>
       <div className="oturum-panel-liste">
         {liste.length === 0 && (
-          <div className="sayfa-bos">{arsiv ? t("session.archiveEmpty") : t("session.empty")}</div>
+          <div className="oturum-bos">{arsiv ? t("session.archiveEmpty") : t("session.empty")}</div>
         )}
         {liste.map((o) => (
           <div
@@ -160,11 +170,17 @@ export function SessionsPanel(props: {
             onClick={() => (arsiv ? undefined : props.onOpen(o.id))}
             title={o.title || t("session.untitled")}
           >
-            <span className="oturum-panel-ad">{o.title || t("session.untitled")}</span>
+            <div className="oturum-satir-metin">
+              <span className="oturum-panel-ad">{o.title || t("session.untitled")}</span>
+              <span className="oturum-panel-meta">
+                {o.count} {t("status.messages")} · {new Date(o.updatedAt).toLocaleDateString()}
+              </span>
+            </div>
             <button
               type="button"
-              className="oturum-eylem"
+              className={`oturum-eylem ${arsiv ? "geri" : ""}`}
               title={arsiv ? t("session.restore") : t("session.delete")}
+              aria-label={arsiv ? t("session.restore") : t("session.delete")}
               onClick={(e) => {
                 e.stopPropagation();
                 if (arsiv) props.onRestore(o.id);

@@ -1,9 +1,9 @@
 // chat.tsx - tek sohbet paneli. her sekme kendi kopyasini tasir.
-// Performans: akis parcalari rAF ile tamponlanir; eski mesajlar memoized (MesajSatir) → akista yeniden cizilmez.
+// Performans: akis parcalari rAF ile tamponlanir; eski mesajlar memoized (MesajSatir) -> akista yeniden cizilmez.
 // Akis sirasinda duz metin + imlec (markdown parse yok); bitince bir kez Markdown olarak cizilir.
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { akis, threadApi, type CevapMeta, type Mesaj, type ModelSatir, type ThreadSatir } from "./api";
-import { Globe, Send } from "./icons";
+import { akis, threadApi, type AracIzi, type CevapMeta, type Mesaj, type ModelSatir, type ThreadSatir } from "./api";
+import { Check, ChevronDown, Close, Copy, FolderIcon, Globe, RotateCw, Send, TerminalIcon } from "./icons";
 import { Markdown } from "./markdown";
 
 export type ChatAyar = {
@@ -23,6 +23,8 @@ function kisa(ref: string): string {
   return ref.replace(/^[^/]+\//, "");
 }
 
+type AracFaz = "streaming" | "running" | "done";
+
 type AracGorunum = {
   key: string;
   index: number;
@@ -33,10 +35,11 @@ type AracGorunum = {
   output?: string;
   isError?: boolean;
   ms?: number;
-  phase: "streaming" | "running" | "done";
+  phase: AracFaz;
 };
 
 type AracKartiVeri = {
+  key?: string;
   id: string;
   name: string;
   args?: unknown;
@@ -61,7 +64,24 @@ function aracArgsYazi(a: AracKartiVeri): string {
   return a.argsText ?? "";
 }
 
-function aracOzetleri(araclar: AracGorunum[]): AracKartiVeri[] {
+function aracArgsOzet(a: AracKartiVeri): string {
+  const args = a.args;
+  if (args && typeof args === "object" && !Array.isArray(args)) {
+    const entries = Object.entries(args as Record<string, unknown>);
+    if (!entries.length) return "{}";
+    const parca = entries.slice(0, 2).map(([k, v]) => {
+      if (typeof v === "string") return `${k}: "${v.length > 28 ? `${v.slice(0, 28)}…` : v}"`;
+      if (typeof v === "number" || typeof v === "boolean" || v === null) return `${k}: ${String(v)}`;
+      return k;
+    });
+    return parca.join(" · ") + (entries.length > 2 ? " …" : "");
+  }
+  if (typeof args === "string") return args.length > 40 ? `${args.slice(0, 40)}…` : args;
+  const raw = (a.argsText ?? "").replace(/\s+/g, " ").trim();
+  return raw.length > 40 ? `${raw.slice(0, 40)}…` : raw;
+}
+
+function aracOzetleri(araclar: AracGorunum[]): AracIzi[] {
   return araclar
     .filter((x) => x.phase === "done")
     .map((x) => ({
@@ -74,47 +94,90 @@ function aracOzetleri(araclar: AracGorunum[]): AracKartiVeri[] {
     }));
 }
 
-const AracKartlari = memo(function AracKartlari(props: { araclar: AracKartiVeri[]; t: (k: string) => string }) {
-  const { araclar, t } = props;
-  if (!araclar.length) return null;
+const AracKarti = memo(function AracKarti(props: { a: AracKartiVeri; t: (k: string) => string }) {
+  const { a, t } = props;
+  const [acik, setAcik] = useState(true);
+  const [kopya, setKopya] = useState<"" | "args" | "out">("");
+  const bitti = a.phase === "done" || (a.phase === undefined && a.output !== undefined);
+  const calisiyor = !a.isError && !bitti;
+  const durum = a.isError ? t("tool.error") : bitti ? t("tool.done") : t("tool.running");
+  const args = aracArgsYazi(a);
+  const ozet = aracArgsOzet(a);
+
+  const kopyala = (tur: "args" | "out", metin: string) => {
+    void navigator.clipboard
+      .writeText(metin)
+      .then(() => {
+        setKopya(tur);
+        window.setTimeout(() => setKopya((x) => (x === tur ? "" : x)), 1200);
+      })
+      .catch(() => {});
+  };
+
   return (
-    <div className="arac-kartlari">
-      {araclar.map((a, i) => {
-        const args = aracArgsYazi(a);
-        const bitti = a.phase === "done" || (a.phase === undefined && a.output !== undefined);
-        const durum = a.isError ? t("tool.error") : bitti ? t("tool.done") : t("tool.running");
-        const calisiyor = !a.isError && !bitti;
-        return (
-          <div key={a.id || `${i}-${a.name}`} className={`arac-karti ${a.isError ? "hata" : ""} ${calisiyor ? "calisiyor" : ""}`}>
-            <div className="arac-karti-ust">
-              <span className="arac-karti-ad">{a.name}</span>
-              <span className="arac-karti-durum">{durum}</span>
-              {a.ms != null && (
-                <span className="arac-karti-sure">
-                  {a.ms < 1000 ? `${a.ms} ms` : `${(a.ms / 1000).toFixed(1)} sn`}
-                </span>
-              )}
+    <section className={`arac ${a.isError ? "hata" : calisiyor ? "calisiyor" : "bitti"}`}>
+      <button type="button" className="arac-ust" onClick={() => setAcik((v) => !v)} aria-expanded={acik}>
+        <span className="arac-ikon" aria-hidden>
+          {a.isError ? <Close size={11} /> : calisiyor ? <span className="arac-nokta" /> : <Check size={11} />}
+        </span>
+        <span className="arac-ad">{a.name}</span>
+        {ozet && <span className="arac-ozet">{ozet}</span>}
+        <span className="arac-sag">
+          {a.ms != null && (
+            <span className="arac-sure">
+              {a.ms < 1000 ? `${a.ms} ms` : `${(a.ms / 1000).toFixed(1)} ${t("unit.sec")}`}
+            </span>
+          )}
+          <span className="arac-durum">{durum}</span>
+          <ChevronDown size={12} className={`arac-ok ${acik ? "acik" : ""}`} />
+        </span>
+      </button>
+      {acik && (
+        <div className="arac-govde">
+          {args && (
+            <div className="arac-bolum">
+              <div className="arac-bas">
+                <span>{t("tool.request")}</span>
+                <button type="button" onClick={() => kopyala("args", args)}>
+                  {kopya === "args" ? t("md.copied") : t("md.copy")}
+                </button>
+              </div>
+              <pre className="arac-kod">{args}</pre>
             </div>
-            {args && (
-              <div className="arac-karti-bolum">
-                <span className="arac-karti-etiket">{t("tool.request")}</span>
-                <pre className="arac-karti-kod">{args}</pre>
+          )}
+          {a.output !== undefined ? (
+            <div className="arac-bolum">
+              <div className="arac-bas">
+                <span>{t("tool.result")}</span>
+                <button type="button" onClick={() => kopyala("out", a.output ?? "")}>
+                  {kopya === "out" ? t("md.copied") : t("md.copy")}
+                </button>
               </div>
-            )}
-            {a.output !== undefined && (
-              <div className="arac-karti-bolum">
-                <span className="arac-karti-etiket">{t("tool.result")}</span>
-                <pre className="arac-karti-kod">{a.output || t("tool.empty")}</pre>
-              </div>
-            )}
-          </div>
-        );
-      })}
+              <pre className="arac-kod">{a.output || t("tool.empty")}</pre>
+            </div>
+          ) : calisiyor ? (
+            <div className="arac-bolum arac-bekliyor">
+              <span>{t("tool.running")}…</span>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </section>
+  );
+});
+
+const AracKartlari = memo(function AracKartlari(props: { araclar: AracKartiVeri[]; t: (k: string) => string }) {
+  if (!props.araclar.length) return null;
+  return (
+    <div className="araclar">
+      {props.araclar.map((a, i) => (
+        <AracKarti key={a.id || `${i}-${a.name}`} a={a} t={props.t} />
+      ))}
     </div>
   );
 });
 
-/** tek mesaj satırı — memoized: akış sırasında eski mesajlar (ve markdown'ları) yeniden çizilmez */
+/** tek mesaj satiri — memoized: akis sirasinda eski mesajlar (ve markdown'lari) yeniden cizilmez */
 const MesajSatir = memo(function MesajSatir(props: {
   m: Mesaj;
   index: number;
@@ -129,52 +192,155 @@ const MesajSatir = memo(function MesajSatir(props: {
   const medya = useMemo(() => m.content.filter((b) => b.type !== "text"), [m]);
   const [kopyalandi, setKopyalandi] = useState(false);
   const kopyala = () => {
-    void navigator.clipboard.writeText(yazi).then(() => {
-      setKopyalandi(true);
-      window.setTimeout(() => setKopyalandi(false), 1200);
-    }).catch(() => {});
+    void navigator.clipboard
+      .writeText(yazi)
+      .then(() => {
+        setKopyalandi(true);
+        window.setTimeout(() => setKopyalandi(false), 1200);
+      })
+      .catch(() => {});
   };
   const bekliyor = !yazi && !medya.length;
+  const kullanici = m.role === "user";
 
   return (
-    <div className={`mesaj ${m.role === "user" ? "ben" : "model"}`}>
-      {m.role === "assistant" && (m.meta?.model || m.meta?.ms != null) && (
-        <div className="mesaj-ust">
-          {m.meta?.model && <span className="mesaj-model">{kisa(m.meta.model)}</span>}
-          {m.meta?.ms != null && <span className="mesaj-sure">{(m.meta.ms / 1000).toFixed(1)} sn</span>}
+    <div className={`msg ${kullanici ? "kullanici" : "asistan"}`}>
+      {!kullanici && (m.meta?.model || m.meta?.ms != null) && (
+        <div className="msg-ust">
+          <span className="msg-marka">{t("msg.model")}</span>
+          {m.meta?.model && <span className="msg-model">{kisa(m.meta.model)}</span>}
+          {m.meta?.ms != null && (
+            <span className="msg-sure">
+              {(m.meta.ms / 1000).toFixed(1)} {t("unit.sec")}
+            </span>
+          )}
         </div>
       )}
-      <div className="mesaj-govde">
+      <div className="msg-govde">
         {medya.length > 0 && (
-          <div className="mesaj-medya">
+          <div className="msg-medya">
             {medya.map((b, i) => {
-              if (b.type === "image") return <img key={i} src={b.url} alt={t("attach.image")} className="mesaj-resim" />;
-              if (b.type === "video") return <video key={i} src={b.url} controls className="mesaj-video" />;
-              if (b.type === "audio") return <audio key={i} src={b.url} controls className="mesaj-ses" />;
+              if (b.type === "image") return <img key={i} src={b.url} alt={t("attach.image")} className="msg-resim" />;
+              if (b.type === "video") return <video key={i} src={b.url} controls className="msg-video" />;
+              if (b.type === "audio") return <audio key={i} src={b.url} controls className="msg-ses" />;
               return null;
             })}
           </div>
         )}
-        {m.meta?.tools && m.meta.tools.length > 0 && <AracKartlari araclar={m.meta.tools} t={t} />}
-        {yazi ? <Markdown text={yazi} t={t} /> : null}
-        {bekliyor && <span className="mesaj-bos">{t("msg.empty")}</span>}
+        {!kullanici && m.meta?.tools && m.meta.tools.length > 0 && <AracKartlari araclar={m.meta.tools} t={t} />}
+        {yazi ? kullanici ? <div className="msg-metin">{yazi}</div> : <Markdown text={yazi} t={t} /> : null}
+        {bekliyor && <span className="msg-bos">{t("msg.empty")}</span>}
       </div>
-      {m.role === "assistant" && (
-        <div className="mesaj-eylem">
+      {!kullanici && (
+        <div className="msg-eylem">
           {yazi && (
-            <button type="button" onClick={kopyala}>{kopyalandi ? t("md.copied") : t("msg.copy")}</button>
+            <button type="button" onClick={kopyala} title={t("msg.copy")}>
+              <Copy size={11} />
+              <span>{kopyalandi ? t("md.copied") : t("msg.copy")}</span>
+            </button>
           )}
           {props.sonMu && !props.mesgul && (
-            <button type="button" onClick={() => props.onRetry(index)}>{t("msg.retry")}</button>
+            <button type="button" onClick={() => props.onRetry(index)} title={t("msg.retry")}>
+              <RotateCw size={11} />
+              <span>{t("msg.retry")}</span>
+            </button>
           )}
           {m.meta && (
-            <button type="button" className="why-btn" onClick={() => props.onWhy(index)}>{t("why.button")}</button>
+            <button type="button" className="why-btn" onClick={() => props.onWhy(index)}>
+              {t("why.button")}
+            </button>
           )}
         </div>
       )}
     </div>
   );
 });
+
+function ModelSec(props: {
+  value: string;
+  modeller: ModelSatir[];
+  t: (k: string) => string;
+  onChange: (ref: string) => void;
+}) {
+  const { value, modeller, t } = props;
+  const [acik, setAcik] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!acik) return;
+    const dinle = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setAcik(false);
+    };
+    const tus = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAcik(false);
+    };
+    document.addEventListener("mousedown", dinle);
+    document.addEventListener("keydown", tus);
+    return () => {
+      document.removeEventListener("mousedown", dinle);
+      document.removeEventListener("keydown", tus);
+    };
+  }, [acik]);
+
+  const oto = !value || value === "auto";
+  const etiket = oto ? t("models.auto") : kisa(value);
+
+  return (
+    <div className="chat-model" ref={ref}>
+      <button
+        type="button"
+        className={`chat-model-btn ${acik ? "acik" : ""}`}
+        onClick={() => setAcik((v) => !v)}
+        title={t("cmd.model")}
+        aria-haspopup="listbox"
+        aria-expanded={acik}
+      >
+        <span className="chat-model-ad">{etiket}</span>
+        <ChevronDown size={12} className={acik ? "acik" : ""} />
+      </button>
+      {acik && (
+        <div className="chat-model-menu" role="listbox" aria-label={t("cmd.model")}>
+          <div className="chat-model-menu-ust">{t("cmd.model")}</div>
+          <button
+            type="button"
+            role="option"
+            aria-selected={oto}
+            className={`chat-model-opt ${oto ? "on" : ""}`}
+            title={t("models.autoHint")}
+            onClick={() => {
+              props.onChange("auto");
+              setAcik(false);
+            }}
+          >
+            <span className="chat-model-opt-ad">{t("models.auto")}</span>
+            {oto && <Check size={12} />}
+          </button>
+          {modeller.map((m) => {
+            const on = value === m.ref;
+            return (
+              <button
+                key={m.ref}
+                type="button"
+                role="option"
+                aria-selected={on}
+                className={`chat-model-opt ${on ? "on" : ""}`}
+                title={m.ref}
+                onClick={() => {
+                  props.onChange(m.ref);
+                  setAcik(false);
+                }}
+              >
+                <span className="chat-model-opt-ad">{m.native}</span>
+                <small>{m.provider}</small>
+                {on && <Check size={12} />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function ChatPane(props: {
   gateway: string;
@@ -211,7 +377,7 @@ export function ChatPane(props: {
   const atlaRef = useRef<string | null>(null);
   const gonderiliyorRef = useRef(false);
 
-  // akış tamponu (state'i her token'da değil, kare başına bir kez güncelle)
+  // akis tamponu (state'i her token'da degil, kare basina bir kez guncelle)
   const akisRef = useRef<{ metin: string; arac: string; bas: number; model: string; araclar: AracGorunum[]; meta?: CevapMeta } | null>(null);
   const rafRef = useRef(0);
   const yapistiRef = useRef(true);
@@ -234,7 +400,7 @@ export function ChatPane(props: {
   }, []);
   useEffect(() => () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); }, []);
 
-  // --- thread yükleme
+  // --- thread yukleme
   useEffect(() => {
     if (!threadId) {
       setMesajlar([]);
@@ -267,7 +433,7 @@ export function ChatPane(props: {
     };
   }, [threadId, gateway]);
 
-  // --- otomatik kaydırma: yalnız kullanıcı alttaysa (ya da yeni mesaj gönderince)
+  // --- otomatik kaydirma: yalniz kullanici alttaysa (ya da yeni mesaj gonderince)
   useEffect(() => {
     const d = sonRef.current;
     if (!d) return;
@@ -283,7 +449,7 @@ export function ChatPane(props: {
     return () => clearInterval(z);
   }, [mesgul]);
 
-  // --- textarea otomatik büyüme
+  // --- textarea otomatik buyume
   useEffect(() => {
     const el = girdiRef.current;
     if (!el) return;
@@ -476,7 +642,7 @@ export function ChatPane(props: {
     }
   }
 
-  /** son kullanıcı mesajından yeniden üret (memoized satırdan çağrılır, kimliği sabit) */
+  /** son kullanici mesajindan yeniden uret (memoized satirdan cagrilir, kimligi sabit) */
   const yenidenUretSatir = useCallback((_i: number) => {
     if (mesgulRef.current) return;
     const ms = mesajlarRef.current;
@@ -508,37 +674,10 @@ export function ChatPane(props: {
       {ev && (
         <div className="ev-ic">
           <div className="ev-bas">
+            <span className="ev-eyebrow">{t("msg.model")}</span>
             <div className="ev-selam">{selam}</div>
             <p className="ev-not">{t("home.hint")}</p>
           </div>
-          {(props.onQuick || (props.threads?.length ?? 0) > 0 || props.gezinti.length > 0) && (
-            <div className="ev-pano">
-              {props.onQuick && (
-                <div className="ev-hizli">
-                  {(["browser", "terminal", "files"] as const).map((k) => (
-                    <button key={k} type="button" onClick={() => props.onQuick?.(k)}>
-                      <span>{t(`tab.${k}`)}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-              {(props.threads?.length ?? 0) > 0 && (
-                <section className="ev-bolum">
-                  <h2>{t("home.recent")}</h2>
-                  <div className="ev-oturumlar">
-                    {props.threads!.slice(0, 3).map((o) => (
-                      <button key={o.id} type="button" onClick={() => props.onOpenThread?.(o.id)}>
-                        <span>{o.title || t("session.untitled")}</span>
-                        <small>
-                          {o.count} {t("status.messages")} · {new Date(o.updatedAt).toLocaleDateString()}
-                        </small>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              )}
-            </div>
-          )}
         </div>
       )}
 
@@ -557,12 +696,15 @@ export function ChatPane(props: {
             />
           ))}
           {akisDurum && (
-            <div className="mesaj model akis">
-              <div className="mesaj-ust">
-                <span className="mesaj-model">{akisDurum.model ? `${kisa(akisDurum.model)} · ` : ""}{akisDurum.arac ? `⚙ ${akisDurum.arac}` : `${t("status.thinking")}…`}</span>
-                <span className="mesaj-sure">{gecen} sn</span>
+            <div className="msg asistan akis">
+              <div className="msg-ust">
+                <span className="msg-marka">{t("msg.model")}</span>
+                {akisDurum.model && <span className="msg-model">{kisa(akisDurum.model)}</span>}
+                <span className="msg-sure">
+                  {gecen} {t("unit.sec")}
+                </span>
               </div>
-              <div className="mesaj-govde">
+              <div className="msg-govde">
                 {akisDurum.araclar.length > 0 && <AracKartlari araclar={akisDurum.araclar} t={t} />}
                 {akisDurum.metin ? (
                   <div className="md akis-metin">
@@ -570,11 +712,14 @@ export function ChatPane(props: {
                     <span className="imlec" aria-hidden />
                   </div>
                 ) : (
-                  <span className="bekle">
-                    <span className="nokta-nabiz" />
-                    <span>{akisDurum.arac || t("status.thinking")}</span>
-                    <span className="bekle-sure">{gecen} sn</span>
-                  </span>
+                  <div className="akis-bekle">
+                    <span className="akis-noktalar" aria-hidden>
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    <span>{akisDurum.arac || `${t("status.thinking")}…`}</span>
+                  </div>
                 )}
               </div>
             </div>
@@ -584,7 +729,7 @@ export function ChatPane(props: {
 
       {!ev && !asagida && (
         <button type="button" className="mesaj-asagi" title={t("msg.latest")} aria-label={t("msg.latest")} onClick={enAlta}>
-          ↓
+          <ChevronDown size={14} />
         </button>
       )}
 
@@ -612,23 +757,11 @@ export function ChatPane(props: {
           />
 
           <div className="yaz-alt">
-            <select
-              className="yaz-model"
-              value={props.ayar.model || "auto"}
-              onChange={(e) => props.onModel(e.target.value)}
-              title={t("cmd.model")}
-              aria-label={t("cmd.model")}
-            >
-              <option value="auto">{t("models.auto")}</option>
-              {props.modeller.map((m) => (
-                <option key={m.ref} value={m.ref}>
-                  {m.ref}
-                </option>
-              ))}
-            </select>
+            <ModelSec value={props.ayar.model || "auto"} modeller={props.modeller} t={t} onChange={props.onModel} />
             <span className="esnek" />
+            <span className="yaz-ipucu">{t("composer.enter")}</span>
             <button
-              className="gonder"
+              className={`gonder ${mesgul ? "calisiyor" : ""}`}
               type="submit"
               title={t("composer.send")}
               aria-label={t("composer.send")}
@@ -637,10 +770,10 @@ export function ChatPane(props: {
               {mesgul ? (
                 <span className="bekle">
                   <span className="nokta-nabiz" />
-                  {gecen}s
+                  {gecen}
                 </span>
               ) : (
-                <Send />
+                <Send size={14} />
               )}
             </button>
           </div>
@@ -649,6 +782,55 @@ export function ChatPane(props: {
 
       {ev && (
         <div className="ev-alt">
+          <div className="ev-kisa">
+            {[1, 2, 3].map((i) => (
+              <button
+                key={i}
+                type="button"
+                className="ev-chip"
+                onClick={() => {
+                  setGirdi(t(`scenario.${i}.prompt`));
+                  girdiRef.current?.focus();
+                }}
+              >
+                {t(`scenario.${i}.ad`)}
+              </button>
+            ))}
+          </div>
+
+          {(props.onQuick || (props.threads?.length ?? 0) > 0) && (
+            <div className="ev-pano">
+              {props.onQuick && (
+                <section className="ev-bolum">
+                  <h2>{t("home.apps")}</h2>
+                  <div className="ev-hizli">
+                    {(["browser", "terminal", "files"] as const).map((k) => (
+                      <button key={k} type="button" onClick={() => props.onQuick?.(k)}>
+                        {k === "browser" ? <Globe size={13} /> : k === "terminal" ? <TerminalIcon size={13} /> : <FolderIcon size={13} />}
+                        <span>{t(`tab.${k}`)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+              {(props.threads?.length ?? 0) > 0 && (
+                <section className="ev-bolum">
+                  <h2>{t("home.recent")}</h2>
+                  <div className="ev-oturumlar">
+                    {props.threads!.slice(0, 4).map((o) => (
+                      <button key={o.id} type="button" onClick={() => props.onOpenThread?.(o.id)}>
+                        <span>{o.title || t("session.untitled")}</span>
+                        <small>
+                          {o.count} {t("status.messages")} · {new Date(o.updatedAt).toLocaleDateString()}
+                        </small>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+
           {props.gezinti.length > 0 && (
             <div className="ev-siteler">
               {props.gezinti.map((g) => (
@@ -665,21 +847,6 @@ export function ChatPane(props: {
               ))}
             </div>
           )}
-
-          <div className="ev-kisa">
-            {[1, 2, 3].map((i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => {
-                  setGirdi(t(`scenario.${i}.prompt`));
-                  girdiRef.current?.focus();
-                }}
-              >
-                {t(`scenario.${i}.ad`)}
-              </button>
-            ))}
-          </div>
         </div>
       )}
     </main>
