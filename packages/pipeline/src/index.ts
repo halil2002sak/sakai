@@ -166,8 +166,8 @@ function hedef(deps: Deps, req: SakaiRequest): { secim: Resolved; adapter: Adapt
 
 function araclarFor(deps: Deps, model: ModelEntry, req: SakaiRequest): Tool[] | undefined {
   if (!model.capabilities.includes("tools")) return undefined;
-  // istek kendi arac listesini verdiyse yalniz onlar sunulur (dugumler icin onemli)
-  if (req.tools?.length) return req.tools;
+  // istek kendi arac listesini verdiyse (bos dizi dahil) yalniz onlar sunulur
+  if (req.tools !== undefined) return req.tools.length ? req.tools : undefined;
   if (deps.tools?.length) return deps.tools;
   return undefined;
 }

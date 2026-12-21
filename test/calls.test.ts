@@ -1,7 +1,7 @@
 // calls testi: sadelestirilmis head/body istegi (config + contexts + tasks)
 import { describe, expect, test } from "bun:test";
 import type { SakaiRequest, SakaiResponse } from "@sakai/protocol";
-import { CallsHatasi, callsCalistir, callsMi, type CallsLlm } from "../apps/gateway/src/calls";
+import { CallsHatasi, callsCalistir, callsMi, callsSohbetCoz, type CallsLlm } from "../apps/gateway/src/calls";
 
 function cevap(metin: string, input = 10, output = 2, provider = "local", native = "test"): SakaiResponse {
   return {
@@ -101,6 +101,7 @@ describe("callsCalistir (yeni calls formati)", () => {
     for (const req of istekler) {
       expect(req.thinking).toBe(false);
       expect(req.target).toBeUndefined();
+      expect(req.tools).toEqual([]);
       expect(req.params?.temperature).toBe(0);
     }
     const ilk = istekler[0]!;
@@ -209,5 +210,68 @@ describe("callsCalistir (yeni calls formati)", () => {
       ),
     ).rejects.toMatchObject({ code: "bad_request" });
     expect(istekler.length).toBe(0);
+  });
+});
+
+describe("callsSohbetCoz (yeni calls ile stream chat)", () => {
+  const { llm } = sahteLlm([]);
+
+  test("rolleri mesajlara, system ve gorev talimatini instructions'a cevirir", () => {
+    const ham = {
+      head: { version: "v1", threadId: "t1", regenerate: true },
+      body: {
+        config: { provider: "auto", model: "test", session: "s1", stream: true, temperature: 0.5, maxOutput: 256 },
+        contexts: [
+          { type: "text", role: "system", text: "You are Sakai." },
+          { type: "text", role: "user", text: "merhaba" },
+          { type: "text", role: "assistant", text: "selam" },
+          { type: "text", role: "user", text: "resim" },
+          { type: "image", mime: "image/png", encoding: "base64", data: "AAAB" },
+        ],
+        tasks: { answer: { kind: "text", instruction: "Reply to the user's last message." } },
+      },
+    };
+    const c = callsSohbetCoz(ham, llm);
+    expect(c.threadId).toBe("t1");
+    expect(c.regenerate).toBe(true);
+    expect(c.kullaniciMetni).toBe("resim");
+    expect(c.istek.version).toBe("v1");
+    expect(c.istek.target).toBe("local/test");
+    expect(c.istek.stream).toBe(true);
+    expect(c.istek.session).toBe("s1");
+    expect(c.istek.instructions).toBe("You are Sakai.\n\nReply to the user's last message.");
+    expect(c.istek.messages).toEqual([
+      { role: "user", content: [{ type: "text", text: "merhaba" }] },
+      { role: "assistant", content: [{ type: "text", text: "selam" }] },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "resim" },
+          { type: "image", url: "data:image/png;base64,AAAB" },
+        ],
+      },
+    ]);
+    expect(c.istek.params).toEqual({ temperature: 0.5, maxOutput: 256 });
+    expect(c.istek.thinking).toBeUndefined();
+    expect(c.istek.tools).toBeUndefined();
+  });
+
+  test("stream yoksa, mesaj yoksa veya gorev text degilse bad_request verir", () => {
+    const taban = {
+      head: { version: "v1" },
+      body: {
+        config: { stream: true },
+        contexts: [{ type: "text", role: "user", text: "merhaba" }],
+        tasks: { answer: { kind: "text", instruction: "reply" } },
+      },
+    };
+    expect(() => callsSohbetCoz({ ...taban, body: { ...taban.body, config: { stream: false } } }, llm)).toThrow(CallsHatasi);
+    expect(() => callsSohbetCoz({ ...taban, body: { ...taban.body, contexts: [] } }, llm)).toThrow(CallsHatasi);
+    expect(() =>
+      callsSohbetCoz(
+        { ...taban, body: { ...taban.body, tasks: { route: { kind: "choice", instruction: "?", options: ["a"] } } } },
+        llm,
+      ),
+    ).toThrow(CallsHatasi);
   });
 });

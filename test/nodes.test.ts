@@ -129,7 +129,7 @@ describe("dugumCalistir (deger doldurma)", () => {
     expect(kullaniciMetni(ilk)).toContain("Kullanici istegi:\nnotlar.txt dosyasini ac");
     expect(kullaniciMetni(ilk)).toContain("Gorev:");
     expect(kullaniciMetni(ilk)).toContain("dosyalar, terminal");
-    expect(ilk.tools).toBeUndefined();
+    expect(ilk.tools).toEqual([]);
 
     const ucuncu = istekler[2]!;
     expect(kullaniciMetni(ucuncu)).toContain("Hedefi kisa yaz.");

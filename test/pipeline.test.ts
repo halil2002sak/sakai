@@ -251,6 +251,22 @@ describe("arac dongusu (Sakai uygulamalari)", () => {
     expect(ikinci.find((m) => m.role === "tool")?.content ?? "").toContain("izinli degil");
   });
 
+  test("istek tools: [] verirse deps araclari modele sunulmaz", async () => {
+    let govde: Record<string, unknown> = {};
+    const f = (async (_u: string | URL | Request, init?: RequestInit) => {
+      govde = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return cevap("duz cevap");
+    }) as unknown as typeof fetch;
+    let cagri = 0;
+    const r = await runOnce(
+      { ...deps(f, aracliModel), tools: [arac], runTool: async () => { cagri++; return "x"; } },
+      { ...temel, tools: [] },
+    );
+    expect(govde.tools).toBeUndefined();
+    expect(cagri).toBe(0);
+    expect(metin(r)).toBe("duz cevap");
+  });
+
   test("thinking alani saglayici govdesine chat_template_kwargs olarak gider", async () => {
     let govde: Record<string, unknown> = {};
     const f = (async (_u: string | URL | Request, init?: RequestInit) => {

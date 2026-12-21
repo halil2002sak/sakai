@@ -53980,16 +53980,37 @@ function ChatPane(props) {
     setMesajlar([...gecmis, kullanici]);
     akisRef.current = { metin: "", arac: "", bas: Date.now(), model: "" };
     setAkisDurum({ metin: "", arac: "", bas: akisRef.current.bas, model: "" });
+    const contexts = [];
+    const sistem = propsRef.current.ayar.instructions;
+    if (sistem && sistem.trim())
+      contexts.push({ type: "text", role: "system", text: sistem });
+    for (const m of [...gecmis, kullanici]) {
+      for (const b of m.content) {
+        if (b.type === "text")
+          contexts.push({ type: "text", role: m.role, text: b.text });
+        else if (b.type === "image" || b.type === "audio" || b.type === "video")
+          contexts.push({ type: b.type, url: b.url });
+      }
+    }
     try {
       for await (const ev of akis(gateway, {
-        version: "v1",
-        target: propsRef.current.ayar.model || "auto",
-        session: tid,
-        threadId: tid,
-        stream: true,
-        instructions: propsRef.current.ayar.instructions,
-        messages: [...gecmis, kullanici],
-        ...regen ? { regen: true } : {}
+        head: {
+          version: "v1",
+          threadId: tid,
+          ...regen ? { regenerate: true } : {}
+        },
+        body: {
+          config: {
+            provider: "auto",
+            model: propsRef.current.ayar.model || "auto",
+            session: tid,
+            stream: true
+          },
+          contexts,
+          tasks: {
+            answer: { kind: "text", instruction: "Reply to the user's last message." }
+          }
+        }
       })) {
         const a = akisRef.current;
         if (!a)

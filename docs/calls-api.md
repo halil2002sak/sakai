@@ -99,3 +99,40 @@ Kimlik dogrulama: `Authorization: Bearer <api-key>`; Electron ayrica `x-sakai-in
 - `output` JSON'u uygulama kurar.
 - Gecersiz cevapta gorev `retries` kadar tekrar denenir; sonra `default` varsa o kullanilir, yoksa `invalid_output` hatasi doner.
 - Dusunme modu bu yolda varsayilan kapalidir (`thinking: false`).
+
+## Stream chat (yeni format)
+
+Chat arayuzu ayni `calls` ucuna `config.stream: true` ile istek atar; cevap SSE olarak akar (`start`, `text`, `tool`, `done`, `error`). Konusma gecmisi `contexts` icinde `role` ile tasinir; `system` baglamlari `instructions` olarak modele verilir.
+
+```json
+{
+  "head": {
+    "version": "v1",
+    "threadId": "thread-id",
+    "regenerate": false
+  },
+  "body": {
+    "config": {
+      "provider": "auto",
+      "model": "auto",
+      "session": "thread-id",
+      "stream": true
+    },
+    "contexts": [
+      { "type": "text", "role": "system", "text": "You are Sakai." },
+      { "type": "text", "role": "user", "text": "Merhaba" },
+      { "type": "text", "role": "assistant", "text": "Merhaba! Nasil yardimci olabilirim?" },
+      { "type": "text", "role": "user", "text": "Kisaca kendini tanit." }
+    ],
+    "tasks": {
+      "answer": { "kind": "text", "instruction": "Reply to the user's last message." }
+    }
+  }
+}
+```
+
+- `head.threadId`: oturum kaydi icin (opsiyonel).
+- `head.regenerate`: son cevabi yeniden uretir (opsiyonel).
+- `config.thinking`: `false` ise dusunme kapatilir; bos birakilirsa model varsayilani kullanilir.
+- `config.tools: false` uygulama araclarini kapatir; bos birakilirsa gateway araclari sunulur.
+- Eski `version + messages` govdesi de geriye uyumluluk icin kabul edilmeye devam eder.

@@ -495,9 +495,9 @@ export async function dugumCalistir(
         messages: mesajlar,
         thinking: tanim.thinking ?? false,
         params,
+        tools: araclar ?? [],
         ...(araclar?.length
           ? {
-              tools: araclar,
               toolChoice: "auto" as const,
               maxToolRounds: sinirliSayi(tanim.maxToolRounds, 1, 0, 4),
             }

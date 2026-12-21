@@ -11,7 +11,7 @@ import { resolve as yolResolve } from "node:path";
 import { appTools, toolDefinitions, type AppCtx, type AppInboxOgesi } from "@sakai/apps";
 import { Store } from "./store";
 import { Engine } from "./engine";
-import { callsCalistir, callsMi } from "./calls";
+import { callsCalistir, callsMi, callsSohbetCoz } from "./calls";
 
 const PORT = Number(process.env.PORT ?? 8520);
 const HOST = "127.0.0.1";
@@ -456,64 +456,7 @@ function cevapKaydet(
   return store.olayEkle(threadId, "assistant", "answer", metin, tarifOf(model, t0, usage, finish));
 }
 
-async function cagri(req: Request): Promise<Response> {
-  const body = await govde(req);
-  if (!body) return json({ code: "bad_request", message: "govde json degil" }, 400);
-
-  // Yeni sadelestirilmis calls govdesi: head + body { config, contexts, tasks }
-  if (callsMi(body)) {
-    try {
-      const cevap = await callsCalistir(body, sakai);
-      kayit(`call tasks ${cevap.body.meta.model} ${cevap.body.meta.ms}ms`);
-      return json(cevap);
-    } catch (e) {
-      const err = e as { code?: string; message?: string };
-      const kod = err.code ?? "bad_request";
-      const durum = kod === "llm_error" ? 502 : 400;
-      return json({ code: kod, message: err.message ?? "hata" }, durum);
-    }
-  }
-
-  // Eski/sohbet govdesi (geriye uyumlu): version + messages
-  const istek = body as unknown as SakaiRequest;
-  if (!istekGecerli(istek)) {
-    return json({ code: "bad_request", message: "gecersiz istek: version v1, messages ve roller gerekli" }, 400);
-  }
-
-  const threadId = typeof body.threadId === "string" && store.var(body.threadId) ? body.threadId : null;
-  const regen = body.regen === true;
-
-  const kullaniciMetni = sonKullaniciMetni(istek);
-  if (threadId && kullaniciMetni.trim() && !regen) {
-    store.olayEkle(threadId, "user", "message", [{ type: "text", text: kullaniciMetni }]);
-  }
-  const t0 = Date.now();
-
-  if (!istek.stream) {
-    try {
-      const cevap = await sakai.run(istek);
-      kayit(`call ${cevap.provider}/${cevap.native} ${Date.now() - t0}ms`);
-      if (threadId && cevap.content.some((b) => b.type === "text" && b.text.length > 0)) {
-        if (regen) store.sonCevapSil(threadId);
-        cevapKaydet(
-          threadId,
-          `${cevap.provider}/${cevap.native}`,
-          cevap.content,
-          t0,
-          cevap.usage,
-          cevap.finish,
-        );
-      }
-      return json(cevap);
-    } catch (e) {
-      const err = e as { code?: string; message?: string; provider?: string };
-      return json(
-        { code: err.code ?? "internal", message: err.message ?? "hata", provider: err.provider },
-        400,
-      );
-    }
-  }
-
+function akisYanit(istek: SakaiRequest, threadId: string | null, regen: boolean, t0: number): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
@@ -567,6 +510,85 @@ async function cagri(req: Request): Promise<Response> {
   return new Response(stream, {
     headers: { "content-type": "text/event-stream; charset=utf-8" },
   });
+}
+
+async function cagri(req: Request): Promise<Response> {
+  const body = await govde(req);
+  if (!body) return json({ code: "bad_request", message: "govde json degil" }, 400);
+
+  // Yeni sadelestirilmis calls govdesi: head + body { config, contexts, tasks }
+  if (callsMi(body)) {
+    const yeniGovde = body.body && typeof body.body === "object" && !Array.isArray(body.body) ? (body.body as Record<string, unknown>) : null;
+    const yeniAyar = yeniGovde?.config && typeof yeniGovde.config === "object" && !Array.isArray(yeniGovde.config)
+      ? (yeniGovde.config as Record<string, unknown>)
+      : null;
+    if (yeniAyar?.stream === true) {
+      try {
+        const cozum = callsSohbetCoz(body, sakai);
+        const threadId = cozum.threadId && store.var(cozum.threadId) ? cozum.threadId : null;
+        if (threadId && cozum.kullaniciMetni.trim() && !cozum.regenerate) {
+          store.olayEkle(threadId, "user", "message", [{ type: "text", text: cozum.kullaniciMetni }]);
+        }
+        return akisYanit(cozum.istek, threadId, cozum.regenerate, Date.now());
+      } catch (e) {
+        const err = e as { code?: string; message?: string };
+        const kod = err.code ?? "bad_request";
+        return json({ code: kod, message: err.message ?? "hata" }, kod === "llm_error" ? 502 : 400);
+      }
+    }
+    try {
+      const cevap = await callsCalistir(body, sakai);
+      kayit(`call tasks ${cevap.body.meta.model} ${cevap.body.meta.ms}ms`);
+      return json(cevap);
+    } catch (e) {
+      const err = e as { code?: string; message?: string };
+      const kod = err.code ?? "bad_request";
+      const durum = kod === "llm_error" ? 502 : 400;
+      return json({ code: kod, message: err.message ?? "hata" }, durum);
+    }
+  }
+
+  // Eski/sohbet govdesi (geriye uyumlu): version + messages
+  const istek = body as unknown as SakaiRequest;
+  if (!istekGecerli(istek)) {
+    return json({ code: "bad_request", message: "gecersiz istek: version v1, messages ve roller gerekli" }, 400);
+  }
+
+  const threadId = typeof body.threadId === "string" && store.var(body.threadId) ? body.threadId : null;
+  const regen = body.regen === true;
+
+  const kullaniciMetni = sonKullaniciMetni(istek);
+  if (threadId && kullaniciMetni.trim() && !regen) {
+    store.olayEkle(threadId, "user", "message", [{ type: "text", text: kullaniciMetni }]);
+  }
+  const t0 = Date.now();
+
+  if (!istek.stream) {
+    try {
+      const cevap = await sakai.run(istek);
+      kayit(`call ${cevap.provider}/${cevap.native} ${Date.now() - t0}ms`);
+      if (threadId && cevap.content.some((b) => b.type === "text" && b.text.length > 0)) {
+        if (regen) store.sonCevapSil(threadId);
+        cevapKaydet(
+          threadId,
+          `${cevap.provider}/${cevap.native}`,
+          cevap.content,
+          t0,
+          cevap.usage,
+          cevap.finish,
+        );
+      }
+      return json(cevap);
+    } catch (e) {
+      const err = e as { code?: string; message?: string; provider?: string };
+      return json(
+        { code: err.code ?? "internal", message: err.message ?? "hata", provider: err.provider },
+        400,
+      );
+    }
+  }
+
+  return akisYanit(istek, threadId, regen, t0);
 }
 
 // --- api anahtari / opsiyonel dis kapi ---
