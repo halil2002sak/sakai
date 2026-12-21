@@ -13153,6 +13153,7 @@ var en = {
   "studio.opacity": "Opacity",
   "studio.background": "Background",
   "studio.clear": "Clear canvas",
+  "studio.editText": "Edit text",
   "studio.empty": "No layers yet",
   "studio.preset.square": "Square",
   "studio.preset.poster": "Poster",
@@ -13676,6 +13677,7 @@ var tr = {
   "studio.opacity": "Opaklık",
   "studio.background": "Arka plan",
   "studio.clear": "Tuvali temizle",
+  "studio.editText": "Metni düzenle",
   "studio.empty": "Henüz katman yok",
   "studio.preset.square": "Kare",
   "studio.preset.poster": "Afiş",
@@ -36729,7 +36731,71 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
   const [solHedef, setSolHedef] = import_react31.useState(null);
   const [sagHedef, setSagHedef] = import_react31.useState(null);
   const [katmanAcik, setKatmanAcik] = import_react31.useState(false);
+  const [bosluk, setBosluk] = import_react31.useState(false);
+  const [ctxMenu, setCtxMenu] = import_react31.useState(null);
+  const panRef = import_react31.useRef(null);
   const [ozellikAcik, setOzellikAcik] = import_react31.useState(true);
+  import_react31.useEffect(() => {
+    const yazili = (e) => {
+      const h = e.target;
+      return Boolean(h && ["INPUT", "TEXTAREA", "SELECT"].includes(h.tagName));
+    };
+    const down = (e) => {
+      if (e.code === "Space" && !e.repeat && !yazili(e)) {
+        e.preventDefault();
+        setBosluk(true);
+      }
+    };
+    const up = (e) => {
+      if (e.code === "Space")
+        setBosluk(false);
+    };
+    const blur = () => setBosluk(false);
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
+    };
+  }, []);
+  import_react31.useEffect(() => {
+    const el = stageRef.current;
+    if (!el)
+      return;
+    const wheel = (e) => {
+      if (!e.ctrlKey)
+        return;
+      e.preventDefault();
+      setZoom((z) => Math.max(0.1, Math.min(4, Math.round((z + (e.deltaY > 0 ? -0.08 : 0.08)) * 100) / 100)));
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, []);
+  import_react31.useEffect(() => {
+    if (!ctxMenu)
+      return;
+    const kapat = (e) => {
+      const el = document.querySelector("[data-studio-ctx]");
+      if (el && e.target instanceof Node && el.contains(e.target))
+        return;
+      setCtxMenu(null);
+    };
+    const tus = (e) => {
+      if (e.key === "Escape")
+        setCtxMenu(null);
+    };
+    const blur = () => setCtxMenu(null);
+    window.addEventListener("pointerdown", kapat, true);
+    window.addEventListener("keydown", tus);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("pointerdown", kapat, true);
+      window.removeEventListener("keydown", tus);
+      window.removeEventListener("blur", blur);
+    };
+  }, [ctxMenu]);
   import_react31.useEffect(() => {
     const goster = aktif !== false;
     setUstHedef(goster ? document.getElementById("sakai-studio-ust") : null);
@@ -36923,6 +36989,7 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
       suruklemeRef.current = { tip: "kalem", id: oge.id, noktalar: [[p.x, p.y]] };
     } else {
       suruklemeRef.current = { tip: "cizim", id: oge.id, arac, bas: p };
+      setArac("select");
     }
     e.currentTarget.setPointerCapture(e.pointerId);
   }
@@ -37140,29 +37207,29 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
   const aracDugmeleri = [
     { a: "select", ikon: /* @__PURE__ */ jsx_runtime25.jsx(MousePointer2Icon, {
       size: "sm"
-    }), etiket: t("studio.tool.select") },
+    }), etiket: t("studio.tool.select"), kisa: "V" },
     { a: "rect", ikon: /* @__PURE__ */ jsx_runtime25.jsx(SquareIcon, {
       size: "sm"
-    }), etiket: t("studio.tool.rect") },
+    }), etiket: t("studio.tool.rect"), kisa: "R" },
     { a: "ellipse", ikon: /* @__PURE__ */ jsx_runtime25.jsx(CircleIcon, {
       size: "sm"
-    }), etiket: t("studio.tool.ellipse") },
+    }), etiket: t("studio.tool.ellipse"), kisa: "O" },
     { a: "line", ikon: /* @__PURE__ */ jsx_runtime25.jsx(MinusIcon, {
       size: "sm"
-    }), etiket: t("studio.tool.line") },
+    }), etiket: t("studio.tool.line"), kisa: "L" },
     { a: "text", ikon: /* @__PURE__ */ jsx_runtime25.jsx(TypeIcon, {
       size: "sm"
-    }), etiket: t("studio.tool.text") },
+    }), etiket: t("studio.tool.text"), kisa: "T" },
     { a: "pen", ikon: /* @__PURE__ */ jsx_runtime25.jsx(PenToolIcon, {
       size: "sm"
-    }), etiket: t("studio.tool.pen") }
+    }), etiket: t("studio.tool.pen"), kisa: "P" }
   ];
   const seciliKutu = kutu;
   const aracCubugu = /* @__PURE__ */ jsx_runtime25.jsxs("div", {
     className: "flex w-full min-w-0 items-center gap-1 overflow-x-auto",
     children: [
       aracDugmeleri.map((d) => /* @__PURE__ */ jsx_runtime25.jsx(IconButton, {
-        label: d.etiket,
+        label: `${d.etiket} (${d.kisa})`,
         size: "sm",
         variant: arac === d.a ? "secondary" : "ghost",
         "aria-pressed": arac === d.a,
@@ -37654,17 +37721,23 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
                   ["poster", 1080, 1350],
                   ["story", 1080, 1920],
                   ["wide", 1600, 900]
-                ].map(([ad, w, h]) => /* @__PURE__ */ jsx_runtime25.jsxs(Button, {
-                  variant: doc.width === w && doc.height === h ? "secondary" : "outline",
-                  size: "sm",
-                  className: "justify-start text-[10.5px]",
+                ].map(([ad, w, h]) => /* @__PURE__ */ jsx_runtime25.jsxs("button", {
+                  type: "button",
                   onClick: () => studioYaz({ ...doc, width: w, height: h }),
+                  className: `flex flex-col items-start gap-0.5 rounded-lg border px-2.5 py-2 text-left transition-colors ${doc.width === w && doc.height === h ? "border-border-strong bg-surface-2 text-text" : "border-border bg-transparent text-muted hover:bg-surface-2 hover:text-text"}`,
                   children: [
-                    t(`studio.preset.${ad}`),
-                    " · ",
-                    w,
-                    "×",
-                    h
+                    /* @__PURE__ */ jsx_runtime25.jsx("span", {
+                      className: "text-[11px]",
+                      children: t(`studio.preset.${ad}`)
+                    }),
+                    /* @__PURE__ */ jsx_runtime25.jsxs("span", {
+                      className: "font-mono text-[9.5px] text-faint",
+                      children: [
+                        w,
+                        "×",
+                        h
+                      ]
+                    })
                   ]
                 }, ad))
               }),
@@ -37714,7 +37787,38 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
   });
   const tuval = /* @__PURE__ */ jsx_runtime25.jsx("div", {
     ref: stageRef,
-    className: "relative min-h-0 min-w-0 flex-1 overflow-auto bg-bg",
+    className: `relative min-h-0 min-w-0 flex-1 overflow-auto bg-bg ${bosluk ? "cursor-grab" : ""}`,
+    onPointerDownCapture: (e) => {
+      if (e.button === 1 || e.button === 0 && bosluk) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        panRef.current = {
+          x: e.clientX,
+          y: e.clientY,
+          l: e.currentTarget.scrollLeft,
+          t: e.currentTarget.scrollTop
+        };
+      }
+    },
+    onPointerMove: (e) => {
+      const p = panRef.current;
+      if (!p)
+        return;
+      e.currentTarget.scrollLeft = p.l - (e.clientX - p.x);
+      e.currentTarget.scrollTop = p.t - (e.clientY - p.y);
+    },
+    onPointerUp: (e) => {
+      if (!panRef.current)
+        return;
+      panRef.current = null;
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {}
+    },
+    onPointerCancel: () => {
+      panRef.current = null;
+    },
     children: /* @__PURE__ */ jsx_runtime25.jsx("div", {
       className: "flex min-h-full w-max min-w-full items-center justify-center p-8",
       children: /* @__PURE__ */ jsx_runtime25.jsxs("svg", {
@@ -37737,6 +37841,15 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
             setSeciliId(elId);
             metinOdakla();
           }
+        },
+        onContextMenu: (e) => {
+          const elId = e.target.closest("[data-el-id]")?.getAttribute("data-el-id");
+          if (!elId)
+            return;
+          e.preventDefault();
+          seciliIdRef.current = elId;
+          setSeciliId(elId);
+          setCtxMenu({ x: e.clientX, y: e.clientY, id: elId });
         },
         children: [
           /* @__PURE__ */ jsx_runtime25.jsx("rect", {
@@ -37804,6 +37917,81 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
           tuval,
           sagHedef && import_react_dom3.createPortal(studioSag, sagHedef)
         ]
+      }),
+      ctxMenu && /* @__PURE__ */ jsx_runtime25.jsx("div", {
+        "data-studio-ctx": true,
+        className: "fixed z-[90] w-44 rounded-lg border border-border bg-surface p-1 text-text",
+        style: {
+          left: Math.max(8, Math.min(ctxMenu.x, window.innerWidth - 190)),
+          top: Math.max(8, Math.min(ctxMenu.y, window.innerHeight - 170))
+        },
+        children: (() => {
+          const oge = doc.elements.find((x) => x.id === ctxMenu.id);
+          if (!oge)
+            return null;
+          const sec = () => {
+            seciliIdRef.current = ctxMenu.id;
+            setSeciliId(ctxMenu.id);
+          };
+          const satir = "flex w-full items-center rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text";
+          return /* @__PURE__ */ jsx_runtime25.jsxs(jsx_runtime25.Fragment, {
+            children: [
+              oge.type === "text" && /* @__PURE__ */ jsx_runtime25.jsx("button", {
+                type: "button",
+                className: satir,
+                onClick: () => {
+                  sec();
+                  setCtxMenu(null);
+                  metinOdakla();
+                },
+                children: t("studio.editText")
+              }),
+              /* @__PURE__ */ jsx_runtime25.jsx("button", {
+                type: "button",
+                className: satir,
+                onClick: () => {
+                  sec();
+                  setCtxMenu(null);
+                  window.setTimeout(() => cogalt(), 0);
+                },
+                children: t("studio.duplicate")
+              }),
+              /* @__PURE__ */ jsx_runtime25.jsx("button", {
+                type: "button",
+                className: satir,
+                onClick: () => {
+                  sec();
+                  setCtxMenu(null);
+                  window.setTimeout(() => katmanTasi(1), 0);
+                },
+                children: t("studio.front")
+              }),
+              /* @__PURE__ */ jsx_runtime25.jsx("button", {
+                type: "button",
+                className: satir,
+                onClick: () => {
+                  sec();
+                  setCtxMenu(null);
+                  window.setTimeout(() => katmanTasi(-1), 0);
+                },
+                children: t("studio.back")
+              }),
+              /* @__PURE__ */ jsx_runtime25.jsx("div", {
+                className: "my-1 h-px bg-border"
+              }),
+              /* @__PURE__ */ jsx_runtime25.jsx("button", {
+                type: "button",
+                className: "flex w-full items-center rounded-md px-2 py-1.5 text-left text-[11.5px] text-red-3 transition-colors hover:bg-red-1/20",
+                onClick: () => {
+                  sec();
+                  setCtxMenu(null);
+                  window.setTimeout(() => ogeSil(ctxMenu.id), 0);
+                },
+                children: t("studio.delete")
+              })
+            ]
+          });
+        })()
       })
     ]
   });

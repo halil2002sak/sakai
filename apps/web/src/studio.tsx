@@ -256,7 +256,68 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
   const [solHedef, setSolHedef] = useState<HTMLElement | null>(null);
   const [sagHedef, setSagHedef] = useState<HTMLElement | null>(null);
   const [katmanAcik, setKatmanAcik] = useState(false);
+  const [bosluk, setBosluk] = useState(false);
+  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; id: string } | null>(null);
+  const panRef = useRef<{ x: number; y: number; l: number; t: number } | null>(null);
   const [ozellikAcik, setOzellikAcik] = useState(true);
+
+  useEffect(() => {
+    const yazili = (e: KeyboardEvent) => {
+      const h = e.target as HTMLElement | null;
+      return Boolean(h && ["INPUT", "TEXTAREA", "SELECT"].includes(h.tagName));
+    };
+    const down = (e: KeyboardEvent) => {
+      if (e.code === "Space" && !e.repeat && !yazili(e)) {
+        e.preventDefault();
+        setBosluk(true);
+      }
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code === "Space") setBosluk(false);
+    };
+    const blur = () => setBosluk(false);
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      setZoom((z) => Math.max(0.1, Math.min(4, Math.round((z + (e.deltaY > 0 ? -0.08 : 0.08)) * 100) / 100)));
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, []);
+
+  useEffect(() => {
+    if (!ctxMenu) return;
+    const kapat = (e: PointerEvent) => {
+      const el = document.querySelector("[data-studio-ctx]");
+      if (el && e.target instanceof Node && el.contains(e.target)) return;
+      setCtxMenu(null);
+    };
+    const tus = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCtxMenu(null);
+    };
+    const blur = () => setCtxMenu(null);
+    window.addEventListener("pointerdown", kapat, true);
+    window.addEventListener("keydown", tus);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("pointerdown", kapat, true);
+      window.removeEventListener("keydown", tus);
+      window.removeEventListener("blur", blur);
+    };
+  }, [ctxMenu]);
 
   useEffect(() => {
     const goster = aktif !== false;
@@ -460,6 +521,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
       suruklemeRef.current = { tip: "kalem", id: oge.id, noktalar: [[p.x, p.y]] };
     } else {
       suruklemeRef.current = { tip: "cizim", id: oge.id, arac, bas: p };
+      setArac("select");
     }
     e.currentTarget.setPointerCapture(e.pointerId);
   }
@@ -689,13 +751,13 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     img.src = url;
   }
 
-  const aracDugmeleri: { a: Arac; ikon: ReactNode; etiket: string }[] = [
-    { a: "select", ikon: <MousePointer2Icon size="sm" />, etiket: t("studio.tool.select") },
-    { a: "rect", ikon: <SquareIcon size="sm" />, etiket: t("studio.tool.rect") },
-    { a: "ellipse", ikon: <CircleIcon size="sm" />, etiket: t("studio.tool.ellipse") },
-    { a: "line", ikon: <MinusIcon size="sm" />, etiket: t("studio.tool.line") },
-    { a: "text", ikon: <TypeIcon size="sm" />, etiket: t("studio.tool.text") },
-    { a: "pen", ikon: <PenToolIcon size="sm" />, etiket: t("studio.tool.pen") },
+  const aracDugmeleri: { a: Arac; ikon: ReactNode; etiket: string; kisa: string }[] = [
+    { a: "select", ikon: <MousePointer2Icon size="sm" />, etiket: t("studio.tool.select"), kisa: "V" },
+    { a: "rect", ikon: <SquareIcon size="sm" />, etiket: t("studio.tool.rect"), kisa: "R" },
+    { a: "ellipse", ikon: <CircleIcon size="sm" />, etiket: t("studio.tool.ellipse"), kisa: "O" },
+    { a: "line", ikon: <MinusIcon size="sm" />, etiket: t("studio.tool.line"), kisa: "L" },
+    { a: "text", ikon: <TypeIcon size="sm" />, etiket: t("studio.tool.text"), kisa: "T" },
+    { a: "pen", ikon: <PenToolIcon size="sm" />, etiket: t("studio.tool.pen"), kisa: "P" },
   ];
 
   const seciliKutu = kutu;
@@ -705,7 +767,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
   {aracDugmeleri.map((d) => (
     <IconButton
       key={d.a}
-      label={d.etiket}
+      label={`${d.etiket} (${d.kisa})`}
       size="sm"
       variant={arac === d.a ? "secondary" : "ghost"}
       aria-pressed={arac === d.a}
@@ -981,15 +1043,21 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
                 ["wide", 1600, 900],
               ] as const
             ).map(([ad, w, h]) => (
-              <Button
+              <button
                 key={ad}
-                variant={doc.width === w && doc.height === h ? "secondary" : "outline"}
-                size="sm"
-                className="justify-start text-[10.5px]"
+                type="button"
                 onClick={() => studioYaz({ ...doc, width: w, height: h })}
+                className={`flex flex-col items-start gap-0.5 rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                  doc.width === w && doc.height === h
+                    ? "border-border-strong bg-surface-2 text-text"
+                    : "border-border bg-transparent text-muted hover:bg-surface-2 hover:text-text"
+                }`}
               >
-                {t(`studio.preset.${ad}`)} · {w}×{h}
-              </Button>
+                <span className="text-[11px]">{t(`studio.preset.${ad}`)}</span>
+                <span className="font-mono text-[9.5px] text-faint">
+                  {w}×{h}
+                </span>
+              </button>
             ))}
           </div>
           <div className="grid grid-cols-2 gap-1.5">
@@ -1017,7 +1085,41 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
   );
 
   const tuval = (
-  <div ref={stageRef} className="relative min-h-0 min-w-0 flex-1 overflow-auto bg-bg">
+  <div
+    ref={stageRef}
+    className={`relative min-h-0 min-w-0 flex-1 overflow-auto bg-bg ${bosluk ? "cursor-grab" : ""}`}
+    onPointerDownCapture={(e) => {
+      if (e.button === 1 || (e.button === 0 && bosluk)) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        panRef.current = {
+          x: e.clientX,
+          y: e.clientY,
+          l: e.currentTarget.scrollLeft,
+          t: e.currentTarget.scrollTop,
+        };
+      }
+    }}
+    onPointerMove={(e) => {
+      const p = panRef.current;
+      if (!p) return;
+      e.currentTarget.scrollLeft = p.l - (e.clientX - p.x);
+      e.currentTarget.scrollTop = p.t - (e.clientY - p.y);
+    }}
+    onPointerUp={(e) => {
+      if (!panRef.current) return;
+      panRef.current = null;
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        /* */
+      }
+    }}
+    onPointerCancel={() => {
+      panRef.current = null;
+    }}
+  >
     <div className="flex min-h-full w-max min-w-full items-center justify-center p-8">
       <svg
         ref={svgRef}
@@ -1041,6 +1143,14 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
             setSeciliId(elId);
             metinOdakla();
           }
+        }}
+        onContextMenu={(e) => {
+          const elId = (e.target as Element).closest("[data-el-id]")?.getAttribute("data-el-id");
+          if (!elId) return;
+          e.preventDefault();
+          seciliIdRef.current = elId;
+          setSeciliId(elId);
+          setCtxMenu({ x: e.clientX, y: e.clientY, id: elId });
         }}
       >
         <rect width={doc.width} height={doc.height} fill={doc.background} />
@@ -1112,6 +1222,89 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
           {solHedef && createPortal(studioSol, solHedef)}
           {tuval}
           {sagHedef && createPortal(studioSag, sagHedef)}
+        </div>
+      )}
+
+      {ctxMenu && (
+        <div
+          data-studio-ctx
+          className="fixed z-[90] w-44 rounded-lg border border-border bg-surface p-1 text-text"
+          style={{
+            left: Math.max(8, Math.min(ctxMenu.x, window.innerWidth - 190)),
+            top: Math.max(8, Math.min(ctxMenu.y, window.innerHeight - 170)),
+          }}
+        >
+          {(() => {
+            const oge = doc.elements.find((x) => x.id === ctxMenu.id);
+            if (!oge) return null;
+            const sec = () => {
+              seciliIdRef.current = ctxMenu.id;
+              setSeciliId(ctxMenu.id);
+            };
+            const satir = "flex w-full items-center rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text";
+            return (
+              <>
+                {oge.type === "text" && (
+                  <button
+                    type="button"
+                    className={satir}
+                    onClick={() => {
+                      sec();
+                      setCtxMenu(null);
+                      metinOdakla();
+                    }}
+                  >
+                    {t("studio.editText")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={satir}
+                  onClick={() => {
+                    sec();
+                    setCtxMenu(null);
+                    window.setTimeout(() => cogalt(), 0);
+                  }}
+                >
+                  {t("studio.duplicate")}
+                </button>
+                <button
+                  type="button"
+                  className={satir}
+                  onClick={() => {
+                    sec();
+                    setCtxMenu(null);
+                    window.setTimeout(() => katmanTasi(1), 0);
+                  }}
+                >
+                  {t("studio.front")}
+                </button>
+                <button
+                  type="button"
+                  className={satir}
+                  onClick={() => {
+                    sec();
+                    setCtxMenu(null);
+                    window.setTimeout(() => katmanTasi(-1), 0);
+                  }}
+                >
+                  {t("studio.back")}
+                </button>
+                <div className="my-1 h-px bg-border" />
+                <button
+                  type="button"
+                  className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-[11.5px] text-red-3 transition-colors hover:bg-red-1/20"
+                  onClick={() => {
+                    sec();
+                    setCtxMenu(null);
+                    window.setTimeout(() => ogeSil(ctxMenu.id), 0);
+                  }}
+                >
+                  {t("studio.delete")}
+                </button>
+              </>
+            );
+          })()}
         </div>
       )}
     </div>
