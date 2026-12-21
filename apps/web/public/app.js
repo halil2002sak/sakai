@@ -49815,8 +49815,12 @@ function App() {
       /* @__PURE__ */ jsx_runtime29.jsxs("header", {
         className: "flex h-9 shrink-0 items-center justify-between px-3 [-webkit-app-region:drag]",
         children: [
-          /* @__PURE__ */ jsx_runtime29.jsx("span", {
-            className: "flex items-center text-white-3",
+          /* @__PURE__ */ jsx_runtime29.jsx("button", {
+            type: "button",
+            "aria-pressed": duzenleme,
+            title: duzenleme ? t("canvas.done") : t("canvas.edit"),
+            onClick: () => setDuzenleme((v) => !v),
+            className: duzenleme ? "flex items-center rounded-md bg-surface px-1 py-1 text-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]" : "flex items-center rounded-md px-1 py-1 text-white-3 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]",
             children: /* @__PURE__ */ jsx_runtime29.jsx(Wordmark, {
               width: 78
             })
