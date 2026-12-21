@@ -251,6 +251,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
   const gecmisRef = useRef<StudioDoc[]>([]);
   const ileriRef = useRef<StudioDoc[]>([]);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const metinRef = useRef<HTMLTextAreaElement | null>(null);
   const [ustHedef, setUstHedef] = useState<HTMLElement | null>(null);
   const [solHedef, setSolHedef] = useState<HTMLElement | null>(null);
   const [sagHedef, setSagHedef] = useState<HTMLElement | null>(null);
@@ -405,6 +406,15 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     return null;
   }
 
+  function metinOdakla() {
+    window.setTimeout(() => {
+      const el = metinRef.current;
+      if (!el) return;
+      el.focus();
+      el.select();
+    }, 40);
+  }
+
   function pointerDown(e: ReactPointerEvent<SVGSVGElement>) {
     if (e.button !== 0) return;
     const p = noktaAl(e);
@@ -437,6 +447,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
       studioYaz({ ...studioAl(), elements: [...studioAl().elements, oge] });
       setSeciliId(oge.id);
       setArac("select");
+      metinOdakla();
       return;
     }
     const oge = bosOge(arac, p);
@@ -559,6 +570,14 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
       if (hedef && ["INPUT", "TEXTAREA", "SELECT"].includes(hedef.tagName)) return;
       const mod = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
+      if (!mod && !e.altKey) {
+        const harita: Record<string, Arac> = { v: "select", r: "rect", o: "ellipse", l: "line", t: "text", p: "pen" };
+        if (harita[k]) {
+          e.preventDefault();
+          setArac(harita[k]!);
+          return;
+        }
+      }
       if (mod && k === "z") {
         e.preventDefault();
         if (e.shiftKey) yinele();
@@ -881,6 +900,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
               {t("studio.text")}
             </Text>
             <textarea
+              ref={metinRef}
               rows={2}
               value={secili.text ?? ""}
               onChange={(e) => guncelleOge(secili.id, { text: e.target.value }, false)}
@@ -1012,6 +1032,16 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
         onPointerMove={pointerMove}
         onPointerUp={pointerUp}
         onPointerCancel={pointerUp}
+        onDoubleClick={(e) => {
+          const elId = (e.target as Element).closest("[data-el-id]")?.getAttribute("data-el-id");
+          if (!elId) return;
+          const oge = doc.elements.find((x) => x.id === elId);
+          if (oge?.type === "text") {
+            setArac("select");
+            setSeciliId(elId);
+            metinOdakla();
+          }
+        }}
       >
         <rect width={doc.width} height={doc.height} fill={doc.background} />
         {doc.elements.filter((e) => !e.hidden).map((e) => (

@@ -36724,6 +36724,7 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
   const gecmisRef = import_react31.useRef([]);
   const ileriRef = import_react31.useRef([]);
   const svgRef = import_react31.useRef(null);
+  const metinRef = import_react31.useRef(null);
   const [ustHedef, setUstHedef] = import_react31.useState(null);
   const [solHedef, setSolHedef] = import_react31.useState(null);
   const [sagHedef, setSagHedef] = import_react31.useState(null);
@@ -36864,6 +36865,15 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
     }
     return null;
   }
+  function metinOdakla() {
+    window.setTimeout(() => {
+      const el = metinRef.current;
+      if (!el)
+        return;
+      el.focus();
+      el.select();
+    }, 40);
+  }
   function pointerDown(e) {
     if (e.button !== 0)
       return;
@@ -36899,6 +36909,7 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
       studioYaz({ ...studioAl(), elements: [...studioAl().elements, oge] });
       setSeciliId(oge.id);
       setArac("select");
+      metinOdakla();
       return;
     }
     const oge = bosOge(arac, p);
@@ -37014,6 +37025,14 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
         return;
       const mod = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
+      if (!mod && !e.altKey) {
+        const harita = { v: "select", r: "rect", o: "ellipse", l: "line", t: "text", p: "pen" };
+        if (harita[k]) {
+          e.preventDefault();
+          setArac(harita[k]);
+          return;
+        }
+      }
       if (mod && k === "z") {
         e.preventDefault();
         if (e.shiftKey)
@@ -37510,6 +37529,7 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
                 children: t("studio.text")
               }),
               /* @__PURE__ */ jsx_runtime25.jsx("textarea", {
+                ref: metinRef,
                 rows: 2,
                 value: secili.text ?? "",
                 onChange: (e) => guncelleOge(secili.id, { text: e.target.value }, false),
@@ -37707,6 +37727,17 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
         onPointerMove: pointerMove,
         onPointerUp: pointerUp,
         onPointerCancel: pointerUp,
+        onDoubleClick: (e) => {
+          const elId = e.target.closest("[data-el-id]")?.getAttribute("data-el-id");
+          if (!elId)
+            return;
+          const oge = doc.elements.find((x) => x.id === elId);
+          if (oge?.type === "text") {
+            setArac("select");
+            setSeciliId(elId);
+            metinOdakla();
+          }
+        },
         children: [
           /* @__PURE__ */ jsx_runtime25.jsx("rect", {
             width: doc.width,
