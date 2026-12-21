@@ -497,6 +497,19 @@ const en: Record<string, string> = {
   "part.not": "Notes",
   "part.sohbet": "AI Chat",
   "part.notPlaceholder": "Write a note...",
+  "shell.commands": "Command palette",
+  "shell.toggleLeft": "Left sidebar",
+  "shell.toggleRight": "Right sidebar",
+  "shell.workspace": "Workspace",
+  "shell.folder": "Folder",
+  "shell.shortcuts": "Shortcuts",
+  "shell.history": "History",
+  "shell.noHistory": "No pages visited yet.",
+  "shell.thread": "Session",
+  "shell.gateway": "Gateway",
+  "shell.view": "View",
+  "shell.page": "Page",
+  "shell.info": "Info",
 };
 
 const tr: Record<string, string> = {
@@ -989,6 +1002,19 @@ const tr: Record<string, string> = {
   "part.not": "Not",
   "part.sohbet": "AI Chat",
   "part.notPlaceholder": "Bir not yaz...",
+  "shell.commands": "Komut paleti",
+  "shell.toggleLeft": "Sol kenar çubuğu",
+  "shell.toggleRight": "Sağ kenar çubuğu",
+  "shell.workspace": "Çalışma alanı",
+  "shell.folder": "Klasör",
+  "shell.shortcuts": "Kısayollar",
+  "shell.history": "Geçmiş",
+  "shell.noHistory": "Henüz sayfa açılmadı.",
+  "shell.thread": "Oturum",
+  "shell.gateway": "Ağ geçidi",
+  "shell.view": "Görünüm",
+  "shell.page": "Sayfa",
+  "shell.info": "Bilgi",
 };
 
 export function ceviri(dil: Dil): (k: string) => string {

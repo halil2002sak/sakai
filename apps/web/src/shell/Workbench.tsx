@@ -1,0 +1,177 @@
+// shell/Workbench.tsx - VS Code benzeri sade kabuk: ust bar, uygulama rayi,
+// uygulamaya gore degisen sol/sag paneller, ana icerik ve alt durum cubugu.
+import { useState, type ReactNode } from "react";
+import {
+  CodeIcon,
+  CommandIcon,
+  GlobeIcon,
+  HistoryIcon,
+  IconButton,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+  MessageSquareIcon,
+  PaletteIcon,
+  PanelLeftIcon,
+  PanelRightIcon,
+  SettingsIcon,
+} from "monocolor/react";
+import { Wordmark } from "../icons";
+import { PencereKontrol } from "./PencereKontrol";
+
+export type Uygulama = "chat" | "ide" | "studio" | "browser" | "logs" | "settings";
+
+export function YanBaslik({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex h-9 shrink-0 items-center border-b border-border px-3 text-[10px] font-semibold uppercase tracking-wider text-faint">
+      {children}
+    </div>
+  );
+}
+
+export function InfoSatir({ etiket, deger }: { etiket: string; deger: ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-2">
+      <span className="shrink-0 text-[10.5px] uppercase tracking-wider text-faint">{etiket}</span>
+      <span className="min-w-0 break-words text-right font-mono text-[11px] text-muted">{deger}</span>
+    </div>
+  );
+}
+
+const UYGULAMALAR: { id: Uygulama; ikon: ReactNode }[] = [
+  { id: "chat", ikon: <MessageSquareIcon size="sm" /> },
+  { id: "ide", ikon: <CodeIcon size="sm" /> },
+  { id: "studio", ikon: <PaletteIcon size="sm" /> },
+  { id: "browser", ikon: <GlobeIcon size="sm" /> },
+  { id: "logs", ikon: <HistoryIcon size="sm" /> },
+  { id: "settings", ikon: <SettingsIcon size="sm" /> },
+];
+
+export function Workbench(props: {
+  t: (k: string) => string;
+  ai: boolean;
+  aktif: Uygulama;
+  onAktif: (u: Uygulama) => void;
+  ustBar: ReactNode;
+  sol: ReactNode;
+  sag: ReactNode;
+  solAcik: boolean;
+  sagAcik: boolean;
+  onSolAcik: () => void;
+  onSagAcik: () => void;
+  icerik: ReactNode;
+  durumSol: ReactNode;
+  durumSag: ReactNode;
+  menuOgeleri: { etiket: string; ikon: ReactNode; onSelect: () => void }[];
+}) {
+  const { t, aktif } = props;
+  const [menuAcik, setMenuAcik] = useState(false);
+  const uygulamalar = props.ai ? UYGULAMALAR : UYGULAMALAR.filter((u) => u.id !== "chat" && u.id !== "logs");
+
+  return (
+    <div className="flex h-screen w-screen cursor-default flex-col overflow-hidden bg-bg text-text">
+      {/* ust bar: solda Sakai butonu, ortada uygulamaya gore degisen alan, sagda paneller + pencere kontrolleri */}
+      <header className="relative flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-2 [-webkit-app-region:drag]">
+        <div className="flex shrink-0 items-center [-webkit-app-region:no-drag]">
+          <Menu open={menuAcik} onOpenChange={setMenuAcik}>
+            <MenuTrigger asChild>
+              <button
+                type="button"
+                className="flex items-center rounded-md px-1.5 py-1 text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                title={t("shell.commands")}
+              >
+                <Wordmark width={74} />
+              </button>
+            </MenuTrigger>
+            <MenuContent align="start" side="bottom" className="w-52">
+              {props.menuOgeleri.map((o) => (
+                <MenuItem key={o.etiket} icon={o.ikon} onSelect={o.onSelect}>
+                  {o.etiket}
+                </MenuItem>
+              ))}
+            </MenuContent>
+          </Menu>
+        </div>
+
+        <div className="pointer-events-auto absolute left-1/2 top-1/2 flex h-7 min-w-0 max-w-[52vw] -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-lg border border-border bg-bg-2 px-2 [-webkit-app-region:no-drag]">
+          {props.ustBar}
+        </div>
+
+        <div className="ml-auto flex shrink-0 items-center gap-0.5 [-webkit-app-region:no-drag]">
+          <IconButton
+            label={t("shell.toggleLeft")}
+            size="sm"
+            variant="ghost"
+            aria-pressed={props.solAcik}
+            className={`size-7 rounded-md ${props.solAcik ? "bg-surface-2 text-text" : ""}`}
+            onClick={props.onSolAcik}
+          >
+            <PanelLeftIcon size="sm" />
+          </IconButton>
+          <IconButton
+            label={t("shell.toggleRight")}
+            size="sm"
+            variant="ghost"
+            aria-pressed={props.sagAcik}
+            className={`size-7 rounded-md ${props.sagAcik ? "bg-surface-2 text-text" : ""}`}
+            onClick={props.onSagAcik}
+          >
+            <PanelRightIcon size="sm" />
+          </IconButton>
+          <span className="mx-1 h-4 w-px bg-border" />
+          <PencereKontrol t={t} />
+        </div>
+      </header>
+
+      <div className="flex min-h-0 min-w-0 flex-1">
+        {/* uygulama rayi */}
+        <nav className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-border bg-surface p-1.5">
+          {uygulamalar.map((u) => {
+            const secili = props.aktif === u.id;
+            return (
+              <button
+                key={u.id}
+                type="button"
+                title={t(`tab.${u.id}`)}
+                aria-current={secili ? "page" : undefined}
+                onClick={() => props.onAktif(u.id)}
+                className={`relative flex w-12 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[9px] leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
+                  secili ? "bg-surface-2 text-text" : "text-faint hover:bg-surface-2 hover:text-muted"
+                }`}
+              >
+                {secili && <span className="absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-accent" />}
+                {u.ikon}
+                <span className="max-w-full truncate">{t(`tab.${u.id}`)}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {props.solAcik && (
+          <aside className="flex w-60 shrink-0 flex-col overflow-hidden border-r border-border bg-surface">
+            {props.sol}
+          </aside>
+        )}
+
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">{props.icerik}</main>
+
+        {props.sagAcik && (
+          <aside className="flex w-64 shrink-0 flex-col overflow-hidden border-l border-border bg-surface">
+            {props.sag}
+          </aside>
+        )}
+      </div>
+
+      {/* alt durum cubugu: uygulamaya gore degisir */}
+      <footer className="flex h-6 shrink-0 items-center justify-between gap-3 border-t border-border bg-surface px-2.5 text-[10.5px] text-faint">
+        <div className="flex min-w-0 items-center gap-3">{props.durumSol}</div>
+        <div className="flex shrink-0 items-center gap-3">{props.durumSag}</div>
+      </footer>
+    </div>
+  );
+}
+
+// Re-export the logo-menu icon shortcuts so app.tsx menu items stay in one place.
+export { CommandIcon, HistoryIcon, SettingsIcon };
