@@ -1,28 +1,51 @@
-// settings.tsx - tek ayar sayfasi: tum bolumler alt alta, sagda nokta seridi
+// settings.tsx - tek ayar sayfasi: bolumler alt alta, 960 px ortali kolon.
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { DILLER, type Dil } from "./i18n";
 import { Btn, Field, Input, Segmented, Switch } from "./ui";
 import { winApi, type Prefs } from "./win";
 
-export type AyarBolum =
-  | "general"
-  | "account"
-  | "appearance"
-  | "models"
-  | "engine"
-  | "api"
-  | "advanced";
+export type AyarBolum = "general" | "account" | "appearance" | "models" | "engine" | "api" | "advanced";
 
-const SIRA: AyarBolum[] = [
-  "general",
-  "account",
-  "appearance",
-  "models",
-  "engine",
-  "api",
-  "advanced",
-];
-const UST = 64;
+const SIRA: AyarBolum[] = ["general", "account", "appearance", "models", "engine", "api", "advanced"];
+
+function Bolum(props: {
+  bolumRef: RefObject<HTMLElement | null>;
+  baslik: string;
+  aciklama: string;
+  children: ReactNode;
+}) {
+  return (
+    <section ref={props.bolumRef} className="flex flex-col gap-4">
+      <header className="border-b border-border pb-3">
+        <h2 className="text-[16px] font-semibold tracking-tight text-text">{props.baslik}</h2>
+        <p className="mt-1 text-[12px] leading-relaxed text-muted">{props.aciklama}</p>
+      </header>
+      {props.children}
+    </section>
+  );
+}
+
+function Kart(props: { baslik: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col rounded-xl border border-border bg-surface p-4">
+      <h3 className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">{props.baslik}</h3>
+      <div className="mt-3 flex flex-col">{props.children}</div>
+    </div>
+  );
+}
+
+function Satir(props: { etiket: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-b border-border py-2.5 text-[12.5px] text-text last:border-b-0">
+      <span className="min-w-0">{props.etiket}</span>
+      <div className="flex shrink-0 items-center gap-2">{props.children}</div>
+    </div>
+  );
+}
+
+function Not(props: { children: ReactNode }) {
+  return <p className="mt-2 text-[11px] leading-relaxed text-faint">{props.children}</p>;
+}
 
 export function SettingsView(props: {
   gateway: string;
@@ -50,7 +73,6 @@ export function SettingsView(props: {
 }) {
   const { t } = props;
   const [adres, setAdres] = useState(props.gateway);
-  const [aktif, setAktif] = useState<AyarBolum>("general");
   const api = winApi();
   const [prefs, setPrefs] = useState<Prefs | null>(null);
 
@@ -95,80 +117,23 @@ export function SettingsView(props: {
   }
 
   useEffect(() => {
-    const kap = kapRef.current;
-    if (!kap) return;
-
-    const bak = () => {
-      const ust = kap.getBoundingClientRect().top;
-      let son: AyarBolum = "general";
-      for (const b of SIRA) {
-        const el = refs[b].current;
-        if (el && el.getBoundingClientRect().top - ust <= 90) son = b;
-      }
-      if (kap.scrollTop + kap.clientHeight >= kap.scrollHeight - 6) {
-        son = SIRA[SIRA.length - 1]!;
-      }
-      setAktif(son);
-    };
-
-    kap.addEventListener("scroll", bak, { passive: true });
-    bak();
-    return () => kap.removeEventListener("scroll", bak);
-  }, []);
-
-  useEffect(() => {
     if (!props.hedef) return;
     const kap = kapRef.current;
     const el = refs[props.hedef].current;
     if (!kap || !el) return;
-    if (props.hedef === "general") {
-      kap.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
-    const ust = el.getBoundingClientRect().top - kap.getBoundingClientRect().top + kap.scrollTop - UST;
+    const ust = el.getBoundingClientRect().top - kap.getBoundingClientRect().top + kap.scrollTop - 16;
     kap.scrollTo({ top: Math.max(0, ust), behavior: "smooth" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.hedef, props.hedefAnahtar]);
 
-  function atla(b: AyarBolum) {
-    const kap = kapRef.current;
-    const el = refs[b].current;
-    if (!kap || !el) return;
-    if (b === "general") {
-      kap.scrollTo({ top: 0, behavior: "smooth" });
-      setAktif(b);
-      return;
-    }
-    const ust = el.getBoundingClientRect().top - kap.getBoundingClientRect().top + kap.scrollTop - UST;
-    kap.scrollTo({ top: Math.max(0, ust), behavior: "smooth" });
-    setAktif(b);
-  }
-
-  const etiket: Record<AyarBolum, string> = {
-    general: t("settings.general"),
-    account: t("profile.title"),
-    appearance: t("theme.title"),
-    models: t("models.title"),
-    engine: t("engine.title"),
-    api: t("tab.api"),
-    advanced: t("settings.advanced"),
-  };
-
   return (
-    <div className="ayar-sayfa">
-      <div className="ayar-icerik" ref={kapRef}>
-        <div className="ayar-kolon">
-        <section className="ayar-blok" ref={generalRef}>
-          <header className="ayar-bas">
-            <h2>{t("settings.general")}</h2>
-            <p>{t("settings.generalHint")}</p>
-          </header>
-
-          <div className="ayar-cift">
-            <div className="ayar-bolum">
-              <h3>{t("settings.connection")}</h3>
-
+    <div className="min-h-0 flex-1 overflow-y-auto" ref={kapRef}>
+      <div className="mx-auto flex w-full max-w-[960px] flex-col gap-8 px-7 pb-16 pt-6">
+        <Bolum bolumRef={generalRef} baslik={t("settings.general")} aciklama={t("settings.generalHint")}>
+          <div className="grid items-stretch gap-4 lg:grid-cols-2">
+            <Kart baslik={t("settings.connection")}>
               <Field label={t("settings.gateway")} hint={t("settings.gatewayHint")}>
-                <div className="satir-grup">
+                <div className="flex items-center gap-2">
                   <Input
                     value={adres}
                     spellCheck={false}
@@ -185,7 +150,6 @@ export function SettingsView(props: {
                   )}
                 </div>
               </Field>
-
               <Field label={t("settings.name")} hint={t("settings.nameHint")}>
                 <Input
                   value={props.name}
@@ -195,13 +159,10 @@ export function SettingsView(props: {
                   onChange={(e) => props.onName(e.target.value)}
                 />
               </Field>
-            </div>
+            </Kart>
 
-            <div className="ayar-bolum">
-              <h3>{t("settings.behavior")}</h3>
-
-              <div className="ayar-satir">
-                <span>{t("language")}</span>
+            <Kart baslik={t("settings.behavior")}>
+              <Satir etiket={t("language")}>
                 <Segmented
                   value={props.lang}
                   options={DILLER.map((d) => ({ value: d.value, label: d.label }))}
@@ -209,13 +170,11 @@ export function SettingsView(props: {
                   size="sm"
                   disabled={props.mod === "view"}
                 />
-              </div>
-
-              <div className="ayar-satir">
-                <span>{t("settings.terminalShell")}</span>
+              </Satir>
+              <Satir etiket={t("settings.terminalShell")}>
                 {props.shells.length > 0 && (
                   <select
-                    className="ayar-sec"
+                    className="h-7 rounded-lg border border-border bg-bg-2 px-2 text-[11.5px] text-text outline-none disabled:opacity-50"
                     value={props.shell}
                     disabled={props.mod === "view"}
                     onChange={(e) => props.onShell(e.target.value)}
@@ -227,108 +186,67 @@ export function SettingsView(props: {
                     ))}
                   </select>
                 )}
-              </div>
-
-              <div className="ayar-satir">
-                <span>{t("settings.ai")}</span>
+              </Satir>
+              <Satir etiket={t("settings.ai")}>
                 <Switch checked={props.ai} onChange={props.onAi} disabled={props.mod === "view"} />
-              </div>
-              <p className="ayar-not">{t("settings.aiHint")}</p>
-
+              </Satir>
+              <Not>{t("settings.aiHint")}</Not>
               {prefs && (
                 <>
-                  <div className="ayar-satir">
-                    <span>{t("settings.login")}</span>
+                  <Satir etiket={t("settings.login")}>
                     <Switch
                       checked={prefs.startAtLogin}
                       onChange={(v) => ayarlaPrefs({ startAtLogin: v })}
                       disabled={props.mod === "view"}
                     />
-                  </div>
-                  <p className="ayar-not">{t("settings.loginHint")}</p>
+                  </Satir>
+                  <Not>{t("settings.loginHint")}</Not>
                 </>
               )}
-
-              <p className="ayar-not">{t("settings.behaviorHint")}</p>
-            </div>
+              <Not>{t("settings.behaviorHint")}</Not>
+            </Kart>
           </div>
-        </section>
+        </Bolum>
 
-        <section className="ayar-blok" ref={accountRef}>
-          <header className="ayar-bas">
-            <h2>{t("profile.title")}</h2>
-            <p>{t("settings.accountHint")}</p>
-          </header>
+        <Bolum bolumRef={accountRef} baslik={t("profile.title")} aciklama={t("settings.accountHint")}>
           {props.account}
-        </section>
+        </Bolum>
 
-        <section className="ayar-blok" ref={appearanceRef}>
-          <header className="ayar-bas">
-            <h2>{t("theme.title")}</h2>
-            <p>{t("theme.subtitle")}</p>
-          </header>
+        <Bolum bolumRef={appearanceRef} baslik={t("theme.title")} aciklama={t("theme.subtitle")}>
           {props.themes}
-        </section>
+        </Bolum>
 
-        <section className="ayar-blok" ref={modelsRef}>
-          <header className="ayar-bas">
-            <h2>{t("models.title")}</h2>
-            <p>{t("models.hint")}</p>
-          </header>
+        <Bolum bolumRef={modelsRef} baslik={t("models.title")} aciklama={t("models.hint")}>
           {props.models}
-        </section>
+        </Bolum>
 
-        <section className="ayar-blok" ref={engineRef}>
-          <header className="ayar-bas">
-            <h2>{t("engine.title")}</h2>
-            <p>{t("engine.subtitle")}</p>
-          </header>
+        <Bolum bolumRef={engineRef} baslik={t("engine.title")} aciklama={t("engine.subtitle")}>
           {props.engine}
-        </section>
+        </Bolum>
 
-        <section className="ayar-blok" ref={apiRef}>
-          <header className="ayar-bas">
-            <h2>{t("tab.api")}</h2>
-            <p>{t("api.local")}</p>
-          </header>
+        <Bolum bolumRef={apiRef} baslik={t("tab.api")} aciklama={t("api.local")}>
           {props.api}
-        </section>
+        </Bolum>
 
-        <section className="ayar-blok" ref={advancedRef}>
-          <header className="ayar-bas">
-            <h2>{t("settings.advanced")}</h2>
-            <p>{t("settings.advancedHint")}</p>
-          </header>
-          <div className="ayar-istat">
-            <div>
-              <span>{t("settings.version")}</span>
-              <b>{props.version}</b>
+        <Bolum bolumRef={advancedRef} baslik={t("settings.advanced")} aciklama={t("settings.advancedHint")}>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="flex flex-col gap-1 rounded-xl border border-border bg-surface p-4">
+              <span className="text-[10px] uppercase tracking-[0.09em] text-faint">{t("settings.version")}</span>
+              <b className="font-mono text-[12px] font-medium text-text">{props.version}</b>
             </div>
-            <div>
-              <span>API</span>
-              <b>/sakai/v1</b>
+            <div className="flex flex-col gap-1 rounded-xl border border-border bg-surface p-4">
+              <span className="text-[10px] uppercase tracking-[0.09em] text-faint">API</span>
+              <b className="font-mono text-[12px] font-medium text-text">/sakai/v1</b>
             </div>
-            <div>
-              <span>DB</span>
-              <b>data/sakai.db</b>
+            <div className="flex flex-col gap-1 rounded-xl border border-border bg-surface p-4">
+              <span className="text-[10px] uppercase tracking-[0.09em] text-faint">DB</span>
+              <b className="font-mono text-[12px] font-medium text-text">data/sakai.db</b>
             </div>
           </div>
-        </section>
-        </div>
+        </Bolum>
       </div>
-
-      <nav className="ayar-nokta" aria-label={t("settings.sections")}>
-        {SIRA.map((b) => (
-          <button
-            key={b}
-            type="button"
-            className={aktif === b ? "on" : ""}
-            title={etiket[b]}
-            aria-label={etiket[b]}
-            onClick={() => atla(b)}
-          />
-        ))}
-      </nav>
     </div>
   );
 }
+
+export { SIRA };
