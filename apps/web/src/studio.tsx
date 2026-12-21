@@ -926,7 +926,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
         );
       })
       .join("");
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${d.width}" height="${d.height}" viewBox="0 0 ${d.width} ${d.height}"><rect width="100%" height="100%" fill="${cozRenk(d.background)}"/>${govde}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${d.width}" height="${d.height}" viewBox="0 0 ${d.width} ${d.height}">${govde}</svg>`;
   }
 
   function indir(veri: Blob, ad: string) {

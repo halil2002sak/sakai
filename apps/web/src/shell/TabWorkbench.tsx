@@ -2,7 +2,7 @@
 // ustte sekme seridi + pencere kontrolleri, altinda aktif sekmeye ozel arac cubugu, ortada icerik.
 import { useEffect, useState, type ReactNode } from "react";
 import { PlusIcon, XIcon } from "monocolor/react";
-import { Wordmark } from "../icons";
+import { LogoMark } from "../icons";
 import { PencereKontrol } from "./PencereKontrol";
 import type { Sekme } from "../tabs";
 
@@ -61,9 +61,9 @@ export function TabWorkbench(props: {
           type="button"
           onClick={props.onPalette}
           title={t("shell.commands")}
-          className="flex shrink-0 items-center rounded-md px-1.5 py-1.5 text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]"
+          className="grid size-8 shrink-0 place-items-center rounded-lg text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]"
         >
-          <Wordmark width={66} />
+          <LogoMark size={24} />
         </button>
 
         <div className="sekme-serit flex min-w-0 flex-1 items-end gap-0.5 self-stretch overflow-x-auto pt-2">

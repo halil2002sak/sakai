@@ -70,6 +70,29 @@ export function Logo({ size = 22 }: P) {
   );
 }
 
+// ana logo: iki zitt yaydan olusan dairesel S markasi (currentColor).
+const S_YOL =
+  "M 8.5 55 C 10.5 29 30.5 9 56.5 9 C 76.5 9 90.5 19 95.5 35 C 82.5 21 62.5 23 46.5 34 C 34.5 42 24.5 51 8.5 55 Z";
+
+export function LogoMark({ size = 24, className }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 104 104"
+      className={className}
+      aria-label={APP_NAME}
+      role="img"
+      aria-hidden={false}
+    >
+      <g fill="currentColor">
+        <path d={S_YOL} />
+        <path d={S_YOL} transform="rotate(180 52 52)" />
+      </g>
+    </svg>
+  );
+}
+
 // marka kilidi: saf serif kelime logosu + dugum noktasi (ikon ayri: app ikonu/tray).
 export function Wordmark({ width = 88, className }: { width?: number; className?: string }) {
   const yazi = Math.round((width / 88) * 25);

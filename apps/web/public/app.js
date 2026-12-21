@@ -47191,6 +47191,30 @@ function Logo({ size = 22 }) {
     ]
   });
 }
+var S_YOL = "M 8.5 55 C 10.5 29 30.5 9 56.5 9 C 76.5 9 90.5 19 95.5 35 C 82.5 21 62.5 23 46.5 34 C 34.5 42 24.5 51 8.5 55 Z";
+function LogoMark({ size = 24, className }) {
+  return /* @__PURE__ */ jsx_runtime10.jsx("svg", {
+    width: size,
+    height: size,
+    viewBox: "0 0 104 104",
+    className,
+    "aria-label": APP_NAME,
+    role: "img",
+    "aria-hidden": false,
+    children: /* @__PURE__ */ jsx_runtime10.jsxs("g", {
+      fill: "currentColor",
+      children: [
+        /* @__PURE__ */ jsx_runtime10.jsx("path", {
+          d: S_YOL
+        }),
+        /* @__PURE__ */ jsx_runtime10.jsx("path", {
+          d: S_YOL,
+          transform: "rotate(180 52 52)"
+        })
+      ]
+    })
+  });
+}
 function Wordmark({ width = 88, className }) {
   const yazi = Math.round(width / 88 * 25);
   const nokta = Math.max(3, Math.round(width / 88 * 4.5));
@@ -54417,9 +54441,9 @@ function ChatPane(props) {
             className: "flex flex-col items-center gap-2.5 text-center",
             children: [
               /* @__PURE__ */ jsx_runtime20.jsx("span", {
-                className: "text-faint",
-                children: /* @__PURE__ */ jsx_runtime20.jsx(Wordmark, {
-                  width: 92
+                className: "text-muted",
+                children: /* @__PURE__ */ jsx_runtime20.jsx(LogoMark, {
+                  size: 46
                 })
               }),
               /* @__PURE__ */ jsx_runtime20.jsx(Text2, {
@@ -56319,7 +56343,7 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
       const cy = (e.y ?? 0) + (e.h ?? 0) / 2;
       return sar(e, cx, cy, `<path transform="translate(${e.x ?? 0} ${e.y ?? 0}) scale(${sx} ${sy})" d="${esc(e.d ?? "")}" fill="${dolgu}" stroke="${cizgi}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`);
     }).join("");
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${d.width}" height="${d.height}" viewBox="0 0 ${d.width} ${d.height}"><rect width="100%" height="100%" fill="${cozRenk(d.background)}"/>${govde}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${d.width}" height="${d.height}" viewBox="0 0 ${d.width} ${d.height}">${govde}</svg>`;
   }
   function indir(veri, ad) {
     const url = URL.createObjectURL(veri);
@@ -57928,9 +57952,9 @@ function TabWorkbench(props) {
             type: "button",
             onClick: props.onPalette,
             title: t("shell.commands"),
-            className: "flex shrink-0 items-center rounded-md px-1.5 py-1.5 text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]",
-            children: /* @__PURE__ */ jsx_runtime28.jsx(Wordmark, {
-              width: 66
+            className: "grid size-8 shrink-0 place-items-center rounded-lg text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]",
+            children: /* @__PURE__ */ jsx_runtime28.jsx(LogoMark, {
+              size: 24
             })
           }),
           /* @__PURE__ */ jsx_runtime28.jsxs("div", {
@@ -69665,9 +69689,9 @@ function App() {
                 /* @__PURE__ */ jsx_runtime34.jsx("div", {
                   className: "flex justify-center pb-1",
                   children: /* @__PURE__ */ jsx_runtime34.jsx("span", {
-                    className: "text-faint",
-                    children: /* @__PURE__ */ jsx_runtime34.jsx(Wordmark, {
-                      width: 108
+                    className: "text-text",
+                    children: /* @__PURE__ */ jsx_runtime34.jsx(LogoMark, {
+                      size: 64
                     })
                   })
                 }),

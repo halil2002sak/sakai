@@ -35,7 +35,7 @@ import {
   TerminalIcon,
   TrashIcon,
 } from "monocolor/react";
-import { Wordmark } from "./icons";
+import { LogoMark } from "./icons";
 import { ModelsPanel } from "./models";
 import { EnginePanel } from "./engine";
 import { Palette, type Komut } from "./palette";
@@ -920,8 +920,8 @@ export function App() {
               <div className="flex min-h-0 flex-1 overflow-y-auto">
                 <div className="m-auto flex w-full max-w-[640px] flex-col gap-6 px-6 py-10">
                   <div className="flex justify-center pb-1">
-                    <span className="text-faint">
-                      <Wordmark width={108} />
+                    <span className="text-text">
+                      <LogoMark size={64} />
                     </span>
                   </div>
 
