@@ -26,6 +26,7 @@ import {
   SettingsIcon,
 } from "monocolor/react";
 import { Wordmark } from "./icons";
+import { parcaStil } from "./parca";
 import { PencereKontrol } from "./shell/PencereKontrol";
 import { ModelsPanel } from "./models";
 import { EnginePanel } from "./engine";
@@ -671,7 +672,7 @@ export function App() {
       onClick={() => setDuzenleme((v) => !v)}
       className={
         duzenleme
-          ? "flex items-center rounded-md bg-surface px-1 py-1 text-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]"
+          ? "flex items-center px-1.5 py-1 text-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]"
           : "flex items-center rounded-md px-1 py-1 text-white-3 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]"
       }
     >
@@ -689,19 +690,21 @@ export function App() {
       />
       <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center">
         {duzenleme ? (
-          <div
-            className="canvas-parcalar flex h-full w-full flex-col gap-2.5 p-6"
-            style={{ transform: "scale(0.84)" }}
-          >
-            <div className="flex items-center justify-between gap-2.5">
-              <div className="canvas-parca flex h-9 items-center rounded-lg border border-border bg-black-1 px-1.5">
+          <div className="canvas-parcalar flex h-full w-full items-start p-4">
+            <div className="flex items-stretch">
+              <div
+                className="canvas-parca flex h-9 items-center border border-border bg-black-1 pl-1.5 pr-2"
+                style={parcaStil({ sag: true })}
+              >
                 {logoDugme}
               </div>
-              <div className="canvas-parca flex h-9 items-center rounded-lg border border-border bg-black-1 px-1.5">
+              <div
+                className="canvas-parca flex h-9 items-center border border-border bg-black-1 px-1.5"
+                style={parcaStil({ sol: true })}
+              >
                 <PencereKontrol t={t} />
               </div>
             </div>
-            <div className="canvas-parca min-h-0 flex-1 rounded-xl border border-border bg-black-1" />
           </div>
         ) : (
           <div className="flex h-full w-full flex-col">

@@ -28313,6 +28313,20 @@ function Copy3({ size = 14 }) {
   });
 }
 
+// apps/web/src/parca.ts
+function parcaStil(k, r = 10) {
+  const tl = !k.sol && !k.ust ? r : 0;
+  const tr = !k.sag && !k.ust ? r : 0;
+  const br = !k.sag && !k.alt ? r : 0;
+  const bl = !k.sol && !k.alt ? r : 0;
+  const stil = { borderRadius: `${tl}px ${tr}px ${br}px ${bl}px` };
+  if (k.sol)
+    stil.marginLeft = -1;
+  if (k.ust)
+    stil.marginTop = -1;
+  return stil;
+}
+
 // apps/web/src/shell/PencereKontrol.tsx
 var import_react13 = __toESM(require_react(), 1);
 var jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
@@ -49814,7 +49828,7 @@ function App() {
     "aria-pressed": duzenleme,
     title: duzenleme ? t("canvas.done") : t("canvas.edit"),
     onClick: () => setDuzenleme((v) => !v),
-    className: duzenleme ? "flex items-center rounded-md bg-surface px-1 py-1 text-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]" : "flex items-center rounded-md px-1 py-1 text-white-3 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]",
+    className: duzenleme ? "flex items-center px-1.5 py-1 text-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]" : "flex items-center rounded-md px-1 py-1 text-white-3 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]",
     children: /* @__PURE__ */ jsx_runtime29.jsx(Wordmark, {
       width: 78
     })
@@ -49828,29 +49842,25 @@ function App() {
       }),
       /* @__PURE__ */ jsx_runtime29.jsx("div", {
         className: "flex min-h-0 min-w-0 flex-1 items-center justify-center",
-        children: duzenleme ? /* @__PURE__ */ jsx_runtime29.jsxs("div", {
-          className: "canvas-parcalar flex h-full w-full flex-col gap-2.5 p-6",
-          style: { transform: "scale(0.84)" },
-          children: [
-            /* @__PURE__ */ jsx_runtime29.jsxs("div", {
-              className: "flex items-center justify-between gap-2.5",
-              children: [
-                /* @__PURE__ */ jsx_runtime29.jsx("div", {
-                  className: "canvas-parca flex h-9 items-center rounded-lg border border-border bg-black-1 px-1.5",
-                  children: logoDugme
-                }),
-                /* @__PURE__ */ jsx_runtime29.jsx("div", {
-                  className: "canvas-parca flex h-9 items-center rounded-lg border border-border bg-black-1 px-1.5",
-                  children: /* @__PURE__ */ jsx_runtime29.jsx(PencereKontrol, {
-                    t
-                  })
+        children: duzenleme ? /* @__PURE__ */ jsx_runtime29.jsx("div", {
+          className: "canvas-parcalar flex h-full w-full items-start p-4",
+          children: /* @__PURE__ */ jsx_runtime29.jsxs("div", {
+            className: "flex items-stretch",
+            children: [
+              /* @__PURE__ */ jsx_runtime29.jsx("div", {
+                className: "canvas-parca flex h-9 items-center border border-border bg-black-1 pl-1.5 pr-2",
+                style: parcaStil({ sag: true }),
+                children: logoDugme
+              }),
+              /* @__PURE__ */ jsx_runtime29.jsx("div", {
+                className: "canvas-parca flex h-9 items-center border border-border bg-black-1 px-1.5",
+                style: parcaStil({ sol: true }),
+                children: /* @__PURE__ */ jsx_runtime29.jsx(PencereKontrol, {
+                  t
                 })
-              ]
-            }),
-            /* @__PURE__ */ jsx_runtime29.jsx("div", {
-              className: "canvas-parca min-h-0 flex-1 rounded-xl border border-border bg-black-1"
-            })
-          ]
+              })
+            ]
+          })
         }) : /* @__PURE__ */ jsx_runtime29.jsxs("div", {
           className: "flex h-full w-full flex-col",
           children: [
