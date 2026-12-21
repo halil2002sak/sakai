@@ -25,15 +25,25 @@ export async function booleanHesapla(secili: StudioOge[], islem: BooleanIslem): 
   for (const e of secili) {
     if (e.type === "rect") {
       if ((e.w ?? 0) <= 0 || (e.h ?? 0) <= 0) continue;
-      parcalar.push(new paper.Path.Rectangle(new paper.Rectangle(e.x ?? 0, e.y ?? 0, e.w ?? 0, e.h ?? 0)));
+      const parca = new paper.Path.Rectangle(new paper.Rectangle(e.x ?? 0, e.y ?? 0, e.w ?? 0, e.h ?? 0));
+      if (e.rotation) parca.rotate(e.rotation, new paper.Point((e.x ?? 0) + (e.w ?? 0) / 2, (e.y ?? 0) + (e.h ?? 0) / 2));
+      parcalar.push(parca);
     } else if (e.type === "ellipse") {
       if ((e.w ?? 0) <= 0 || (e.h ?? 0) <= 0) continue;
-      parcalar.push(
-        new paper.Path.Ellipse({ rectangle: new paper.Rectangle(e.x ?? 0, e.y ?? 0, e.w ?? 0, e.h ?? 0) }),
-      );
+      const parca = new paper.Path.Ellipse({
+        rectangle: new paper.Rectangle(e.x ?? 0, e.y ?? 0, e.w ?? 0, e.h ?? 0),
+      });
+      if (e.rotation) parca.rotate(e.rotation, new paper.Point((e.x ?? 0) + (e.w ?? 0) / 2, (e.y ?? 0) + (e.h ?? 0) / 2));
+      parcalar.push(parca);
     } else if (e.type === "path" && e.d) {
       const parca = new paper.CompoundPath(e.d);
+      const bw = e.bw ?? e.w ?? 1;
+      const bh = e.bh ?? e.h ?? 1;
+      const sx = (e.w ?? bw) / Math.max(0.0001, bw);
+      const sy = (e.h ?? bh) / Math.max(0.0001, bh);
+      if (Math.abs(sx - 1) > 0.001 || Math.abs(sy - 1) > 0.001) parca.scale(sx, sy);
       parca.translate(new paper.Point(e.x ?? 0, e.y ?? 0));
+      if (e.rotation) parca.rotate(e.rotation, new paper.Point((e.x ?? 0) + (e.w ?? 0) / 2, (e.y ?? 0) + (e.h ?? 0) / 2));
       const kapat = (item: paper.Item) => {
         const yol = item as paper.Path;
         if (typeof (yol as unknown as { closed?: boolean }).closed === "boolean") yol.closed = true;
@@ -87,6 +97,8 @@ export async function booleanHesapla(secili: StudioOge[], islem: BooleanIslem): 
     y: Math.round(b.y * 100) / 100,
     w: Math.round(b.width * 100) / 100,
     h: Math.round(b.height * 100) / 100,
+    bw: Math.round(b.width * 100) / 100,
+    bh: Math.round(b.height * 100) / 100,
     d,
     fill: arka.fill ?? "var(--color-blue-3)",
     stroke: arka.stroke ?? "transparent",

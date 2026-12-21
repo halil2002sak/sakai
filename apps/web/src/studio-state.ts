@@ -26,6 +26,9 @@ export type StudioOge = {
   name?: string;
   hidden?: boolean;
   rotation?: number;
+  /** path: orijinal d boyutlari (olcekleme icin) */
+  bw?: number;
+  bh?: number;
 };
 
 export type StudioDoc = {

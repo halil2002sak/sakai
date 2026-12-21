@@ -119,8 +119,9 @@ function OgeSvg({ e }: { e: StudioOge }) {
   const sw = e.strokeWidth ?? 0;
   const dolgu = e.fill && e.fill !== "transparent" ? e.fill : "none";
   const cizgi = e.stroke && e.stroke !== "transparent" ? e.stroke : "none";
+  let icerik: ReactNode = null;
   if (e.type === "rect") {
-    return (
+    icerik = (
       <rect
         data-el-id={e.id}
         x={e.x ?? 0}
@@ -134,9 +135,8 @@ function OgeSvg({ e }: { e: StudioOge }) {
         opacity={op}
       />
     );
-  }
-  if (e.type === "ellipse") {
-    return (
+  } else if (e.type === "ellipse") {
+    icerik = (
       <ellipse
         data-el-id={e.id}
         cx={(e.x ?? 0) + (e.w ?? 0) / 2}
@@ -149,9 +149,8 @@ function OgeSvg({ e }: { e: StudioOge }) {
         opacity={op}
       />
     );
-  }
-  if (e.type === "line") {
-    return (
+  } else if (e.type === "line") {
+    icerik = (
       <line
         data-el-id={e.id}
         x1={e.x1 ?? 0}
@@ -164,10 +163,8 @@ function OgeSvg({ e }: { e: StudioOge }) {
         opacity={op}
       />
     );
-  }
-  if (e.type === "text") {
-    const size = e.size ?? 32;
-    return (
+  } else if (e.type === "text") {
+    icerik = (
       <text
         data-el-id={e.id}
         x={e.x ?? 0}
@@ -177,7 +174,7 @@ function OgeSvg({ e }: { e: StudioOge }) {
         dominantBaseline="hanging"
         style={{
           fontFamily: FONT_CSS[e.font ?? "sans"],
-          fontSize: size,
+          fontSize: e.size ?? 32,
           fontWeight: e.weight ?? 500,
           whiteSpace: "pre",
         }}
@@ -185,12 +182,15 @@ function OgeSvg({ e }: { e: StudioOge }) {
         {e.text ?? ""}
       </text>
     );
-  }
-  if (e.type === "path") {
-    return (
+  } else if (e.type === "path") {
+    const bw = e.bw ?? e.w ?? 1;
+    const bh = e.bh ?? e.h ?? 1;
+    const sx = (e.w ?? bw) / Math.max(0.0001, bw);
+    const sy = (e.h ?? bh) / Math.max(0.0001, bh);
+    icerik = (
       <path
         data-el-id={e.id}
-        transform={`translate(${e.x ?? 0} ${e.y ?? 0})`}
+        transform={`translate(${e.x ?? 0} ${e.y ?? 0}) scale(${sx} ${sy})`}
         d={e.d ?? ""}
         fill={dolgu}
         stroke={cizgi}
@@ -201,7 +201,11 @@ function OgeSvg({ e }: { e: StudioOge }) {
       />
     );
   }
-  return null;
+  if (!icerik) return null;
+  const rot = e.rotation ?? 0;
+  const k = ogeKutu(e);
+  if (!rot || !k) return <>{icerik}</>;
+  return <g transform={`rotate(${rot} ${k.x + k.w / 2} ${k.y + k.h / 2})`}>{icerik}</g>;
 }
 
 function RenkSecici(props: {
@@ -337,6 +341,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     | { tip: "tasima"; idler: string[]; bas: { x: number; y: number }; ogeler: StudioOge[] }
     | { tip: "cizim"; id: string; arac: "rect" | "ellipse" | "line"; bas: { x: number; y: number } }
     | { tip: "boyut"; id: string; kol: string; bas: { x: number; y: number }; oge: StudioOge }
+    | { tip: "dondur"; id: string; merkez: { x: number; y: number }; basAci: number; basRot: number }
     | { tip: "kalem"; id: string; noktalar: [number, number][] }
     | { tip: "marquee"; bas: { x: number; y: number }; ekle: boolean }
     | null
@@ -547,7 +552,18 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     if (arac === "select") {
       if (tutam && secili && kutu && seciliIdler.length === 1) {
         basDocRef.current = studioAl();
-        suruklemeRef.current = { tip: "boyut", id: secili.id, kol: tutam, bas: p, oge: secili };
+        if (tutam === "rotate") {
+          const merkez = { x: kutu.x + kutu.w / 2, y: kutu.y + kutu.h / 2 };
+          suruklemeRef.current = {
+            tip: "dondur",
+            id: secili.id,
+            merkez,
+            basAci: Math.atan2(p.y - merkez.y, p.x - merkez.x),
+            basRot: secili.rotation ?? 0,
+          };
+        } else {
+          suruklemeRef.current = { tip: "boyut", id: secili.id, kol: tutam, bas: p, oge: secili };
+        }
         e.currentTarget.setPointerCapture(e.pointerId);
         return;
       }
@@ -642,27 +658,64 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
       studioYaz({ ...cur, elements: cur.elements.map((x) => (x.id === s.id ? { ...x, ...yama } : x)) });
       return;
     }
+    if (s.tip === "dondur") {
+      const aci = Math.atan2(p.y - s.merkez.y, p.x - s.merkez.x);
+      let derece = s.basRot + ((aci - s.basAci) * 180) / Math.PI;
+      derece = e.shiftKey ? Math.round(derece / 15) * 15 : Math.round(derece);
+      derece = ((derece % 360) + 360) % 360;
+      studioYaz({ ...cur, elements: cur.elements.map((x) => (x.id === s.id ? { ...x, rotation: derece } : x)) });
+      return;
+    }
     if (s.tip === "boyut") {
       const o = s.oge;
-      const x0 = o.x ?? 0;
-      const y0 = o.y ?? 0;
-      const x1 = x0 + (o.w ?? 0);
-      const y1 = y0 + (o.h ?? 0);
-      let nx0 = x0;
-      let ny0 = y0;
-      let nx1 = x1;
-      let ny1 = y1;
-      if (s.kol.includes("w")) nx0 = p.x;
-      if (s.kol.includes("e")) nx1 = p.x;
-      if (s.kol.includes("n")) ny0 = p.y;
-      if (s.kol.includes("s")) ny1 = p.y;
+      const k = ogeKutu(o);
+      if (!k) return;
+      const rot = o.rotation ?? 0;
+      const dx = p.x - s.bas.x;
+      const dy = p.y - s.bas.y;
+      const rad = (-rot * Math.PI) / 180;
+      const rdx = dx * Math.cos(rad) - dy * Math.sin(rad);
+      const rdy = dx * Math.sin(rad) + dy * Math.cos(rad);
+      let x0 = k.x;
+      let y0 = k.y;
+      let x1 = k.x + k.w;
+      let y1 = k.y + k.h;
+      if (s.kol.includes("w")) x0 += rdx;
+      if (s.kol.includes("e")) x1 += rdx;
+      if (s.kol.includes("n")) y0 += rdy;
+      if (s.kol.includes("s")) y1 += rdy;
+      const nx = Math.min(x0, x1);
+      const ny = Math.min(y0, y1);
+      const nw = Math.max(1, Math.abs(x1 - x0));
+      const nh = Math.max(1, Math.abs(y1 - y0));
       studioYaz({
         ...cur,
-        elements: cur.elements.map((x) =>
-          x.id === s.id
-            ? { ...x, x: Math.min(nx0, nx1), y: Math.min(ny0, ny1), w: Math.max(1, Math.abs(nx1 - nx0)), h: Math.max(1, Math.abs(ny1 - ny0)) }
-            : x,
-        ),
+        elements: cur.elements.map((x) => {
+          if (x.id !== s.id) return x;
+          if (x.type === "rect" || x.type === "ellipse") return { ...x, x: nx, y: ny, w: nw, h: nh };
+          if (x.type === "path") return { ...x, x: nx, y: ny, w: nw, h: nh, bw: o.bw ?? o.w ?? 1, bh: o.bh ?? o.h ?? 1 };
+          if (x.type === "text") {
+            const f = Math.max(nw / Math.max(1, k.w), nh / Math.max(1, k.h));
+            const yeniBoyut = Math.max(8, Math.round((o.size ?? 32) * f * 10) / 10);
+            return { ...x, x: nx, y: ny, size: yeniBoyut };
+          }
+          if (x.type === "line") {
+            const sx = k.w > 0 ? nw / k.w : 1;
+            const sy = k.h > 0 ? nh / k.h : 1;
+            const ox = o.x1 ?? 0;
+            const oy = o.y1 ?? 0;
+            const ex = o.x2 ?? 0;
+            const ey = o.y2 ?? 0;
+            return {
+              ...x,
+              x1: nx + (ox - k.x) * sx,
+              y1: ny + (oy - k.y) * sy,
+              x2: nx + (ex - k.x) * sx,
+              y2: ny + (ey - k.y) * sy,
+            };
+          }
+          return x;
+        }),
       });
       return;
     }
@@ -727,7 +780,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
       const w = Math.max(1, Math.max(...xs) - minX);
       const h = Math.max(1, Math.max(...ys) - minY);
       const d = s.noktalar.map((n, i) => `${i === 0 ? "M" : "L"} ${(n[0] - minX).toFixed(1)} ${(n[1] - minY).toFixed(1)}`).join(" ");
-      studioYaz({ ...cur, elements: cur.elements.map((x) => (x.id === s.id ? { ...x, x: minX, y: minY, w, h, d } : x)) });
+      studioYaz({ ...cur, elements: cur.elements.map((x) => (x.id === s.id ? { ...x, x: minX, y: minY, w, h, bw: w, bh: h, d } : x)) });
     }
   }
 
@@ -802,6 +855,8 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
 
   function svgMetni(d: StudioDoc): string {
     const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const sar = (e: StudioOge, cx: number, cy: number, ic: string) =>
+      e.rotation ? `<g transform="rotate(${e.rotation} ${cx} ${cy})">${ic}</g>` : ic;
     const govde = d.elements
       .filter((e) => !e.hidden)
       .map((e) => {
@@ -810,20 +865,58 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
         const dolgu = cozRenk(e.fill);
         const cizgi = cozRenk(e.stroke);
         if (e.type === "rect") {
-          return `<rect x="${e.x ?? 0}" y="${e.y ?? 0}" width="${Math.max(0, e.w ?? 0)}" height="${Math.max(0, e.h ?? 0)}" rx="${e.radius ?? 0}" fill="${dolgu}" stroke="${sw > 0 ? cizgi : "none"}" stroke-width="${sw}" opacity="${op}"/>`;
+          const cx = (e.x ?? 0) + (e.w ?? 0) / 2;
+          const cy = (e.y ?? 0) + (e.h ?? 0) / 2;
+          return sar(
+            e,
+            cx,
+            cy,
+            `<rect x="${e.x ?? 0}" y="${e.y ?? 0}" width="${Math.max(0, e.w ?? 0)}" height="${Math.max(0, e.h ?? 0)}" rx="${e.radius ?? 0}" fill="${dolgu}" stroke="${sw > 0 ? cizgi : "none"}" stroke-width="${sw}" opacity="${op}"/>`,
+          );
         }
         if (e.type === "ellipse") {
           const cx = (e.x ?? 0) + (e.w ?? 0) / 2;
           const cy = (e.y ?? 0) + (e.h ?? 0) / 2;
-          return `<ellipse cx="${cx}" cy="${cy}" rx="${Math.max(0, (e.w ?? 0) / 2)}" ry="${Math.max(0, (e.h ?? 0) / 2)}" fill="${dolgu}" stroke="${sw > 0 ? cizgi : "none"}" stroke-width="${sw}" opacity="${op}"/>`;
+          return sar(
+            e,
+            cx,
+            cy,
+            `<ellipse cx="${cx}" cy="${cy}" rx="${Math.max(0, (e.w ?? 0) / 2)}" ry="${Math.max(0, (e.h ?? 0) / 2)}" fill="${dolgu}" stroke="${sw > 0 ? cizgi : "none"}" stroke-width="${sw}" opacity="${op}"/>`,
+          );
         }
         if (e.type === "line") {
-          return `<line x1="${e.x1 ?? 0}" y1="${e.y1 ?? 0}" x2="${e.x2 ?? 0}" y2="${e.y2 ?? 0}" stroke="${cozRenk(e.stroke) === "transparent" ? "#000" : cizgi}" stroke-width="${sw || 3}" stroke-linecap="round" opacity="${op}"/>`;
+          const cx = ((e.x1 ?? 0) + (e.x2 ?? 0)) / 2;
+          const cy = ((e.y1 ?? 0) + (e.y2 ?? 0)) / 2;
+          return sar(
+            e,
+            cx,
+            cy,
+            `<line x1="${e.x1 ?? 0}" y1="${e.y1 ?? 0}" x2="${e.x2 ?? 0}" y2="${e.y2 ?? 0}" stroke="${cozRenk(e.stroke) === "transparent" ? "#000" : cizgi}" stroke-width="${sw || 3}" stroke-linecap="round" opacity="${op}"/>`,
+          );
         }
         if (e.type === "text") {
-          return `<text x="${e.x ?? 0}" y="${e.y ?? 0}" fill="${dolgu}" opacity="${op}" dominant-baseline="hanging" style="font-family:${FONT_EXPORT[e.font ?? "sans"]};font-size:${e.size ?? 32}px;font-weight:${e.weight ?? 500};white-space:pre">${esc(e.text ?? "")}</text>`;
+          const k = ogeKutu(e);
+          const cx = k ? k.x + k.w / 2 : 0;
+          const cy = k ? k.y + k.h / 2 : 0;
+          return sar(
+            e,
+            cx,
+            cy,
+            `<text x="${e.x ?? 0}" y="${e.y ?? 0}" fill="${dolgu}" opacity="${op}" dominant-baseline="hanging" style="font-family:${FONT_EXPORT[e.font ?? "sans"]};font-size:${e.size ?? 32}px;font-weight:${e.weight ?? 500};white-space:pre">${esc(e.text ?? "")}</text>`,
+          );
         }
-        return `<path transform="translate(${e.x ?? 0} ${e.y ?? 0})" d="${esc(e.d ?? "")}" fill="${dolgu}" stroke="${cozRenk(e.stroke) === "transparent" ? "#000" : cizgi}" stroke-width="${sw || 3}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`;
+        const bw = e.bw ?? e.w ?? 1;
+        const bh = e.bh ?? e.h ?? 1;
+        const sx = (e.w ?? bw) / Math.max(0.0001, bw);
+        const sy = (e.h ?? bh) / Math.max(0.0001, bh);
+        const cx = (e.x ?? 0) + (e.w ?? 0) / 2;
+        const cy = (e.y ?? 0) + (e.h ?? 0) / 2;
+        return sar(
+          e,
+          cx,
+          cy,
+          `<path transform="translate(${e.x ?? 0} ${e.y ?? 0}) scale(${sx} ${sy})" d="${esc(e.d ?? "")}" fill="${dolgu}" stroke="${cizgi}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`,
+        );
       })
       .join("");
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${d.width}" height="${d.height}" viewBox="0 0 ${d.width} ${d.height}"><rect width="100%" height="100%" fill="${cozRenk(d.background)}"/>${govde}</svg>`;
@@ -1114,6 +1207,13 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
               </>
             )}
           </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <SayiGirdi
+              etiket={t("studio.rotation")}
+              deger={secili.rotation ?? 0}
+              onChange={(v) => guncelleOge(secili.id, { rotation: ((Math.round(v) % 360) + 360) % 360 })}
+            />
+          </div>
         </div>
 
         {secili.type === "text" && (
@@ -1316,45 +1416,83 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
         {doc.elements.filter((e) => !e.hidden).map((e) => (
           <OgeSvg key={e.id} e={e} />
         ))}
-        {seciliKutular.map(({ id, k }) => (
-          <rect
-            key={id}
-            x={k.x}
-            y={k.y}
-            width={k.w}
-            height={k.h}
-            fill="none"
-            stroke="var(--color-blue-3)"
-            strokeWidth={1.5 / zoom}
-            strokeDasharray={`${6 / zoom} ${4 / zoom}`}
-            pointerEvents="none"
-          />
-        ))}
-        {seciliIdler.length === 1 && secili && seciliKutu && (secili.type === "rect" || secili.type === "ellipse") && (
-          <g>
-            {(
-              [
-                ["nw", seciliKutu.x, seciliKutu.y],
-                ["ne", seciliKutu.x + seciliKutu.w, seciliKutu.y],
-                ["sw", seciliKutu.x, seciliKutu.y + seciliKutu.h],
-                ["se", seciliKutu.x + seciliKutu.w, seciliKutu.y + seciliKutu.h],
-              ] as const
-            ).map(([kol, hx, hy]) => (
-              <rect
-                key={kol}
-                data-handle={kol}
-                x={hx - 4 / zoom}
-                y={hy - 4 / zoom}
-                width={8 / zoom}
-                height={8 / zoom}
-                fill="var(--color-white-6)"
-                stroke="var(--color-blue-3)"
-                strokeWidth={1.5 / zoom}
-                style={{ cursor: kol === "nw" || kol === "se" ? "nwse-resize" : "nesw-resize" }}
-              />
-            ))}
-          </g>
-        )}
+        {seciliKutular.map(({ id, k }) => {
+          const el = doc.elements.find((e) => e.id === id);
+          const rot = el?.rotation ?? 0;
+          return (
+            <rect
+              key={id}
+              x={k.x}
+              y={k.y}
+              width={k.w}
+              height={k.h}
+              fill="none"
+              stroke="var(--color-blue-3)"
+              strokeWidth={1.5 / zoom}
+              strokeDasharray={`${6 / zoom} ${4 / zoom}`}
+              pointerEvents="none"
+              transform={rot ? `rotate(${rot} ${k.x + k.w / 2} ${k.y + k.h / 2})` : undefined}
+            />
+          );
+        })}
+        {seciliIdler.length === 1 &&
+          secili &&
+          seciliKutu &&
+          seciliKutu.w > 0 &&
+          seciliKutu.h > 0 &&
+          (() => {
+            const k = seciliKutu;
+            const rot = secili.rotation ?? 0;
+            const cx = k.x + k.w / 2;
+            const cy = k.y + k.h / 2;
+            const tut: readonly [string, number, number, string][] = [
+              ["nw", k.x, k.y, "nwse-resize"],
+              ["n", cx, k.y, "ns-resize"],
+              ["ne", k.x + k.w, k.y, "nesw-resize"],
+              ["e", k.x + k.w, cy, "ew-resize"],
+              ["se", k.x + k.w, k.y + k.h, "nwse-resize"],
+              ["s", cx, k.y + k.h, "ns-resize"],
+              ["sw", k.x, k.y + k.h, "nesw-resize"],
+              ["w", k.x, cy, "ew-resize"],
+            ];
+            return (
+              <g transform={rot ? `rotate(${rot} ${cx} ${cy})` : undefined}>
+                {tut.map(([kol, hx, hy, cur]) => (
+                  <rect
+                    key={kol}
+                    data-handle={kol}
+                    x={hx - 4 / zoom}
+                    y={hy - 4 / zoom}
+                    width={8 / zoom}
+                    height={8 / zoom}
+                    fill="var(--color-white-6)"
+                    stroke="var(--color-blue-3)"
+                    strokeWidth={1.5 / zoom}
+                    style={{ cursor: cur }}
+                  />
+                ))}
+                <line
+                  x1={cx}
+                  y1={k.y}
+                  x2={cx}
+                  y2={k.y - 24 / zoom}
+                  stroke="var(--color-blue-3)"
+                  strokeWidth={1.2 / zoom}
+                  pointerEvents="none"
+                />
+                <circle
+                  data-handle="rotate"
+                  cx={cx}
+                  cy={k.y - 24 / zoom}
+                  r={5 / zoom}
+                  fill="var(--color-white-6)"
+                  stroke="var(--color-blue-3)"
+                  strokeWidth={1.5 / zoom}
+                  style={{ cursor: "grab" }}
+                />
+              </g>
+            );
+          })()}
         {marquee && (
           <rect
             x={Math.min(marquee.x1, marquee.x2)}
