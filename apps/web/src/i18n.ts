@@ -70,6 +70,7 @@ const en: Record<string, string> = {
   "tab.browser": "Browser",
   "tab.terminal": "Terminal",
   "tab.files": "Files",
+  "tab.editor": "Editor",
   "tab.svg": "SVG Editor",
   "tab.dev": "Dev Mode",
   "files.choose": "Open folder",
@@ -512,6 +513,7 @@ const en: Record<string, string> = {
   "shell.info": "Info",
   "shell.document": "Document",
   "shell.toggleBottom": "Bottom panel",
+  "shell.newTab": "New tab",
 };
 
 const tr: Record<string, string> = {
@@ -577,6 +579,7 @@ const tr: Record<string, string> = {
   "tab.browser": "Tarayıcı",
   "tab.terminal": "Terminal",
   "tab.files": "Dosyalar",
+  "tab.editor": "Editör",
   "tab.svg": "SVG Editör",
   "tab.dev": "Dev Mode",
   "files.choose": "Klasör aç",
@@ -1019,6 +1022,7 @@ const tr: Record<string, string> = {
   "shell.info": "Bilgi",
   "shell.document": "Belge",
   "shell.toggleBottom": "Alt panel",
+  "shell.newTab": "Yeni sekme",
 };
 
 export function ceviri(dil: Dil): (k: string) => string {

@@ -1,6 +1,6 @@
-// app.tsx - sakai kabugu: pencere basligi, sekmeler, durum cubugu
+// app.tsx - sakai kabugu: Chrome benzeri sekme modeli (her sekme bir uygulama/arac).
 import { APP_NAME } from "./brand";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   VARSAYILAN,
@@ -10,26 +10,31 @@ import {
   saglik,
   threadApi,
   urlAyarla,
-  type Blok,
   type Mesaj,
   type ModelSatir,
-  type ThreadSatir,
 } from "./api";
 import { ceviri, type Dil } from "./i18n";
 import {
   Button,
-  CodeIcon,
-  CommandIcon,
+  FileIcon,
+  FolderIcon,
+  FolderOpenIcon,
   GlobeIcon,
   HistoryIcon,
+  HomeIcon,
   IconButton,
-  Kbd,
   MessageSquareIcon,
   PaletteIcon,
+  PanelLeftIcon,
   PlusIcon,
+  RotateCwIcon,
+  SaveIcon,
+  Select,
   SettingsIcon,
+  TerminalIcon,
+  TrashIcon,
 } from "monocolor/react";
-import { Workbench, YanBaslik, InfoSatir, type Uygulama } from "./shell/Workbench";
+import { Wordmark } from "./icons";
 import { ModelsPanel } from "./models";
 import { EnginePanel } from "./engine";
 import { Palette, type Komut } from "./palette";
@@ -42,11 +47,9 @@ import { ChatPane } from "./chat";
 import { SessionsPanel } from "./sessions";
 import { LogsView } from "./logs";
 import { ApiView } from "./api-view";
-import { IdeView } from "./ide";
-import { ideOlayGonder } from "./ide-bus";
 import { StudioView } from "./studio";
 import { studioUzakUygula } from "./studio-state";
-import type { Panel, PanelKind } from "./canvas-state";
+import { ideOlayGonder } from "./ide-bus";
 import { devYakala } from "./devmode";
 import { wasmHazirla } from "./geometri4/core/wasm";
 import { SAKAI_BILGI } from "./knowledge";
@@ -56,12 +59,17 @@ import { type Gezinti } from "./shell/types";
 import { oku, yaz, saat } from "./shell/storage";
 import { buildCommands } from "./shell/komutlar";
 import { useHotkeys } from "./shell/useHotkeys";
-import { Segmented } from "./ui";
 import { useThreads } from "./shell/useThreads";
 import { useAyarlar } from "./shell/useAyarlar";
+import { Segmented } from "./ui";
+import { TabWorkbench } from "./shell/TabWorkbench";
+import { okuSekmeler, yazSekmeler, yeniSekmeId, TEKIL_TURLER, type Sekme, type SekmeTuru } from "./tabs";
+import { FilesTab } from "./tabs/FilesTab";
+import { EditorTab } from "./tabs/EditorTab";
+import { TerminalTab } from "./tabs/TerminalTab";
+import type { Panel, PanelKind } from "./canvas-state";
 
 const SURUM = "v1.0";
-
 
 function MasaustuEkrani() {
   const dil = oku<Dil>("sakai_lang", "tr");
@@ -83,62 +91,18 @@ export function App() {
   const [gateway, setGateway] = useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
   const [acik, setAcik] = useState(false);
   const [modeller, setModeller] = useState<ModelSatir[]>([]);
-  const [aktifApp, setAktifApp] = useState<Uygulama>(() => {
-    const k = localStorage.getItem("sakai_app");
-    return k === "ide" || k === "studio" || k === "browser" || k === "logs" || k === "settings" || k === "chat"
-      ? k
-      : "chat";
-  });
-  const [yanlar, setYanlar] = useState<Record<Uygulama, { sol: boolean; sag: boolean }>>(() => {
-    const varsayilan: Record<Uygulama, { sol: boolean; sag: boolean }> = {
-      chat: { sol: false, sag: false },
-      ide: { sol: true, sag: false },
-      studio: { sol: false, sag: true },
-      browser: { sol: false, sag: false },
-      logs: { sol: false, sag: false },
-      settings: { sol: true, sag: false },
-    };
-    try {
-      const ham = JSON.parse(localStorage.getItem("sakai_yanlar_v2") || "null");
-      if (ham && typeof ham === "object") {
-        for (const u of Object.keys(varsayilan) as Uygulama[]) {
-          const v = (ham as Record<string, { sol?: boolean; sag?: boolean }>)[u];
-          if (v && typeof v.sol === "boolean" && typeof v.sag === "boolean") varsayilan[u] = { sol: v.sol, sag: v.sag };
-        }
-      }
-    } catch {
-      /* varsayilan */
-    }
-    return varsayilan;
-  });
-  const [altlar, setAltlar] = useState<Record<Uygulama, boolean>>(() => {
-    const varsayilan: Record<Uygulama, boolean> = {
-      chat: false,
-      ide: false,
-      studio: false,
-      browser: false,
-      logs: false,
-      settings: false,
-    };
-    try {
-      const ham = JSON.parse(localStorage.getItem("sakai_altlar_v2") || "null");
-      if (ham && typeof ham === "object") {
-        for (const u of Object.keys(varsayilan) as Uygulama[]) {
-          const v = (ham as Record<string, unknown>)[u];
-          if (typeof v === "boolean") varsayilan[u] = v;
-        }
-      }
-    } catch {
-      /* varsayilan */
-    }
-    return varsayilan;
-  });
-  const [tarayiciUrl, setTarayiciUrl] = useState(() => localStorage.getItem("sakai_browser_url") ?? "");
-  const [tarayiciAd, setTarayiciAd] = useState(() => localStorage.getItem("sakai_browser_title") ?? "");
+  const [tabState, setTabState] = useState(() => okuSekmeler());
+  const tabsRef = useRef(tabState);
+  tabsRef.current = tabState;
+  const sekmeler = tabState.sekmeler;
+  const aktifId = tabState.aktifId;
+  const aktifSekme = sekmeler.find((s) => s.id === aktifId) ?? sekmeler[0]!;
+  const [kirliDosyalar, setKirliDosyalar] = useState<Record<string, boolean>>({});
+  const [chatSolAcik, setChatSolAcik] = useState(false);
+  const [kokDizin, setKokDizin] = useState(() => localStorage.getItem("sakai_klasor") ?? "");
   const [widgetThreadId, setWidgetThreadId] = useState(() => localStorage.getItem("sakai_widget_thread") ?? "");
   const [logSekme, setLogSekme] = useState<"etkinlik" | "gelistirici">("etkinlik");
 
-  // eski/geçersiz model seçimi (örn. lmstudio/...) kaldıysa Auto'ya dön
   useEffect(() => {
     if (!modeller.length) return;
     if (model !== "auto" && !modeller.some((m) => m.ref === model)) {
@@ -151,15 +115,15 @@ export function App() {
     document.title = APP_NAME;
     devYakala();
     void wasmHazirla();
-    // anahtar: once localStorage (hazir), sonra Electron preload'undan gercek anahtar
     void winApi()
       ?.api?.key?.()
-      .then((k) => { if (k) anahtarAyarla(k); })
+      .then((k) => {
+        if (k) anahtarAyarla(k);
+      })
       .catch(() => {});
   }, []);
 
   const [isim, setIsim] = useState(() => localStorage.getItem("sakai_isim") ?? "");
-
   const [olaylar, setOlaylar] = useState<string[]>(() => {
     const kayit = oku<unknown>("sakai_olaylar", []);
     return Array.isArray(kayit)
@@ -169,22 +133,22 @@ export function App() {
   const [bilgi, setBilgi] = useState("");
   const [secilenModel, setSecilenModel] = useState("");
   const [why, setWhy] = useState<{ mesajlar: Mesaj[]; index: number } | null>(null);
-
   const [shell, setShell] = useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
   const [shells, setShells] = useState<ShellDef[]>([]);
-
   const [arsiv, setArsiv] = useState(false);
   const [infoAcik, setInfoAcik] = useState(false);
   const [onay, setOnay] = useState<Onay | null>(null);
   const [gezinti, setGezinti] = useState<Gezinti[]>(() => oku<Gezinti[]>("sakai_gezinti", []));
   const [paletAcik, setPaletAcik] = useState(false);
   const [ayarHedef, setAyarHedef] = useState<{ bolum: AyarBolum; n: number } | null>(null);
-  const [ayarMod, setAyarMod] = useState<"view" | "edit">(() =>
-    oku<"view" | "edit">("sakai_ayar_duzen", "edit"),
-  );
+  const [ayarMod, setAyarMod] = useState<"view" | "edit">(() => oku<"view" | "edit">("sakai_ayar_duzen", "edit"));
   const [yenile, setYenile] = useState(0);
 
   const t = useMemo(() => ceviri(dil), [dil]);
+
+  useEffect(() => {
+    yazSekmeler(sekmeler, aktifId);
+  }, [sekmeler, aktifId]);
 
   useEffect(() => {
     let iptal = false;
@@ -216,73 +180,257 @@ export function App() {
     setOlaylar((o) => [`${saat()} ${yazi}`, ...o].slice(0, 200));
   }
 
-  function uygulamaSec(u: Uygulama) {
-    setAktifApp(u);
-    localStorage.setItem("sakai_app", u);
+  // --- sekme yonetimi ---
+  function yazTab(next: { sekmeler: Sekme[]; aktifId: string }) {
+    tabsRef.current = next;
+    setTabState(next);
   }
 
-  function yanDegistir(u: Uygulama, taraf: "sol" | "sag", deger?: boolean) {
-    setYanlar((eski) => {
-      const yeni = { ...eski, [u]: { ...eski[u], [taraf]: deger ?? !eski[u][taraf] } };
-      try {
-        localStorage.setItem("sakai_yanlar_v2", JSON.stringify(yeni));
-      } catch {
-        /* kota */
+  function sekmeAc(tur: SekmeTuru, ek: Partial<Sekme> = {}): string {
+    const cur = tabsRef.current;
+    if (tur === "editor" && ek.path) {
+      const varOlan = cur.sekmeler.find((s) => s.tur === "editor" && s.path === ek.path);
+      if (varOlan) {
+        yazTab({ sekmeler: cur.sekmeler, aktifId: varOlan.id });
+        return varOlan.id;
       }
-      return yeni;
-    });
-  }
-
-  function altDegistir(u: Uygulama, deger?: boolean) {
-    setAltlar((eski) => {
-      const yeni = { ...eski, [u]: deger ?? !eski[u] };
-      try {
-        localStorage.setItem("sakai_altlar_v2", JSON.stringify(yeni));
-      } catch {
-        /* kota */
+    }
+    if (tur !== "browser" && TEKIL_TURLER.includes(tur)) {
+      const varOlan = cur.sekmeler.find((s) => s.tur === tur);
+      if (varOlan) {
+        yazTab({ sekmeler: cur.sekmeler, aktifId: varOlan.id });
+        return varOlan.id;
       }
-      return yeni;
-    });
+    }
+    if (tur === "browser" && ek.url) {
+      const varOlan = cur.sekmeler.find((s) => s.tur === "browser" && s.url === ek.url);
+      if (varOlan) {
+        yazTab({ sekmeler: cur.sekmeler, aktifId: varOlan.id });
+        return varOlan.id;
+      }
+    }
+    const tekil = TEKIL_TURLER.includes(tur);
+    const id = tekil ? tur : yeniSekmeId(tur);
+    const yeni: Sekme = { ...ek, id, tur };
+    const aktifHome = cur.sekmeler.find((s) => s.id === cur.aktifId && s.tur === "home");
+    if (aktifHome) {
+      yazTab({ sekmeler: cur.sekmeler.map((s) => (s.id === aktifHome.id ? yeni : s)), aktifId: id });
+    } else {
+      yazTab({ sekmeler: [...cur.sekmeler, yeni], aktifId: id });
+    }
+    return id;
   }
 
-  useEffect(() => {
-    if (paletAcik) window.dispatchEvent(new CustomEvent("sakai:palette-open"));
-  }, [paletAcik]);
+  function sekmeKapat(id: string) {
+    const kapanan = tabsRef.current.sekmeler.find((s) => s.id === id);
+    if (!kapanan) return;
+    const kapat = () => {
+      const cur = tabsRef.current;
+      const kalan = cur.sekmeler.filter((s) => s.id !== id);
+      if (!kalan.length) {
+        const yeni: Sekme = { id: yeniSekmeId("home"), tur: "home" };
+        yazTab({ sekmeler: [yeni], aktifId: yeni.id });
+        return;
+      }
+      let aktif = cur.aktifId;
+      if (aktif === id) {
+        const eskiIndex = cur.sekmeler.findIndex((s) => s.id === id);
+        aktif = kalan[Math.min(eskiIndex, kalan.length - 1)]?.id ?? kalan[0]!.id;
+      }
+      yazTab({ sekmeler: kalan, aktifId: aktif });
+    };
+    if (kapanan.tur === "editor" && kapanan.path && kirliDosyalar[kapanan.path]) {
+      setOnay({
+        baslik: t("ide.unsaved"),
+        onay: t("action.close"),
+        tehlike: true,
+        onYes: kapat,
+      });
+    } else {
+      kapat();
+    }
+  }
 
-  useEffect(() => {
-    const kapat = () => setPaletAcik(false);
-    window.addEventListener("sakai:ide-quick", kapat);
-    return () => window.removeEventListener("sakai:ide-quick", kapat);
-  }, []);
+  function sekmeGuncelle(id: string, yama: Partial<Sekme>) {
+    const cur = tabsRef.current;
+    const s = cur.sekmeler.find((x) => x.id === id);
+    if (!s) return;
+    const yeni: Sekme = { ...s };
+    let degisti = false;
+    if (yama.url !== undefined && yeni.url !== yama.url) {
+      yeni.url = yama.url;
+      degisti = true;
+    }
+    if (yama.ad !== undefined && yeni.ad !== yama.ad) {
+      yeni.ad = yama.ad;
+      degisti = true;
+    }
+    if (yama.path !== undefined && yeni.path !== yama.path) {
+      yeni.path = yama.path;
+      degisti = true;
+    }
+    if (!degisti) return;
+    yazTab({ sekmeler: cur.sekmeler.map((x) => (x.id === id ? yeni : x)), aktifId: cur.aktifId });
+  }
+
+  function sekmeyeGit(id: string) {
+    const cur = tabsRef.current;
+    if (cur.aktifId === id) return;
+    yazTab({ sekmeler: cur.sekmeler, aktifId: id });
+  }
+
+  function openChat(threadId?: string) {
+    if (threadId !== undefined) {
+      setWidgetThreadId(threadId);
+      if (threadId) localStorage.setItem("sakai_widget_thread", threadId);
+      else localStorage.removeItem("sakai_widget_thread");
+    }
+    sekmeAc("chat");
+  }
+
+  function openFiles() {
+    sekmeAc("files");
+  }
+
+  function openEditor(path: string) {
+    if (!path) return;
+    setKokDizin(localStorage.getItem("sakai_klasor") ?? kokDizin);
+    sekmeAc("editor", { path, ad: path.split(/[\\/]/).pop() ?? path });
+  }
+
+  function openTerminal(command?: string) {
+    sekmeAc("terminal");
+    if (command) ideOlayGonder({ tip: "command", command });
+  }
+
+  function openStudio() {
+    sekmeAc("studio");
+  }
+
+  function openBrowser(url?: string) {
+    const temiz = (url ?? "").trim();
+    sekmeAc("browser", temiz ? { url: temiz, ad: "" } : {});
+  }
+
+  function openLogs() {
+    sekmeAc("logs");
+  }
+
+  function openSettings(bolum?: AyarBolum) {
+    if (bolum) setAyarHedef({ bolum, n: Date.now() });
+    sekmeAc("settings");
+  }
+
+  function uygulamaSec(u: "chat" | "ide" | "studio" | "browser" | "logs" | "settings") {
+    if (u === "chat") openChat();
+    else if (u === "ide") openFiles();
+    else if (u === "studio") openStudio();
+    else if (u === "browser") openBrowser();
+    else if (u === "logs") openLogs();
+    else openSettings();
+  }
 
   function panelAc(kind: PanelKind, ek?: Partial<Panel>) {
     if (!ai && (kind === "chat" || kind === "sessions" || kind === "logs")) return;
     if (kind === "chat") {
-      uygulamaSec("chat");
-      if (ek?.threadId) {
-        setWidgetThreadId(ek.threadId);
-        localStorage.setItem("sakai_widget_thread", ek.threadId);
-      }
+      openChat(ek?.threadId);
       return;
     }
     if (kind === "sessions") {
-      uygulamaSec("chat");
-      yanDegistir("chat", "sol", true);
+      openChat();
+      setChatSolAcik(true);
       return;
     }
     if (kind === "browser") {
-      uygulamaSec("browser");
-      if (ek?.url) {
-        setTarayiciUrl(ek.url);
-        localStorage.setItem("sakai_browser_url", ek.url);
-      }
+      openBrowser(ek?.url);
       return;
     }
     if (kind === "settings") {
-      uygulamaSec("settings");
+      openSettings();
       return;
     }
-    uygulamaSec(kind);
+    if (kind === "ide") {
+      openFiles();
+      return;
+    }
+    if (kind === "studio") {
+      openStudio();
+      return;
+    }
+    openLogs();
+  }
+
+  function yeniSohbet() {
+    if (!ai) return;
+    setWidgetThreadId("");
+    localStorage.removeItem("sakai_widget_thread");
+    sekmeAc("chat");
+  }
+
+  function sohbetAc(id: string) {
+    if (!ai) return;
+    openChat(id);
+  }
+
+  async function oturumSil(id: string) {
+    setOnay({
+      baslik: arsiv ? t("session.deleteForever") : t("session.delete"),
+      metin: arsiv ? undefined : t("session.archiveConfirm"),
+      onay: arsiv ? t("session.deleteForever") : t("session.archive"),
+      tehlike: arsiv,
+      onYes: () => {
+        void silOnay(id);
+      },
+    });
+  }
+
+  async function silOnay(id: string) {
+    const ok = await T.sil(id);
+    if (!ok) return;
+    if (widgetThreadId === id) {
+      setWidgetThreadId("");
+      localStorage.removeItem("sakai_widget_thread");
+    }
+  }
+
+  async function oturumGeriAl(id: string) {
+    await T.geriAl(id);
+  }
+
+  function ayarAc(b: AyarBolum) {
+    openSettings(b);
+  }
+
+  function ayarModSec(v: "view" | "edit") {
+    setAyarMod(v);
+    yaz("sakai_ayar_duzen", v);
+  }
+
+  function siteAc(url: string) {
+    openBrowser(url);
+  }
+
+  function gezintiEkle(url: string, ad?: string) {
+    if (!url) return;
+    let host = url;
+    try {
+      host = new URL(url).host.replace(/^www\./, "");
+    } catch {
+      /* adres degil */
+    }
+    const etiket = (ad ?? "").trim().slice(0, 48) || host;
+    const hostOf = (u: string) => {
+      try {
+        return new URL(u).host.replace(/^www\./, "");
+      } catch {
+        return u;
+      }
+    };
+    setGezinti((l) => {
+      const y = [{ url, ad: etiket }, ...l.filter((x) => hostOf(x.url) !== host)].slice(0, 8);
+      yaz("sakai_gezinti", y);
+      return y;
+    });
   }
 
   const T = useThreads(gateway, arsiv, olay);
@@ -321,13 +469,12 @@ export function App() {
     };
   }, [gateway, yenile]);
 
-  // calisma alani kokunu gateway'e bildir (uygulama araclari ayni klasorde calisir)
   useEffect(() => {
     const root = localStorage.getItem("sakai_klasor");
     if (root) void appsApi.workspace(gateway, root).catch(() => {});
   }, [gateway]);
 
-  // uygulama komut kutusu: AI Chat'in uygulama mudahalelerini (browser, IDE, Studio, terminal) uygula
+  // AI Chat'in uygulama mudahaleleri (sekme acar, komut gonderir, belge gunceller)
   useEffect(() => {
     if (!ai) return;
     let iptal = false;
@@ -337,38 +484,31 @@ export function App() {
         if (iptal) return;
         for (const it of r.items) {
           if (it.action === "browser.open" && it.url) {
-            uygulamaSec("browser");
-            setTarayiciUrl(it.url);
-            localStorage.setItem("sakai_browser_url", it.url);
+            openBrowser(it.url);
             olay(`app: browser ${it.url}`);
           } else if (it.action === "app.open" && it.app) {
             const u = it.app;
             if (u === "chat") {
-              uygulamaSec("chat");
+              openChat();
             } else if (u === "ide") {
-              uygulamaSec("ide");
-              if (it.path) ideOlayGonder({ tip: "open", path: it.path, line: it.line });
-              else ideOlayGonder({ tip: "refresh" });
-              if (it.command) ideOlayGonder({ tip: "command", command: it.command });
+              if (it.path) openEditor(it.path);
+              else openFiles();
+              if (it.command) openTerminal(it.command);
             } else if (u === "studio") {
-              uygulamaSec("studio");
+              openStudio();
             } else if (u === "browser") {
-              uygulamaSec("browser");
-              if (it.url && /^https?:\/\//i.test(it.url)) {
-                setTarayiciUrl(it.url);
-                localStorage.setItem("sakai_browser_url", it.url);
-              }
+              if (it.url && /^https?:\/\//i.test(it.url)) openBrowser(it.url);
+              else openBrowser();
             } else if (u === "settings") {
-              ayarAc("general");
+              openSettings("general");
             } else if (u === "home") {
-              uygulamaSec("chat");
-              yanDegistir("chat", "sol", true);
+              openChat();
+              setChatSolAcik(true);
             }
             olay(`app: open ${u}${it.path ? ` ${it.path}` : ""}`);
           } else if (it.action === "ide.command" && it.command) {
-            uygulamaSec("ide");
-            ideOlayGonder({ tip: "command", command: it.command });
-            olay(`app: ide terminal ${it.command}`);
+            openTerminal(it.command);
+            olay(`app: terminal ${it.command}`);
           } else if (it.action === "studio.apply" && it.data) {
             studioUzakUygula(it.data);
             olay("app: studio guncellendi");
@@ -391,20 +531,14 @@ export function App() {
     togglePalette: () => setPaletAcik((v) => !v),
     openSettings: () => ayarAc("general"),
     newChat: () => yeniSohbet(),
-    closeActiveTab: () => yanDegistir(aktifApp, "sag", false),
+    closeActiveTab: () => sekmeKapat(tabsRef.current.aktifId),
     openSessions: () => {
-      uygulamaSec("chat");
-      yanDegistir("chat", "sol", true);
+      openChat();
+      setChatSolAcik(true);
     },
-    openLogs: () => uygulamaSec("logs"),
+    openLogs: () => openLogs(),
     openApi: () => ayarAc("api"),
   });
-
-  function ayarYaz(anahtar: string, deger: unknown) {
-    yaz(anahtar, deger);
-  }
-
-
 
   function dilSec(d: Dil) {
     setDil(d);
@@ -414,7 +548,6 @@ export function App() {
   function aiAyarla(v: boolean) {
     setAi(v);
     yaz("sakai_ai", v);
-    if (!v && (aktifApp === "chat" || aktifApp === "logs")) uygulamaSec("settings");
   }
 
   function temaSec(id: string) {
@@ -424,9 +557,7 @@ export function App() {
 
   function temaKaydet(tema: Tema) {
     setOzelTemalar((l) => {
-      const y = l.some((x) => x.id === tema.id)
-        ? l.map((x) => (x.id === tema.id ? tema : x))
-        : [...l, tema];
+      const y = l.some((x) => x.id === tema.id) ? l.map((x) => (x.id === tema.id ? tema : x)) : [...l, tema];
       yaz("sakai_temalar", y);
       return y;
     });
@@ -442,86 +573,6 @@ export function App() {
     if (temaId === id) temaSec("graphite");
   }
 
-
-
-  function ayarAc(b: AyarBolum) {
-    setAyarHedef({ bolum: b, n: Date.now() });
-    uygulamaSec("settings");
-  }
-
-  function ayarModSec(v: "view" | "edit") {
-    setAyarMod(v);
-    yaz("sakai_ayar_duzen", v);
-  }
-
-
-
-  function yeniSohbet() {
-    if (!ai) return;
-    uygulamaSec("chat");
-    setWidgetThreadId("");
-    localStorage.removeItem("sakai_widget_thread");
-  }
-
-  function sohbetAc(id: string) {
-    if (!ai) return;
-    uygulamaSec("chat");
-    setWidgetThreadId(id);
-    if (id) localStorage.setItem("sakai_widget_thread", id);
-    else localStorage.removeItem("sakai_widget_thread");
-  }
-
-  async function oturumSil(id: string) {
-    setOnay({
-      baslik: arsiv ? t("session.deleteForever") : t("session.delete"),
-      metin: arsiv ? undefined : t("session.archiveConfirm"),
-      onay: arsiv ? t("session.deleteForever") : t("session.archive"),
-      tehlike: arsiv,
-      onYes: () => {
-        void silOnay(id);
-      },
-    });
-  }
-
-  async function silOnay(id: string) {
-    const ok = await T.sil(id);
-    if (!ok) return;
-    if (widgetThreadId === id) {
-      setWidgetThreadId("");
-      localStorage.removeItem("sakai_widget_thread");
-    }
-  }
-
-  async function oturumGeriAl(id: string) { await T.geriAl(id); }
-
-  function siteAc(url: string) {
-    panelAc("browser", { url });
-  }
-
-  function gezintiEkle(url: string, ad?: string) {
-    if (!url) return;
-    let host = url;
-    try {
-      host = new URL(url).host.replace(/^www\./, "");
-    } catch {
-      /* adres degil */
-    }
-    const etiket = (ad ?? "").trim().slice(0, 48) || host;
-    const hostOf = (u: string) => {
-      try {
-        return new URL(u).host.replace(/^www\./, "");
-      } catch {
-        return u;
-      }
-    };
-    setGezinti((l) => {
-      const y = [{ url, ad: etiket }, ...l.filter((x) => hostOf(x.url) !== host)].slice(0, 8);
-      yaz("sakai_gezinti", y);
-      return y;
-    });
-  }
-
-
   function kaydetAdres(v: string) {
     const temiz = urlAyarla(v);
     localStorage.setItem("sakai_url", temiz);
@@ -529,11 +580,25 @@ export function App() {
     olay(`gateway: ${temiz}`);
   }
 
+  const etkinModel = model === "auto" || modeller.some((m) => m.ref === model) ? model : "auto";
+  const ayar = { model: etkinModel, instructions: SAKAI_BILGI, isim };
+  const aktifThread = threads.find((x) => x.id === widgetThreadId) ?? null;
+
   const komutlar: Komut[] = useMemo(() => {
     const liste = buildCommands({
-      t, dil, model, models: modeller,
-      yeniSohbet, ayarAc, panelAc, setInfoAcik, setOlaylar,
-      setModel: (ref: string) => { setModel(ref); localStorage.setItem("sakai_model", ref); },
+      t,
+      dil,
+      model,
+      models: modeller,
+      yeniSohbet,
+      ayarAc,
+      panelAc,
+      setInfoAcik,
+      setOlaylar,
+      setModel: (ref: string) => {
+        setModel(ref);
+        localStorage.setItem("sakai_model", ref);
+      },
       dilSec,
     });
     if (!ai) {
@@ -543,15 +608,16 @@ export function App() {
     return liste;
   }, [t, dil, model, modeller.length, ai]);
 
-  const etkinModel = model === "auto" || modeller.some((m) => m.ref === model) ? model : "auto";
-  const ayar = { model: etkinModel, instructions: SAKAI_BILGI, isim };
+  function modelSec(ref: string) {
+    setModel(ref);
+    localStorage.setItem("sakai_model", ref);
+  }
 
-  const gosterilen: Uygulama = !ai && (aktifApp === "chat" || aktifApp === "logs") ? "settings" : aktifApp;
-  const solAcik = yanlar[gosterilen].sol;
-  const sagAcik = yanlar[gosterilen].sag;
-  const altAcik = altlar[gosterilen];
-  const kokDizin = localStorage.getItem("sakai_klasor") ?? "";
-  const kokAd = kokDizin.split(/[\\/]/).filter(Boolean).pop() ?? "";
+  function tarayiciGit(url: string) {
+    if (!aktifSekme || aktifSekme.tur !== "browser") return;
+    sekmeGuncelle(aktifSekme.id, { url, ad: "" });
+  }
+
   const hostOf = (u: string) => {
     try {
       return new URL(u).host.replace(/^www\./, "");
@@ -559,64 +625,194 @@ export function App() {
       return u;
     }
   };
-  const tarayiciHost = tarayiciUrl ? hostOf(tarayiciUrl) : "";
-  const aktifThread = threads.find((x) => x.id === widgetThreadId) ?? null;
-  const shellAd = shells.find((s) => s.id === shell)?.ad ?? shell;
 
-  const kisayolSatiri = (k: string, ad: string) => (
-    <div className="flex items-center justify-between gap-2 text-[11.5px] text-muted">
-      <span>{ad}</span>
-      <Kbd>{k}</Kbd>
-    </div>
-  );
-
-  function modelSec(ref: string) {
-    setModel(ref);
-    localStorage.setItem("sakai_model", ref);
+  function sekmeBaslik(s: Sekme): string {
+    if (s.tur === "home") return t("shell.newTab");
+    if (s.tur === "chat") return aktifThread?.title || t("tab.chat");
+    if (s.tur === "files") return t("tab.files");
+    if (s.tur === "editor") return `${kirliDosyalar[s.path ?? ""] ? "• " : ""}${s.ad || s.path || t("tab.editor")}`;
+    if (s.tur === "terminal") return t("tab.terminal");
+    if (s.tur === "studio") return t("tab.studio");
+    if (s.tur === "browser") return s.ad || (s.url ? hostOf(s.url) : "") || t("tab.browser");
+    if (s.tur === "logs") return t("tab.logs");
+    return t("tab.settings");
   }
 
-  function tarayiciGit(url: string) {
-    setTarayiciUrl(url);
-    localStorage.setItem("sakai_browser_url", url);
+  function sekmeIkon(s: Sekme): ReactNode {
+    if (s.tur === "home") return <HomeIcon size="xs" />;
+    if (s.tur === "chat") return <MessageSquareIcon size="xs" />;
+    if (s.tur === "files") return <FolderIcon size="xs" />;
+    if (s.tur === "editor") return <FileIcon size="xs" />;
+    if (s.tur === "terminal") return <TerminalIcon size="xs" />;
+    if (s.tur === "studio") return <PaletteIcon size="xs" />;
+    if (s.tur === "browser") return <GlobeIcon size="xs" />;
+    if (s.tur === "logs") return <HistoryIcon size="xs" />;
+    return <SettingsIcon size="xs" />;
   }
 
-  // --- uygulamaya gore ust bar ---
-  let ustBar: React.ReactNode = null;
-  if (gosterilen === "chat") {
+  const ekleOgeleri: { tur: SekmeTuru; ad: string; ikon: ReactNode }[] = [
+    { tur: "chat", ad: t("tab.chat"), ikon: <MessageSquareIcon size="xs" /> },
+    { tur: "files", ad: t("tab.files"), ikon: <FolderIcon size="xs" /> },
+    { tur: "terminal", ad: t("tab.terminal"), ikon: <TerminalIcon size="xs" /> },
+    { tur: "studio", ad: t("tab.studio"), ikon: <PaletteIcon size="xs" /> },
+    { tur: "browser", ad: t("tab.browser"), ikon: <GlobeIcon size="xs" /> },
+    { tur: "logs", ad: t("tab.logs"), ikon: <HistoryIcon size="xs" /> },
+    { tur: "settings", ad: t("tab.settings"), ikon: <SettingsIcon size="xs" /> },
+  ];
+
+  // --- aktif sekmeye ozel arac cubugu ---
+  let ustBar: ReactNode = null;
+  if (aktifSekme.tur === "chat") {
     ustBar = (
       <>
-        <span className="max-w-[260px] truncate text-[12px] font-medium text-text">
+        <IconButton
+          label={t("tab.sessions")}
+          size="sm"
+          variant="ghost"
+          aria-pressed={chatSolAcik}
+          className={`size-7 shrink-0 ${chatSolAcik ? "bg-surface-2 text-text" : ""}`}
+          onClick={() => setChatSolAcik((v) => !v)}
+        >
+          <PanelLeftIcon size="sm" />
+        </IconButton>
+        <span className="h-4 w-px shrink-0 bg-border" />
+        <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-text">
           {aktifThread?.title || t("cmd.newChat")}
         </span>
-        <IconButton label={t("cmd.newChat")} size="sm" variant="ghost" className="size-6 shrink-0" onClick={yeniSohbet}>
-          <PlusIcon size="xs" />
+        <IconButton label={t("cmd.newChat")} size="sm" variant="ghost" className="size-7 shrink-0" onClick={yeniSohbet}>
+          <PlusIcon size="sm" />
         </IconButton>
       </>
     );
-  } else if (gosterilen === "ide") {
+  } else if (aktifSekme.tur === "files") {
     ustBar = (
       <>
-        <CodeIcon size="xs" className="shrink-0 text-faint" />
-        <span className="truncate font-mono text-[11px] text-muted">{kokAd || t("tab.ide")}</span>
+        <FolderIcon size="xs" className="shrink-0 text-faint" />
+        <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted">
+          {kokDizin || t("files.chooseHint")}
+        </span>
+        <IconButton
+          label={t("files.choose")}
+          size="sm"
+          variant="ghost"
+          className="size-7 shrink-0"
+          onClick={() => window.dispatchEvent(new Event("sakai:files-choose"))}
+        >
+          <FolderOpenIcon size="sm" />
+        </IconButton>
+        <IconButton
+          label={t("ide.refresh")}
+          size="sm"
+          variant="ghost"
+          className="size-7 shrink-0"
+          onClick={() => window.dispatchEvent(new Event("sakai:files-refresh"))}
+        >
+          <RotateCwIcon size="sm" />
+        </IconButton>
+        <IconButton
+          label={t("files.new")}
+          size="sm"
+          variant="ghost"
+          className="size-7 shrink-0"
+          onClick={() => window.dispatchEvent(new Event("sakai:files-new"))}
+        >
+          <PlusIcon size="sm" />
+        </IconButton>
       </>
     );
-  } else if (gosterilen === "studio") {
-    ustBar = <div id="sakai-studio-ust" className="flex w-[min(80vw,880px)] min-w-0 items-center" />;
-  } else if (gosterilen === "browser") {
-    ustBar = <div id="sakai-browser-ust" className="flex w-[min(64vw,760px)] min-w-0 items-center" />;
-  } else if (gosterilen === "logs") {
+  } else if (aktifSekme.tur === "editor") {
+    const path = aktifSekme.path ?? "";
+    const kirli = Boolean(kirliDosyalar[path]);
+    ustBar = (
+      <>
+        <FileIcon size="xs" className="shrink-0 text-faint" />
+        <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted">{path}</span>
+        <Button
+          variant={kirli ? "secondary" : "ghost"}
+          size="sm"
+          className="h-7 shrink-0 gap-1.5 text-[11px]"
+          disabled={!kirli}
+          onClick={() => window.dispatchEvent(new CustomEvent("sakai:editor-save", { detail: path }))}
+        >
+          <SaveIcon size="xs" />
+          <span>{t("action.save")}</span>
+        </Button>
+      </>
+    );
+  } else if (aktifSekme.tur === "terminal") {
+    ustBar = (
+      <>
+        <TerminalIcon size="xs" className="shrink-0 text-faint" />
+        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.terminal")}</span>
+        <span className="flex-1" />
+        {shells.length > 0 && (
+          <Select
+            boyut="sm"
+            value={shell}
+            title={t("terminal.shell")}
+            aria-label={t("terminal.shell")}
+            onChange={(e) => {
+              setShell(e.target.value);
+              localStorage.setItem("sakai_shell", e.target.value);
+            }}
+            className="h-7 w-auto px-2 text-[11px]"
+          >
+            {shells.map((sh) => (
+              <option key={sh.id} value={sh.id}>
+                {sh.ad}
+              </option>
+            ))}
+          </Select>
+        )}
+        <IconButton
+          label={t("terminal.restart")}
+          size="sm"
+          variant="ghost"
+          className="size-7 shrink-0"
+          onClick={() => window.dispatchEvent(new Event("sakai:terminal-restart"))}
+        >
+          <RotateCwIcon size="sm" />
+        </IconButton>
+      </>
+    );
+  } else if (aktifSekme.tur === "studio") {
+    ustBar = <div id="sakai-studio-ust" className="flex min-w-0 flex-1 items-center" />;
+  } else if (aktifSekme.tur === "browser") {
+    ustBar = <div id="sakai-browser-ust" className="flex min-w-0 flex-1 items-center" />;
+  } else if (aktifSekme.tur === "logs") {
     ustBar = (
       <>
         <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.logs")}</span>
         <span className="font-mono text-[10.5px] tabular-nums text-faint">{olaylar.length}</span>
+        <span className="flex-1" />
+        <Segmented
+          size="sm"
+          value={logSekme}
+          options={[
+            { value: "etkinlik" as const, label: t("logs.tab.activity") },
+            { value: "gelistirici" as const, label: t("logs.tab.dev") },
+          ]}
+          onChange={setLogSekme}
+        />
+        {logSekme === "etkinlik" && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 shrink-0 gap-1.5 text-[11px] text-muted hover:text-text"
+            onClick={() => setOlaylar([])}
+          >
+            <TrashIcon size="xs" />
+            <span>{t("action.clear")}</span>
+          </Button>
+        )}
       </>
     );
-  } else {
+  } else if (aktifSekme.tur === "settings") {
     ustBar = (
       <>
         <SettingsIcon size="xs" className="shrink-0 text-faint" />
-        <span className="shrink-0 text-[11.5px] font-medium text-text">{t("tab.settings")}</span>
-        <span className="h-4 w-px shrink-0 bg-border" />
+        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.settings")}</span>
+        <span className="flex-1" />
         <Segmented
           size="sm"
           value={ayarMod}
@@ -628,335 +824,289 @@ export function App() {
         />
       </>
     );
+  } else {
+    ustBar = null;
   }
 
-  // --- uygulamaya gore sol panel ---
-  let solIcerik: React.ReactNode = null;
-  if (gosterilen === "chat") {
-    solIcerik = (
-      <SessionsPanel
-        threads={threads}
-        arsiv={arsiv}
-        aktifId={widgetThreadId}
-        onArsiv={setArsiv}
-        onOpen={sohbetAc}
-        onNew={yeniSohbet}
-        onDelete={(id) => void oturumSil(id)}
-        onRestore={(id) => void oturumGeriAl(id)}
-        t={t}
-      />
-    );
-  } else if (gosterilen === "ide") {
-    solIcerik = <div id="sakai-sol-slot" className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" />;
-  } else if (gosterilen === "studio") {
-    solIcerik = <div id="sakai-sol-slot" className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" />;
-  } else if (gosterilen === "browser") {
-    solIcerik = (
-      <div className="flex h-full flex-col">
-        <YanBaslik>{t("shell.history")}</YanBaslik>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          {gezinti.length === 0 ? (
-            <p className="px-3 py-4 text-[11.5px] leading-relaxed text-faint">{t("shell.noHistory")}</p>
-          ) : (
-            gezinti.map((g) => {
-              const secili = g.url === tarayiciUrl;
-              return (
-                <button
-                  key={g.url}
-                  type="button"
-                  onClick={() => tarayiciGit(g.url)}
-                  className={`flex w-full flex-col gap-0.5 border-b border-border px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-surface-2 ${
-                    secili ? "bg-surface-2" : ""
-                  }`}
-                >
-                  <span className={`truncate text-[12px] ${secili ? "text-text" : "text-muted"}`}>{g.ad}</span>
-                  <span className="truncate font-mono text-[10px] text-faint">{hostOf(g.url)}</span>
-                </button>
-              );
-            })
-          )}
-        </div>
-      </div>
-    );
-  } else if (gosterilen === "logs") {
-    solIcerik = (
-      <div className="flex h-full flex-col">
-        <YanBaslik>{t("shell.view")}</YanBaslik>
-        <div className="flex flex-col">
-          {(["etkinlik", "gelistirici"] as const).map((s) => {
-            const secili = logSekme === s;
-            return (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setLogSekme(s)}
-                className={`relative border-b border-border px-3 py-2.5 text-left text-[12px] transition-colors last:border-b-0 ${
-                  secili ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
-                }`}
-              >
-                {secili && <span className="absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-accent" />}
-                {s === "etkinlik" ? t("logs.tab.activity") : t("logs.tab.dev")}
-              </button>
-            );
-          })}
-        </div>
-        {logSekme === "etkinlik" && (
-          <div className="mt-auto p-2">
-            <Button variant="outline" size="sm" className="w-full" onClick={() => setOlaylar([])}>
-              {t("action.clear")}
-            </Button>
-          </div>
-        )}
-      </div>
-    );
-  } else {
-    const bolumler: [AyarBolum, string][] = [
-      ["general", "settings.general"],
-      ["account", "profile.title"],
-      ["appearance", "theme.title"],
-      ["models", "models.title"],
-      ["engine", "engine.title"],
-      ["api", "tab.api"],
-      ["advanced", "settings.advanced"],
-    ];
-    solIcerik = (
-      <div className="flex h-full flex-col">
-        <YanBaslik>{t("settings.title")}</YanBaslik>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          {bolumler.map(([bolum, anahtar]) => {
-            const secili = ayarHedef?.bolum === bolum;
-            return (
-              <button
-                key={bolum}
-                type="button"
-                onClick={() => {
-                  setAyarHedef({ bolum, n: Date.now() });
-                  uygulamaSec("settings");
+  // --- sekme icerikleri (hepsi mount kalir, yalniz aktif gorunur) ---
+  const bolumler: [AyarBolum, string][] = [
+    ["general", "settings.general"],
+    ["account", "profile.title"],
+    ["appearance", "theme.title"],
+    ["models", "models.title"],
+    ["engine", "engine.title"],
+    ["api", "tab.api"],
+    ["advanced", "settings.advanced"],
+  ];
+
+  const icerik = (
+    <>
+      {sekmeler.map((s) => {
+        const gorunur = s.id === aktifId;
+        const sinif = `min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${gorunur ? "flex" : "hidden"}`;
+        if (s.tur === "home") {
+          return (
+            <div key={s.id} className={sinif}>
+              <div className="m-auto flex w-full max-w-[560px] flex-col items-center gap-6 px-6 py-10">
+                <span className="text-faint">
+                  <Wordmark width={116} />
+                </span>
+                <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3">
+                  {ekleOgeleri.map((o) => (
+                    <button
+                      key={o.tur}
+                      type="button"
+                      onClick={() => sekmeAc(o.tur)}
+                      className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-left text-[12px] text-muted transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    >
+                      <span className="text-faint">{o.ikon}</span>
+                      <span className="truncate">{o.ad}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          );
+        }
+        if (s.tur === "chat") {
+          return (
+            <div key={s.id} className={sinif}>
+              <div className="flex min-h-0 min-w-0 flex-1">
+                {chatSolAcik && (
+                  <aside className="flex w-[248px] shrink-0 flex-col overflow-hidden border-r border-border bg-surface">
+                    <SessionsPanel
+                      threads={threads}
+                      arsiv={arsiv}
+                      aktifId={widgetThreadId}
+                      onArsiv={setArsiv}
+                      onOpen={sohbetAc}
+                      onNew={yeniSohbet}
+                      onDelete={(id) => void oturumSil(id)}
+                      onRestore={(id) => void oturumGeriAl(id)}
+                      t={t}
+                    />
+                  </aside>
+                )}
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+                  <ChatPane
+                    gateway={gateway}
+                    threadId={widgetThreadId}
+                    ayar={ayar}
+                    t={t}
+                    onThread={(id) => {
+                      setWidgetThreadId(id);
+                      localStorage.setItem("sakai_widget_thread", id);
+                      threadlerYukle();
+                    }}
+                    onThreads={threadlerYukle}
+                    onPick={setSecilenModel}
+                    onEvent={olay}
+                    onInfo={setBilgi}
+                    onWhy={(mesajlar, index) => {
+                      setWhy({ mesajlar, index });
+                      openLogs();
+                    }}
+                    onOpenLog={openLogs}
+                    modeller={modeller}
+                    onModel={modelSec}
+                  />
+                </div>
+              </div>
+            </div>
+          );
+        }
+        if (s.tur === "files") {
+          return (
+            <div key={s.id} className={sinif}>
+              <FilesTab
+                gateway={gateway}
+                t={t}
+                onOpenFile={openEditor}
+                onKok={(k) => {
+                  setKokDizin(k);
                 }}
-                className={`relative border-b border-border px-3 py-2.5 text-left text-[12px] transition-colors last:border-b-0 ${
-                  secili ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
-                }`}
-              >
-                {secili && <span className="absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-accent" />}
-                {t(anahtar)}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
-  // --- sag panel: yalnizca Studio denetcisi ---
-  let sagIcerik: React.ReactNode = null;
-  if (gosterilen === "studio") {
-    sagIcerik = <div id="sakai-sag-slot" className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" />;
-  }
-
-  // --- ortadaki uygulama icerigi ---
-  let icerik: React.ReactNode = null;
-  if (gosterilen === "chat") {
-    icerik = (
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <ChatPane
-          gateway={gateway}
-          threadId={widgetThreadId}
-          ayar={ayar}
-          t={t}
-          onThread={(id) => {
-            setWidgetThreadId(id);
-            localStorage.setItem("sakai_widget_thread", id);
-            threadlerYukle();
-          }}
-          onThreads={threadlerYukle}
-          onPick={setSecilenModel}
-          onEvent={olay}
-          onInfo={setBilgi}
-          onWhy={(mesajlar, index) => setWhy({ mesajlar, index })}
-          onOpenLog={() => uygulamaSec("logs")}
-          modeller={modeller}
-          onModel={modelSec}
-        />
-      </div>
-    );
-  } else if (gosterilen === "ide") {
-    icerik = (
-      <IdeView
-        gateway={gateway}
-        t={t}
-        shell={shell}
-        shells={shells}
-        onShell={(id) => {
-          setShell(id);
-          localStorage.setItem("sakai_shell", id);
-        }}
-        aktif
-        solAcik={solAcik}
-        altAcik={altAcik}
-        onAlt={(v) => altDegistir("ide", v)}
-      />
-    );
-  } else if (gosterilen === "studio") {
-    icerik = <StudioView gateway={gateway} t={t} solAcik={solAcik} sagAcik={sagAcik} />;
-  } else if (gosterilen === "browser") {
-    icerik = (
-      <BrowserView
-        url={tarayiciUrl}
-        onUrl={(u, ad) => {
-          tarayiciGit(u);
-          setTarayiciAd(ad ?? "");
-          localStorage.setItem("sakai_browser_title", ad ?? "");
-          gezintiEkle(u, ad);
-        }}
-        t={t}
-      />
-    );
-  } else if (gosterilen === "logs") {
-    icerik = (
-      <LogsView
-        olaylar={olaylar}
-        bilgi={bilgi}
-        why={why}
-        onCloseWhy={() => setWhy(null)}
-        onClear={() => setOlaylar([])}
-        sekme={logSekme}
-        onSekme={setLogSekme}
-        t={t}
-      />
-    );
-  } else {
-    icerik = (
-      <SettingsView
-        gateway={gateway}
-        onGateway={kaydetAdres}
-        name={isim}
-        onName={(v) => {
-          setIsim(v);
-          localStorage.setItem("sakai_isim", v);
-        }}
-        lang={dil}
-        onLang={dilSec}
-        ai={ai}
-        onAi={aiAyarla}
-        shell={shell}
-        shells={shells}
-        onShell={(v) => {
-          setShell(v);
-          localStorage.setItem("sakai_shell", v);
-        }}
-        version={SURUM}
-        hedef={ayarHedef?.bolum ?? null}
-        hedefAnahtar={ayarHedef?.n ?? 0}
-        mod={ayarMod}
-        onMod={ayarModSec}
-        models={<ModelsPanel gateway={gateway} onChanged={() => setYenile((n) => n + 1)} models={modeller} model={model} onModel={modelSec} duzenle={ayarMod === "edit"} t={t} />}
-        account={
-          <ProfileView
-            name={isim}
-            lang={dil}
-            gateway={gateway}
-            version={SURUM}
-            sessions={threads.length}
-            messages={threads.reduce((a, x) => a + x.count, 0)}
-            models={modeller.length}
-            t={t}
-          />
+              />
+            </div>
+          );
         }
-        api={<ApiView gateway={gateway} acik={acik} t={t} />}
-        themes={
-          <ThemesView
-            temalar={temalar}
-            aktifId={aktifTema.id}
-            duzenle={ayarMod === "edit"}
-            onSec={temaSec}
-            onKaydet={temaKaydet}
-            onSil={(id) =>
-              setOnay({
-                baslik: t("theme.deleteAsk"),
-                onay: t("theme.delete"),
-                tehlike: true,
-                onYes: () => temaSil(id),
-              })
-            }
-            t={t}
-          />
+        if (s.tur === "editor") {
+          return (
+            <div key={s.id} className={sinif}>
+              <EditorTab
+                t={t}
+                path={s.path ?? ""}
+                aktif={gorunur}
+                onDirty={(p, d) =>
+                  setKirliDosyalar((eski) => {
+                    if (Boolean(eski[p]) === d) return eski;
+                    const yeni = { ...eski };
+                    if (d) yeni[p] = true;
+                    else delete yeni[p];
+                    return yeni;
+                  })
+                }
+              />
+            </div>
+          );
         }
-        engine={<EnginePanel gateway={gateway} onChanged={() => setYenile((n) => n + 1)} t={t} />}
-        t={t}
-      />
-    );
-  }
-
-  // --- alt panel: yalnizca IDE terminali ---
-  const altBaslik = t("ide.terminal");
-  let altIcerik: React.ReactNode = null;
-  let altEylemler: React.ReactNode = null;
-  if (gosterilen === "ide") {
-    altEylemler = <div id="sakai-alt-eylem" className="flex items-center gap-1.5" />;
-    altIcerik = <div id="sakai-alt-slot" className="flex min-h-0 flex-1 flex-col overflow-hidden" />;
-  }
-
-  // --- alt durum cubugu: tek satir, tekrar yok ---
-  let durumSol: React.ReactNode = null;
-  const durumSag: React.ReactNode = null;
-  if (gosterilen === "chat") {
-    durumSol = (
-      <span className="flex items-center gap-1.5">
-        <span className={`size-1.5 rounded-full ${acik ? "bg-accent" : "bg-red-3"}`} />
-        {acik ? t("status.connected") : t("status.offline")}
-      </span>
-    );
-  } else if (gosterilen === "ide") {
-    durumSol = <span className="truncate font-mono text-[10px]">{kokDizin || t("tab.ide")}</span>;
-  } else if (gosterilen === "studio") {
-    durumSol = <span>{t("tab.studio")}</span>;
-  } else if (gosterilen === "browser") {
-    durumSol = <span className="truncate font-mono text-[10px]">{tarayiciHost || t("browser.emptyTitle")}</span>;
-  } else if (gosterilen === "logs") {
-    durumSol = (
-      <span>
-        {olaylar.length} {t("events.count")}
-      </span>
-    );
-  } else {
-    durumSol = (
-      <span className="flex items-center gap-1.5">
-        <span className={`size-1.5 rounded-full ${acik ? "bg-accent" : "bg-red-3"}`} />
-        {SURUM}
-      </span>
-    );
-  }
+        if (s.tur === "terminal") {
+          return (
+            <div key={s.id} className={sinif}>
+              <TerminalTab t={t} shell={shell} aktif={gorunur} />
+            </div>
+          );
+        }
+        if (s.tur === "studio") {
+          return (
+            <div key={s.id} className={sinif}>
+              <StudioView gateway={gateway} t={t} aktif={gorunur} gomulu />
+            </div>
+          );
+        }
+        if (s.tur === "browser") {
+          return (
+            <div key={s.id} className={sinif}>
+              <BrowserView
+                url={s.url ?? ""}
+                aktif={gorunur}
+                onUrl={(u, ad) => {
+                  sekmeGuncelle(s.id, { url: u, ad: ad ?? "" });
+                  if (u) gezintiEkle(u, ad);
+                }}
+                t={t}
+              />
+            </div>
+          );
+        }
+        if (s.tur === "logs") {
+          return (
+            <div key={s.id} className={sinif}>
+              <LogsView
+                olaylar={olaylar}
+                bilgi={bilgi}
+                why={why}
+                onCloseWhy={() => setWhy(null)}
+                onClear={() => setOlaylar([])}
+                sekme={logSekme}
+                onSekme={setLogSekme}
+                t={t}
+              />
+            </div>
+          );
+        }
+        return (
+          <div key={s.id} className={sinif}>
+            <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+              <aside className="flex w-[200px] shrink-0 flex-col overflow-y-auto border-r border-border bg-surface">
+                {bolumler.map(([bolum, anahtar]) => {
+                  const secili = ayarHedef?.bolum === bolum;
+                  return (
+                    <button
+                      key={bolum}
+                      type="button"
+                      onClick={() => setAyarHedef({ bolum, n: Date.now() })}
+                      className={`relative border-b border-border px-3 py-2.5 text-left text-[12px] transition-colors last:border-b-0 ${
+                        secili ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
+                      }`}
+                    >
+                      {secili && <span className="absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-accent" />}
+                      {t(anahtar)}
+                    </button>
+                  );
+                })}
+              </aside>
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+                <SettingsView
+                  gateway={gateway}
+                  onGateway={kaydetAdres}
+                  name={isim}
+                  onName={(v) => {
+                    setIsim(v);
+                    localStorage.setItem("sakai_isim", v);
+                  }}
+                  lang={dil}
+                  onLang={dilSec}
+                  ai={ai}
+                  onAi={aiAyarla}
+                  shell={shell}
+                  shells={shells}
+                  onShell={(v) => {
+                    setShell(v);
+                    localStorage.setItem("sakai_shell", v);
+                  }}
+                  version={SURUM}
+                  hedef={ayarHedef?.bolum ?? null}
+                  hedefAnahtar={ayarHedef?.n ?? 0}
+                  mod={ayarMod}
+                  onMod={ayarModSec}
+                  models={
+                    <ModelsPanel
+                      gateway={gateway}
+                      onChanged={() => setYenile((n) => n + 1)}
+                      models={modeller}
+                      model={model}
+                      onModel={modelSec}
+                      duzenle={ayarMod === "edit"}
+                      t={t}
+                    />
+                  }
+                  account={
+                    <ProfileView
+                      name={isim}
+                      lang={dil}
+                      gateway={gateway}
+                      version={SURUM}
+                      sessions={threads.length}
+                      messages={threads.reduce((a, x) => a + x.count, 0)}
+                      models={modeller.length}
+                      t={t}
+                    />
+                  }
+                  api={<ApiView gateway={gateway} acik={acik} t={t} />}
+                  themes={
+                    <ThemesView
+                      temalar={temalar}
+                      aktifId={aktifTema.id}
+                      duzenle={ayarMod === "edit"}
+                      onSec={temaSec}
+                      onKaydet={temaKaydet}
+                      onSil={(id) =>
+                        setOnay({
+                          baslik: t("theme.deleteAsk"),
+                          onay: t("theme.delete"),
+                          tehlike: true,
+                          onYes: () => temaSil(id),
+                        })
+                      }
+                      t={t}
+                    />
+                  }
+                  engine={<EnginePanel gateway={gateway} onChanged={() => setYenile((n) => n + 1)} t={t} />}
+                  t={t}
+                />
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
 
   return (
     <>
-      <Workbench
+      <TabWorkbench
         t={t}
-        ai={ai}
-        aktif={gosterilen}
-        onAktif={uygulamaSec}
+        sekmeler={sekmeler}
+        aktifId={aktifId}
+        onAktif={sekmeyeGit}
+        onKapat={sekmeKapat}
+        onEkle={(tur) => sekmeAc(tur)}
+        onPalette={() => setPaletAcik(true)}
+        sekmeIkon={sekmeIkon}
+        sekmeBaslik={sekmeBaslik}
+        ekleOgeleri={ekleOgeleri}
         ustBar={ustBar}
-        sol={solIcerik}
-        sag={sagIcerik}
-        solAcik={solAcik}
-        sagAcik={sagAcik}
-        onSolAcik={() => yanDegistir(gosterilen, "sol")}
-        onSagAcik={() => yanDegistir(gosterilen, "sag")}
-        sagVar={gosterilen === "studio"}
         icerik={icerik}
-        altVar={gosterilen === "ide"}
-        altAcik={gosterilen === "ide" && altAcik}
-        altBaslik={altBaslik}
-        altEylemler={altEylemler}
-        altIcerik={altIcerik}
-        onAltAcik={() => altDegistir(gosterilen)}
-        onAltKapat={() => altDegistir(gosterilen, false)}
-        durumSol={durumSol}
-        durumSag={durumSag}
-        menuOgeleri={[
-          { etiket: t("shell.commands"), ikon: <CommandIcon size="xs" />, onSelect: () => setPaletAcik(true) },
-          { etiket: t("cmd.newChat"), ikon: <PlusIcon size="xs" />, onSelect: yeniSohbet },
-          { etiket: t("tab.settings"), ikon: <SettingsIcon size="xs" />, onSelect: () => ayarAc("general") },
-        ]}
       />
       <InfoDialog open={infoAcik} onClose={() => setInfoAcik(false)} gateway={gateway} version={SURUM} t={t} />
       <ConfirmDialog onay={onay} onClose={() => setOnay(null)} t={t} />
@@ -970,6 +1120,5 @@ if (kok) {
   const baslangic = [...HAZIR_TEMALAR, ...temalariOku(oku<unknown>("sakai_temalar", []))];
   const secili = localStorage.getItem("sakai_tema") ?? "graphite";
   temaUygula(baslangic.find((x) => x.id === secili) ?? HAZIR_TEMALAR[0]!);
-  // masaustu uygulamasi: tarayicida acilirsa uygulama calismaz, sade ekran gosterilir
   createRoot(kok).render(winApi() ? <App /> : <MasaustuEkrani />);
 }

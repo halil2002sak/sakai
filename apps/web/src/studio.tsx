@@ -240,7 +240,7 @@ function RenkSecici(props: {
   );
 }
 
-export function StudioView({ gateway, t, solAcik, sagAcik }: { gateway: string; t: (k: string) => string; solAcik?: boolean; sagAcik?: boolean }) {
+export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { gateway: string; t: (k: string) => string; solAcik?: boolean; sagAcik?: boolean; aktif?: boolean; gomulu?: boolean }) {
   const doc = useSyncExternalStore(studioDinle, studioAl, studioAl);
   const [arac, setArac] = useState<Arac>("select");
   const [seciliId, setSeciliId] = useState<string | null>(null);
@@ -254,10 +254,16 @@ export function StudioView({ gateway, t, solAcik, sagAcik }: { gateway: string; 
   const [sagHedef, setSagHedef] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
-    setUstHedef(document.getElementById("sakai-studio-ust"));
-    setSolHedef(solAcik ? document.getElementById("sakai-sol-slot") : null);
-    setSagHedef(sagAcik ? document.getElementById("sakai-sag-slot") : null);
-  }, [solAcik, sagAcik]);
+    const goster = aktif !== false;
+    setUstHedef(goster ? document.getElementById("sakai-studio-ust") : null);
+    if (gomulu) {
+      setSolHedef(null);
+      setSagHedef(null);
+    } else {
+      setSolHedef(goster && solAcik ? document.getElementById("sakai-sol-slot") : null);
+      setSagHedef(goster && sagAcik ? document.getElementById("sakai-sag-slot") : null);
+    }
+  }, [solAcik, sagAcik, aktif, gomulu]);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const basDocRef = useRef<StudioDoc | null>(null);
   const suruklemeRef = useRef<
@@ -543,6 +549,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik }: { gateway: string; 
 
   // klavye kisayollari
   useEffect(() => {
+    if (aktif === false) return;
     const dinle = (e: KeyboardEvent) => {
       const hedef = e.target as HTMLElement | null;
       if (hedef && ["INPUT", "TEXTAREA", "SELECT"].includes(hedef.tagName)) return;
@@ -592,7 +599,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik }: { gateway: string; 
     };
     window.addEventListener("keydown", dinle);
     return () => window.removeEventListener("keydown", dinle);
-  }, [geriAl, yinele, cogalt, ogeSil, guncelleOge]);
+  }, [geriAl, yinele, cogalt, ogeSil, guncelleOge, aktif]);
 
   function svgMetni(d: StudioDoc): string {
     const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -1031,11 +1038,19 @@ export function StudioView({ gateway, t, solAcik, sagAcik }: { gateway: string; 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg text-text">
       {ustHedef && createPortal(aracCubugu, ustHedef)}
-      <div className="flex min-h-0 min-w-0 flex-1">
-        {solHedef && createPortal(studioSol, solHedef)}
-        {tuval}
-        {sagHedef && createPortal(studioSag, sagHedef)}
-      </div>
+      {gomulu ? (
+        <div className="flex min-h-0 min-w-0 flex-1">
+          <aside className="flex w-[248px] shrink-0 flex-col overflow-hidden border-r border-border bg-surface">{studioSol}</aside>
+          {tuval}
+          <aside className="flex w-[272px] shrink-0 flex-col overflow-hidden border-l border-border bg-surface">{studioSag}</aside>
+        </div>
+      ) : (
+        <div className="flex min-h-0 min-w-0 flex-1">
+          {solHedef && createPortal(studioSol, solHedef)}
+          {tuval}
+          {sagHedef && createPortal(studioSag, sagHedef)}
+        </div>
+      )}
     </div>
   );
 }

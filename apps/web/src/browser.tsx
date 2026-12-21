@@ -40,6 +40,7 @@ export function BrowserView(props: {
   url: string;
   onUrl: (v: string, ad?: string) => void;
   t: (k: string) => string;
+  aktif?: boolean;
 }) {
   const { t } = props;
   const chromium = Boolean(winApi());
@@ -52,8 +53,8 @@ export function BrowserView(props: {
   const [ustHedef, setUstHedef] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
-    setUstHedef(document.getElementById("sakai-browser-ust"));
-  }, []);
+    setUstHedef(props.aktif === false ? null : document.getElementById("sakai-browser-ust"));
+  }, [props.aktif]);
 
   const girdiRef = useRef<HTMLInputElement | null>(null);
   const cerceveRef = useRef<WebviewEl | null>(null);
@@ -63,6 +64,7 @@ export function BrowserView(props: {
   else if (!ilkUrl.current) ilkUrl.current = props.url;
 
   useEffect(() => {
+    if (props.aktif === false) return;
     const dinle = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {
         e.preventDefault();
@@ -72,7 +74,7 @@ export function BrowserView(props: {
     };
     window.addEventListener("keydown", dinle);
     return () => window.removeEventListener("keydown", dinle);
-  }, []);
+  }, [props.aktif]);
 
   useEffect(() => {
     setAdres(props.url);

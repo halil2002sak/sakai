@@ -1589,3 +1589,8 @@ aside ::-webkit-scrollbar-thumb { background: var(--scroll, #272d36); border-rad
 .sayfa-bas { padding-bottom: 14px; }
 .sayfa-kim h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
 .sayfa-kim p { margin-top: 3px; font-size: 12px; color: var(--muted); }
+
+
+/* sekme seridi: ince, kaydirma cubugu gizli */
+.sekme-serit { scrollbar-width: none; }
+.sekme-serit::-webkit-scrollbar { display: none; }
