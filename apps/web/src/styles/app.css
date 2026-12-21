@@ -1540,3 +1540,9 @@ button.motor-dosya:hover { border-color: var(--line-2); background: var(--panel-
 
 .canvas-parca { animation: canvas-parca-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes canvas-parca-in { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+.duzen-menu { animation: duzen-menu-in 0.14s ease-out both; transform-origin: top left; }
+@keyframes duzen-menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.96); } to { opacity: 1; transform: none; } }
+
+.canvas-parca.duzen-gider { pointer-events: none; animation: canvas-parca-cik 0.14s ease-in both; }
+@keyframes canvas-parca-cik { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.94); } }

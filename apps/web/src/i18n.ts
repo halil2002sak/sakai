@@ -481,6 +481,13 @@ const en: Record<string, string> = {
   "canvas.clear": "Clear canvas",
   "canvas.editing": "Editing layout",
   "canvas.empty": "Empty window. Add a panel to start.",
+  "canvas.components": "Components",
+  "canvas.window": "Window",
+  "canvas.addLogo": "Add logo",
+  "canvas.removeLogo": "Remove logo",
+  "canvas.addControls": "Add window controls",
+  "canvas.removeControls": "Remove window controls",
+  "canvas.resetLayout": "Reset layout",
 };
 
 const tr: Record<string, string> = {
@@ -957,6 +964,13 @@ const tr: Record<string, string> = {
   "canvas.clear": "Tuvali temizle",
   "canvas.editing": "Düzenleniyor",
   "canvas.empty": "Boş pencere. Başlamak için bir panel ekle.",
+  "canvas.components": "Bileşenler",
+  "canvas.window": "Pencere",
+  "canvas.addLogo": "Logo ekle",
+  "canvas.removeLogo": "Logoyu kaldır",
+  "canvas.addControls": "Pencere kontrolleri ekle",
+  "canvas.removeControls": "Pencere kontrollerini kaldır",
+  "canvas.resetLayout": "Yerleşimi sıfırla",
 };
 
 export function ceviri(dil: Dil): (k: string) => string {

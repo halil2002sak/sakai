@@ -26,7 +26,8 @@ import {
   SettingsIcon,
 } from "monocolor/react";
 import { Wordmark } from "./icons";
-import { parcaStil } from "./parca";
+import { DuzenTuvali } from "./duzen-tuval";
+import { okuDuzen, yazDuzen, type DuzenParca } from "./duzen";
 import { PencereKontrol } from "./shell/PencereKontrol";
 import { ModelsPanel } from "./models";
 import { EnginePanel } from "./engine";
@@ -83,6 +84,7 @@ export function App() {
   const [modeller, setModeller] = useState<ModelSatir[]>([]);
   const [panolar, setPanolar] = useState<Panel[]>(() => okuPanolar());
   const [duzenleme, setDuzenleme] = useState(false);
+  const [duzenParcalar, setDuzenParcalar] = useState<DuzenParca[]>(() => okuDuzen());
   const [seciliPanel, setSeciliPanel] = useState<string | null>(null);
   const [logSekme, setLogSekme] = useState<"etkinlik" | "gelistirici">("etkinlik");
 
@@ -140,6 +142,10 @@ export function App() {
   useEffect(() => {
     yazPanolar(panolar);
   }, [panolar]);
+
+  useEffect(() => {
+    yazDuzen(duzenParcalar);
+  }, [duzenParcalar]);
 
   useEffect(() => {
     const yeniden = () => setPanolar((l) => l.map(sinirlaPanel));
@@ -690,22 +696,14 @@ export function App() {
       />
       <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center">
         {duzenleme ? (
-          <div className="canvas-parcalar flex h-full w-full items-start p-4">
-            <div className="flex items-stretch">
-              <div
-                className="canvas-parca flex h-9 items-center border border-border bg-black-1 pl-1.5 pr-2"
-                style={parcaStil({ sag: true })}
-              >
-                {logoDugme}
-              </div>
-              <div
-                className="canvas-parca flex h-9 items-center border border-border bg-black-1 px-1.5"
-                style={parcaStil({ sol: true })}
-              >
-                <PencereKontrol t={t} />
-              </div>
-            </div>
-          </div>
+          <DuzenTuvali
+            t={t}
+            parcalar={duzenParcalar}
+            logo={logoDugme}
+            kontrol={<PencereKontrol t={t} />}
+            onParcalar={setDuzenParcalar}
+            onBitir={() => setDuzenleme(false)}
+          />
         ) : (
           <div className="flex h-full w-full flex-col">
             <header className="flex h-9 shrink-0 items-center justify-between px-3 [-webkit-app-region:drag]">
