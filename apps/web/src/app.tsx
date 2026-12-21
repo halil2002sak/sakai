@@ -1100,11 +1100,10 @@ export function App() {
         aktifId={aktifId}
         onAktif={sekmeyeGit}
         onKapat={sekmeKapat}
-        onEkle={(tur) => sekmeAc(tur)}
+        onYeniSekme={() => sekmeAc("home")}
         onPalette={() => setPaletAcik(true)}
         sekmeIkon={sekmeIkon}
         sekmeBaslik={sekmeBaslik}
-        ekleOgeleri={ekleOgeleri}
         ustBar={ustBar}
         icerik={icerik}
       />

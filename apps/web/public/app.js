@@ -12493,7 +12493,7 @@ var APP_DESCRIPTION = `${APP_NAME} - local model gateway`;
 var APP_DATA_FILE = brand_default.dbFile;
 
 // apps/web/src/app.tsx
-var import_react48 = __toESM(require_react(), 1);
+var import_react47 = __toESM(require_react(), 1);
 var import_client = __toESM(require_client(), 1);
 
 // apps/web/src/win.ts
@@ -38365,9 +38365,6 @@ function useAyarlar() {
   };
 }
 
-// apps/web/src/shell/TabWorkbench.tsx
-var import_react39 = __toESM(require_react(), 1);
-
 // apps/web/src/shell/PencereKontrol.tsx
 var import_react37 = __toESM(require_react(), 1);
 var jsx_runtime27 = __toESM(require_jsx_runtime(), 1);
@@ -38423,44 +38420,6 @@ function PencereKontrol({ t }) {
 var jsx_runtime28 = __toESM(require_jsx_runtime(), 1);
 function TabWorkbench(props) {
   const { t } = props;
-  const [menuAcik, setMenuAcik] = import_react39.useState(false);
-  const [menuKonum, setMenuKonum] = import_react39.useState({ left: 0, top: 0 });
-  const ekleRef = import_react39.useRef(null);
-  function menuDegistir() {
-    if (menuAcik) {
-      setMenuAcik(false);
-      return;
-    }
-    const r = ekleRef.current?.getBoundingClientRect();
-    if (r)
-      setMenuKonum({ left: Math.max(8, Math.min(r.left, window.innerWidth - 220)), top: r.bottom + 4 });
-    setMenuAcik(true);
-  }
-  import_react39.useEffect(() => {
-    if (!menuAcik)
-      return;
-    const kapat = (e) => {
-      const el = document.querySelector("[data-sekme-menu]");
-      if (el && e.target instanceof Node && el.contains(e.target))
-        return;
-      if (ekleRef.current && e.target instanceof Node && ekleRef.current.contains(e.target))
-        return;
-      setMenuAcik(false);
-    };
-    const tus = (e) => {
-      if (e.key === "Escape")
-        setMenuAcik(false);
-    };
-    const blur = () => setMenuAcik(false);
-    window.addEventListener("pointerdown", kapat, true);
-    window.addEventListener("keydown", tus);
-    window.addEventListener("blur", blur);
-    return () => {
-      window.removeEventListener("pointerdown", kapat, true);
-      window.removeEventListener("keydown", tus);
-      window.removeEventListener("blur", blur);
-    };
-  }, [menuAcik]);
   return /* @__PURE__ */ jsx_runtime28.jsxs("div", {
     className: "flex h-screen w-screen cursor-default flex-col overflow-hidden bg-bg text-text",
     children: [
@@ -38514,13 +38473,11 @@ function TabWorkbench(props) {
                 }, s.id);
               }),
               /* @__PURE__ */ jsx_runtime28.jsx("button", {
-                ref: ekleRef,
                 type: "button",
                 title: t("shell.newTab"),
                 "aria-label": t("shell.newTab"),
-                "aria-expanded": menuAcik,
-                onClick: menuDegistir,
-                className: `mb-0.5 grid size-7 shrink-0 place-items-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag] ${menuAcik ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"}`,
+                onClick: props.onYeniSekme,
+                className: "mb-0.5 grid size-7 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]",
                 children: /* @__PURE__ */ jsx_runtime28.jsx(PlusIcon, {
                   size: "sm"
                 })
@@ -38545,42 +38502,13 @@ function TabWorkbench(props) {
       /* @__PURE__ */ jsx_runtime28.jsx("div", {
         className: "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg",
         children: props.icerik
-      }),
-      menuAcik && /* @__PURE__ */ jsx_runtime28.jsxs("div", {
-        "data-sekme-menu": true,
-        className: "fixed z-[80] w-52 rounded-lg border border-border bg-surface p-1 text-text",
-        style: { left: menuKonum.left, top: menuKonum.top },
-        children: [
-          /* @__PURE__ */ jsx_runtime28.jsx("div", {
-            className: "px-2 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
-            children: t("shell.newTab")
-          }),
-          props.ekleOgeleri.map((o) => /* @__PURE__ */ jsx_runtime28.jsxs("button", {
-            type: "button",
-            onClick: () => {
-              setMenuAcik(false);
-              props.onEkle(o.tur);
-            },
-            className: "flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-text",
-            children: [
-              /* @__PURE__ */ jsx_runtime28.jsx("span", {
-                className: "shrink-0 text-faint",
-                children: o.ikon
-              }),
-              /* @__PURE__ */ jsx_runtime28.jsx("span", {
-                className: "min-w-0 flex-1 truncate",
-                children: o.ad
-              })
-            ]
-          }, o.tur))
-        ]
       })
     ]
   });
 }
 
 // apps/web/src/tabs.ts
-var TEKIL_TURLER = ["home", "chat", "files", "terminal", "studio", "logs", "settings"];
+var TEKIL_TURLER = ["chat", "files", "terminal", "studio", "logs", "settings"];
 var ANAHTAR2 = "sakai_sekmeler_v1";
 function yeniSekmeId(tur) {
   return `${tur}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -38633,16 +38561,16 @@ function yazSekmeler(sekmeler, aktifId) {
 }
 
 // apps/web/src/tabs/FilesTab.tsx
-var import_react41 = __toESM(require_react(), 1);
+var import_react40 = __toESM(require_react(), 1);
 var jsx_runtime29 = __toESM(require_jsx_runtime(), 1);
 function FilesTab(props) {
   const { t } = props;
-  const [kok, setKok] = import_react41.useState(() => localStorage.getItem("sakai_klasor") ?? "");
-  const [liste, setListe] = import_react41.useState({});
-  const [acikKlasor, setAcikKlasor] = import_react41.useState({});
-  const [yeniAd, setYeniAd] = import_react41.useState(null);
-  const [hata, setHata] = import_react41.useState("");
-  const yukle = import_react41.useCallback(async (rel) => {
+  const [kok, setKok] = import_react40.useState(() => localStorage.getItem("sakai_klasor") ?? "");
+  const [liste, setListe] = import_react40.useState({});
+  const [acikKlasor, setAcikKlasor] = import_react40.useState({});
+  const [yeniAd, setYeniAd] = import_react40.useState(null);
+  const [hata, setHata] = import_react40.useState("");
+  const yukle = import_react40.useCallback(async (rel) => {
     const a = winApi();
     if (!a)
       return;
@@ -38654,7 +38582,7 @@ function FilesTab(props) {
       setHata(e.message);
     }
   }, []);
-  const yenile = import_react41.useCallback(async () => {
+  const yenile = import_react40.useCallback(async () => {
     const a = winApi();
     if (!a || !kok)
       return;
@@ -38703,7 +38631,7 @@ function FilesTab(props) {
       setHata(e.message);
     }
   }
-  import_react41.useEffect(() => {
+  import_react40.useEffect(() => {
     const a = winApi();
     if (!a || !kok)
       return;
@@ -38716,7 +38644,7 @@ function FilesTab(props) {
       }
     })();
   }, [kok, yukle]);
-  import_react41.useEffect(() => {
+  import_react40.useEffect(() => {
     const sec = () => void klasorSec();
     const ref = () => void yenile();
     const yeni = () => setYeniAd("");
@@ -38914,10 +38842,10 @@ function FilesTab(props) {
 }
 
 // apps/web/src/tabs/EditorTab.tsx
-var import_react44 = __toESM(require_react(), 1);
+var import_react43 = __toESM(require_react(), 1);
 
 // apps/web/src/MonacoEditor.tsx
-var import_react43 = __toESM(require_react(), 1);
+var import_react42 = __toESM(require_react(), 1);
 
 // apps/web/src/monaco.ts
 var yukleme = null;
@@ -39128,18 +39056,18 @@ function dilBul(yol) {
 var jsx_runtime30 = __toESM(require_jsx_runtime(), 1);
 function MonacoEditor(props) {
   const { value, language, path, onChange, onSave, className } = props;
-  const yolRef = import_react43.useRef(path);
-  const kap = import_react43.useRef(null);
-  const edRef = import_react43.useRef(null);
-  const monacoRef = import_react43.useRef(null);
-  const onChangeRef = import_react43.useRef(onChange);
-  const onSaveRef = import_react43.useRef(onSave);
-  const ilkRef = import_react43.useRef(value);
-  const dilRef = import_react43.useRef(language ?? "plaintext");
-  const [hata, setHata] = import_react43.useState(false);
+  const yolRef = import_react42.useRef(path);
+  const kap = import_react42.useRef(null);
+  const edRef = import_react42.useRef(null);
+  const monacoRef = import_react42.useRef(null);
+  const onChangeRef = import_react42.useRef(onChange);
+  const onSaveRef = import_react42.useRef(onSave);
+  const ilkRef = import_react42.useRef(value);
+  const dilRef = import_react42.useRef(language ?? "plaintext");
+  const [hata, setHata] = import_react42.useState(false);
   onChangeRef.current = onChange;
   onSaveRef.current = onSave;
-  import_react43.useEffect(() => {
+  import_react42.useEffect(() => {
     let iptal = false;
     let model = null;
     let abonelik = null;
@@ -39203,7 +39131,7 @@ function MonacoEditor(props) {
       edRef.current = null;
     };
   }, []);
-  import_react43.useEffect(() => {
+  import_react42.useEffect(() => {
     const ed = edRef.current;
     if (!ed) {
       ilkRef.current = value;
@@ -39212,7 +39140,7 @@ function MonacoEditor(props) {
     if (ed.getValue() !== value)
       ed.setValue(value);
   }, [value]);
-  import_react43.useEffect(() => {
+  import_react42.useEffect(() => {
     const m = monacoRef.current;
     const model = edRef.current?.getModel();
     const dil = language ?? "plaintext";
@@ -39245,13 +39173,13 @@ function MonacoEditor(props) {
 var jsx_runtime31 = __toESM(require_jsx_runtime(), 1);
 function EditorTab(props) {
   const { path } = props;
-  const [icerik, setIcerik] = import_react44.useState("");
-  const [kayitli, setKayitli] = import_react44.useState("");
-  const [yukleniyor, setYukleniyor] = import_react44.useState(true);
-  const [hata, setHata] = import_react44.useState("");
-  const dirtyRef = import_react44.useRef(props.onDirty);
+  const [icerik, setIcerik] = import_react43.useState("");
+  const [kayitli, setKayitli] = import_react43.useState("");
+  const [yukleniyor, setYukleniyor] = import_react43.useState(true);
+  const [hata, setHata] = import_react43.useState("");
+  const dirtyRef = import_react43.useRef(props.onDirty);
   dirtyRef.current = props.onDirty;
-  import_react44.useEffect(() => {
+  import_react43.useEffect(() => {
     let iptal = false;
     setYukleniyor(true);
     setHata("");
@@ -39284,11 +39212,11 @@ function EditorTab(props) {
     };
   }, [path]);
   const kirli = icerik !== kayitli;
-  import_react44.useEffect(() => {
+  import_react43.useEffect(() => {
     dirtyRef.current(path, kirli);
     return () => dirtyRef.current(path, false);
   }, [path, kirli]);
-  const kaydet = import_react44.useCallback(async () => {
+  const kaydet = import_react43.useCallback(async () => {
     const a = winApi();
     if (!a)
       return;
@@ -39300,7 +39228,7 @@ function EditorTab(props) {
       setHata(e.message);
     }
   }, [path, icerik]);
-  import_react44.useEffect(() => {
+  import_react43.useEffect(() => {
     const dinle = (e) => {
       const d = e.detail;
       if (props.aktif && d === path)
@@ -39334,10 +39262,10 @@ function EditorTab(props) {
 }
 
 // apps/web/src/tabs/TerminalTab.tsx
-var import_react47 = __toESM(require_react(), 1);
+var import_react46 = __toESM(require_react(), 1);
 
 // apps/web/src/terminal.tsx
-var import_react45 = __toESM(require_react(), 1);
+var import_react44 = __toESM(require_react(), 1);
 
 // node_modules/.bun/@xterm+xterm@6.0.0/node_modules/@xterm/xterm/lib/xterm.mjs
 var zs = Object.defineProperty;
@@ -49073,12 +49001,12 @@ function renk(ad, yedek) {
   return v || yedek;
 }
 function TerminalView(props) {
-  const kapRef = import_react45.useRef(null);
-  const termRef = import_react45.useRef(null);
-  const fitRef = import_react45.useRef(null);
-  const sayacRef = import_react45.useRef(0);
-  const [cikti, setCikti] = import_react45.useState(null);
-  import_react45.useEffect(() => {
+  const kapRef = import_react44.useRef(null);
+  const termRef = import_react44.useRef(null);
+  const fitRef = import_react44.useRef(null);
+  const sayacRef = import_react44.useRef(0);
+  const [cikti, setCikti] = import_react44.useState(null);
+  import_react44.useEffect(() => {
     const kap = kapRef.current;
     if (!kap)
       return;
@@ -49156,7 +49084,7 @@ ${code >= 0 ? `[exit ${code}]` : "[closed]"}\r
       term.dispose();
     };
   }, [props.id, props.shell, props.nesil, props.cwd]);
-  import_react45.useEffect(() => {
+  import_react44.useEffect(() => {
     if (!props.aktif)
       return;
     try {
@@ -49192,10 +49120,10 @@ ${code >= 0 ? `[exit ${code}]` : "[closed]"}\r
 // apps/web/src/tabs/TerminalTab.tsx
 var jsx_runtime33 = __toESM(require_jsx_runtime(), 1);
 function TerminalTab(props) {
-  const [nesil, setNesil] = import_react47.useState(0);
-  const gonderRef = import_react47.useRef(null);
-  const bekleyen = import_react47.useRef([]);
-  import_react47.useEffect(() => {
+  const [nesil, setNesil] = import_react46.useState(0);
+  const gonderRef = import_react46.useRef(null);
+  const bekleyen = import_react46.useRef([]);
+  import_react46.useEffect(() => {
     const isle = (o) => {
       if (ideIslendiMi(o.id))
         return;
@@ -49269,21 +49197,21 @@ function MasaustuEkrani() {
 function App() {
   const A = useAyarlar();
   const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, model, setModel } = A;
-  const [gateway, setGateway] = import_react48.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
-  const [acik, setAcik] = import_react48.useState(false);
-  const [modeller, setModeller] = import_react48.useState([]);
-  const [tabState, setTabState] = import_react48.useState(() => okuSekmeler());
-  const tabsRef = import_react48.useRef(tabState);
+  const [gateway, setGateway] = import_react47.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
+  const [acik, setAcik] = import_react47.useState(false);
+  const [modeller, setModeller] = import_react47.useState([]);
+  const [tabState, setTabState] = import_react47.useState(() => okuSekmeler());
+  const tabsRef = import_react47.useRef(tabState);
   tabsRef.current = tabState;
   const sekmeler = tabState.sekmeler;
   const aktifId = tabState.aktifId;
   const aktifSekme = sekmeler.find((s) => s.id === aktifId) ?? sekmeler[0];
-  const [kirliDosyalar, setKirliDosyalar] = import_react48.useState({});
-  const [chatSolAcik, setChatSolAcik] = import_react48.useState(false);
-  const [kokDizin, setKokDizin] = import_react48.useState(() => localStorage.getItem("sakai_klasor") ?? "");
-  const [widgetThreadId, setWidgetThreadId] = import_react48.useState(() => localStorage.getItem("sakai_widget_thread") ?? "");
-  const [logSekme, setLogSekme] = import_react48.useState("etkinlik");
-  import_react48.useEffect(() => {
+  const [kirliDosyalar, setKirliDosyalar] = import_react47.useState({});
+  const [chatSolAcik, setChatSolAcik] = import_react47.useState(false);
+  const [kokDizin, setKokDizin] = import_react47.useState(() => localStorage.getItem("sakai_klasor") ?? "");
+  const [widgetThreadId, setWidgetThreadId] = import_react47.useState(() => localStorage.getItem("sakai_widget_thread") ?? "");
+  const [logSekme, setLogSekme] = import_react47.useState("etkinlik");
+  import_react47.useEffect(() => {
     if (!modeller.length)
       return;
     if (model !== "auto" && !modeller.some((m) => m.ref === model)) {
@@ -49291,7 +49219,7 @@ function App() {
       localStorage.setItem("sakai_model", "auto");
     }
   }, [modeller, model, setModel]);
-  import_react48.useEffect(() => {
+  import_react47.useEffect(() => {
     document.title = APP_NAME;
     devYakala();
     wasmHazirla();
@@ -49300,29 +49228,29 @@ function App() {
         anahtarAyarla(k);
     }).catch(() => {});
   }, []);
-  const [isim, setIsim] = import_react48.useState(() => localStorage.getItem("sakai_isim") ?? "");
-  const [olaylar, setOlaylar] = import_react48.useState(() => {
+  const [isim, setIsim] = import_react47.useState(() => localStorage.getItem("sakai_isim") ?? "");
+  const [olaylar, setOlaylar] = import_react47.useState(() => {
     const kayit = oku("sakai_olaylar", []);
     return Array.isArray(kayit) ? kayit.filter((x) => typeof x === "string").slice(0, 200) : [];
   });
-  const [bilgi, setBilgi] = import_react48.useState("");
-  const [secilenModel, setSecilenModel] = import_react48.useState("");
-  const [why, setWhy] = import_react48.useState(null);
-  const [shell, setShell] = import_react48.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
-  const [shells, setShells] = import_react48.useState([]);
-  const [arsiv, setArsiv] = import_react48.useState(false);
-  const [infoAcik, setInfoAcik] = import_react48.useState(false);
-  const [onay, setOnay] = import_react48.useState(null);
-  const [gezinti, setGezinti] = import_react48.useState(() => oku("sakai_gezinti", []));
-  const [paletAcik, setPaletAcik] = import_react48.useState(false);
-  const [ayarHedef, setAyarHedef] = import_react48.useState(null);
-  const [ayarMod, setAyarMod] = import_react48.useState(() => oku("sakai_ayar_duzen", "edit"));
-  const [yenile, setYenile] = import_react48.useState(0);
-  const t = import_react48.useMemo(() => ceviri(dil), [dil]);
-  import_react48.useEffect(() => {
+  const [bilgi, setBilgi] = import_react47.useState("");
+  const [secilenModel, setSecilenModel] = import_react47.useState("");
+  const [why, setWhy] = import_react47.useState(null);
+  const [shell, setShell] = import_react47.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
+  const [shells, setShells] = import_react47.useState([]);
+  const [arsiv, setArsiv] = import_react47.useState(false);
+  const [infoAcik, setInfoAcik] = import_react47.useState(false);
+  const [onay, setOnay] = import_react47.useState(null);
+  const [gezinti, setGezinti] = import_react47.useState(() => oku("sakai_gezinti", []));
+  const [paletAcik, setPaletAcik] = import_react47.useState(false);
+  const [ayarHedef, setAyarHedef] = import_react47.useState(null);
+  const [ayarMod, setAyarMod] = import_react47.useState(() => oku("sakai_ayar_duzen", "edit"));
+  const [yenile, setYenile] = import_react47.useState(0);
+  const t = import_react47.useMemo(() => ceviri(dil), [dil]);
+  import_react47.useEffect(() => {
     yazSekmeler(sekmeler, aktifId);
   }, [sekmeler, aktifId]);
-  import_react48.useEffect(() => {
+  import_react47.useEffect(() => {
     let iptal = false;
     winApi()?.term.shells().then((l) => {
       if (!iptal)
@@ -49332,7 +49260,7 @@ function App() {
       iptal = true;
     };
   }, []);
-  import_react48.useEffect(() => {
+  import_react47.useEffect(() => {
     if (!shells.length)
       return;
     if (!shells.some((s) => s.id === shell)) {
@@ -49341,7 +49269,7 @@ function App() {
       localStorage.setItem("sakai_shell", ilk);
     }
   }, [shells, shell]);
-  import_react48.useEffect(() => {
+  import_react47.useEffect(() => {
     yaz2("sakai_olaylar", olaylar);
   }, [olaylar]);
   function olay(yazi) {
@@ -49596,7 +49524,7 @@ function App() {
   const T = useThreads(gateway, arsiv, olay);
   const threads = T.threads;
   const threadlerYukle = T.yukle;
-  import_react48.useEffect(() => {
+  import_react47.useEffect(() => {
     let iptal = false;
     async function dene() {
       const ok = await saglik(gateway);
@@ -49610,7 +49538,7 @@ function App() {
       clearInterval(z);
     };
   }, [gateway]);
-  import_react48.useEffect(() => {
+  import_react47.useEffect(() => {
     let iptal = false;
     async function yukle() {
       try {
@@ -49629,12 +49557,12 @@ function App() {
       iptal = true;
     };
   }, [gateway, yenile]);
-  import_react48.useEffect(() => {
+  import_react47.useEffect(() => {
     const root = localStorage.getItem("sakai_klasor");
     if (root)
       appsApi.workspace(gateway, root).catch(() => {});
   }, [gateway]);
-  import_react48.useEffect(() => {
+  import_react47.useEffect(() => {
     if (!ai)
       return;
     let iptal = false;
@@ -49739,7 +49667,7 @@ function App() {
   const etkinModel = model === "auto" || modeller.some((m) => m.ref === model) ? model : "auto";
   const ayar = { model: etkinModel, instructions: SAKAI_BILGI, isim };
   const aktifThread = threads.find((x) => x.id === widgetThreadId) ?? null;
-  const komutlar = import_react48.useMemo(() => {
+  const komutlar = import_react47.useMemo(() => {
     const liste = buildCommands({
       t,
       dil,
@@ -50368,11 +50296,10 @@ function App() {
         aktifId,
         onAktif: sekmeyeGit,
         onKapat: sekmeKapat,
-        onEkle: (tur) => sekmeAc(tur),
+        onYeniSekme: () => sekmeAc("home"),
         onPalette: () => setPaletAcik(true),
         sekmeIkon,
         sekmeBaslik,
-        ekleOgeleri,
         ustBar,
         icerik
       }),

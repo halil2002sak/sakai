@@ -20,7 +20,7 @@ export type Sekme = {
   ad?: string;
 };
 
-export const TEKIL_TURLER: SekmeTuru[] = ["home", "chat", "files", "terminal", "studio", "logs", "settings"];
+export const TEKIL_TURLER: SekmeTuru[] = ["chat", "files", "terminal", "studio", "logs", "settings"];
 
 const ANAHTAR = "sakai_sekmeler_v1";
 
