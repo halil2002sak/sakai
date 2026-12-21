@@ -167,7 +167,7 @@ function enYakin(hedef: number, adaylar: number[], esik: number): number | null 
 }
 
 function izgaraya(deger: number): number {
-  return Math.round(deger / IZGARA) * IZGARA;
+  return Math.round(deger / IZGARA + 1e-9) * IZGARA;
 }
 
 /**
@@ -200,9 +200,9 @@ export function snapKonum(
 }
 
 /**
- * Resize a part with its aspect ratio locked to a fixed standard ratio (1:1, 2:1, 3:2...).
- * Corner handles pick the nearest standard ratio to the raw drag; edges keep the part's
- * own nearest standard ratio. Moving edges still snap to other parts/canvas margins.
+ * Resize a part while keeping its own aspect ratio fixed (clock stays 2:1, area 3:2...).
+ * The dragged edge snaps to other parts / canvas margins first, then to the 8px grid;
+ * the opposite edge stays anchored. Dimensions are derived from the fixed ratio.
  */
 export function boyutla(
   p: { x: number; y: number; w: number; h: number },
@@ -217,34 +217,13 @@ export function boyutla(
   const top0 = p.y;
   const right0 = p.x + p.w;
   const bottom0 = p.y + p.h;
-  let left = left0;
-  let top = top0;
-  let right = right0;
-  let bottom = bottom0;
-  if (yon.includes("w")) left += dx;
-  if (yon.includes("e")) right += dx;
-  if (yon.includes("n")) top += dy;
-  if (yon.includes("s")) bottom += dy;
-
-  const hamW = Math.max(1, right - left);
-  const hamH = Math.max(1, bottom - top);
-  const kose = yon.length === 2;
-  const oran = oranSec(kose ? hamW : p.w, kose ? hamH : p.h);
-  const r = oran.deger;
   const min = MIN_BOYUT[kendisi];
-  const yatay = yon.includes("e") || yon.includes("w");
+  const r = p.w / p.h;
+  const oran = oranSec(p.w, p.h).ad;
+  const yatayKenar = yon.includes("e") || yon.includes("w");
+  const dikeyKenar = yon.includes("n") || yon.includes("s");
+  const kose = yatayKenar && dikeyKenar;
 
-  let w: number;
-  let h: number;
-  if (yatay) {
-    w = kose ? Math.sqrt(hamW * hamH * r) : hamW;
-    h = w / r;
-  } else {
-    h = hamH;
-    w = h * r;
-  }
-
-  // Snap the moving edge to other parts / canvas margins while preserving the ratio.
   const sagAday = [alan.w - KENAR];
   const solAday = [KENAR];
   const altAday = [alan.h - KENAR];
@@ -256,26 +235,45 @@ export function boyutla(
     ustAday.push(o.y, o.y + o.h - 1);
     altAday.push(o.y + 1, o.y + o.h);
   }
-  let snapped = false;
-  if (yatay) {
-    const wAday = yon.includes("e") ? sagAday.map((c) => c - left0) : solAday.map((c) => right0 - c);
-    const sec = enYakin(w, wAday, YAPISMA);
-    if (sec !== null) {
-      w = sec;
+  const wAday = yon.includes("e") ? sagAday.map((c) => c - left0) : solAday.map((c) => right0 - c);
+  const hAday = yon.includes("s") ? altAday.map((c) => c - top0) : ustAday.map((c) => bottom0 - c);
+
+  let surukYatay: boolean;
+  let w: number;
+  let h: number;
+  if (kose) {
+    // Average the relative change on both axes, snapped on the dominant one.
+    const relW = (p.w + (yon.includes("e") ? dx : -dx)) / p.w;
+    const relH = (p.h + (yon.includes("s") ? dy : -dy)) / p.h;
+    const factor = Math.max(0.05, (relW + relH) / 2);
+    surukYatay = Math.abs(relW - 1) >= Math.abs(relH - 1);
+    if (surukYatay) {
+      w = Math.max(1, izgaraya(p.w * factor));
+      const sec = enYakin(w, wAday, YAPISMA);
+      if (sec !== null && sec > 0) w = sec;
       h = w / r;
-      snapped = true;
-    }
-  }
-  if (!snapped && (yon.includes("n") || yon.includes("s"))) {
-    const hAday = yon.includes("s") ? altAday.map((c) => c - top0) : ustAday.map((c) => bottom0 - c);
-    const sec = enYakin(h, hAday, YAPISMA);
-    if (sec !== null) {
-      h = sec;
+    } else {
+      h = Math.max(1, izgaraya(p.h * factor));
+      const sec = enYakin(h, hAday, YAPISMA);
+      if (sec !== null && sec > 0) h = sec;
       w = h * r;
     }
+  } else if (yatayKenar) {
+    surukYatay = true;
+    const ham = Math.max(1, p.w + (yon.includes("e") ? dx : -dx));
+    w = Math.max(1, izgaraya(ham));
+    const sec = enYakin(w, wAday, YAPISMA);
+    if (sec !== null && sec > 0) w = sec;
+    h = w / r;
+  } else {
+    surukYatay = false;
+    const ham = Math.max(1, p.h + (yon.includes("s") ? dy : -dy));
+    h = Math.max(1, izgaraya(ham));
+    const sec = enYakin(h, hAday, YAPISMA);
+    if (sec !== null && sec > 0) h = sec;
+    w = h * r;
   }
 
-  // Clamp to canvas space and minimum size, always keeping the ratio.
   const maxW = Math.max(min.w, yon.includes("w") ? right0 - KENAR : alan.w - KENAR - left0);
   const maxH = Math.max(min.h, yon.includes("n") ? bottom0 - KENAR : alan.h - KENAR - top0);
   const up = Math.max(1, min.w / w, min.h / h);
@@ -287,26 +285,41 @@ export function boyutla(
 
   let wI = Math.max(1, Math.round(w));
   let hI = Math.max(1, Math.round(h));
-  if (yatay) hI = Math.max(1, Math.round(wI / r));
+  if (surukYatay) hI = Math.max(1, Math.round(wI / r));
   else wI = Math.max(1, Math.round(hI * r));
+
   if (wI < min.w || hI < min.h) {
-    const f = Math.max(min.w / wI, min.h / hI);
-    if (yatay) {
-      wI = Math.ceil(wI * f);
-      hI = Math.max(min.h, Math.round(wI / r));
+    if (surukYatay) {
+      wI = Math.max(min.w, wI);
+      hI = Math.round(wI / r);
+      if (hI < min.h) {
+        hI = min.h;
+        wI = Math.max(min.w, Math.round(hI * r));
+      }
     } else {
-      hI = Math.ceil(hI * f);
-      wI = Math.max(min.w, Math.round(hI * r));
+      hI = Math.max(min.h, hI);
+      wI = Math.round(hI * r);
+      if (wI < min.w) {
+        wI = min.w;
+        hI = Math.max(min.h, Math.round(wI / r));
+      }
     }
   }
   if (wI > maxW || hI > maxH) {
-    const f = Math.min(maxW / wI, maxH / hI);
-    if (yatay) {
-      wI = Math.max(min.w, Math.floor(wI * f));
-      hI = Math.max(min.h, Math.round(wI / r));
+    if (surukYatay) {
+      wI = Math.max(1, Math.min(wI, Math.floor(maxW)));
+      hI = Math.max(1, Math.round(wI / r));
+      if (hI > maxH) {
+        hI = Math.max(1, Math.floor(maxH));
+        wI = Math.max(1, Math.round(hI * r));
+      }
     } else {
-      hI = Math.max(min.h, Math.floor(hI * f));
-      wI = Math.max(min.w, Math.round(hI * r));
+      hI = Math.max(1, Math.min(hI, Math.floor(maxH)));
+      wI = Math.max(1, Math.round(hI * r));
+      if (wI > maxW) {
+        wI = Math.max(1, Math.floor(maxW));
+        hI = Math.max(1, Math.round(wI / r));
+      }
     }
   }
 
@@ -314,7 +327,7 @@ export function boyutla(
   let y = yon.includes("n") ? bottom0 - hI : top0;
   x = Math.max(KENAR, Math.min(alan.w - KENAR - wI, x));
   y = Math.max(KENAR, Math.min(alan.h - KENAR - hI, y));
-  return { x: Math.round(x), y: Math.round(y), w: wI, h: hI, oran: oran.ad };
+  return { x: Math.round(x), y: Math.round(y), w: wI, h: hI, oran };
 }
 
 /** Which sides of a part touch another part's border (1px shared edge tolerated). */

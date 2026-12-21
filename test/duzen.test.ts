@@ -147,6 +147,17 @@ describe("boyutla", () => {
     expect(Math.abs(n.w / n.h - 1.5)).toBeLessThan(0.02);
   });
 
+  test("clock resize snaps width to the 8px grid and keeps its 2:1 ratio", () => {
+    const saat = { kind: "saat" as const, x: 100, y: 100, w: 224, h: 112 };
+    const n = boyutla(saat, "se", 20, 10, "saat", [], alan);
+    expect(n.x).toBe(100);
+    expect(n.y).toBe(100);
+    expect(n.w % IZGARA).toBe(0);
+    expect(n.w).toBe(248);
+    expect(n.h).toBe(n.w / 2);
+    expect(n.oran).toBe("2:1");
+  });
+
   test("never shrinks below the minimum and stays inside the canvas", () => {
     const n = boyutla(alanParca, "se", -1000, -1000, "alan", [], alan);
     expect(n.w).toBeGreaterThanOrEqual(MIN_BOYUT.alan.w);

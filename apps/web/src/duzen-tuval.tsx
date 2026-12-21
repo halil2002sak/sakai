@@ -73,6 +73,7 @@ export function DuzenTuvali(props: {
   const [surukte, setSurukte] = useState<ParcaKind | null>(null);
   const [boyutlanan, setBoyutlanan] = useState<ParcaKind | null>(null);
   const [oran, setOran] = useState<string | null>(null);
+  const [secili, setSecili] = useState<ParcaKind | null>(null);
   const [giden, setGiden] = useState<ParcaKind | null>(null);
   const parcalarRef = useRef(parcalar);
   parcalarRef.current = parcalar;
@@ -118,6 +119,7 @@ export function DuzenTuvali(props: {
     e.currentTarget.setPointerCapture(e.pointerId);
     suruk.current = { kind: p.kind, basX: e.clientX, basY: e.clientY, p: { ...p }, tasindi: false };
     setSurukte(p.kind);
+    setSecili(p.kind);
     setMenu(null);
   }
 
@@ -244,13 +246,20 @@ export function DuzenTuvali(props: {
   const menuUst = menu ? Math.max(8, Math.min(menu.y, window.innerHeight - 520)) : 0;
 
   return (
-    <div className="canvas-parcalar relative h-full w-full overflow-hidden" onContextMenu={(e) => sagMenu(e)}>
+    <div
+      className="canvas-parcalar relative h-full w-full overflow-hidden"
+      onContextMenu={(e) => sagMenu(e)}
+      onPointerDown={(e) => {
+        if (e.target === e.currentTarget) setSecili(null);
+      }}
+    >
       {hepsi.map((p, i) => {
         const komsu = komsuluk(p, hepsi);
         const suruluyor = surukte === p.kind;
         const boyutluyor = boyutlanan === p.kind;
         const aktif = suruluyor || boyutluyor;
         const gidiyor = giden === p.kind;
+        const seciliMi = secili === p.kind;
         const baslik = BASLIK_PARCA.includes(p.kind);
         const yerlesim = YERLESIM_KUMESI.includes(p.kind);
         return (
@@ -259,8 +268,8 @@ export function DuzenTuvali(props: {
             className={`canvas-parca group absolute flex cursor-grab touch-none select-none border bg-black-1 active:cursor-grabbing ${
               yerlesim ? "border-dashed" : ""
             } ${gidiyor ? "duzen-gider" : ""} ${
-              aktif
-                ? "z-10 border-accent"
+              aktif || seciliMi
+                ? `z-10 border-accent ${aktif ? "" : "transition-[left,top,width,height,border-radius,border-color] duration-200 ease-out"}`
                 : "border-border transition-[left,top,width,height,border-radius,border-color] duration-200 ease-out"
             }`}
             style={{
@@ -294,7 +303,7 @@ export function DuzenTuvali(props: {
                 <div
                   key={tu.yon}
                   className={`tutamac absolute z-20 size-2 rounded-[2px] border border-accent bg-black-1 transition-opacity duration-150 hover:bg-accent ${tu.sinif} ${
-                    boyutluyor ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                    boyutluyor || seciliMi ? "opacity-100" : "opacity-0 group-hover:opacity-100"
                   }`}
                   onPointerDown={(e) => boyutBas(e, p, tu.yon)}
                   onPointerMove={(e) => boyutGit(e, tu.yon)}

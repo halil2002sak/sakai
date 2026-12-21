@@ -28475,7 +28475,7 @@ function enYakin(hedef, adaylar, esik) {
   return sonuc;
 }
 function izgaraya(deger) {
-  return Math.round(deger / IZGARA) * IZGARA;
+  return Math.round(deger / IZGARA + 0.000000001) * IZGARA;
 }
 function snapKonum(ham, boyut, kendisi, digerleri, alan) {
   const dxAday = [KENAR, alan.w - boyut.w - KENAR];
@@ -28501,34 +28501,12 @@ function boyutla(p, yon, dx, dy, kendisi, digerleri, alan) {
   const top0 = p.y;
   const right0 = p.x + p.w;
   const bottom0 = p.y + p.h;
-  let left = left0;
-  let top = top0;
-  let right = right0;
-  let bottom = bottom0;
-  if (yon.includes("w"))
-    left += dx;
-  if (yon.includes("e"))
-    right += dx;
-  if (yon.includes("n"))
-    top += dy;
-  if (yon.includes("s"))
-    bottom += dy;
-  const hamW = Math.max(1, right - left);
-  const hamH = Math.max(1, bottom - top);
-  const kose = yon.length === 2;
-  const oran = oranSec(kose ? hamW : p.w, kose ? hamH : p.h);
-  const r = oran.deger;
   const min = MIN_BOYUT[kendisi];
-  const yatay = yon.includes("e") || yon.includes("w");
-  let w;
-  let h;
-  if (yatay) {
-    w = kose ? Math.sqrt(hamW * hamH * r) : hamW;
-    h = w / r;
-  } else {
-    h = hamH;
-    w = h * r;
-  }
+  const r = p.w / p.h;
+  const oran = oranSec(p.w, p.h).ad;
+  const yatayKenar = yon.includes("e") || yon.includes("w");
+  const dikeyKenar = yon.includes("n") || yon.includes("s");
+  const kose = yatayKenar && dikeyKenar;
   const sagAday = [alan.w - KENAR];
   const solAday = [KENAR];
   const altAday = [alan.h - KENAR];
@@ -28541,23 +28519,45 @@ function boyutla(p, yon, dx, dy, kendisi, digerleri, alan) {
     ustAday.push(o.y, o.y + o.h - 1);
     altAday.push(o.y + 1, o.y + o.h);
   }
-  let snapped = false;
-  if (yatay) {
-    const wAday = yon.includes("e") ? sagAday.map((c) => c - left0) : solAday.map((c) => right0 - c);
-    const sec = enYakin(w, wAday, YAPISMA);
-    if (sec !== null) {
-      w = sec;
+  const wAday = yon.includes("e") ? sagAday.map((c) => c - left0) : solAday.map((c) => right0 - c);
+  const hAday = yon.includes("s") ? altAday.map((c) => c - top0) : ustAday.map((c) => bottom0 - c);
+  let surukYatay;
+  let w;
+  let h;
+  if (kose) {
+    const relW = (p.w + (yon.includes("e") ? dx : -dx)) / p.w;
+    const relH = (p.h + (yon.includes("s") ? dy : -dy)) / p.h;
+    const factor = Math.max(0.05, (relW + relH) / 2);
+    surukYatay = Math.abs(relW - 1) >= Math.abs(relH - 1);
+    if (surukYatay) {
+      w = Math.max(1, izgaraya(p.w * factor));
+      const sec = enYakin(w, wAday, YAPISMA);
+      if (sec !== null && sec > 0)
+        w = sec;
       h = w / r;
-      snapped = true;
-    }
-  }
-  if (!snapped && (yon.includes("n") || yon.includes("s"))) {
-    const hAday = yon.includes("s") ? altAday.map((c) => c - top0) : ustAday.map((c) => bottom0 - c);
-    const sec = enYakin(h, hAday, YAPISMA);
-    if (sec !== null) {
-      h = sec;
+    } else {
+      h = Math.max(1, izgaraya(p.h * factor));
+      const sec = enYakin(h, hAday, YAPISMA);
+      if (sec !== null && sec > 0)
+        h = sec;
       w = h * r;
     }
+  } else if (yatayKenar) {
+    surukYatay = true;
+    const ham = Math.max(1, p.w + (yon.includes("e") ? dx : -dx));
+    w = Math.max(1, izgaraya(ham));
+    const sec = enYakin(w, wAday, YAPISMA);
+    if (sec !== null && sec > 0)
+      w = sec;
+    h = w / r;
+  } else {
+    surukYatay = false;
+    const ham = Math.max(1, p.h + (yon.includes("s") ? dy : -dy));
+    h = Math.max(1, izgaraya(ham));
+    const sec = enYakin(h, hAday, YAPISMA);
+    if (sec !== null && sec > 0)
+      h = sec;
+    w = h * r;
   }
   const maxW = Math.max(min.w, yon.includes("w") ? right0 - KENAR : alan.w - KENAR - left0);
   const maxH = Math.max(min.h, yon.includes("n") ? bottom0 - KENAR : alan.h - KENAR - top0);
@@ -28569,35 +28569,49 @@ function boyutla(p, yon, dx, dy, kendisi, digerleri, alan) {
   h *= down;
   let wI = Math.max(1, Math.round(w));
   let hI = Math.max(1, Math.round(h));
-  if (yatay)
+  if (surukYatay)
     hI = Math.max(1, Math.round(wI / r));
   else
     wI = Math.max(1, Math.round(hI * r));
   if (wI < min.w || hI < min.h) {
-    const f = Math.max(min.w / wI, min.h / hI);
-    if (yatay) {
-      wI = Math.ceil(wI * f);
-      hI = Math.max(min.h, Math.round(wI / r));
+    if (surukYatay) {
+      wI = Math.max(min.w, wI);
+      hI = Math.round(wI / r);
+      if (hI < min.h) {
+        hI = min.h;
+        wI = Math.max(min.w, Math.round(hI * r));
+      }
     } else {
-      hI = Math.ceil(hI * f);
-      wI = Math.max(min.w, Math.round(hI * r));
+      hI = Math.max(min.h, hI);
+      wI = Math.round(hI * r);
+      if (wI < min.w) {
+        wI = min.w;
+        hI = Math.max(min.h, Math.round(wI / r));
+      }
     }
   }
   if (wI > maxW || hI > maxH) {
-    const f = Math.min(maxW / wI, maxH / hI);
-    if (yatay) {
-      wI = Math.max(min.w, Math.floor(wI * f));
-      hI = Math.max(min.h, Math.round(wI / r));
+    if (surukYatay) {
+      wI = Math.max(1, Math.min(wI, Math.floor(maxW)));
+      hI = Math.max(1, Math.round(wI / r));
+      if (hI > maxH) {
+        hI = Math.max(1, Math.floor(maxH));
+        wI = Math.max(1, Math.round(hI * r));
+      }
     } else {
-      hI = Math.max(min.h, Math.floor(hI * f));
-      wI = Math.max(min.w, Math.round(hI * r));
+      hI = Math.max(1, Math.min(hI, Math.floor(maxH)));
+      wI = Math.max(1, Math.round(hI * r));
+      if (wI > maxW) {
+        wI = Math.max(1, Math.floor(maxW));
+        hI = Math.max(1, Math.round(wI / r));
+      }
     }
   }
   let x = yon.includes("w") ? right0 - wI : left0;
   let y = yon.includes("n") ? bottom0 - hI : top0;
   x = Math.max(KENAR, Math.min(alan.w - KENAR - wI, x));
   y = Math.max(KENAR, Math.min(alan.h - KENAR - hI, y));
-  return { x: Math.round(x), y: Math.round(y), w: wI, h: hI, oran: oran.ad };
+  return { x: Math.round(x), y: Math.round(y), w: wI, h: hI, oran };
 }
 function komsuluk(p, hepsi) {
   const k = {};
@@ -28676,6 +28690,7 @@ function DuzenTuvali(props) {
   const [surukte, setSurukte] = import_react13.useState(null);
   const [boyutlanan, setBoyutlanan] = import_react13.useState(null);
   const [oran, setOran] = import_react13.useState(null);
+  const [secili, setSecili] = import_react13.useState(null);
   const [giden, setGiden] = import_react13.useState(null);
   const parcalarRef = import_react13.useRef(parcalar);
   parcalarRef.current = parcalar;
@@ -28721,6 +28736,7 @@ function DuzenTuvali(props) {
     e.currentTarget.setPointerCapture(e.pointerId);
     suruk.current = { kind: p.kind, basX: e.clientX, basY: e.clientY, p: { ...p }, tasindi: false };
     setSurukte(p.kind);
+    setSecili(p.kind);
     setMenu(null);
   }
   function git(e) {
@@ -28830,6 +28846,10 @@ function DuzenTuvali(props) {
   return /* @__PURE__ */ jsx_runtime11.jsxs("div", {
     className: "canvas-parcalar relative h-full w-full overflow-hidden",
     onContextMenu: (e) => sagMenu(e),
+    onPointerDown: (e) => {
+      if (e.target === e.currentTarget)
+        setSecili(null);
+    },
     children: [
       hepsi.map((p, i) => {
         const komsu = komsuluk(p, hepsi);
@@ -28837,10 +28857,11 @@ function DuzenTuvali(props) {
         const boyutluyor = boyutlanan === p.kind;
         const aktif = suruluyor || boyutluyor;
         const gidiyor = giden === p.kind;
+        const seciliMi = secili === p.kind;
         const baslik = BASLIK_PARCA.includes(p.kind);
         const yerlesim = YERLESIM_KUMESI.includes(p.kind);
         return /* @__PURE__ */ jsx_runtime11.jsxs("div", {
-          className: `canvas-parca group absolute flex cursor-grab touch-none select-none border bg-black-1 active:cursor-grabbing ${yerlesim ? "border-dashed" : ""} ${gidiyor ? "duzen-gider" : ""} ${aktif ? "z-10 border-accent" : "border-border transition-[left,top,width,height,border-radius,border-color] duration-200 ease-out"}`,
+          className: `canvas-parca group absolute flex cursor-grab touch-none select-none border bg-black-1 active:cursor-grabbing ${yerlesim ? "border-dashed" : ""} ${gidiyor ? "duzen-gider" : ""} ${aktif || seciliMi ? `z-10 border-accent ${aktif ? "" : "transition-[left,top,width,height,border-radius,border-color] duration-200 ease-out"}` : "border-border transition-[left,top,width,height,border-radius,border-color] duration-200 ease-out"}`,
           style: {
             left: p.x,
             top: p.y,
@@ -28864,7 +28885,7 @@ function DuzenTuvali(props) {
               children: oran
             }),
             !gidiyor && TUTAMACLAR.map((tu) => /* @__PURE__ */ jsx_runtime11.jsx("div", {
-              className: `tutamac absolute z-20 size-2 rounded-[2px] border border-accent bg-black-1 transition-opacity duration-150 hover:bg-accent ${tu.sinif} ${boyutluyor ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`,
+              className: `tutamac absolute z-20 size-2 rounded-[2px] border border-accent bg-black-1 transition-opacity duration-150 hover:bg-accent ${tu.sinif} ${boyutluyor || seciliMi ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`,
               onPointerDown: (e) => boyutBas(e, p, tu.yon),
               onPointerMove: (e) => boyutGit(e, tu.yon),
               onPointerUp: boyutBitir,
