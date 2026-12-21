@@ -824,7 +824,7 @@ export function ChatPane(props: {
         <div className="m-auto flex w-full max-w-[720px] flex-col items-center gap-5 self-center px-6 py-10">
           <div className="flex flex-col items-center gap-2.5 text-center">
             <span className="text-faint">
-              <Wordmark width={104} />
+              <Wordmark width={92} />
             </span>
             <Text as="p" size="xs" tone="faint" className="max-w-[360px] leading-relaxed">
               {t("chat.emptyHint")}

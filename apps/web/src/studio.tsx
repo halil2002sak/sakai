@@ -16,6 +16,8 @@ import {
   LayersIcon,
   MinusIcon,
   MousePointer2Icon,
+  PanelLeftIcon,
+  PanelRightIcon,
   PenToolIcon,
   RedoIcon,
   ScanIcon,
@@ -252,6 +254,8 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
   const [ustHedef, setUstHedef] = useState<HTMLElement | null>(null);
   const [solHedef, setSolHedef] = useState<HTMLElement | null>(null);
   const [sagHedef, setSagHedef] = useState<HTMLElement | null>(null);
+  const [katmanAcik, setKatmanAcik] = useState(false);
+  const [ozellikAcik, setOzellikAcik] = useState(true);
 
   useEffect(() => {
     const goster = aktif !== false;
@@ -743,6 +747,27 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     <ScanIcon size="sm" />
   </IconButton>
   <span className="flex-1" />
+  <IconButton
+    label={t("studio.layers")}
+    size="sm"
+    variant={katmanAcik ? "secondary" : "ghost"}
+    aria-pressed={katmanAcik}
+    className="size-7 shrink-0"
+    onClick={() => setKatmanAcik((v) => !v)}
+  >
+    <PanelLeftIcon size="sm" />
+  </IconButton>
+  <IconButton
+    label={t("studio.properties")}
+    size="sm"
+    variant={ozellikAcik ? "secondary" : "ghost"}
+    aria-pressed={ozellikAcik}
+    className="size-7 shrink-0"
+    onClick={() => setOzellikAcik((v) => !v)}
+  >
+    <PanelRightIcon size="sm" />
+  </IconButton>
+  <Separator orientation="vertical" className="mx-0.5 h-4" />
   <Button variant="ghost" size="sm" className="h-6 shrink-0 gap-1 px-2 text-[11px] text-muted hover:text-text" onClick={exportSvg}>
     <DownloadIcon size="sm" />
     <span>SVG</span>
@@ -1040,9 +1065,17 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
       {ustHedef && createPortal(aracCubugu, ustHedef)}
       {gomulu ? (
         <div className="flex min-h-0 min-w-0 flex-1">
-          <aside className="flex w-[248px] shrink-0 flex-col overflow-hidden border-r border-border bg-surface">{studioSol}</aside>
+          {katmanAcik && (
+            <aside className="flex w-[248px] shrink-0 flex-col overflow-hidden border-r border-border bg-surface">
+              {studioSol}
+            </aside>
+          )}
           {tuval}
-          <aside className="flex w-[272px] shrink-0 flex-col overflow-hidden border-l border-border bg-surface">{studioSag}</aside>
+          {ozellikAcik && (
+            <aside className="flex w-[272px] shrink-0 flex-col overflow-hidden border-l border-border bg-surface">
+              {studioSag}
+            </aside>
+          )}
         </div>
       ) : (
         <div className="flex min-h-0 min-w-0 flex-1">

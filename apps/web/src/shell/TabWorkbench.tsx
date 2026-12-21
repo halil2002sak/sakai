@@ -63,7 +63,7 @@ export function TabWorkbench(props: {
           title={t("shell.commands")}
           className="flex shrink-0 items-center rounded-md px-1.5 py-1.5 text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]"
         >
-          <Wordmark width={84} />
+          <Wordmark width={66} />
         </button>
 
         <div className="sekme-serit flex min-w-0 flex-1 items-end gap-0.5 self-stretch overflow-x-auto pt-2">

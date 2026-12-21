@@ -35574,7 +35574,7 @@ function ChatPane(props) {
               /* @__PURE__ */ jsx_runtime20.jsx("span", {
                 className: "text-faint",
                 children: /* @__PURE__ */ jsx_runtime20.jsx(Wordmark, {
-                  width: 104
+                  width: 92
                 })
               }),
               /* @__PURE__ */ jsx_runtime20.jsx(Text2, {
@@ -36727,6 +36727,8 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
   const [ustHedef, setUstHedef] = import_react31.useState(null);
   const [solHedef, setSolHedef] = import_react31.useState(null);
   const [sagHedef, setSagHedef] = import_react31.useState(null);
+  const [katmanAcik, setKatmanAcik] = import_react31.useState(false);
+  const [ozellikAcik, setOzellikAcik] = import_react31.useState(true);
   import_react31.useEffect(() => {
     const goster = aktif !== false;
     setUstHedef(goster ? document.getElementById("sakai-studio-ust") : null);
@@ -37273,6 +37275,32 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
       /* @__PURE__ */ jsx_runtime25.jsx("span", {
         className: "flex-1"
       }),
+      /* @__PURE__ */ jsx_runtime25.jsx(IconButton, {
+        label: t("studio.layers"),
+        size: "sm",
+        variant: katmanAcik ? "secondary" : "ghost",
+        "aria-pressed": katmanAcik,
+        className: "size-7 shrink-0",
+        onClick: () => setKatmanAcik((v) => !v),
+        children: /* @__PURE__ */ jsx_runtime25.jsx(PanelLeftIcon, {
+          size: "sm"
+        })
+      }),
+      /* @__PURE__ */ jsx_runtime25.jsx(IconButton, {
+        label: t("studio.properties"),
+        size: "sm",
+        variant: ozellikAcik ? "secondary" : "ghost",
+        "aria-pressed": ozellikAcik,
+        className: "size-7 shrink-0",
+        onClick: () => setOzellikAcik((v) => !v),
+        children: /* @__PURE__ */ jsx_runtime25.jsx(PanelRightIcon, {
+          size: "sm"
+        })
+      }),
+      /* @__PURE__ */ jsx_runtime25.jsx(Separator, {
+        orientation: "vertical",
+        className: "mx-0.5 h-4"
+      }),
       /* @__PURE__ */ jsx_runtime25.jsxs(Button, {
         variant: "ghost",
         size: "sm",
@@ -37728,12 +37756,12 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
       gomulu ? /* @__PURE__ */ jsx_runtime25.jsxs("div", {
         className: "flex min-h-0 min-w-0 flex-1",
         children: [
-          /* @__PURE__ */ jsx_runtime25.jsx("aside", {
+          katmanAcik && /* @__PURE__ */ jsx_runtime25.jsx("aside", {
             className: "flex w-[248px] shrink-0 flex-col overflow-hidden border-r border-border bg-surface",
             children: studioSol
           }),
           tuval,
-          /* @__PURE__ */ jsx_runtime25.jsx("aside", {
+          ozellikAcik && /* @__PURE__ */ jsx_runtime25.jsx("aside", {
             className: "flex w-[272px] shrink-0 flex-col overflow-hidden border-l border-border bg-surface",
             children: studioSag
           })
@@ -38364,7 +38392,7 @@ function TabWorkbench(props) {
             title: t("shell.commands"),
             className: "flex shrink-0 items-center rounded-md px-1.5 py-1.5 text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]",
             children: /* @__PURE__ */ jsx_runtime28.jsx(Wordmark, {
-              width: 84
+              width: 66
             })
           }),
           /* @__PURE__ */ jsx_runtime28.jsxs("div", {
@@ -50101,7 +50129,7 @@ function App() {
                   children: /* @__PURE__ */ jsx_runtime34.jsx("span", {
                     className: "text-faint",
                     children: /* @__PURE__ */ jsx_runtime34.jsx(Wordmark, {
-                      width: 124
+                      width: 108
                     })
                   })
                 }),
