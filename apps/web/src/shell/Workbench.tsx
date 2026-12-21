@@ -67,6 +67,7 @@ export function Workbench(props: {
   onSolAcik: () => void;
   onSagAcik: () => void;
   icerik: ReactNode;
+  altVar?: boolean;
   altAcik: boolean;
   altBaslik: string;
   altEylemler?: ReactNode;
@@ -111,7 +112,6 @@ export function Workbench(props: {
   }
 
   const uygulamalar = props.ai ? UYGULAMALAR : UYGULAMALAR.filter((u) => u.id !== "chat" && u.id !== "logs");
-  const panelDugme = `size-7 rounded-md ${""}`;
 
   function sagRayDugme(etiket: string, ikon: ReactNode, onClick: () => void, secili = false) {
     return (
@@ -171,16 +171,18 @@ export function Workbench(props: {
           >
             <PanelLeftIcon size="sm" />
           </IconButton>
-          <IconButton
-            label={t("shell.toggleBottom")}
-            size="sm"
-            variant="ghost"
-            aria-pressed={props.altAcik}
-            className={`size-7 rounded-md ${props.altAcik ? "bg-surface-2 text-text" : ""}`}
-            onClick={props.onAltAcik}
-          >
-            <PanelBottomIcon size="sm" />
-          </IconButton>
+          {props.altVar !== false && (
+            <IconButton
+              label={t("shell.toggleBottom")}
+              size="sm"
+              variant="ghost"
+              aria-pressed={props.altAcik}
+              className={`size-7 rounded-md ${props.altAcik ? "bg-surface-2 text-text" : ""}`}
+              onClick={props.onAltAcik}
+            >
+              <PanelBottomIcon size="sm" />
+            </IconButton>
+          )}
           <IconButton
             label={t("shell.toggleRight")}
             size="sm"
@@ -230,7 +232,7 @@ export function Workbench(props: {
           <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">{props.icerik}</main>
 
           {/* alt panel (orn. terminal): sadece orta alanin altinda, yan panelleri etkilemez */}
-          {props.altAcik && (
+          {props.altVar !== false && props.altAcik && (
             <div
               className="group relative h-1 shrink-0 cursor-row-resize"
               onPointerDown={altBas}
@@ -242,7 +244,7 @@ export function Workbench(props: {
             </div>
           )}
           <section
-            className={`${props.altAcik ? "flex" : "hidden"} shrink-0 flex-col overflow-hidden border-t border-border bg-bg`}
+            className={`${props.altVar !== false && props.altAcik ? "flex" : "hidden"} shrink-0 flex-col overflow-hidden border-t border-border bg-bg`}
             style={{ height: altYuk }}
           >
             <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border bg-surface px-3">
@@ -275,7 +277,8 @@ export function Workbench(props: {
         {/* sag arac rayi */}
         <nav className="flex w-12 shrink-0 flex-col items-center gap-1 border-l border-border bg-surface py-2">
           {sagRayDugme(t("shell.commands"), <CommandIcon size="sm" />, props.onPalette)}
-          {sagRayDugme(t("shell.toggleBottom"), <PanelBottomIcon size="sm" />, props.onAltAcik, props.altAcik)}
+          {props.altVar !== false &&
+            sagRayDugme(t("shell.toggleBottom"), <PanelBottomIcon size="sm" />, props.onAltAcik, props.altAcik)}
           {props.ai && sagRayDugme(t("cmd.newChat"), <PlusIcon size="sm" />, props.onYeniSohbet)}
           <span
             className="mt-auto grid size-8 place-items-center"

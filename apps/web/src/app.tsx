@@ -975,15 +975,7 @@ export function App() {
     altEylemler = <div id="sakai-alt-eylem" className="flex items-center gap-1.5" />;
     altIcerik = <div id="sakai-alt-slot" className="flex min-h-0 flex-1 flex-col overflow-hidden" />;
   } else if (gosterilen === "studio") {
-    altBaslik = t("shell.document");
-    altIcerik = (
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
-        <InfoSatir etiket={t("studio.name")} deger={studioDoc.name} />
-        <InfoSatir etiket={t("studio.width")} deger={`${studioDoc.width} px`} />
-        <InfoSatir etiket={t("studio.height")} deger={`${studioDoc.height} px`} />
-        <InfoSatir etiket={t("studio.layers")} deger={studioDoc.elements.length} />
-      </div>
-    );
+    altIcerik = null;
   } else if (gosterilen === "browser") {
     altBaslik = t("shell.page");
     altIcerik = (
@@ -1040,12 +1032,7 @@ export function App() {
     );
   } else if (gosterilen === "studio") {
     durumSol = <span>{t("tab.studio")}</span>;
-    durumSag = (
-      <>
-        <span>SVG</span>
-        <span>PNG</span>
-      </>
-    );
+    durumSag = <span>{studioDoc.width} × {studioDoc.height}</span>;
   } else if (gosterilen === "browser") {
     durumSol = <span className="truncate">{tarayiciHost || t("browser.emptyTitle")}</span>;
     durumSag = (
@@ -1095,7 +1082,8 @@ export function App() {
         onSolAcik={() => yanDegistir(gosterilen, "sol")}
         onSagAcik={() => yanDegistir(gosterilen, "sag")}
         icerik={icerik}
-        altAcik={altAcik}
+        altVar={gosterilen !== "studio"}
+        altAcik={gosterilen !== "studio" && altAcik}
         altBaslik={altBaslik}
         altEylemler={altEylemler}
         altIcerik={altIcerik}

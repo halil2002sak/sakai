@@ -213,7 +213,7 @@ function RenkSecici(props: {
       <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
         {etiket}
       </Text>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="grid grid-cols-8 gap-1.5">
         {STUDIO_PALET.map((renk) => {
           const yok = renk === "transparent";
           const secili = deger === renk || (yok && (!deger || deger === "transparent"));
@@ -734,71 +734,67 @@ export function StudioView({ gateway, t, solAcik, sagAcik }: { gateway: string; 
   );
 
   const studioSol = (
-    <div className="flex h-full min-h-0 min-w-0 flex-1 overflow-hidden bg-surface">
-  {/* arac rayi */}
-  <div className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-border bg-surface py-2">
-    {aracDugmeleri.map((d) => (
-      <IconButton
-        key={d.a}
-        label={d.etiket}
-        size="md"
-        variant={arac === d.a ? "secondary" : "ghost"}
-        aria-pressed={arac === d.a}
-        onClick={() => setArac(d.a)}
-      >
-        {d.ikon}
-      </IconButton>
-    ))}
-  </div>
-
-  {/* katmanlar */}
-  <aside className="flex min-w-0 flex-1 flex-col bg-surface">
-    <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-border px-3">
-      <LayersIcon size="xs" className="text-faint" />
-      <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
-        {t("studio.layers")}
-      </Text>
-      <Text as="span" size="2xs" font="mono" tone="faint" className="ml-auto tabular-nums">
-        {doc.elements.length}
-      </Text>
-    </div>
-    <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1.5">
-      {doc.elements.length === 0 && (
-        <Text as="span" size="xs" tone="faint" className="px-1.5 py-2">
-          {t("studio.empty")}
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface">
+      <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-border px-3">
+        <LayersIcon size="xs" className="text-faint" />
+        <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+          {t("studio.layers")}
         </Text>
-      )}
-      {[...doc.elements].reverse().map((e) => {
-        const sec = e.id === seciliId;
-        const ikon =
-          e.type === "rect" ? (
-            <SquareIcon size="xs" />
-          ) : e.type === "ellipse" ? (
-            <CircleIcon size="xs" />
-          ) : e.type === "line" ? (
-            <MinusIcon size="xs" />
-          ) : e.type === "text" ? (
-            <TypeIcon size="xs" />
-          ) : (
-            <PenToolIcon size="xs" />
-          );
-        return (
-          <button
-            key={e.id}
-            type="button"
-            className={cn(
-              "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
-              sec ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text",
-            )}
-            onClick={() => setSeciliId(e.id)}
+        <Text as="span" size="2xs" font="mono" tone="faint" className="ml-auto tabular-nums">
+          {doc.elements.length}
+        </Text>
+      </div>
+      <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1.5">
+        {aracDugmeleri.map((d) => (
+          <IconButton
+            key={d.a}
+            label={d.etiket}
+            size="sm"
+            variant={arac === d.a ? "secondary" : "ghost"}
+            aria-pressed={arac === d.a}
+            className="size-7 shrink-0"
+            onClick={() => setArac(d.a)}
           >
-            <span className="grid size-4 shrink-0 place-items-center text-faint">{ikon}</span>
-            <span className="min-w-0 flex-1 truncate">{ogeEtiket(e)}</span>
-          </button>
-        );
-      })}
-    </div>
-  </aside>
+            {d.ikon}
+          </IconButton>
+        ))}
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1.5">
+        {doc.elements.length === 0 && (
+          <Text as="span" size="xs" tone="faint" className="px-2 py-2.5">
+            {t("studio.empty")}
+          </Text>
+        )}
+        {[...doc.elements].reverse().map((e) => {
+          const sec = e.id === seciliId;
+          const ikon =
+            e.type === "rect" ? (
+              <SquareIcon size="xs" />
+            ) : e.type === "ellipse" ? (
+              <CircleIcon size="xs" />
+            ) : e.type === "line" ? (
+              <MinusIcon size="xs" />
+            ) : e.type === "text" ? (
+              <TypeIcon size="xs" />
+            ) : (
+              <PenToolIcon size="xs" />
+            );
+          return (
+            <button
+              key={e.id}
+              type="button"
+              className={cn(
+                "flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-[12px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
+                sec ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text",
+              )}
+              onClick={() => setSeciliId(e.id)}
+            >
+              <span className="grid size-4 shrink-0 place-items-center text-faint">{ikon}</span>
+              <span className="min-w-0 flex-1 truncate">{ogeEtiket(e)}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 
@@ -951,11 +947,10 @@ export function StudioView({ gateway, t, solAcik, sagAcik }: { gateway: string; 
           </div>
         </div>
         <RenkSecici etiket={t("studio.background")} deger={doc.background} onChange={(v) => studioYaz({ ...doc, background: v === "transparent" ? "var(--color-white-2)" : v })} />
-        <Separator />
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
-          className="justify-start gap-1.5 text-red-3 hover:bg-red-1/20 hover:text-red-3"
+          className="h-7 justify-start gap-1.5 px-1.5 text-[11px] text-red-3 hover:bg-red-1/20 hover:text-red-3"
           onClick={() => {
             histKaydet(studioAl());
             studioYaz({ ...studioAl(), elements: [] });
@@ -965,9 +960,6 @@ export function StudioView({ gateway, t, solAcik, sagAcik }: { gateway: string; 
           <TrashIcon size="sm" />
           <span>{t("studio.clear")}</span>
         </Button>
-        <Text as="p" size="2xs" tone="faint" className="leading-relaxed">
-          {t("studio.aiHint")}
-        </Text>
       </div>
     )}
   </aside>
