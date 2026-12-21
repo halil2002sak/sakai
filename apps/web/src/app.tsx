@@ -661,33 +661,7 @@ export function App() {
     );
   }
 
-  return (
-    <>
-      <Workbench
-        t={t}
-        panolar={panolar}
-        duzenleme={duzenleme}
-        seciliId={seciliPanel}
-        ekleOgeleri={ekleOgeleri}
-        panelBaslik={panelBaslik}
-        panelIkon={panelIkon}
-        panelIcerik={panelIcerik}
-        onPanolar={(next) => setPanolar(next)}
-        onDuzenleme={setDuzenleme}
-        onSecili={setSeciliPanel}
-        onEkle={(k) => panelAc(k)}
-      />
-      <InfoDialog
-        open={infoAcik}
-        onClose={() => setInfoAcik(false)}
-        gateway={gateway}
-        version={SURUM}
-        t={t}
-      />
-      <ConfirmDialog onay={onay} onClose={() => setOnay(null)} t={t} />
-      <Palette open={paletAcik} onClose={() => setPaletAcik(false)} commands={komutlar} t={t} />
-    </>
-  );
+  return <div className="h-screen w-screen cursor-default overflow-hidden bg-black-1 [-webkit-app-region:drag]" />;
 }
 
 const kok = document.getElementById("kok");
