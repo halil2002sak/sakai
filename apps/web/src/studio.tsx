@@ -42,6 +42,7 @@ import {
   type StudioFont,
   type StudioOge,
 } from "./studio-state";
+import { booleanHesapla, type BooleanIslem } from "./studio-boolean";
 
 type Arac = "select" | "rect" | "ellipse" | "line" | "text" | "pen";
 
@@ -192,8 +193,8 @@ function OgeSvg({ e }: { e: StudioOge }) {
         transform={`translate(${e.x ?? 0} ${e.y ?? 0})`}
         d={e.d ?? ""}
         fill={dolgu}
-        stroke={e.stroke && e.stroke !== "transparent" ? e.stroke : "var(--color-black-2)"}
-        strokeWidth={sw || 3}
+        stroke={cizgi}
+        strokeWidth={sw}
         strokeLinecap="round"
         strokeLinejoin="round"
         opacity={op}
@@ -333,17 +334,46 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
   const stageRef = useRef<HTMLDivElement | null>(null);
   const basDocRef = useRef<StudioDoc | null>(null);
   const suruklemeRef = useRef<
-    | { tip: "tasima"; id: string; bas: { x: number; y: number }; oge: StudioOge }
+    | { tip: "tasima"; idler: string[]; bas: { x: number; y: number }; ogeler: StudioOge[] }
     | { tip: "cizim"; id: string; arac: "rect" | "ellipse" | "line"; bas: { x: number; y: number } }
     | { tip: "boyut"; id: string; kol: string; bas: { x: number; y: number }; oge: StudioOge }
     | { tip: "kalem"; id: string; noktalar: [number, number][] }
+    | { tip: "marquee"; bas: { x: number; y: number }; ekle: boolean }
     | null
   >(null);
+  const [ekstraSecili, setEkstraSecili] = useState<string[]>([]);
+  const [marquee, setMarquee] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
   const seciliIdRef = useRef(seciliId);
   seciliIdRef.current = seciliId;
 
+  const seciliIdler = useMemo(() => {
+    const ids = seciliId ? [seciliId, ...ekstraSecili] : [];
+    return [...new Set(ids)].filter((id) => doc.elements.some((e) => e.id === id));
+  }, [seciliId, ekstraSecili, doc.elements]);
+  const seciliIdlerRef = useRef(seciliIdler);
+  seciliIdlerRef.current = seciliIdler;
+
   const secili = useMemo(() => doc.elements.find((e) => e.id === seciliId) ?? null, [doc, seciliId]);
   const kutu = secili ? ogeKutu(secili) : null;
+  const seciliKutular = useMemo(
+    () =>
+      seciliIdler
+        .map((id) => {
+          const el = doc.elements.find((e) => e.id === id);
+          const k = el ? ogeKutu(el) : null;
+          return k ? { id, k } : null;
+        })
+        .filter((x): x is { id: string; k: { x: number; y: number; w: number; h: number } } => Boolean(x)),
+    [seciliIdler, doc.elements],
+  );
+
+  function secimAyarla(ids: string[], birincil?: string | null) {
+    const benzersiz = [...new Set(ids)];
+    const aktif =
+      birincil === null ? null : birincil !== undefined ? birincil : (benzersiz[benzersiz.length - 1] ?? null);
+    setSeciliId(aktif);
+    setEkstraSecili(benzersiz.filter((id) => id !== aktif));
+  }
 
   const histYenile = useCallback(() => setHistVer((v) => v + 1), []);
 
@@ -383,13 +413,26 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     histKaydet(once);
     studioYaz({ ...once, elements: once.elements.filter((e) => e.id !== id) });
     setSeciliId((s) => (s === id ? null : s));
+    setEkstraSecili((l) => l.filter((x) => x !== id));
+  }, [histKaydet]);
+
+  const secimSil = useCallback(() => {
+    const ids = seciliIdlerRef.current;
+    if (!ids.length) return;
+    const once = studioAl();
+    histKaydet(once);
+    studioYaz({ ...once, elements: once.elements.filter((e) => !ids.includes(e.id)) });
+    secimAyarla([]);
   }, [histKaydet]);
 
   const cogalt = useCallback(() => {
+    const ids = seciliIdlerRef.current;
+    if (!ids.length) return;
     const once = studioAl();
-    const kaynak = once.elements.find((e) => e.id === seciliIdRef.current);
-    if (!kaynak) return;
-    const kopya: StudioOge = {
+    const kaynaklar = once.elements.filter((e) => ids.includes(e.id));
+    if (!kaynaklar.length) return;
+    histKaydet(once);
+    const kopyalar: StudioOge[] = kaynaklar.map((kaynak) => ({
       ...kaynak,
       id: studioYeniId(),
       x: (kaynak.x ?? 0) + 24,
@@ -399,11 +442,31 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
       x2: kaynak.x2 !== undefined ? kaynak.x2 + 24 : undefined,
       y2: kaynak.y2 !== undefined ? kaynak.y2 + 24 : undefined,
       name: undefined,
-    };
-    histKaydet(once);
-    studioYaz({ ...once, elements: [...once.elements, kopya] });
-    setSeciliId(kopya.id);
+    }));
+    studioYaz({ ...once, elements: [...once.elements, ...kopyalar] });
+    const son = kopyalar[kopyalar.length - 1];
+    if (son) {
+      setSeciliId(son.id);
+      setEkstraSecili(kopyalar.slice(0, -1).map((k) => k.id));
+    }
   }, [histKaydet]);
+
+  const booleanUygula = useCallback(
+    async (islem: BooleanIslem) => {
+      const ids = seciliIdlerRef.current;
+      if (ids.length < 2) return;
+      const once = studioAl();
+      const secilenler = once.elements.filter((e) => ids.includes(e.id));
+      const sonuc = await booleanHesapla(secilenler, islem);
+      if (!sonuc) return;
+      const guncel = studioAl();
+      histKaydet(guncel);
+      studioYaz({ ...guncel, elements: [...guncel.elements.filter((e) => !ids.includes(e.id)), sonuc] });
+      setSeciliId(sonuc.id);
+      setEkstraSecili([]);
+    },
+    [histKaydet],
+  );
 
   const katmanTasi = useCallback((yon: 1 | -1) => {
     const id = seciliIdRef.current;
@@ -482,7 +545,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     const hedef = e.target as Element;
     const tutam = hedef.closest("[data-handle]")?.getAttribute("data-handle");
     if (arac === "select") {
-      if (tutam && secili && kutu) {
+      if (tutam && secili && kutu && seciliIdler.length === 1) {
         basDocRef.current = studioAl();
         suruklemeRef.current = { tip: "boyut", id: secili.id, kol: tutam, bas: p, oge: secili };
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -492,12 +555,28 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
       if (elId) {
         const oge = doc.elements.find((x) => x.id === elId);
         if (!oge) return;
-        setSeciliId(elId);
+        if (e.shiftKey) {
+          const varMi = seciliIdler.includes(elId);
+          const yeni = varMi ? seciliIdler.filter((x) => x !== elId) : [...seciliIdler, elId];
+          secimAyarla(yeni, varMi ? (yeni[yeni.length - 1] ?? null) : elId);
+          return;
+        }
+        let idler: string[];
+        if (seciliIdler.includes(elId)) idler = seciliIdler;
+        else {
+          secimAyarla([elId]);
+          idler = [elId];
+        }
+        const secilenler = doc.elements.filter((x) => idler.includes(x.id));
         basDocRef.current = studioAl();
-        suruklemeRef.current = { tip: "tasima", id: elId, bas: p, oge };
+        suruklemeRef.current = { tip: "tasima", idler, bas: p, ogeler: secilenler };
         e.currentTarget.setPointerCapture(e.pointerId);
       } else {
-        setSeciliId(null);
+        if (!e.shiftKey) secimAyarla([]);
+        basDocRef.current = studioAl();
+        suruklemeRef.current = { tip: "marquee", bas: p, ekle: e.shiftKey };
+        setMarquee({ x1: p.x, y1: p.y, x2: p.x, y2: p.y });
+        e.currentTarget.setPointerCapture(e.pointerId);
       }
       return;
     }
@@ -506,7 +585,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
       if (!oge) return;
       histKaydet(studioAl());
       studioYaz({ ...studioAl(), elements: [...studioAl().elements, oge] });
-      setSeciliId(oge.id);
+      secimAyarla([oge.id]);
       setArac("select");
       metinOdakla();
       return;
@@ -516,7 +595,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     basDocRef.current = studioAl();
     histKaydet(basDocRef.current);
     studioYaz({ ...studioAl(), elements: [...studioAl().elements, oge] });
-    setSeciliId(oge.id);
+    secimAyarla([oge.id]);
     if (arac === "pen") {
       suruklemeRef.current = { tip: "kalem", id: oge.id, noktalar: [[p.x, p.y]] };
     } else {
@@ -534,14 +613,23 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     if (s.tip === "tasima") {
       const dx = p.x - s.bas.x;
       const dy = p.y - s.bas.y;
-      const o = s.oge;
-      const yama: Partial<StudioOge> =
-        o.type === "line"
-          ? { x1: (o.x1 ?? 0) + dx, y1: (o.y1 ?? 0) + dy, x2: (o.x2 ?? 0) + dx, y2: (o.y2 ?? 0) + dy }
-          : o.type === "path"
-            ? { x: (o.x ?? 0) + dx, y: (o.y ?? 0) + dy }
-            : { x: (o.x ?? 0) + dx, y: (o.y ?? 0) + dy };
-      studioYaz({ ...cur, elements: cur.elements.map((x) => (x.id === s.id ? { ...x, ...yama } : x)) });
+      const harita = new Map(s.ogeler.map((o) => [o.id, o]));
+      studioYaz({
+        ...cur,
+        elements: cur.elements.map((x) => {
+          const o = harita.get(x.id);
+          if (!o) return x;
+          const yama: Partial<StudioOge> =
+            o.type === "line"
+              ? { x1: (o.x1 ?? 0) + dx, y1: (o.y1 ?? 0) + dy, x2: (o.x2 ?? 0) + dx, y2: (o.y2 ?? 0) + dy }
+              : { x: (o.x ?? 0) + dx, y: (o.y ?? 0) + dy };
+          return { ...x, ...yama };
+        }),
+      });
+      return;
+    }
+    if (s.tip === "marquee") {
+      setMarquee({ x1: s.bas.x, y1: s.bas.y, x2: p.x, y2: p.y });
       return;
     }
     if (s.tip === "cizim") {
@@ -598,17 +686,36 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     }
     if (!s) return;
     const cur = studioAl();
+    if (s.tip === "marquee") {
+      const p = noktaAl(e);
+      setMarquee(null);
+      const x1 = Math.min(s.bas.x, p.x);
+      const x2 = Math.max(s.bas.x, p.x);
+      const y1 = Math.min(s.bas.y, p.y);
+      const y2 = Math.max(s.bas.y, p.y);
+      if (x2 - x1 < 2 && y2 - y1 < 2) return;
+      const ids = cur.elements
+        .filter((el) => {
+          const k = ogeKutu(el);
+          if (!k) return false;
+          return k.x < x2 && k.x + k.w > x1 && k.y < y2 && k.y + k.h > y1;
+        })
+        .map((el) => el.id);
+      const yeni = s.ekle ? [...new Set([...seciliIdlerRef.current, ...ids])] : ids;
+      secimAyarla(yeni, s.ekle ? undefined : (yeni[yeni.length - 1] ?? null));
+      return;
+    }
     if (s.tip === "cizim") {
       const oge = cur.elements.find((x) => x.id === s.id);
       if (!oge) return;
       if ((s.arac === "rect" || s.arac === "ellipse") && ((oge.w ?? 0) < 4 || (oge.h ?? 0) < 4)) {
         studioYaz({ ...cur, elements: cur.elements.filter((x) => x.id !== s.id) });
-        setSeciliId(null);
+        secimAyarla([]);
         return;
       }
       if (s.arac === "line" && Math.hypot((oge.x2 ?? 0) - (oge.x1 ?? 0), (oge.y2 ?? 0) - (oge.y1 ?? 0)) < 4) {
         studioYaz({ ...cur, elements: cur.elements.filter((x) => x.id !== s.id) });
-        setSeciliId(null);
+        secimAyarla([]);
       }
       return;
     }
@@ -657,34 +764,41 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
         return;
       }
       if (e.key === "Delete" || e.key === "Backspace") {
-        if (seciliIdRef.current) {
+        if (seciliIdlerRef.current.length) {
           e.preventDefault();
-          ogeSil(seciliIdRef.current);
+          secimSil();
         }
         return;
       }
       if (e.key === "Escape") {
-        setSeciliId(null);
+        secimAyarla([]);
+        setMarquee(null);
+        setCtxMenu(null);
         setArac("select");
         return;
       }
-      if (e.key.startsWith("Arrow") && seciliIdRef.current) {
+      if (e.key.startsWith("Arrow") && seciliIdlerRef.current.length) {
         e.preventDefault();
         const adim = e.shiftKey ? 10 : 1;
-        const o = studioAl().elements.find((x) => x.id === seciliIdRef.current);
-        if (!o) return;
         const dx = e.key === "ArrowLeft" ? -adim : e.key === "ArrowRight" ? adim : 0;
         const dy = e.key === "ArrowUp" ? -adim : e.key === "ArrowDown" ? adim : 0;
-        const yama =
-          o.type === "line"
-            ? { x1: (o.x1 ?? 0) + dx, y1: (o.y1 ?? 0) + dy, x2: (o.x2 ?? 0) + dx, y2: (o.y2 ?? 0) + dy }
-            : { x: (o.x ?? 0) + dx, y: (o.y ?? 0) + dy };
-        guncelleOge(o.id, yama);
+        const once = studioAl();
+        const ids = seciliIdlerRef.current;
+        histKaydet(once);
+        studioYaz({
+          ...once,
+          elements: once.elements.map((el) => {
+            if (!ids.includes(el.id)) return el;
+            return el.type === "line"
+              ? { ...el, x1: (el.x1 ?? 0) + dx, y1: (el.y1 ?? 0) + dy, x2: (el.x2 ?? 0) + dx, y2: (el.y2 ?? 0) + dy }
+              : { ...el, x: (el.x ?? 0) + dx, y: (el.y ?? 0) + dy };
+          }),
+        });
       }
     };
     window.addEventListener("keydown", dinle);
     return () => window.removeEventListener("keydown", dinle);
-  }, [geriAl, yinele, cogalt, ogeSil, guncelleOge, aktif]);
+  }, [geriAl, yinele, cogalt, secimSil, histKaydet, aktif]);
 
   function svgMetni(d: StudioDoc): string {
     const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -878,7 +992,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
           </Text>
         )}
         {[...doc.elements].reverse().map((e) => {
-          const sec = e.id === seciliId;
+          const sec = seciliIdler.includes(e.id);
           const ikon =
             e.type === "rect" ? (
               <SquareIcon size="xs" />
@@ -899,7 +1013,15 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
                 "flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-[12px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
                 sec ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text",
               )}
-              onClick={() => setSeciliId(e.id)}
+              onClick={(ev) => {
+                if (ev.shiftKey) {
+                  const varMi = seciliIdler.includes(e.id);
+                  const yeni = varMi ? seciliIdler.filter((x) => x !== e.id) : [...seciliIdler, e.id];
+                  secimAyarla(yeni, varMi ? (yeni[yeni.length - 1] ?? null) : e.id);
+                } else {
+                  secimAyarla([e.id]);
+                }
+              }}
             >
               <span className="grid size-4 shrink-0 place-items-center text-faint">{ikon}</span>
               <span className="min-w-0 flex-1 truncate">{ogeEtiket(e)}</span>
@@ -914,20 +1036,58 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
   <aside className="flex h-full min-h-0 w-full flex-col gap-3 overflow-y-auto bg-surface p-3">
     <div className="flex items-center gap-1.5">
       <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
-        {secili ? t("studio.properties") : t("studio.canvas")}
+        {seciliIdler.length > 1 ? t("studio.selection") : secili ? t("studio.properties") : t("studio.canvas")}
       </Text>
       {secili && (
         <button
           type="button"
           className="ml-auto text-[10.5px] text-faint hover:text-text"
-          onClick={() => setSeciliId(null)}
+          onClick={() => secimAyarla([])}
         >
-          {t("studio.canvas")}
+          {seciliIdler.length > 1 ? `${seciliIdler.length} ${t("studio.selected")}` : t("studio.canvas")}
         </button>
       )}
     </div>
 
-    {secili ? (
+    {seciliIdler.length > 1 ? (
+      <div className="flex flex-col gap-4">
+        <p className="text-[11px] leading-relaxed text-faint">{t("studio.multiHint")}</p>
+        <div className="flex flex-col gap-1.5">
+          <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+            {t("studio.boolean")}
+          </Text>
+          <div className="grid grid-cols-2 gap-1.5">
+            <Button variant="outline" size="sm" onClick={() => void booleanUygula("birlestir")}>
+              {t("studio.union")}
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => void booleanUygula("cikar")}>
+              {t("studio.subtract")}
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => void booleanUygula("kesisim")}>
+              {t("studio.intersect")}
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => void booleanUygula("disla")}>
+              {t("studio.exclude")}
+            </Button>
+          </div>
+          <p className="text-[10.5px] leading-relaxed text-faint">{t("studio.subtractHint")}</p>
+        </div>
+        <Separator />
+        <div className="grid grid-cols-2 gap-1.5">
+          <Button variant="secondary" size="sm" onClick={cogalt}>
+            {t("studio.duplicate")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-red-3 hover:bg-red-1/20 hover:text-red-3"
+            onClick={secimSil}
+          >
+            {t("studio.delete")}
+          </Button>
+        </div>
+      </div>
+    ) : secili ? (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
@@ -1073,7 +1233,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
           onClick={() => {
             histKaydet(studioAl());
             studioYaz({ ...studioAl(), elements: [] });
-            setSeciliId(null);
+            secimAyarla([]);
           }}
         >
           <TrashIcon size="sm" />
@@ -1140,7 +1300,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
           const oge = doc.elements.find((x) => x.id === elId);
           if (oge?.type === "text") {
             setArac("select");
-            setSeciliId(elId);
+            secimAyarla([elId]);
             metinOdakla();
           }
         }}
@@ -1148,8 +1308,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
           const elId = (e.target as Element).closest("[data-el-id]")?.getAttribute("data-el-id");
           if (!elId) return;
           e.preventDefault();
-          seciliIdRef.current = elId;
-          setSeciliId(elId);
+          if (!seciliIdlerRef.current.includes(elId)) secimAyarla([elId]);
           setCtxMenu({ x: e.clientX, y: e.clientY, id: elId });
         }}
       >
@@ -1157,20 +1316,21 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
         {doc.elements.filter((e) => !e.hidden).map((e) => (
           <OgeSvg key={e.id} e={e} />
         ))}
-        {seciliKutu && (
+        {seciliKutular.map(({ id, k }) => (
           <rect
-            x={seciliKutu.x}
-            y={seciliKutu.y}
-            width={seciliKutu.w}
-            height={seciliKutu.h}
+            key={id}
+            x={k.x}
+            y={k.y}
+            width={k.w}
+            height={k.h}
             fill="none"
             stroke="var(--color-blue-3)"
             strokeWidth={1.5 / zoom}
             strokeDasharray={`${6 / zoom} ${4 / zoom}`}
             pointerEvents="none"
           />
-        )}
-        {secili && seciliKutu && (secili.type === "rect" || secili.type === "ellipse") && (
+        ))}
+        {seciliIdler.length === 1 && secili && seciliKutu && (secili.type === "rect" || secili.type === "ellipse") && (
           <g>
             {(
               [
@@ -1194,6 +1354,20 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
               />
             ))}
           </g>
+        )}
+        {marquee && (
+          <rect
+            x={Math.min(marquee.x1, marquee.x2)}
+            y={Math.min(marquee.y1, marquee.y2)}
+            width={Math.abs(marquee.x2 - marquee.x1)}
+            height={Math.abs(marquee.y2 - marquee.y1)}
+            fill="var(--color-blue-3)"
+            fillOpacity={0.08}
+            stroke="var(--color-blue-3)"
+            strokeWidth={1 / zoom}
+            strokeDasharray={`${4 / zoom} ${3 / zoom}`}
+            pointerEvents="none"
+          />
         )}
       </svg>
     </div>
@@ -1296,8 +1470,10 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
                   className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-[11.5px] text-red-3 transition-colors hover:bg-red-1/20"
                   onClick={() => {
                     sec();
+                    const ids = seciliIdlerRef.current;
+                    const coklu = ids.length > 1 && ids.includes(ctxMenu.id);
                     setCtxMenu(null);
-                    window.setTimeout(() => ogeSil(ctxMenu.id), 0);
+                    window.setTimeout(() => (coklu ? secimSil() : ogeSil(ctxMenu.id)), 0);
                   }}
                 >
                   {t("studio.delete")}
