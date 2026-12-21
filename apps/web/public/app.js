@@ -31757,6 +31757,12 @@ var en = {
   "msg.empty": "(empty answer)",
   "msg.latest": "Latest message",
   "msg.error": "error",
+  "tool.request": "Request",
+  "tool.result": "Result",
+  "tool.running": "Running",
+  "tool.done": "Done",
+  "tool.error": "Error",
+  "tool.empty": "(empty)",
   "events.title": "Events",
   "logs.tab.activity": "Activity",
   "logs.tab.dev": "Developer",
@@ -32136,6 +32142,12 @@ var tr = {
   "msg.empty": "(boş cevap)",
   "msg.latest": "En son mesaj",
   "msg.error": "hata",
+  "tool.request": "İstek",
+  "tool.result": "Sonuç",
+  "tool.running": "Çalışıyor",
+  "tool.done": "Bitti",
+  "tool.error": "Hata",
+  "tool.empty": "(boş)",
   "events.title": "Olaylar",
   "logs.tab.activity": "Etkinlik",
   "logs.tab.dev": "Geliştirici",
@@ -53767,6 +53779,90 @@ function metinOf(m) {
 function kisa(ref) {
   return ref.replace(/^[^/]+\//, "");
 }
+function aracArgsYazi(a) {
+  if (a.args !== undefined) {
+    if (typeof a.args === "string")
+      return a.args;
+    try {
+      return JSON.stringify(a.args, null, 2);
+    } catch {
+      return String(a.args);
+    }
+  }
+  return a.argsText ?? "";
+}
+function aracOzetleri(araclar) {
+  return araclar.filter((x) => x.phase === "done").map((x) => ({
+    id: x.id,
+    name: x.name,
+    ...x.args !== undefined ? { args: x.args } : x.argsText ? { args: x.argsText } : {},
+    ...x.output !== undefined ? { output: x.output } : {},
+    ...x.isError ? { isError: true } : {},
+    ...x.ms !== undefined ? { ms: x.ms } : {}
+  }));
+}
+var AracKartlari = import_react20.memo(function AracKartlari(props) {
+  const { araclar, t } = props;
+  if (!araclar.length)
+    return null;
+  return /* @__PURE__ */ jsx_runtime16.jsx("div", {
+    className: "arac-kartlari",
+    children: araclar.map((a, i) => {
+      const args = aracArgsYazi(a);
+      const bitti = a.phase === "done" || a.phase === undefined && a.output !== undefined;
+      const durum = a.isError ? t("tool.error") : bitti ? t("tool.done") : t("tool.running");
+      const calisiyor = !a.isError && !bitti;
+      return /* @__PURE__ */ jsx_runtime16.jsxs("div", {
+        className: `arac-karti ${a.isError ? "hata" : ""} ${calisiyor ? "calisiyor" : ""}`,
+        children: [
+          /* @__PURE__ */ jsx_runtime16.jsxs("div", {
+            className: "arac-karti-ust",
+            children: [
+              /* @__PURE__ */ jsx_runtime16.jsx("span", {
+                className: "arac-karti-ad",
+                children: a.name
+              }),
+              /* @__PURE__ */ jsx_runtime16.jsx("span", {
+                className: "arac-karti-durum",
+                children: durum
+              }),
+              a.ms != null && /* @__PURE__ */ jsx_runtime16.jsx("span", {
+                className: "arac-karti-sure",
+                children: a.ms < 1000 ? `${a.ms} ms` : `${(a.ms / 1000).toFixed(1)} sn`
+              })
+            ]
+          }),
+          args && /* @__PURE__ */ jsx_runtime16.jsxs("div", {
+            className: "arac-karti-bolum",
+            children: [
+              /* @__PURE__ */ jsx_runtime16.jsx("span", {
+                className: "arac-karti-etiket",
+                children: t("tool.request")
+              }),
+              /* @__PURE__ */ jsx_runtime16.jsx("pre", {
+                className: "arac-karti-kod",
+                children: args
+              })
+            ]
+          }),
+          a.output !== undefined && /* @__PURE__ */ jsx_runtime16.jsxs("div", {
+            className: "arac-karti-bolum",
+            children: [
+              /* @__PURE__ */ jsx_runtime16.jsx("span", {
+                className: "arac-karti-etiket",
+                children: t("tool.result")
+              }),
+              /* @__PURE__ */ jsx_runtime16.jsx("pre", {
+                className: "arac-karti-kod",
+                children: a.output || t("tool.empty")
+              })
+            ]
+          })
+        ]
+      }, a.id || `${i}-${a.name}`);
+    })
+  });
+});
 var MesajSatir = import_react20.memo(function MesajSatir(props) {
   const { m, index, t } = props;
   const yazi = import_react20.useMemo(() => metinOf(m), [m]);
@@ -53824,6 +53920,10 @@ var MesajSatir = import_react20.memo(function MesajSatir(props) {
                 }, i);
               return null;
             })
+          }),
+          m.meta?.tools && m.meta.tools.length > 0 && /* @__PURE__ */ jsx_runtime16.jsx(AracKartlari, {
+            araclar: m.meta.tools,
+            t
           }),
           yazi ? /* @__PURE__ */ jsx_runtime16.jsx(Markdown, {
             text: yazi,
@@ -53889,7 +53989,7 @@ function ChatPane(props) {
       const a = akisRef.current;
       if (!a)
         return;
-      setAkisDurum({ metin: a.metin, arac: a.arac, bas: a.bas, model: a.model });
+      setAkisDurum({ metin: a.metin, arac: a.arac, bas: a.bas, model: a.model, araclar: a.araclar.map((x) => ({ ...x })) });
     });
   }, []);
   import_react20.useEffect(() => () => {
@@ -53978,8 +54078,8 @@ function ChatPane(props) {
     yapistiRef.current = true;
     setAsagida(true);
     setMesajlar([...gecmis, kullanici]);
-    akisRef.current = { metin: "", arac: "", bas: Date.now(), model: "" };
-    setAkisDurum({ metin: "", arac: "", bas: akisRef.current.bas, model: "" });
+    akisRef.current = { metin: "", arac: "", bas: Date.now(), model: "", araclar: [] };
+    setAkisDurum({ metin: "", arac: "", bas: akisRef.current.bas, model: "", araclar: [] });
     const contexts = [];
     const sistem = propsRef.current.ayar.instructions;
     if (sistem && sistem.trim())
@@ -54027,10 +54127,54 @@ function ChatPane(props) {
           a.metin += ev.text;
           akisYay();
         } else if (ev.type === "tool") {
+          const evIndex = ev.index;
+          const evId = ev.id;
+          const bulAktif = () => a.araclar.find((x) => x.phase !== "done" && x.index === evIndex && (!evId || !x.id || x.id === evId)) ?? (evId ? a.araclar.find((x) => x.phase !== "done" && x.id === evId) : undefined);
           if (ev.phase === "start") {
-            a.arac = ev.name ?? `araç ${ev.index}`;
+            const ad = ev.name ?? `araç ${evIndex}`;
+            let x = bulAktif();
+            if (!x) {
+              x = { key: `${a.araclar.length}-${evIndex}`, index: evIndex, id: evId ?? "", name: ad, argsText: "", phase: "streaming" };
+              a.araclar.push(x);
+            } else {
+              if (evId)
+                x.id = evId;
+              x.name = ad;
+              x.phase = "streaming";
+            }
+            a.arac = ad;
+            akisYay();
+          } else if (ev.phase === "args") {
+            const x = bulAktif();
+            if (x && ev.text)
+              x.argsText += ev.text;
             akisYay();
           } else if (ev.phase === "end") {
+            const x = bulAktif();
+            if (x) {
+              x.phase = "running";
+              a.arac = x.name;
+            }
+            akisYay();
+          } else if (ev.phase === "result") {
+            let x = bulAktif() ?? (evId ? a.araclar.find((y) => y.phase === "done" && y.id === evId) : undefined);
+            if (!x) {
+              x = { key: `${a.araclar.length}-${evIndex}`, index: evIndex, id: evId ?? "", name: ev.name ?? `araç ${evIndex}`, argsText: "", phase: "done" };
+              a.araclar.push(x);
+            }
+            if (evId)
+              x.id = evId;
+            if (ev.name)
+              x.name = ev.name;
+            if (ev.args !== undefined)
+              x.args = ev.args;
+            if (ev.output !== undefined)
+              x.output = ev.output;
+            if (ev.isError)
+              x.isError = true;
+            if (ev.ms !== undefined)
+              x.ms = ev.ms;
+            x.phase = "done";
             a.arac = "";
             akisYay();
           }
@@ -54047,14 +54191,18 @@ function ChatPane(props) {
       const a = akisRef.current;
       const metin = a?.metin ?? "";
       const sonMetin = metin.trim() ? metin : t("msg.empty");
-      const meta = a?.meta;
+      const canliAraclar = aracOzetleri(a?.araclar ?? []);
+      const metaBase = a?.meta;
+      const meta = metaBase?.tools?.length ? metaBase : canliAraclar.length ? { ...metaBase ?? {}, tools: canliAraclar } : metaBase;
       setMesajlar((g) => [
         ...g,
         { role: "assistant", content: [{ type: "text", text: sonMetin }], ...meta ? { meta } : {} }
       ]);
     } catch (e) {
       const m = `${t("msg.error")}: ${e.message}`;
-      setMesajlar((g) => [...g, { role: "assistant", content: [{ type: "text", text: m }] }]);
+      const canliAraclar = aracOzetleri(akisRef.current?.araclar ?? []);
+      const hataMeta = canliAraclar.length ? { tools: canliAraclar } : undefined;
+      setMesajlar((g) => [...g, { role: "assistant", content: [{ type: "text", text: m }], ...hataMeta ? { meta: hataMeta } : {} }]);
       propsRef.current.onEvent(m);
     } finally {
       if (rafRef.current) {
@@ -54211,35 +54359,41 @@ function ChatPane(props) {
                   })
                 ]
               }),
-              /* @__PURE__ */ jsx_runtime16.jsx("div", {
+              /* @__PURE__ */ jsx_runtime16.jsxs("div", {
                 className: "mesaj-govde",
-                children: akisDurum.metin ? /* @__PURE__ */ jsx_runtime16.jsxs("div", {
-                  className: "md akis-metin",
-                  children: [
-                    akisDurum.metin,
-                    /* @__PURE__ */ jsx_runtime16.jsx("span", {
-                      className: "imlec",
-                      "aria-hidden": true
-                    })
-                  ]
-                }) : /* @__PURE__ */ jsx_runtime16.jsxs("span", {
-                  className: "bekle",
-                  children: [
-                    /* @__PURE__ */ jsx_runtime16.jsx("span", {
-                      className: "nokta-nabiz"
-                    }),
-                    /* @__PURE__ */ jsx_runtime16.jsx("span", {
-                      children: akisDurum.arac || t("status.thinking")
-                    }),
-                    /* @__PURE__ */ jsx_runtime16.jsxs("span", {
-                      className: "bekle-sure",
-                      children: [
-                        gecen,
-                        " sn"
-                      ]
-                    })
-                  ]
-                })
+                children: [
+                  akisDurum.araclar.length > 0 && /* @__PURE__ */ jsx_runtime16.jsx(AracKartlari, {
+                    araclar: akisDurum.araclar,
+                    t
+                  }),
+                  akisDurum.metin ? /* @__PURE__ */ jsx_runtime16.jsxs("div", {
+                    className: "md akis-metin",
+                    children: [
+                      akisDurum.metin,
+                      /* @__PURE__ */ jsx_runtime16.jsx("span", {
+                        className: "imlec",
+                        "aria-hidden": true
+                      })
+                    ]
+                  }) : /* @__PURE__ */ jsx_runtime16.jsxs("span", {
+                    className: "bekle",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime16.jsx("span", {
+                        className: "nokta-nabiz"
+                      }),
+                      /* @__PURE__ */ jsx_runtime16.jsx("span", {
+                        children: akisDurum.arac || t("status.thinking")
+                      }),
+                      /* @__PURE__ */ jsx_runtime16.jsxs("span", {
+                        className: "bekle-sure",
+                        children: [
+                          gecen,
+                          " sn"
+                        ]
+                      })
+                    ]
+                  })
+                ]
               })
             ]
           })

@@ -1312,3 +1312,19 @@ button.motor-dosya:hover { border-color: var(--line-2); background: var(--panel-
 .motor-log { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); padding: 8px 12px; font-size: 11px; color: var(--muted); }
 .motor-log summary { cursor: pointer; }
 .motor-log pre { margin: 8px 0 0; max-height: 180px; overflow: auto; font-family: var(--font-mono); font-size: 10px; line-height: 1.5; color: var(--faint); white-space: pre-wrap; }
+
+/* ---------- chat tool traces ---------- */
+.arac-kartlari { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 10px; }
+.arac-karti { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel-2); overflow: hidden; max-width: 100%; }
+.arac-karti.calisiyor { border-color: var(--line-2); }
+.arac-karti.hata { border-color: var(--bad-line, var(--bad)); }
+.arac-karti-ust { display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 10.5px; }
+.arac-karti-ad { font-family: var(--font-mono); font-weight: 600; color: var(--text); }
+.arac-karti-durum { color: var(--muted); font-size: 10px; }
+.arac-karti.calisiyor .arac-karti-durum { color: var(--accent); }
+.arac-karti.hata .arac-karti-durum { color: var(--bad); }
+.arac-karti-sure { margin-left: auto; font-family: var(--font-mono); font-size: 9.5px; color: var(--faint); }
+.arac-karti-bolum { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 6px; padding: 6px 9px; align-items: start; }
+.arac-karti-bolum + .arac-karti-bolum { border-top: 1px solid var(--line); }
+.arac-karti-etiket { font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); padding-top: 2px; }
+.arac-karti-kod { margin: 0; padding: 0; max-height: 150px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 10.5px; line-height: 1.5; color: var(--text); background: transparent; }

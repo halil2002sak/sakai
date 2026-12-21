@@ -23,7 +23,96 @@ function kisa(ref: string): string {
   return ref.replace(/^[^/]+\//, "");
 }
 
-type Akis = { metin: string; arac: string; bas: number; model: string };
+type AracGorunum = {
+  key: string;
+  index: number;
+  id: string;
+  name: string;
+  argsText: string;
+  args?: unknown;
+  output?: string;
+  isError?: boolean;
+  ms?: number;
+  phase: "streaming" | "running" | "done";
+};
+
+type AracKartiVeri = {
+  id: string;
+  name: string;
+  args?: unknown;
+  argsText?: string;
+  output?: string;
+  isError?: boolean;
+  ms?: number;
+  phase?: string;
+};
+
+type Akis = { metin: string; arac: string; bas: number; model: string; araclar: AracGorunum[] };
+
+function aracArgsYazi(a: AracKartiVeri): string {
+  if (a.args !== undefined) {
+    if (typeof a.args === "string") return a.args;
+    try {
+      return JSON.stringify(a.args, null, 2);
+    } catch {
+      return String(a.args);
+    }
+  }
+  return a.argsText ?? "";
+}
+
+function aracOzetleri(araclar: AracGorunum[]): AracKartiVeri[] {
+  return araclar
+    .filter((x) => x.phase === "done")
+    .map((x) => ({
+      id: x.id,
+      name: x.name,
+      ...(x.args !== undefined ? { args: x.args } : x.argsText ? { args: x.argsText } : {}),
+      ...(x.output !== undefined ? { output: x.output } : {}),
+      ...(x.isError ? { isError: true } : {}),
+      ...(x.ms !== undefined ? { ms: x.ms } : {}),
+    }));
+}
+
+const AracKartlari = memo(function AracKartlari(props: { araclar: AracKartiVeri[]; t: (k: string) => string }) {
+  const { araclar, t } = props;
+  if (!araclar.length) return null;
+  return (
+    <div className="arac-kartlari">
+      {araclar.map((a, i) => {
+        const args = aracArgsYazi(a);
+        const bitti = a.phase === "done" || (a.phase === undefined && a.output !== undefined);
+        const durum = a.isError ? t("tool.error") : bitti ? t("tool.done") : t("tool.running");
+        const calisiyor = !a.isError && !bitti;
+        return (
+          <div key={a.id || `${i}-${a.name}`} className={`arac-karti ${a.isError ? "hata" : ""} ${calisiyor ? "calisiyor" : ""}`}>
+            <div className="arac-karti-ust">
+              <span className="arac-karti-ad">{a.name}</span>
+              <span className="arac-karti-durum">{durum}</span>
+              {a.ms != null && (
+                <span className="arac-karti-sure">
+                  {a.ms < 1000 ? `${a.ms} ms` : `${(a.ms / 1000).toFixed(1)} sn`}
+                </span>
+              )}
+            </div>
+            {args && (
+              <div className="arac-karti-bolum">
+                <span className="arac-karti-etiket">{t("tool.request")}</span>
+                <pre className="arac-karti-kod">{args}</pre>
+              </div>
+            )}
+            {a.output !== undefined && (
+              <div className="arac-karti-bolum">
+                <span className="arac-karti-etiket">{t("tool.result")}</span>
+                <pre className="arac-karti-kod">{a.output || t("tool.empty")}</pre>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+});
 
 /** tek mesaj satırı — memoized: akış sırasında eski mesajlar (ve markdown'ları) yeniden çizilmez */
 const MesajSatir = memo(function MesajSatir(props: {
@@ -66,6 +155,7 @@ const MesajSatir = memo(function MesajSatir(props: {
             })}
           </div>
         )}
+        {m.meta?.tools && m.meta.tools.length > 0 && <AracKartlari araclar={m.meta.tools} t={t} />}
         {yazi ? <Markdown text={yazi} t={t} /> : null}
         {bekliyor && <span className="mesaj-bos">{t("msg.empty")}</span>}
       </div>
@@ -122,7 +212,7 @@ export function ChatPane(props: {
   const gonderiliyorRef = useRef(false);
 
   // akış tamponu (state'i her token'da değil, kare başına bir kez güncelle)
-  const akisRef = useRef<{ metin: string; arac: string; bas: number; model: string; meta?: CevapMeta } | null>(null);
+  const akisRef = useRef<{ metin: string; arac: string; bas: number; model: string; araclar: AracGorunum[]; meta?: CevapMeta } | null>(null);
   const rafRef = useRef(0);
   const yapistiRef = useRef(true);
   const mesajlarRef = useRef(mesajlar);
@@ -139,7 +229,7 @@ export function ChatPane(props: {
       rafRef.current = 0;
       const a = akisRef.current;
       if (!a) return;
-      setAkisDurum({ metin: a.metin, arac: a.arac, bas: a.bas, model: a.model });
+      setAkisDurum({ metin: a.metin, arac: a.arac, bas: a.bas, model: a.model, araclar: a.araclar.map((x) => ({ ...x })) });
     });
   }, []);
   useEffect(() => () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); }, []);
@@ -232,8 +322,8 @@ export function ChatPane(props: {
     yapistiRef.current = true;
     setAsagida(true);
     setMesajlar([...gecmis, kullanici]);
-    akisRef.current = { metin: "", arac: "", bas: Date.now(), model: "" };
-    setAkisDurum({ metin: "", arac: "", bas: akisRef.current.bas, model: "" });
+    akisRef.current = { metin: "", arac: "", bas: Date.now(), model: "", araclar: [] };
+    setAkisDurum({ metin: "", arac: "", bas: akisRef.current.bas, model: "", araclar: [] });
 
     const contexts: unknown[] = [];
     const sistem = propsRef.current.ayar.instructions;
@@ -280,10 +370,48 @@ export function ChatPane(props: {
           a.metin += ev.text;
           akisYay();
         } else if (ev.type === "tool") {
+          const evIndex = ev.index;
+          const evId = ev.id;
+          const bulAktif = () =>
+            a.araclar.find((x) => x.phase !== "done" && x.index === evIndex && (!evId || !x.id || x.id === evId)) ??
+            (evId ? a.araclar.find((x) => x.phase !== "done" && x.id === evId) : undefined);
           if (ev.phase === "start") {
-            a.arac = ev.name ?? `araç ${ev.index}`;
+            const ad = ev.name ?? `araç ${evIndex}`;
+            let x = bulAktif();
+            if (!x) {
+              x = { key: `${a.araclar.length}-${evIndex}`, index: evIndex, id: evId ?? "", name: ad, argsText: "", phase: "streaming" };
+              a.araclar.push(x);
+            } else {
+              if (evId) x.id = evId;
+              x.name = ad;
+              x.phase = "streaming";
+            }
+            a.arac = ad;
+            akisYay();
+          } else if (ev.phase === "args") {
+            const x = bulAktif();
+            if (x && ev.text) x.argsText += ev.text;
             akisYay();
           } else if (ev.phase === "end") {
+            const x = bulAktif();
+            if (x) {
+              x.phase = "running";
+              a.arac = x.name;
+            }
+            akisYay();
+          } else if (ev.phase === "result") {
+            let x = bulAktif() ?? (evId ? a.araclar.find((y) => y.phase === "done" && y.id === evId) : undefined);
+            if (!x) {
+              x = { key: `${a.araclar.length}-${evIndex}`, index: evIndex, id: evId ?? "", name: ev.name ?? `araç ${evIndex}`, argsText: "", phase: "done" };
+              a.araclar.push(x);
+            }
+            if (evId) x.id = evId;
+            if (ev.name) x.name = ev.name;
+            if (ev.args !== undefined) x.args = ev.args;
+            if (ev.output !== undefined) x.output = ev.output;
+            if (ev.isError) x.isError = true;
+            if (ev.ms !== undefined) x.ms = ev.ms;
+            x.phase = "done";
             a.arac = "";
             akisYay();
           }
@@ -300,14 +428,22 @@ export function ChatPane(props: {
       const a = akisRef.current;
       const metin = a?.metin ?? "";
       const sonMetin = metin.trim() ? metin : t("msg.empty");
-      const meta = a?.meta;
+      const canliAraclar = aracOzetleri(a?.araclar ?? []);
+      const metaBase = a?.meta;
+      const meta: CevapMeta | undefined = metaBase?.tools?.length
+        ? metaBase
+        : canliAraclar.length
+          ? { ...(metaBase ?? {}), tools: canliAraclar }
+          : metaBase;
       setMesajlar((g) => [
         ...g,
         { role: "assistant", content: [{ type: "text", text: sonMetin }], ...(meta ? { meta } : {}) },
       ]);
     } catch (e) {
       const m = `${t("msg.error")}: ${(e as Error).message}`;
-      setMesajlar((g) => [...g, { role: "assistant", content: [{ type: "text", text: m }] }]);
+      const canliAraclar = aracOzetleri(akisRef.current?.araclar ?? []);
+      const hataMeta: CevapMeta | undefined = canliAraclar.length ? { tools: canliAraclar } : undefined;
+      setMesajlar((g) => [...g, { role: "assistant", content: [{ type: "text", text: m }], ...(hataMeta ? { meta: hataMeta } : {}) }]);
       propsRef.current.onEvent(m);
     } finally {
       if (rafRef.current) {
@@ -427,6 +563,7 @@ export function ChatPane(props: {
                 <span className="mesaj-sure">{gecen} sn</span>
               </div>
               <div className="mesaj-govde">
+                {akisDurum.araclar.length > 0 && <AracKartlari araclar={akisDurum.araclar} t={t} />}
                 {akisDurum.metin ? (
                   <div className="md akis-metin">
                     {akisDurum.metin}

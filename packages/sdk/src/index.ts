@@ -78,6 +78,7 @@ export type {
   SakaiError,
   Finish,
   ErrorCode,
+  ToolTrace,
 } from "@sakai/protocol";
 
 export type {

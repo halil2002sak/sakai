@@ -120,10 +120,30 @@ export type ModelSatir = {
 
 export type SaglayiciSatir = { id: string; adapter: string };
 
+export type AracIzi = {
+  id: string;
+  name: string;
+  args?: unknown;
+  output?: string;
+  isError?: boolean;
+  ms?: number;
+};
+
 export type Olay =
   | { type: "start"; id: string; provider: string; native: string }
   | { type: "text"; text: string }
-  | { type: "tool"; phase: string; index: number; id?: string; name?: string; text?: string }
+  | {
+      type: "tool";
+      phase: string;
+      index: number;
+      id?: string;
+      name?: string;
+      text?: string;
+      args?: unknown;
+      output?: string;
+      isError?: boolean;
+      ms?: number;
+    }
   | { type: "done"; finish: string; usage: { input: number; output: number }; meta?: CevapMeta }
   | { type: "error"; error: { code: string; message: string } };
 
@@ -138,6 +158,7 @@ export type CevapMeta = {
   usage?: { input: number; output: number };
   finish?: string;
   ms?: number;
+  tools?: AracIzi[];
 };
 
 export type Mesaj = { role: "user" | "assistant"; content: Blok[]; meta?: CevapMeta };

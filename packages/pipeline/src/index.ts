@@ -13,6 +13,7 @@ import type {
   SakaiRequest,
   SakaiResponse,
   Tool,
+  ToolTrace,
   Usage,
 } from "@sakai/protocol";
 import { VERSION } from "@sakai/protocol";
@@ -221,13 +222,13 @@ function temizBloklar(content: Block[]): Block[] {
   }, []);
 }
 
-async function aracCalistir(deps: Deps, ad: string, args: unknown): Promise<string> {
-  if (!deps.runTool) return `Araç çalıştırıcı yok: ${ad}`;
+async function aracCalistir(deps: Deps, ad: string, args: unknown): Promise<{ metin: string; hata: boolean }> {
+  if (!deps.runTool) return { metin: `Araç çalıştırıcı yok: ${ad}`, hata: true };
   try {
     const sonuc = await deps.runTool(ad, args ?? {});
-    return typeof sonuc === "string" ? sonuc : JSON.stringify(sonuc);
+    return { metin: typeof sonuc === "string" ? sonuc : JSON.stringify(sonuc), hata: false };
   } catch (e) {
-    return `Araç hatası (${ad}): ${e instanceof Error ? e.message : String(e)}`;
+    return { metin: `Araç hatası (${ad}): ${e instanceof Error ? e.message : String(e)}`, hata: true };
   }
 }
 
@@ -236,6 +237,7 @@ export async function runOnce(deps: Deps, req: SakaiRequest): Promise<SakaiRespo
   let mesajlar = mesajKirp(req, secim.model);
   const toplam: Usage = { input: 0, output: 0 };
   const maxTur = aracTuru(req, deps);
+  const izler: ToolTrace[] = [];
 
   for (let tur = 0; tur <= maxTur; tur++) {
     const istek = istekHazirla(deps, { ...req, messages: mesajlar }, secim.model, false, tur === 0);
@@ -253,15 +255,28 @@ export async function runOnce(deps: Deps, req: SakaiRequest): Promise<SakaiRespo
 
     const cagrilar = toolCallsOf(cevap.content);
     if (!cagrilar.length || !deps.runTool || !istek.tools?.length || tur === maxTur) {
-      return { ...cevap, content: temizBloklar(cevap.content), usage: toplam };
+      return {
+        ...cevap,
+        content: temizBloklar(cevap.content),
+        usage: toplam,
+        ...(izler.length ? { tools: izler } : {}),
+      };
     }
 
     mesajlar = [...mesajlar, { role: "assistant", content: cevap.content }];
     for (const c of cagrilar) {
-      const sonuc = aracIzinliMi(istek, c.name)
-        ? await aracCalistir(deps, c.name, c.args)
-        : `Arac izinli degil: ${c.name}`;
-      mesajlar.push({ role: "tool", callId: c.id, content: [{ type: "text", text: sonuc }] });
+      const izinli = aracIzinliMi(istek, c.name);
+      const basla = Date.now();
+      const sonuc = izinli ? await aracCalistir(deps, c.name, c.args) : { metin: `Arac izinli degil: ${c.name}`, hata: true };
+      izler.push({
+        id: c.id,
+        name: c.name,
+        args: c.args,
+        output: sonuc.metin,
+        ...(sonuc.hata ? { isError: true } : {}),
+        ms: Date.now() - basla,
+      });
+      mesajlar.push({ role: "tool", callId: c.id, content: [{ type: "text", text: sonuc.metin }] });
     }
   }
   throw { code: "internal", message: "arac turu asildi" } satisfies SakaiError;
@@ -420,11 +435,24 @@ export async function* runStream(deps: Deps, req: SakaiRequest): AsyncGenerator<
         ...cagrilar.map((c) => ({ type: "toolCall" as const, id: c.id, name: c.name, args: c.args })),
       ];
       mesajlar = [...mesajlar, { role: "assistant", content: asistanIcerik }];
-      for (const c of cagrilar) {
-        const sonuc = aracIzinliMi(istek, c.name)
-          ? await aracCalistir(deps, c.name, c.args)
-          : `Arac izinli degil: ${c.name}`;
-        mesajlar.push({ role: "tool", callId: c.id, content: [{ type: "text", text: sonuc }] });
+      for (let i = 0; i < cagrilar.length; i++) {
+        const c = cagrilar[i]!;
+        const izinli = aracIzinliMi(istek, c.name);
+        const basla = Date.now();
+        const sonuc = izinli ? await aracCalistir(deps, c.name, c.args) : { metin: `Arac izinli degil: ${c.name}`, hata: true };
+        const sure = Date.now() - basla;
+        yield {
+          type: "tool",
+          phase: "result",
+          index: i,
+          id: c.id,
+          name: c.name,
+          args: c.args,
+          output: sonuc.metin,
+          ...(sonuc.hata ? { isError: true } : {}),
+          ms: sure,
+        };
+        mesajlar.push({ role: "tool", callId: c.id, content: [{ type: "text", text: sonuc.metin }] });
       }
     }
   } catch (e) {

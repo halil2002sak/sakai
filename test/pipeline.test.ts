@@ -188,6 +188,8 @@ describe("arac dongusu (Sakai uygulamalari)", () => {
     expect(cagrilar).toEqual([{ ad: "files_list", args: { path: "" } }]);
     expect(metin(r)).toBe("dosyalar: ui.tsx");
     expect(r.usage).toEqual({ input: 12, output: 5 });
+    expect(r.tools?.length).toBe(1);
+    expect(r.tools?.[0]).toMatchObject({ name: "files_list", args: { path: "" }, output: "ui.tsx\napp.tsx" });
     expect(Array.isArray(govdeler[0]?.tools)).toBe(true);
     const ikinciMesajlar = govdeler[1]?.messages as { role: string; content: unknown }[];
     expect(ikinciMesajlar.some((m) => m.role === "tool")).toBe(true);
@@ -220,6 +222,14 @@ describe("arac dongusu (Sakai uygulamalari)", () => {
     expect(olaylar.filter((e) => e.type === "text").map((e) => (e as { text: string }).text).join("")).toBe("bitti");
     expect(olaylar.filter((e) => e.type === "done").length).toBe(1);
     expect(olaylar.filter((e) => e.type === "tool").length).toBeGreaterThan(0);
+    const sonucOlay = olaylar.find((e) => e.type === "tool" && e.phase === "result") as
+      | { name: string; args: unknown; output: string; ms?: number; isError?: boolean }
+      | undefined;
+    expect(sonucOlay?.name).toBe("files_list");
+    expect(sonucOlay?.args).toEqual({});
+    expect(sonucOlay?.output).toBe("ui.tsx");
+    expect(sonucOlay?.isError).toBeUndefined();
+    expect(typeof sonucOlay?.ms).toBe("number");
   });
 
   test("istek kendi araclarini verirse deps listesi yerine onlar gonderilir; izinsiz arac calismaz", async () => {

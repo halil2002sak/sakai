@@ -432,15 +432,37 @@ function istekGecerli(istek: SakaiRequest): boolean {
 
 // --- tek cagri yolu (akisli / akisli degil) ---
 
+type AracIzi = {
+  id: string;
+  name: string;
+  args?: unknown;
+  output?: string;
+  isError?: boolean;
+  ms?: number;
+};
+
 type CevapMeta = {
   model: string;
   usage: { input: number; output: number };
   finish: string;
   ms: number;
+  tools?: AracIzi[];
 };
 
-function tarifOf(model: string, t0: number, usage: { input: number; output: number }, finish: string): CevapMeta {
-  return { model, usage, finish, ms: Date.now() - t0 };
+function tarifOf(
+  model: string,
+  t0: number,
+  usage: { input: number; output: number },
+  finish: string,
+  tools?: AracIzi[],
+): CevapMeta {
+  return {
+    model,
+    usage,
+    finish,
+    ms: Date.now() - t0,
+    ...(tools?.length ? { tools } : {}),
+  };
 }
 
 function cevapKaydet(
@@ -450,10 +472,11 @@ function cevapKaydet(
   t0: number,
   usage: { input: number; output: number },
   finish: string,
+  tools?: AracIzi[],
 ): string | null {
   const metin = content.filter((b) => b.type === "text");
   if (!metin.length) return null;
-  return store.olayEkle(threadId, "assistant", "answer", metin, tarifOf(model, t0, usage, finish));
+  return store.olayEkle(threadId, "assistant", "answer", metin, tarifOf(model, t0, usage, finish, tools));
 }
 
 function akisYanit(istek: SakaiRequest, threadId: string | null, regen: boolean, t0: number): Response {
@@ -463,6 +486,7 @@ function akisYanit(istek: SakaiRequest, threadId: string | null, regen: boolean,
       let metin = "";
       let provider = "";
       let native = "";
+      const aracIzleri: AracIzi[] = [];
       try {
         for await (const ev of sakai.stream(istek)) {
           if (ev.type === "start") {
@@ -471,11 +495,20 @@ function akisYanit(istek: SakaiRequest, threadId: string | null, regen: boolean,
             kayit(`stream ${provider}/${native}`);
           } else if (ev.type === "text") {
             metin += ev.text;
+          } else if (ev.type === "tool" && ev.phase === "result") {
+            aracIzleri.push({
+              id: ev.id,
+              name: ev.name,
+              args: ev.args,
+              output: ev.output,
+              ...(ev.isError ? { isError: true } : {}),
+              ...(ev.ms !== undefined ? { ms: ev.ms } : {}),
+            });
           }
 
           if (ev.type === "done") {
             const model = provider && native ? `${provider}/${native}` : "auto";
-            const meta = tarifOf(model, t0, ev.usage, ev.finish);
+            const meta = tarifOf(model, t0, ev.usage, ev.finish, aracIzleri);
             if (threadId && metin.trim()) {
               if (regen) store.sonCevapSil(threadId);
               store.olayEkle(
@@ -576,6 +609,7 @@ async function cagri(req: Request): Promise<Response> {
           t0,
           cevap.usage,
           cevap.finish,
+          cevap.tools,
         );
       }
       return json(cevap);

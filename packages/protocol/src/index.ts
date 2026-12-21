@@ -53,6 +53,15 @@ export type SakaiRequest = {
 export type Finish = "stop" | "length" | "tool" | "content_filter";
 export type Usage = { input: number; output: number };
 
+export type ToolTrace = {
+  id: string;
+  name: string;
+  args: unknown;
+  output: string;
+  isError?: boolean;
+  ms?: number;
+};
+
 export type SakaiResponse = {
   id: string;
   provider: string;
@@ -60,6 +69,8 @@ export type SakaiResponse = {
   content: Block[];
   finish: Finish;
   usage: Usage;
+  /** Arac turu olduysa cagri/sonuc izleri */
+  tools?: ToolTrace[];
 };
 
 export type ErrorCode =
@@ -80,6 +91,17 @@ export type SakaiEvent =
   | { type: "tool"; phase: "start"; index: number; id: string; name: string }
   | { type: "tool"; phase: "args"; index: number; text: string }
   | { type: "tool"; phase: "end"; index: number }
+  | {
+      type: "tool";
+      phase: "result";
+      index: number;
+      id: string;
+      name: string;
+      args: unknown;
+      output: string;
+      isError?: boolean;
+      ms?: number;
+    }
   | { type: "done"; finish: Finish; usage: Usage }
   | { type: "error"; error: SakaiError };
 
