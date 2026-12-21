@@ -1535,3 +1535,5 @@ button.motor-dosya:hover { border-color: var(--line-2); background: var(--panel-
   .yaz { padding: 8px 16px 14px; }
   .yaz.buyuk { padding: 16px 0 0; }
 }
+
+.canvas-dots { background-image: radial-gradient(circle, var(--line) 1px, transparent 1px); background-size: 22px 22px; background-position: center; }

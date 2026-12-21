@@ -664,24 +664,43 @@ export function App() {
   }
 
   return (
-    <div className="flex h-screen w-screen cursor-default flex-col overflow-hidden bg-black-1 text-white-3">
-      <header className="flex h-9 shrink-0 items-center justify-between px-3 [-webkit-app-region:drag]">
-        <button
-          type="button"
-          aria-pressed={duzenleme}
-          title={duzenleme ? t("canvas.done") : t("canvas.edit")}
-          onClick={() => setDuzenleme((v) => !v)}
-          className={
-            duzenleme
-              ? "flex items-center rounded-md bg-surface px-1 py-1 text-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]"
-              : "flex items-center rounded-md px-1 py-1 text-white-3 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]"
-          }
+    <div className="relative flex h-screen w-screen cursor-default flex-col overflow-hidden bg-black-1 text-white-3">
+      <div
+        aria-hidden
+        className={`canvas-dots pointer-events-none absolute inset-0 transition-opacity duration-300 ${
+          duzenleme ? "opacity-100" : "opacity-0"
+        }`}
+      />
+      <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center">
+        <div
+          className={`flex h-full w-full flex-col overflow-hidden bg-black-1 transition-[transform,border-radius,border-color] duration-300 ease-out ${
+            duzenleme ? "rounded-xl border border-border" : "rounded-none border border-transparent"
+          }`}
+          style={{ transform: duzenleme ? "scale(0.84)" : "scale(1)" }}
         >
-          <Wordmark width={78} />
-        </button>
-        <PencereKontrol t={t} />
-      </header>
-      <div className="min-h-0 flex-1 bg-black-1" />
+          <header
+            className={`flex h-9 shrink-0 items-center justify-between px-3 ${
+              duzenleme ? "" : "[-webkit-app-region:drag]"
+            }`}
+          >
+            <button
+              type="button"
+              aria-pressed={duzenleme}
+              title={duzenleme ? t("canvas.done") : t("canvas.edit")}
+              onClick={() => setDuzenleme((v) => !v)}
+              className={
+                duzenleme
+                  ? "flex items-center rounded-md bg-surface px-1 py-1 text-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]"
+                  : "flex items-center rounded-md px-1 py-1 text-white-3 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]"
+              }
+            >
+              <Wordmark width={78} />
+            </button>
+            <PencereKontrol t={t} />
+          </header>
+          <div className="min-h-0 flex-1 bg-black-1" />
+        </div>
+      </div>
     </div>
   );
 }

@@ -49810,28 +49810,41 @@ function App() {
     });
   }
   return /* @__PURE__ */ jsx_runtime29.jsxs("div", {
-    className: "flex h-screen w-screen cursor-default flex-col overflow-hidden bg-black-1 text-white-3",
+    className: "relative flex h-screen w-screen cursor-default flex-col overflow-hidden bg-black-1 text-white-3",
     children: [
-      /* @__PURE__ */ jsx_runtime29.jsxs("header", {
-        className: "flex h-9 shrink-0 items-center justify-between px-3 [-webkit-app-region:drag]",
-        children: [
-          /* @__PURE__ */ jsx_runtime29.jsx("button", {
-            type: "button",
-            "aria-pressed": duzenleme,
-            title: duzenleme ? t("canvas.done") : t("canvas.edit"),
-            onClick: () => setDuzenleme((v) => !v),
-            className: duzenleme ? "flex items-center rounded-md bg-surface px-1 py-1 text-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]" : "flex items-center rounded-md px-1 py-1 text-white-3 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]",
-            children: /* @__PURE__ */ jsx_runtime29.jsx(Wordmark, {
-              width: 78
-            })
-          }),
-          /* @__PURE__ */ jsx_runtime29.jsx(PencereKontrol, {
-            t
-          })
-        ]
+      /* @__PURE__ */ jsx_runtime29.jsx("div", {
+        "aria-hidden": true,
+        className: `canvas-dots pointer-events-none absolute inset-0 transition-opacity duration-300 ${duzenleme ? "opacity-100" : "opacity-0"}`
       }),
       /* @__PURE__ */ jsx_runtime29.jsx("div", {
-        className: "min-h-0 flex-1 bg-black-1"
+        className: "flex min-h-0 min-w-0 flex-1 items-center justify-center",
+        children: /* @__PURE__ */ jsx_runtime29.jsxs("div", {
+          className: `flex h-full w-full flex-col overflow-hidden bg-black-1 transition-[transform,border-radius,border-color] duration-300 ease-out ${duzenleme ? "rounded-xl border border-border" : "rounded-none border border-transparent"}`,
+          style: { transform: duzenleme ? "scale(0.84)" : "scale(1)" },
+          children: [
+            /* @__PURE__ */ jsx_runtime29.jsxs("header", {
+              className: `flex h-9 shrink-0 items-center justify-between px-3 ${duzenleme ? "" : "[-webkit-app-region:drag]"}`,
+              children: [
+                /* @__PURE__ */ jsx_runtime29.jsx("button", {
+                  type: "button",
+                  "aria-pressed": duzenleme,
+                  title: duzenleme ? t("canvas.done") : t("canvas.edit"),
+                  onClick: () => setDuzenleme((v) => !v),
+                  className: duzenleme ? "flex items-center rounded-md bg-surface px-1 py-1 text-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]" : "flex items-center rounded-md px-1 py-1 text-white-3 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]",
+                  children: /* @__PURE__ */ jsx_runtime29.jsx(Wordmark, {
+                    width: 78
+                  })
+                }),
+                /* @__PURE__ */ jsx_runtime29.jsx(PencereKontrol, {
+                  t
+                })
+              ]
+            }),
+            /* @__PURE__ */ jsx_runtime29.jsx("div", {
+              className: "min-h-0 flex-1 bg-black-1"
+            })
+          ]
+        })
       })
     ]
   });
