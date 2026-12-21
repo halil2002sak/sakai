@@ -9,6 +9,8 @@
     "apps/*"
   ],
   "devDependencies": {
+    "@sakai/apps": "workspace:*",
+    "@sakai/nodes": "workspace:*",
     "@sakai/pipeline": "workspace:*",
     "@sakai/pools": "workspace:*",
     "@sakai/protocol": "workspace:*",
@@ -18,13 +20,22 @@
     "@types/bun": "^1.4.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "dompurify": "^3.5.1",
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
+    "lucide-react": "^1.93.0",
+    "marked": "^18.4.2",
+    "monaco-editor": "^0.58.0",
+    "monocolor": "file:../monocolor",
+    "paper": "^0.17.0",
     "playwright-core": "^1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-moveable": "^0.56.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2",
-    "@sakai/apps": "workspace:*",
-    "@sakai/nodes": "workspace:*"
+    "typescript": "^7.0.2"
   },
   "scripts": {
     "start": "bun run apps/gateway/src/index.ts",
@@ -39,20 +50,12 @@
     "test:offline": "bun run test/offline.ts",
     "test:server": "bun run test/server-check.ts",
     "typecheck": "tsc --noEmit",
-    "check": "bun test && tsc --noEmit"
+    "check": "bun test && tsc --noEmit",
+    "runtime": "bun run scripts/build-runtime.ts",
+    "dist": "bun run runtime && electron-builder --win --x64",
+    "pack": "bun run runtime && electron-builder --dir --win --x64"
   },
   "dependencies": {
-    "@homebridge/node-pty-prebuilt-multiarch": "^0.15.0",
-    "@xterm/addon-fit": "^0.11.0",
-    "@xterm/xterm": "^6.0.0",
-    "dompurify": "^3.5.1",
-    "lucide-react": "^1.93.0",
-    "marked": "^18.4.2",
-    "monaco-editor": "^0.58.0",
-    "monocolor": "file:../monocolor",
-    "paper": "^0.17.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-moveable": "^0.56.0"
+    "@homebridge/node-pty-prebuilt-multiarch": "^0.15.0"
   }
 }

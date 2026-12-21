@@ -31532,7 +31532,7 @@ var en = {
   "engine.installing": "Installing…",
   "engine.modelSettings": "Model & settings",
   "engine.model": "GGUF model",
-  "engine.modelHint": "Downloaded models in data/models",
+  "engine.modelHint": "Downloaded models in .sakai/data/models",
   "engine.noModels": "No local model — download one below",
   "engine.ctx": "Context window",
   "engine.ctxHint": "Tokens reserved for prompt + answer",
@@ -32074,7 +32074,7 @@ var tr = {
   "engine.installing": "Kuruluyor…",
   "engine.modelSettings": "Model ve ayarlar",
   "engine.model": "GGUF model",
-  "engine.modelHint": "data/models altındaki indirilmiş modeller",
+  "engine.modelHint": ".sakai/data/models altındaki indirilmiş modeller",
   "engine.noModels": "Yerel model yok — aşağıdan indir",
   "engine.ctx": "Bağlam penceresi",
   "engine.ctxHint": "İstem + cevap için ayrılan token",
@@ -56269,6 +56269,7 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
   }
   function pointerUp(e) {
     const s = suruklemeRef.current;
+    const bas = basDocRef.current;
     suruklemeRef.current = null;
     basDocRef.current = null;
     setKilavuz({});
@@ -56278,6 +56279,9 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
     if (!s)
       return;
     const cur = studioAl();
+    if (bas && (s.tip === "tasima" || s.tip === "boyut" || s.tip === "dondur") && JSON.stringify(cur) !== JSON.stringify(bas)) {
+      histKaydet(bas);
+    }
     if (s.tip === "marquee") {
       const p = noktaAl(e);
       setMarquee(null);
@@ -57584,29 +57588,24 @@ function wasmHazirla() {
 // apps/web/src/knowledge.ts
 var SAKAI_BILGI = `# About ${APP_NAME} v1.0
 
-${APP_NAME} is a local AI workbench: a desktop UI plus a local model gateway and a built-in local engine (llama.cpp llama-server). GGUF models are downloaded from HuggingFace into data/models and loaded directly inside the app (no LM Studio, no cloud provider, no API key). Small models (down to ~2B) are supported; the model picker can be Auto or a specific loaded model. Chat is a single call with streaming plus tool calling.
+${APP_NAME} is a local AI workbench for Windows: an Electron desktop shell, a local Bun gateway, and a built-in local engine (llama.cpp llama-server). GGUF models are downloaded from HuggingFace into .sakai/data/models and loaded in-app (no cloud provider or API key needed for local models). Optional cloud providers can be added in Settings with their own API keys.
 
-Layout: top bar has the ${APP_NAME} logo lockup (click = Home), command search (Ctrl+K) and window controls. Left rail opens apps: Home, AI Chat, IDE, Studio, Browser, Settings. Status bar shows the gateway connection dot, the active model and the info button.
+Layout: single Chrome-like window with tabs (AI Chat, Files, Editor, Terminal, Studio, Browser, Logs, Settings, New tab). Top bar has the ${APP_NAME} mark (click = Home/New tab), command search (Ctrl+K) and window controls. App toolbar sits under the tab strip. Status bar shows gateway status, active model and info.
 
-- Home: launcher with a quick AI prompt, app cards, recent sessions and workspace status.
-- AI Chat: streaming answers, markdown, code copy, regenerate, model picker, session list. It can run tools and control all apps directly.
-- IDE: file explorer, tabbed Monaco editor and an integrated terminal that opens in the workspace root. AI can open files (ide_open) and run visible commands in this terminal (ide_terminal).
-- Studio: vector design app (rectangle, ellipse, line, text, freehand; layers; properties: fill/stroke/opacity/radius/typography; canvas sizes/background; SVG/PNG export; undo/redo). AI reads and edits the design with studio_get / studio_set / studio_add / studio_update / studio_remove / studio_clear.
-- Browser: Chromium webview tab.
-- Logs: gateway activity/events and developer mode (opened from "Why?" and the command palette).
-- Settings: General, Profile, Appearance (Graphite, Slate, Paper + custom themes), Models, Local Engine (llama.cpp runtime, GGUF model settings, HuggingFace download), API, Advanced.
+- AI Chat: streaming answers, markdown, code copy, regenerate, model picker, session drawer. It can call tools and control apps.
+- Files: folder tree for the workspace (folder picker, open file in Editor).
+- Editor: one Monaco tab per file, Ctrl+S save, unsaved-close confirmation. AI can open files (ide_open).
+- Terminal: ConPTY tab per shell (PowerShell 7, Windows PowerShell, cmd, Git Bash, WSL). AI can run visible commands (ide_terminal).
+- Studio: vector design (rect, ellipse, line, text, pen/path); select, 8 resize handles, rotation handle and angle field; grid (20px), snap with smart alignment guides; multi-select (Shift+click, marquee); duplicate, reorder, delete; boolean ops (unite/subtract/intersect/exclude); fill/stroke/opacity/radius/typography; canvas presets; SVG/PNG export (transparent background). AI edits designs with studio_get / studio_set / studio_add / studio_update / studio_remove / studio_clear.
+- Browser: Chromium webview tab (Ctrl+L focus address).
+- Logs: gateway activity/events and developer mode.
+- Settings: General, Profile, Appearance (Graphite, Slate, Paper + custom themes), Models, Local Engine (llama.cpp runtime, GGUF download), API, Advanced.
 
-App tools:
-- app_open: open/focus an app (home, chat, ide, studio, browser, settings); optional path/url/command.
-- ide_open: open a workspace file in IDE. ide_terminal: run a command visibly in the IDE terminal.
-- studio_get / studio_set / studio_add / studio_update / studio_remove / studio_clear: read and edit the Studio design (elements: rect/ellipse x,y,w,h,fill,stroke,strokeWidth,radius,opacity; line x1,y1,x2,y2; text x,y,text,size,font,weight,fill; path d,stroke,strokeWidth).
-- files_list, files_read, files_write, files_search (confined to the workspace root), terminal_run (headless command in workspace, 20s timeout), browser_open (opens a Browser tab), browser_read (fetch page text), threads_list / thread_read / thread_search, logs_read, sakai_info.
-Use tools when the user asks to inspect or act on the computer, then answer in plain text.
+App tools: app_open (home, chat, files, editor, terminal, studio, browser, logs, settings), ide_open, ide_terminal, studio_get/set/add/update/remove/clear, files_list/read/write/search (workspace root only), terminal_run (20s timeout), browser_open/browser_read, threads_list/read/search, logs_read, sakai_info.
 
-Data: data/sakai.db (sessions), data/engine/llama (llama.cpp runtime), data/models (GGUF files), pools/engine.json (engine settings), pools/providers.json and pools/models.json (active local model), pools/workspace.json (workspace root). Commands: bun run dev, bun run start, bun run app, bun run apps/web/build.ts, bun test.
+Data: everything lives in the .sakai folder next to the app (or repo root in dev): .sakai/data/sakai.db (sessions), .sakai/data/engine/llama (runtime), .sakai/data/models (GGUF), .sakai/data/desktop (logs, prefs, window state), .sakai/pools (providers, models, keys, engine, workspace). AI can be turned off in Settings > General.
 
-AI can be turned off in Settings > General: Home, IDE, Studio, Browser and Settings stay, while AI Chat is hidden.
-Limits: localhost only; desktop-only UI; no installer/auto-update; terminal tool has a 20s timeout and truncated output; files tools cannot leave the workspace root.`;
+Limits: localhost only; Windows desktop only; terminal tool has a 20s timeout; files tools cannot leave the workspace root.`;
 
 // apps/web/src/info.tsx
 var import_react33 = __toESM(require_react(), 1);

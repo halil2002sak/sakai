@@ -1,81 +1,63 @@
 # sakai
 
-Yerel çalışan bir model geçidi ve üstünde bir çalışma tezgahı. Tek dış model adı `auto`; hangi modelin kullanılacağını sistem seçer.
+Yerel çalışan bir model geçidi ve üstünde tek pencereli, sekmeli bir çalışma tezgahı. Yerel modeller (llama.cpp) ya da istenirse bulut sağlayıcıları kullanılabilir.
 
-Sürüm: **v1.0** (Windows, Electron).
+Sürüm: **v1.0** (Windows 10/11, Electron).
 
 ## Ne var
 
-- **Sohbet:** akış, markdown + kod blokları (kopyala), görsel/video/ses, “Neden?”, yeniden üret.
-- **Oturumlar:** SQLite kaydı, otomatik başlık/özet, arama, 30 gün arşiv, sekmeler (sürükle-sırala, kalıcı).
-- **Modeller:** havuz, siklet (auto/low/medium/high), muhakeme bütçesi, tur sayısı, modalite yardımcıları, hakem.
-- **Görevler:** chat, embed, rerank, safety, pii, translate, decide için model ataması.
-- **Bağlantılar:** arayüzden sağlayıcı ekleme, anahtar, test; anahtarlar `pools/keys.json` içinde.
-- **Kişilik:** temel talimat + profiller; durum çubuğundan seçim.
-- **Tarayıcı:** gerçek Chromium sekmesi (webview).
-- **Terminal:** ConPTY; PowerShell 7, Windows PowerShell, cmd, Git Bash. Sekme başına kabuk.
-- **Dosyalar:** klasör seç, ağaçta gez, dosyayı aç/düzenle/kaydet (Ctrl+S).
-- **Tema:** Graphite, Slate, Paper + özel tema (23 renk).
-- **Masaüstü:** çerçevesiz pencere, tray (durum rengi, göster/gizle), info ve onay pencereleri.
+- **Sekmeler:** AI Chat, Dosyalar, Editör (Monaco, her dosya ayrı sekme), Terminal (ConPTY), Studio, Tarayıcı (Chromium webview), Kayıtlar, Ayarlar, Yeni sekme. Sekmeler sürüklenip sıralanır, orta tık/sağ tık ile kapatılır, açıkken durumları korunur.
+- **AI Chat:** akış, markdown + kod blokları, oturumlar (SQLite), araçlarla uygulamaları yönetme (dosya, terminal, Studio, tarayıcı).
+- **Yerel motor:** llama.cpp runtime ve GGUF modelleri uygulama içinden indirilip yüklenebilir (HuggingFace).
+- **Bağlantılar:** Ayarlar üzerinden sağlayıcı ekleme, anahtar ve model yönetimi.
+- **Studio:** dikdörtgen, elips, çizgi, metin, serbest çizim; 8 tutamaç ve döndürme; ızgara + yapıştırma + akıllı kılavuzlar; çoklu seçim; boolean işlemleri; SVG/PNG dışa aktarım (şeffaf).
+- **Dosyalar / Editör / Terminal:** klasör seçip ağaçta gezinme, Monaco ile düzenleme (Ctrl+S), PowerShell 7 / Windows PowerShell / cmd / Git Bash / WSL sekmeleri.
+- **Tema:** Graphite, Slate, Paper + özel tema. Çift dil TR + EN. Tray, çerçevesiz pencere.
 
-## Kurulum
+## Kurulum (kaynaktan)
 
 Gereken: Windows 10/11, [Bun](https://bun.sh) 1.4+.
 
 ```bash
 bun install
-```
-
-Anahtarlar iki yoldan biriyle:
-
-1. Kökte `.env`:
-   ```
-   NVIDIA_API_KEY=...
-   OPENCODE_API_KEY=...
-   ```
-2. Uygulamayı aç → Ayarlar → Connections → Add connection.
-
-## Çalıştırma
-
-```bash
 bun run app
 ```
 
-veya `sakai.bat` dosyasına çift tıkla. Gateway (8520) ve web (8522) kapalıysa kendisi açar; pencere kapanınca kapatır.
+## Kurulum paketi (Windows)
 
-| Komut | İş |
-|---|---|
-| `bun run app` | masaüstü pencere |
-| `bun run start` | yalnız gateway (8520) |
-| `bun run web` | yalnız arayüz (8522) |
-| `bun run dev` | gateway + web + canlı yenileme |
-| `bun test` | 50 test |
-| `bun run check` | test + tip kontrolü |
+```bash
+bun run pack   # derlenmiş uygulama klasörü: build/dist/win-unpacked
+bun run dist   # NSIS kurulum dosyası: build/dist/sakai-1.0.0-setup.exe
+```
+
+`pack` / `dist` önce arayüzü ve gateway'i derler (`scripts/build-runtime.ts` → `build/runtime/gateway.exe`), sonra `electron-builder` ile paketler.
 
 ## Veri
 
-- `data/sakai.db` — oturumlar, olaylar, profiller.
-- `data/desktop/` — pencere boyutu, terminal geçmişi, günlük.
-- `pools/keys.json` — arayüzden eklenen anahtarlar (git dışı).
-- `.env` — sağlayıcı anahtarları (git dışı).
+Her şey uygulamanın yanındaki **`.sakai`** klasöründe tutulur (geliştirmede repo kökünde):
 
-## Sınırlar
+- `.sakai/data/sakai.db` — oturumlar, olaylar, profiller
+- `.sakai/data/models/` — indirilen GGUF modeller
+- `.sakai/data/engine/` — llama.cpp runtime
+- `.sakai/data/desktop/` — pencere durumu, ayarlar, günlükler, tarayıcı oturumu
+- `.sakai/pools/` — sağlayıcı/model/anahtar/çalışma alanı ayarları (`keys.json`, `providers.json`, `models.json`, `engine.json`, `workspace.json`)
 
-- Yalnız `127.0.0.1`; dışarı açılmaz, kimlik doğrulama yok.
-- Kurulum paketi, uygulama ikonu ve otomatik güncelleme yok (v1.1).
-- Ajan/akış/sürü tanımları var, çalıştırıcı yok (v1.1).
-- Artifact/önizleme, maliyet paneli, API anahtarı yok (v1.1).
-- Terminal PTY kullanır; tam ekran TUI çalışır. Dosya erişimi seçilen klasörle sınırlı.
+`.sakai` klasörünü taşımak tüm veriyi taşır. Yazılamayan bir konumdaysa kullanıcı profilindeki yedek konuma düşülür (`SAKAI_HOME` ile elle de verilebilir). Varsayılan havuz dosyaları ilk açılışta otomatik oluşturulur.
+
+## Komutlar
+
+| Komut | İş |
+|---|---|
+| `bun run app` | masaüstü pencere (geliştirme) |
+| `bun run dev` | gateway + web + canlı yenileme |
+| `bun run check` | test + tip kontrolü |
+| `bun run apps/web/build.ts` | arayüz derleme |
+| `bun run pack` / `bun run dist` | paketlenmiş uygulama / NSIS kurulum dosyası |
+| `bun run desktop:smoke` | açılış smoke testi |
+
+## Sınırlar (v1)
+
+- Yalnız `127.0.0.1`; dışarı açık değil.
+- Kurulum paketi kod imzalı değil (SmartScreen uyarısı çıkabilir); otomatik güncelleme yok.
+- Tarayıcı sekmesi kamera/mikrofon/konum gibi izinleri vermez.
 - Bağlam yönetimi yok; mesaj listesi olduğu gibi gönderilir.
-
-## Yapı
-
-```
-apps/gateway     HTTP/SSE kapısı, SQLite
-apps/web         React arayüz
-apps/desktop     Electron kabuğu
-packages/        protocol, registry, pipeline, adapters, tools, tasks, pools, connect
-pools/           sağlayıcı, model, görev, ajan tanımları
-```
-
-Daha ayrıntılı teknik özet: `SUMMARY.md`.

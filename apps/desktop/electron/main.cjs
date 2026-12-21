@@ -15,7 +15,7 @@ function brandOku() {
 // Starts the local gateway and web server if they are not running,
 // then shows the app in a native window.
 
-const { app, BrowserWindow, Menu, Tray, nativeImage, shell, dialog, nativeTheme, ipcMain, protocol, net: eNet } = require("electron");
+const { app, BrowserWindow, Menu, Tray, nativeImage, shell, dialog, nativeTheme, ipcMain, protocol, net: eNet, session } = require("electron");
 const { spawn, spawnSync } = require("node:child_process");
 const net = require("node:net");
 const fs = require("node:fs");
@@ -240,11 +240,17 @@ function applyLogin(prefs) {
 function tipOf(f) {
   const e = path.extname(f).toLowerCase();
   return e === ".html" ? "text/html; charset=utf-8"
-    : e === ".js" ? "text/javascript; charset=utf-8"
+    : e === ".js" || e === ".mjs" ? "text/javascript; charset=utf-8"
     : e === ".css" ? "text/css; charset=utf-8"
     : e === ".svg" ? "image/svg+xml"
     : e === ".png" ? "image/png"
-    : e === ".json" ? "application/json"
+    : e === ".ico" ? "image/x-icon"
+    : e === ".json" || e === ".map" ? "application/json"
+    : e === ".woff2" ? "font/woff2"
+    : e === ".woff" ? "font/woff"
+    : e === ".ttf" ? "font/ttf"
+    : e === ".wasm" ? "application/wasm"
+    : e === ".txt" ? "text/plain; charset=utf-8"
     : "application/octet-stream";
 }
 
@@ -854,6 +860,12 @@ const gotLock = app.requestSingleInstanceLock();if (!gotLock) {
 ]);
 
 app.whenReady().then(() => {
+    // Tarayici sekmesi dahil tum pencereler icin izinler: varsayilan reddet, yalniz guvenli olanlara izin ver.
+    const IZINLI = new Set(["clipboard-sanitized-write", "fullscreen", "pointerLock"]);
+    session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
+      callback(IZINLI.has(permission));
+    });
+    session.defaultSession.setPermissionCheckHandler((_wc, permission) => IZINLI.has(permission));
     // app://sakai : uygulama protokolu. dev: 8522 web sunucusuna proxy (/__dev, /__build), paket: public/ dosyasi
     protocol.handle("app", async (req) => {
       const u = new URL(req.url);

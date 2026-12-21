@@ -25,8 +25,12 @@ files:
 extraResources:
   - from: build/runtime
     to: runtime
+  # yalnizca varsayilan havuz dosyalari; anahtar/oturum dosyalari asla paketlenmez
   - from: pools
     to: pools
+    filter:
+      - providers.json
+      - models.json
   - from: apps/web/public
     to: web
 
@@ -41,7 +45,7 @@ win:
   target:
     - target: nsis
       arch: [x64]
-  icon: build/icon.ico
+  icon: apps/desktop/electron/icon.ico
   artifactName: sakai-${version}-setup.${ext}
 
 nsis:
@@ -50,4 +54,5 @@ nsis:
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: sakai
+  runAfterFinish: true
   deleteAppDataOnUninstall: false

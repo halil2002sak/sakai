@@ -813,6 +813,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
 
   function pointerUp(e: ReactPointerEvent<SVGSVGElement>) {
     const s = suruklemeRef.current;
+    const bas = basDocRef.current;
     suruklemeRef.current = null;
     basDocRef.current = null;
     setKilavuz({});
@@ -823,6 +824,9 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     }
     if (!s) return;
     const cur = studioAl();
+    if (bas && (s.tip === "tasima" || s.tip === "boyut" || s.tip === "dondur") && JSON.stringify(cur) !== JSON.stringify(bas)) {
+      histKaydet(bas);
+    }
     if (s.tip === "marquee") {
       const p = noktaAl(e);
       setMarquee(null);

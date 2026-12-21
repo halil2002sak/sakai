@@ -26,7 +26,7 @@ KOK = Path(__file__).resolve().parent.parent
 ELECTRON = KOK / "apps" / "desktop" / "electron"
 TRAY = ELECTRON / "tray"
 PUBLIC = KOK / "apps" / "web" / "public"
-ONIZLEME = KOK / "data" / "desktop" / "brand-preview.png"
+ONIZLEME = KOK / ".sakai" / "data" / "desktop" / "brand-preview.png"
 
 BEYAZ = (255, 255, 255)
 KOYU = (28, 28, 28)
@@ -150,12 +150,13 @@ def onizleme_uret(acik_tema: list[Image.Image], koyu_tema: list[Image.Image], uy
 
 def main() -> None:
     TRAY.mkdir(parents=True, exist_ok=True)
-    (KOK / "data" / "desktop").mkdir(parents=True, exist_ok=True)
+    ONIZLEME.parent.mkdir(parents=True, exist_ok=True)
 
     svg_uret()
 
     uygulama = ikon_uret(256, BEYAZ, zemin=ZEMIN)
     uygulama.save(ELECTRON / "icon.png")
+    uygulama.save(ELECTRON / "icon.ico", format="ICO", sizes=[(b, b) for b in TRAY_BOYUTLARI])
 
     acik_tema = [ikon_uret(b, KOYU) for b in TRAY_BOYUTLARI]
     koyu_tema = [ikon_uret(b, BEYAZ) for b in TRAY_BOYUTLARI]
@@ -174,6 +175,7 @@ def main() -> None:
     onizleme_uret(acik_tema, koyu_tema, uygulama)
 
     print(f"yazildi: {ELECTRON / 'icon.png'}")
+    print(f"yazildi: {ELECTRON / 'icon.ico'}")
     print(f"yazildi: {TRAY}/*.ico ({', '.join(map(str, TRAY_BOYUTLARI))})")
     print(f"yazildi: {PUBLIC / 'icon.svg'}, {PUBLIC / 'logo.svg'}")
     print(f"onizleme: {ONIZLEME}")
