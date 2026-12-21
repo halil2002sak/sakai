@@ -13215,7 +13215,15 @@ var en = {
   "shell.info": "Info",
   "shell.document": "Document",
   "shell.toggleBottom": "Bottom panel",
-  "shell.newTab": "New tab"
+  "shell.newTab": "New tab",
+  "home.search": "Search commands or apps…",
+  "home.hint.chat": "Chat, sessions and tools",
+  "home.hint.files": "Workspace files",
+  "home.hint.terminal": "Command line",
+  "home.hint.studio": "Vector design",
+  "home.hint.browser": "Web pages",
+  "home.hint.logs": "Activity and events",
+  "home.hint.settings": "Models, engine, themes"
 };
 var tr = {
   "engine.title": "Yerel Motor",
@@ -13728,7 +13736,15 @@ var tr = {
   "shell.info": "Bilgi",
   "shell.document": "Belge",
   "shell.toggleBottom": "Alt panel",
-  "shell.newTab": "Yeni sekme"
+  "shell.newTab": "Yeni sekme",
+  "home.search": "Komut veya uygulama ara…",
+  "home.hint.chat": "Sohbet, oturumlar ve araçlar",
+  "home.hint.files": "Çalışma alanı dosyaları",
+  "home.hint.terminal": "Komut satırı",
+  "home.hint.studio": "Vektör tasarım",
+  "home.hint.browser": "Web sayfaları",
+  "home.hint.logs": "Etkinlik ve olaylar",
+  "home.hint.settings": "Modeller, motor, temalar"
 };
 function ceviri(dil) {
   const sozluk = dil === "tr" ? tr : en;
@@ -49763,26 +49779,26 @@ function App() {
     });
   }
   const ekleOgeleri = [
-    { tur: "chat", ad: t("tab.chat"), ikon: /* @__PURE__ */ jsx_runtime34.jsx(MessageSquareIcon, {
-      size: "xs"
+    { tur: "chat", ad: t("tab.chat"), aciklama: t("home.hint.chat"), ikon: /* @__PURE__ */ jsx_runtime34.jsx(MessageSquareIcon, {
+      size: "sm"
     }) },
-    { tur: "files", ad: t("tab.files"), ikon: /* @__PURE__ */ jsx_runtime34.jsx(FolderIcon, {
-      size: "xs"
+    { tur: "files", ad: t("tab.files"), aciklama: t("home.hint.files"), ikon: /* @__PURE__ */ jsx_runtime34.jsx(FolderIcon, {
+      size: "sm"
     }) },
-    { tur: "terminal", ad: t("tab.terminal"), ikon: /* @__PURE__ */ jsx_runtime34.jsx(TerminalIcon, {
-      size: "xs"
+    { tur: "terminal", ad: t("tab.terminal"), aciklama: t("home.hint.terminal"), ikon: /* @__PURE__ */ jsx_runtime34.jsx(TerminalIcon, {
+      size: "sm"
     }) },
-    { tur: "studio", ad: t("tab.studio"), ikon: /* @__PURE__ */ jsx_runtime34.jsx(PaletteIcon, {
-      size: "xs"
+    { tur: "studio", ad: t("tab.studio"), aciklama: t("home.hint.studio"), ikon: /* @__PURE__ */ jsx_runtime34.jsx(PaletteIcon, {
+      size: "sm"
     }) },
-    { tur: "browser", ad: t("tab.browser"), ikon: /* @__PURE__ */ jsx_runtime34.jsx(GlobeIcon, {
-      size: "xs"
+    { tur: "browser", ad: t("tab.browser"), aciklama: t("home.hint.browser"), ikon: /* @__PURE__ */ jsx_runtime34.jsx(GlobeIcon, {
+      size: "sm"
     }) },
-    { tur: "logs", ad: t("tab.logs"), ikon: /* @__PURE__ */ jsx_runtime34.jsx(HistoryIcon, {
-      size: "xs"
+    { tur: "logs", ad: t("tab.logs"), aciklama: t("home.hint.logs"), ikon: /* @__PURE__ */ jsx_runtime34.jsx(HistoryIcon, {
+      size: "sm"
     }) },
-    { tur: "settings", ad: t("tab.settings"), ikon: /* @__PURE__ */ jsx_runtime34.jsx(SettingsIcon, {
-      size: "xs"
+    { tur: "settings", ad: t("tab.settings"), aciklama: t("home.hint.settings"), ikon: /* @__PURE__ */ jsx_runtime34.jsx(SettingsIcon, {
+      size: "sm"
     }) }
   ];
   let ustBar = null;
@@ -50008,7 +50024,25 @@ function App() {
       ]
     });
   } else {
-    ustBar = null;
+    ustBar = /* @__PURE__ */ jsx_runtime34.jsxs("button", {
+      type: "button",
+      onClick: () => setPaletAcik(true),
+      className: "mx-auto flex h-8 w-full max-w-[640px] items-center gap-2.5 rounded-lg border border-border bg-bg-2 px-3 text-[12px] text-faint transition-colors hover:border-border-strong hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+      children: [
+        /* @__PURE__ */ jsx_runtime34.jsx(SearchIcon, {
+          size: "sm",
+          className: "shrink-0"
+        }),
+        /* @__PURE__ */ jsx_runtime34.jsx("span", {
+          className: "min-w-0 flex-1 truncate text-left",
+          children: t("home.search")
+        }),
+        /* @__PURE__ */ jsx_runtime34.jsx("span", {
+          className: "shrink-0 rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-faint",
+          children: "Ctrl K"
+        })
+      ]
+    });
   }
   const bolumler = [
     ["general", "settings.general"],
@@ -50024,36 +50058,141 @@ function App() {
       const gorunur = s.id === aktifId;
       const sinif = `min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${gorunur ? "flex" : "hidden"}`;
       if (s.tur === "home") {
+        const ana = ekleOgeleri[0];
+        const digerleri = ekleOgeleri.slice(1);
+        const anaSinif = "flex items-center gap-3 rounded-xl border border-border bg-surface p-3 text-left transition-colors hover:border-border-strong hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
         return /* @__PURE__ */ jsx_runtime34.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime34.jsxs("div", {
-            className: "m-auto flex w-full max-w-[560px] flex-col items-center gap-6 px-6 py-10",
-            children: [
-              /* @__PURE__ */ jsx_runtime34.jsx("span", {
-                className: "text-faint",
-                children: /* @__PURE__ */ jsx_runtime34.jsx(Wordmark, {
-                  width: 116
-                })
-              }),
-              /* @__PURE__ */ jsx_runtime34.jsx("div", {
-                className: "grid w-full grid-cols-2 gap-2 sm:grid-cols-3",
-                children: ekleOgeleri.map((o) => /* @__PURE__ */ jsx_runtime34.jsxs("button", {
-                  type: "button",
-                  onClick: () => sekmeAc(o.tur),
-                  className: "flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-left text-[12px] text-muted transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+          children: /* @__PURE__ */ jsx_runtime34.jsx("div", {
+            className: "flex min-h-0 flex-1 overflow-y-auto",
+            children: /* @__PURE__ */ jsx_runtime34.jsxs("div", {
+              className: "m-auto flex w-full max-w-[640px] flex-col gap-6 px-6 py-10",
+              children: [
+                /* @__PURE__ */ jsx_runtime34.jsx("div", {
+                  className: "flex justify-center pb-1",
+                  children: /* @__PURE__ */ jsx_runtime34.jsx("span", {
+                    className: "text-faint",
+                    children: /* @__PURE__ */ jsx_runtime34.jsx(Wordmark, {
+                      width: 124
+                    })
+                  })
+                }),
+                /* @__PURE__ */ jsx_runtime34.jsxs("section", {
+                  className: "flex flex-col gap-2",
                   children: [
-                    /* @__PURE__ */ jsx_runtime34.jsx("span", {
-                      className: "text-faint",
-                      children: o.ikon
+                    /* @__PURE__ */ jsx_runtime34.jsx("h2", {
+                      className: "text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
+                      children: t("home.apps")
                     }),
-                    /* @__PURE__ */ jsx_runtime34.jsx("span", {
-                      className: "truncate",
-                      children: o.ad
+                    /* @__PURE__ */ jsx_runtime34.jsxs("div", {
+                      className: "grid grid-cols-1 gap-2 sm:grid-cols-2",
+                      children: [
+                        /* @__PURE__ */ jsx_runtime34.jsxs("button", {
+                          type: "button",
+                          onClick: () => sekmeAc(ana.tur),
+                          className: `sm:col-span-2 ${anaSinif}`,
+                          children: [
+                            /* @__PURE__ */ jsx_runtime34.jsx("span", {
+                              className: "grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-bg-2 text-muted",
+                              children: ana.ikon
+                            }),
+                            /* @__PURE__ */ jsx_runtime34.jsxs("span", {
+                              className: "min-w-0 flex-1",
+                              children: [
+                                /* @__PURE__ */ jsx_runtime34.jsx("span", {
+                                  className: "block text-[12.5px] font-medium text-text",
+                                  children: ana.ad
+                                }),
+                                /* @__PURE__ */ jsx_runtime34.jsx("span", {
+                                  className: "mt-0.5 block truncate text-[10.5px] text-faint",
+                                  children: ana.aciklama
+                                })
+                              ]
+                            })
+                          ]
+                        }),
+                        digerleri.map((o) => /* @__PURE__ */ jsx_runtime34.jsxs("button", {
+                          type: "button",
+                          onClick: () => sekmeAc(o.tur),
+                          className: anaSinif,
+                          children: [
+                            /* @__PURE__ */ jsx_runtime34.jsx("span", {
+                              className: "grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-bg-2 text-muted",
+                              children: o.ikon
+                            }),
+                            /* @__PURE__ */ jsx_runtime34.jsxs("span", {
+                              className: "min-w-0 flex-1",
+                              children: [
+                                /* @__PURE__ */ jsx_runtime34.jsx("span", {
+                                  className: "block truncate text-[12px] text-text",
+                                  children: o.ad
+                                }),
+                                /* @__PURE__ */ jsx_runtime34.jsx("span", {
+                                  className: "mt-0.5 block truncate text-[10.5px] text-faint",
+                                  children: o.aciklama
+                                })
+                              ]
+                            })
+                          ]
+                        }, o.tur))
+                      ]
                     })
                   ]
-                }, o.tur))
-              })
-            ]
+                }),
+                ai && threads.length > 0 && /* @__PURE__ */ jsx_runtime34.jsxs("section", {
+                  className: "flex flex-col gap-2",
+                  children: [
+                    /* @__PURE__ */ jsx_runtime34.jsxs("div", {
+                      className: "flex items-center justify-between gap-2",
+                      children: [
+                        /* @__PURE__ */ jsx_runtime34.jsx("h2", {
+                          className: "text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
+                          children: t("customize.recent")
+                        }),
+                        /* @__PURE__ */ jsx_runtime34.jsx("button", {
+                          type: "button",
+                          onClick: () => {
+                            openChat();
+                            setChatSolAcik(true);
+                          },
+                          className: "text-[10.5px] text-faint transition-colors hover:text-text",
+                          children: t("tab.sessions")
+                        })
+                      ]
+                    }),
+                    /* @__PURE__ */ jsx_runtime34.jsx("div", {
+                      className: "overflow-hidden rounded-xl border border-border bg-surface",
+                      children: threads.slice(0, 4).map((th) => /* @__PURE__ */ jsx_runtime34.jsxs("button", {
+                        type: "button",
+                        onClick: () => sohbetAc(th.id),
+                        className: "flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-surface-2",
+                        children: [
+                          /* @__PURE__ */ jsx_runtime34.jsx(MessageSquareIcon, {
+                            size: "sm",
+                            className: "shrink-0 text-faint"
+                          }),
+                          /* @__PURE__ */ jsx_runtime34.jsx("span", {
+                            className: "min-w-0 flex-1 truncate text-[12px] text-muted",
+                            children: th.title || t("session.untitled")
+                          }),
+                          /* @__PURE__ */ jsx_runtime34.jsxs("span", {
+                            className: "shrink-0 font-mono text-[10px] text-faint",
+                            children: [
+                              th.count,
+                              " ",
+                              t("status.messages"),
+                              " ·",
+                              " ",
+                              new Date(th.updatedAt).toLocaleDateString(dil === "tr" ? "tr-TR" : "en-US")
+                            ]
+                          })
+                        ]
+                      }, th.id))
+                    })
+                  ]
+                })
+              ]
+            })
           })
         }, s.id);
       }

@@ -29,6 +29,7 @@ import {
   PlusIcon,
   RotateCwIcon,
   SaveIcon,
+  SearchIcon,
   Select,
   SettingsIcon,
   TerminalIcon,
@@ -650,14 +651,14 @@ export function App() {
     return <SettingsIcon size="xs" />;
   }
 
-  const ekleOgeleri: { tur: SekmeTuru; ad: string; ikon: ReactNode }[] = [
-    { tur: "chat", ad: t("tab.chat"), ikon: <MessageSquareIcon size="xs" /> },
-    { tur: "files", ad: t("tab.files"), ikon: <FolderIcon size="xs" /> },
-    { tur: "terminal", ad: t("tab.terminal"), ikon: <TerminalIcon size="xs" /> },
-    { tur: "studio", ad: t("tab.studio"), ikon: <PaletteIcon size="xs" /> },
-    { tur: "browser", ad: t("tab.browser"), ikon: <GlobeIcon size="xs" /> },
-    { tur: "logs", ad: t("tab.logs"), ikon: <HistoryIcon size="xs" /> },
-    { tur: "settings", ad: t("tab.settings"), ikon: <SettingsIcon size="xs" /> },
+  const ekleOgeleri: { tur: SekmeTuru; ad: string; aciklama: string; ikon: ReactNode }[] = [
+    { tur: "chat", ad: t("tab.chat"), aciklama: t("home.hint.chat"), ikon: <MessageSquareIcon size="sm" /> },
+    { tur: "files", ad: t("tab.files"), aciklama: t("home.hint.files"), ikon: <FolderIcon size="sm" /> },
+    { tur: "terminal", ad: t("tab.terminal"), aciklama: t("home.hint.terminal"), ikon: <TerminalIcon size="sm" /> },
+    { tur: "studio", ad: t("tab.studio"), aciklama: t("home.hint.studio"), ikon: <PaletteIcon size="sm" /> },
+    { tur: "browser", ad: t("tab.browser"), aciklama: t("home.hint.browser"), ikon: <GlobeIcon size="sm" /> },
+    { tur: "logs", ad: t("tab.logs"), aciklama: t("home.hint.logs"), ikon: <HistoryIcon size="sm" /> },
+    { tur: "settings", ad: t("tab.settings"), aciklama: t("home.hint.settings"), ikon: <SettingsIcon size="sm" /> },
   ];
 
   // --- aktif sekmeye ozel arac cubugu ---
@@ -825,7 +826,19 @@ export function App() {
       </>
     );
   } else {
-    ustBar = null;
+    ustBar = (
+      <button
+        type="button"
+        onClick={() => setPaletAcik(true)}
+        className="mx-auto flex h-8 w-full max-w-[640px] items-center gap-2.5 rounded-lg border border-border bg-bg-2 px-3 text-[12px] text-faint transition-colors hover:border-border-strong hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        <SearchIcon size="sm" className="shrink-0" />
+        <span className="min-w-0 flex-1 truncate text-left">{t("home.search")}</span>
+        <span className="shrink-0 rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-faint">
+          Ctrl K
+        </span>
+      </button>
+    );
   }
 
   // --- sekme icerikleri (hepsi mount kalir, yalniz aktif gorunur) ---
@@ -845,24 +858,95 @@ export function App() {
         const gorunur = s.id === aktifId;
         const sinif = `min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${gorunur ? "flex" : "hidden"}`;
         if (s.tur === "home") {
+          const ana = ekleOgeleri[0]!;
+          const digerleri = ekleOgeleri.slice(1);
+          const anaSinif =
+            "flex items-center gap-3 rounded-xl border border-border bg-surface p-3 text-left transition-colors hover:border-border-strong hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
           return (
             <div key={s.id} className={sinif}>
-              <div className="m-auto flex w-full max-w-[560px] flex-col items-center gap-6 px-6 py-10">
-                <span className="text-faint">
-                  <Wordmark width={116} />
-                </span>
-                <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3">
-                  {ekleOgeleri.map((o) => (
-                    <button
-                      key={o.tur}
-                      type="button"
-                      onClick={() => sekmeAc(o.tur)}
-                      className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-left text-[12px] text-muted transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    >
-                      <span className="text-faint">{o.ikon}</span>
-                      <span className="truncate">{o.ad}</span>
-                    </button>
-                  ))}
+              <div className="flex min-h-0 flex-1 overflow-y-auto">
+                <div className="m-auto flex w-full max-w-[640px] flex-col gap-6 px-6 py-10">
+                  <div className="flex justify-center pb-1">
+                    <span className="text-faint">
+                      <Wordmark width={124} />
+                    </span>
+                  </div>
+
+                  <section className="flex flex-col gap-2">
+                    <h2 className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
+                      {t("home.apps")}
+                    </h2>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        onClick={() => sekmeAc(ana.tur)}
+                        className={`sm:col-span-2 ${anaSinif}`}
+                      >
+                        <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-bg-2 text-muted">
+                          {ana.ikon}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[12.5px] font-medium text-text">{ana.ad}</span>
+                          <span className="mt-0.5 block truncate text-[10.5px] text-faint">{ana.aciklama}</span>
+                        </span>
+                      </button>
+                      {digerleri.map((o) => (
+                        <button
+                          key={o.tur}
+                          type="button"
+                          onClick={() => sekmeAc(o.tur)}
+                          className={anaSinif}
+                        >
+                          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-bg-2 text-muted">
+                            {o.ikon}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[12px] text-text">{o.ad}</span>
+                            <span className="mt-0.5 block truncate text-[10.5px] text-faint">{o.aciklama}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+
+                  {ai && threads.length > 0 && (
+                    <section className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
+                          {t("customize.recent")}
+                        </h2>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            openChat();
+                            setChatSolAcik(true);
+                          }}
+                          className="text-[10.5px] text-faint transition-colors hover:text-text"
+                        >
+                          {t("tab.sessions")}
+                        </button>
+                      </div>
+                      <div className="overflow-hidden rounded-xl border border-border bg-surface">
+                        {threads.slice(0, 4).map((th) => (
+                          <button
+                            key={th.id}
+                            type="button"
+                            onClick={() => sohbetAc(th.id)}
+                            className="flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-surface-2"
+                          >
+                            <MessageSquareIcon size="sm" className="shrink-0 text-faint" />
+                            <span className="min-w-0 flex-1 truncate text-[12px] text-muted">
+                              {th.title || t("session.untitled")}
+                            </span>
+                            <span className="shrink-0 font-mono text-[10px] text-faint">
+                              {th.count} {t("status.messages")} ·{" "}
+                              {new Date(th.updatedAt).toLocaleDateString(dil === "tr" ? "tr-TR" : "en-US")}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+                  )}
                 </div>
               </div>
             </div>

@@ -514,6 +514,14 @@ const en: Record<string, string> = {
   "shell.document": "Document",
   "shell.toggleBottom": "Bottom panel",
   "shell.newTab": "New tab",
+  "home.search": "Search commands or apps…",
+  "home.hint.chat": "Chat, sessions and tools",
+  "home.hint.files": "Workspace files",
+  "home.hint.terminal": "Command line",
+  "home.hint.studio": "Vector design",
+  "home.hint.browser": "Web pages",
+  "home.hint.logs": "Activity and events",
+  "home.hint.settings": "Models, engine, themes",
 };
 
 const tr: Record<string, string> = {
@@ -1023,6 +1031,14 @@ const tr: Record<string, string> = {
   "shell.document": "Belge",
   "shell.toggleBottom": "Alt panel",
   "shell.newTab": "Yeni sekme",
+  "home.search": "Komut veya uygulama ara…",
+  "home.hint.chat": "Sohbet, oturumlar ve araçlar",
+  "home.hint.files": "Çalışma alanı dosyaları",
+  "home.hint.terminal": "Komut satırı",
+  "home.hint.studio": "Vektör tasarım",
+  "home.hint.browser": "Web sayfaları",
+  "home.hint.logs": "Etkinlik ve olaylar",
+  "home.hint.settings": "Modeller, motor, temalar",
 };
 
 export function ceviri(dil: Dil): (k: string) => string {
