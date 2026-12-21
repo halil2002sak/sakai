@@ -1,9 +1,8 @@
-// shell/Workbench.tsx - sade kabuk: ust bar, sol uygulama rayi, sag arac rayi,
-// uygulamaya gore sol/sag paneller, orta icerik + alt panel ve durum cubugu.
+// shell/Workbench.tsx - sade kabuk: ince ust bar, solda ikon raylı uygulama secici,
+// yalnizca gercek icerigi olan paneller, orta icerik ve ince durum cubugu.
 import { useRef, useState, type ReactNode } from "react";
 import {
   CodeIcon,
-  CommandIcon,
   GlobeIcon,
   HistoryIcon,
   IconButton,
@@ -16,7 +15,6 @@ import {
   PanelBottomIcon,
   PanelLeftIcon,
   PanelRightIcon,
-  PlusIcon,
   SettingsIcon,
   XIcon,
 } from "monocolor/react";
@@ -55,10 +53,7 @@ export function Workbench(props: {
   t: (k: string) => string;
   ai: boolean;
   aktif: Uygulama;
-  cevrimici: boolean;
   onAktif: (u: Uygulama) => void;
-  onPalette: () => void;
-  onYeniSohbet: () => void;
   ustBar: ReactNode;
   sol: ReactNode;
   sag: ReactNode;
@@ -66,6 +61,7 @@ export function Workbench(props: {
   sagAcik: boolean;
   onSolAcik: () => void;
   onSagAcik: () => void;
+  sagVar?: boolean;
   icerik: ReactNode;
   altVar?: boolean;
   altAcik: boolean;
@@ -112,24 +108,6 @@ export function Workbench(props: {
   }
 
   const uygulamalar = props.ai ? UYGULAMALAR : UYGULAMALAR.filter((u) => u.id !== "chat" && u.id !== "logs");
-
-  function sagRayDugme(etiket: string, ikon: ReactNode, onClick: () => void, secili = false) {
-    return (
-      <button
-        type="button"
-        title={etiket}
-        aria-label={etiket}
-        aria-pressed={secili}
-        onClick={onClick}
-        className={`relative grid size-8 place-items-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
-          secili ? "bg-surface-2 text-text" : "text-faint hover:bg-surface-2 hover:text-text"
-        }`}
-      >
-        {secili && <span className="absolute bottom-2 right-0 top-2 w-0.5 rounded-full bg-accent" />}
-        {ikon}
-      </button>
-    );
-  }
 
   return (
     <div className="flex h-screen w-screen cursor-default flex-col overflow-hidden bg-bg text-text">
@@ -183,24 +161,26 @@ export function Workbench(props: {
               <PanelBottomIcon size="sm" />
             </IconButton>
           )}
-          <IconButton
-            label={t("shell.toggleRight")}
-            size="sm"
-            variant="ghost"
-            aria-pressed={props.sagAcik}
-            className={`size-7 rounded-md ${props.sagAcik ? "bg-surface-2 text-text" : ""}`}
-            onClick={props.onSagAcik}
-          >
-            <PanelRightIcon size="sm" />
-          </IconButton>
+          {props.sagVar && (
+            <IconButton
+              label={t("shell.toggleRight")}
+              size="sm"
+              variant="ghost"
+              aria-pressed={props.sagAcik}
+              className={`size-7 rounded-md ${props.sagAcik ? "bg-surface-2 text-text" : ""}`}
+              onClick={props.onSagAcik}
+            >
+              <PanelRightIcon size="sm" />
+            </IconButton>
+          )}
           <span className="mx-1.5 h-4 w-px bg-border" />
           <PencereKontrol t={t} />
         </div>
       </header>
 
       <div className="flex min-h-0 min-w-0 flex-1">
-        {/* sol uygulama rayi */}
-        <nav className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-border bg-surface p-1.5">
+        {/* solda ikon raylı uygulama secici */}
+        <nav className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-border bg-surface py-2">
           {uygulamalar.map((u) => {
             const secili = props.aktif === u.id;
             return (
@@ -208,15 +188,15 @@ export function Workbench(props: {
                 key={u.id}
                 type="button"
                 title={t(`tab.${u.id}`)}
+                aria-label={t(`tab.${u.id}`)}
                 aria-current={secili ? "page" : undefined}
                 onClick={() => props.onAktif(u.id)}
-                className={`relative flex w-12 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
-                  secili ? "bg-surface-2 text-text" : "text-faint hover:bg-surface-2 hover:text-muted"
+                className={`relative grid size-9 place-items-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
+                  secili ? "bg-surface-2 text-text" : "text-faint hover:bg-surface-2 hover:text-text"
                 }`}
               >
                 {secili && <span className="absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-accent" />}
                 {u.ikon}
-                <span className="max-w-full truncate">{t(`tab.${u.id}`)}</span>
               </button>
             );
           })}
@@ -231,7 +211,7 @@ export function Workbench(props: {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">{props.icerik}</main>
 
-          {/* alt panel (orn. terminal): sadece orta alanin altinda, yan panelleri etkilemez */}
+          {/* alt panel: yalnizca tanimliysa (orn. IDE terminali) orta alanin altinda */}
           {props.altVar !== false && props.altAcik && (
             <div
               className="group relative h-1 shrink-0 cursor-row-resize"
@@ -273,23 +253,9 @@ export function Workbench(props: {
             {props.sag}
           </aside>
         )}
-
-        {/* sag arac rayi */}
-        <nav className="flex w-12 shrink-0 flex-col items-center gap-1 border-l border-border bg-surface py-2">
-          {sagRayDugme(t("shell.commands"), <CommandIcon size="sm" />, props.onPalette)}
-          {props.altVar !== false &&
-            sagRayDugme(t("shell.toggleBottom"), <PanelBottomIcon size="sm" />, props.onAltAcik, props.altAcik)}
-          {props.ai && sagRayDugme(t("cmd.newChat"), <PlusIcon size="sm" />, props.onYeniSohbet)}
-          <span
-            className="mt-auto grid size-8 place-items-center"
-            title={props.cevrimici ? t("status.connected") : t("status.offline")}
-          >
-            <span className={`size-2 rounded-full ${props.cevrimici ? "bg-accent" : "bg-faint"}`} />
-          </span>
-        </nav>
       </div>
 
-      {/* alt durum cubugu: yalniz durum bilgisi */}
+      {/* alt durum cubugu: yalniz tek satir durum bilgisi */}
       <footer className="flex h-[30px] shrink-0 items-center justify-between gap-4 border-t border-border bg-surface px-3 text-[10.5px] text-faint">
         <div className="flex min-w-0 items-center gap-3">{props.durumSol}</div>
         <div className="flex shrink-0 items-center gap-3">{props.durumSag}</div>

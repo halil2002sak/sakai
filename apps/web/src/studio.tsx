@@ -672,6 +672,20 @@ export function StudioView({ gateway, t, solAcik, sagAcik }: { gateway: string; 
 
   const aracCubugu = (
 <div className="flex w-full min-w-0 items-center gap-1 overflow-x-auto">
+  {aracDugmeleri.map((d) => (
+    <IconButton
+      key={d.a}
+      label={d.etiket}
+      size="sm"
+      variant={arac === d.a ? "secondary" : "ghost"}
+      aria-pressed={arac === d.a}
+      className="size-7 shrink-0"
+      onClick={() => setArac(d.a)}
+    >
+      {d.ikon}
+    </IconButton>
+  ))}
+  <Separator orientation="vertical" className="mx-0.5 h-4" />
   <Input
     value={doc.name}
     onChange={(e) => studioYaz({ ...doc, name: e.target.value })}
@@ -743,21 +757,6 @@ export function StudioView({ gateway, t, solAcik, sagAcik }: { gateway: string; 
         <Text as="span" size="2xs" font="mono" tone="faint" className="ml-auto tabular-nums">
           {doc.elements.length}
         </Text>
-      </div>
-      <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1.5">
-        {aracDugmeleri.map((d) => (
-          <IconButton
-            key={d.a}
-            label={d.etiket}
-            size="sm"
-            variant={arac === d.a ? "secondary" : "ghost"}
-            aria-pressed={arac === d.a}
-            className="size-7 shrink-0"
-            onClick={() => setArac(d.a)}
-          >
-            {d.ikon}
-          </IconButton>
-        ))}
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1.5">
         {doc.elements.length === 0 && (

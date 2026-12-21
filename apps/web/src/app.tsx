@@ -1,6 +1,6 @@
 // app.tsx - sakai kabugu: pencere basligi, sekmeler, durum cubugu
 import { APP_NAME } from "./brand";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   VARSAYILAN,
@@ -45,7 +45,7 @@ import { ApiView } from "./api-view";
 import { IdeView } from "./ide";
 import { ideOlayGonder } from "./ide-bus";
 import { StudioView } from "./studio";
-import { studioAl, studioDinle, studioUzakUygula } from "./studio-state";
+import { studioUzakUygula } from "./studio-state";
 import type { Panel, PanelKind } from "./canvas-state";
 import { devYakala } from "./devmode";
 import { wasmHazirla } from "./geometri4/core/wasm";
@@ -80,7 +80,6 @@ function MasaustuEkrani() {
 export function App() {
   const A = useAyarlar();
   const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, model, setModel } = A;
-  const studioDoc = useSyncExternalStore(studioDinle, studioAl, studioAl);
   const [gateway, setGateway] = useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
   const [acik, setAcik] = useState(false);
   const [modeller, setModeller] = useState<ModelSatir[]>([]);
@@ -92,15 +91,15 @@ export function App() {
   });
   const [yanlar, setYanlar] = useState<Record<Uygulama, { sol: boolean; sag: boolean }>>(() => {
     const varsayilan: Record<Uygulama, { sol: boolean; sag: boolean }> = {
-      chat: { sol: true, sag: false },
+      chat: { sol: false, sag: false },
       ide: { sol: true, sag: false },
-      studio: { sol: true, sag: true },
-      browser: { sol: true, sag: false },
-      logs: { sol: true, sag: false },
+      studio: { sol: false, sag: true },
+      browser: { sol: false, sag: false },
+      logs: { sol: false, sag: false },
       settings: { sol: true, sag: false },
     };
     try {
-      const ham = JSON.parse(localStorage.getItem("sakai_yanlar") || "null");
+      const ham = JSON.parse(localStorage.getItem("sakai_yanlar_v2") || "null");
       if (ham && typeof ham === "object") {
         for (const u of Object.keys(varsayilan) as Uygulama[]) {
           const v = (ham as Record<string, { sol?: boolean; sag?: boolean }>)[u];
@@ -115,14 +114,14 @@ export function App() {
   const [altlar, setAltlar] = useState<Record<Uygulama, boolean>>(() => {
     const varsayilan: Record<Uygulama, boolean> = {
       chat: false,
-      ide: true,
+      ide: false,
       studio: false,
       browser: false,
       logs: false,
       settings: false,
     };
     try {
-      const ham = JSON.parse(localStorage.getItem("sakai_altlar") || "null");
+      const ham = JSON.parse(localStorage.getItem("sakai_altlar_v2") || "null");
       if (ham && typeof ham === "object") {
         for (const u of Object.keys(varsayilan) as Uygulama[]) {
           const v = (ham as Record<string, unknown>)[u];
@@ -226,7 +225,7 @@ export function App() {
     setYanlar((eski) => {
       const yeni = { ...eski, [u]: { ...eski[u], [taraf]: deger ?? !eski[u][taraf] } };
       try {
-        localStorage.setItem("sakai_yanlar", JSON.stringify(yeni));
+        localStorage.setItem("sakai_yanlar_v2", JSON.stringify(yeni));
       } catch {
         /* kota */
       }
@@ -238,13 +237,23 @@ export function App() {
     setAltlar((eski) => {
       const yeni = { ...eski, [u]: deger ?? !eski[u] };
       try {
-        localStorage.setItem("sakai_altlar", JSON.stringify(yeni));
+        localStorage.setItem("sakai_altlar_v2", JSON.stringify(yeni));
       } catch {
         /* kota */
       }
       return yeni;
     });
   }
+
+  useEffect(() => {
+    if (paletAcik) window.dispatchEvent(new CustomEvent("sakai:palette-open"));
+  }, [paletAcik]);
+
+  useEffect(() => {
+    const kapat = () => setPaletAcik(false);
+    window.addEventListener("sakai:ide-quick", kapat);
+    return () => window.removeEventListener("sakai:ide-quick", kapat);
+  }, []);
 
   function panelAc(kind: PanelKind, ek?: Partial<Panel>) {
     if (!ai && (kind === "chat" || kind === "sessions" || kind === "logs")) return;
@@ -576,10 +585,7 @@ export function App() {
   if (gosterilen === "chat") {
     ustBar = (
       <>
-        <MessageSquareIcon size="xs" className="shrink-0 text-faint" />
-        <span className="shrink-0 text-[11.5px] font-medium text-text">{t("tab.chat")}</span>
-        <span className="h-4 w-px shrink-0 bg-border" />
-        <span className="max-w-[240px] truncate text-[11px] text-muted">
+        <span className="max-w-[260px] truncate text-[12px] font-medium text-text">
           {aktifThread?.title || t("cmd.newChat")}
         </span>
         <IconButton label={t("cmd.newChat")} size="sm" variant="ghost" className="size-6 shrink-0" onClick={yeniSohbet}>
@@ -591,13 +597,7 @@ export function App() {
     ustBar = (
       <>
         <CodeIcon size="xs" className="shrink-0 text-faint" />
-        <span className="shrink-0 text-[11.5px] font-medium text-text">{t("tab.ide")}</span>
-        {kokAd && (
-          <>
-            <span className="h-4 w-px shrink-0 bg-border" />
-            <span className="truncate font-mono text-[10.5px] text-muted">{kokAd}</span>
-          </>
-        )}
+        <span className="truncate font-mono text-[11px] text-muted">{kokAd || t("tab.ide")}</span>
       </>
     );
   } else if (gosterilen === "studio") {
@@ -607,10 +607,8 @@ export function App() {
   } else if (gosterilen === "logs") {
     ustBar = (
       <>
-        <HistoryIcon size="xs" className="shrink-0 text-faint" />
-        <span className="shrink-0 text-[11.5px] font-medium text-text">{t("tab.logs")}</span>
-        <span className="h-4 w-px shrink-0 bg-border" />
-        <span className="font-mono text-[10.5px] tabular-nums text-muted">{olaylar.length}</span>
+        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.logs")}</span>
+        <span className="font-mono text-[10.5px] tabular-nums text-faint">{olaylar.length}</span>
       </>
     );
   } else {
@@ -749,72 +747,10 @@ export function App() {
     );
   }
 
-  // --- uygulamaya gore sag panel ---
+  // --- sag panel: yalnizca Studio denetcisi ---
   let sagIcerik: React.ReactNode = null;
-  if (gosterilen === "chat") {
-    sagIcerik = (
-      <div className="flex h-full flex-col">
-        <YanBaslik>{t("shell.thread")}</YanBaslik>
-        <div className="flex flex-1 flex-col gap-3 p-3">
-          <InfoSatir etiket={t("status.model")} deger={etkinModel === "auto" ? t("models.auto") : etkinModel} />
-          <InfoSatir etiket={t("status.messages")} deger={aktifThread?.count ?? 0} />
-          <InfoSatir etiket={t("shell.gateway")} deger={acik ? t("status.connected") : t("status.offline")} />
-          {aktifThread?.title && <p className="text-[11px] leading-relaxed text-faint">{aktifThread.title}</p>}
-          <div className="mt-auto">
-            <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={yeniSohbet}>
-              <PlusIcon size="xs" />
-              <span>{t("cmd.newChat")}</span>
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  } else if (gosterilen === "ide") {
-    sagIcerik = (
-      <div className="flex h-full flex-col">
-        <YanBaslik>{t("shell.shortcuts")}</YanBaslik>
-        <div className="flex flex-col gap-2 p-3">
-          {kisayolSatiri("Ctrl+P", t("ide.quickOpen"))}
-          {kisayolSatiri("Ctrl+`", t("ide.terminal"))}
-          {kisayolSatiri("Ctrl+S", t("action.save"))}
-        </div>
-      </div>
-    );
-  } else if (gosterilen === "studio") {
+  if (gosterilen === "studio") {
     sagIcerik = <div id="sakai-sag-slot" className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" />;
-  } else if (gosterilen === "browser") {
-    sagIcerik = (
-      <div className="flex h-full flex-col">
-        <YanBaslik>{t("shell.page")}</YanBaslik>
-        <div className="flex flex-col gap-3 p-3">
-          <InfoSatir etiket={t("browser.address")} deger={tarayiciHost || "—"} />
-          {tarayiciAd && <p className="line-clamp-2 text-[11px] leading-relaxed text-muted">{tarayiciAd}</p>}
-          <p className="text-[11px] leading-relaxed text-faint">Ctrl+L</p>
-        </div>
-      </div>
-    );
-  } else if (gosterilen === "logs") {
-    sagIcerik = (
-      <div className="flex h-full flex-col">
-        <YanBaslik>{t("shell.info")}</YanBaslik>
-        <div className="flex flex-col gap-3 p-3">
-          <InfoSatir etiket={t("tab.logs")} deger={olaylar.length} />
-          <InfoSatir etiket={t("shell.gateway")} deger={acik ? t("status.connected") : t("status.offline")} />
-          {bilgi && <p className="break-words text-[11px] leading-relaxed text-faint">{bilgi}</p>}
-        </div>
-      </div>
-    );
-  } else {
-    sagIcerik = (
-      <div className="flex h-full flex-col">
-        <YanBaslik>{t("shell.info")}</YanBaslik>
-        <div className="flex flex-col gap-3 p-3">
-          <InfoSatir etiket={t("shell.gateway")} deger={hostOf(gateway)} />
-          <InfoSatir etiket={t("settings.name")} deger={isim || "—"} />
-          <InfoSatir etiket={t("shell.info")} deger={SURUM} />
-        </div>
-      </div>
-    );
   }
 
   // --- ortadaki uygulama icerigi ---
@@ -951,63 +887,18 @@ export function App() {
     );
   }
 
-  // --- uygulamaya gore alt panel ---
-  let altBaslik = t("shell.info");
+  // --- alt panel: yalnizca IDE terminali ---
+  const altBaslik = t("ide.terminal");
   let altIcerik: React.ReactNode = null;
   let altEylemler: React.ReactNode = null;
-  if (gosterilen === "chat") {
-    altBaslik = t("logs.tab.activity");
-    altIcerik = (
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {olaylar.length === 0 ? (
-          <p className="p-3 text-[11px] text-faint">{t("events.empty")}</p>
-        ) : (
-          olaylar.map((o, i) => (
-            <div key={i} className="border-b border-border px-3 py-1.5 font-mono text-[11px] text-muted last:border-b-0">
-              {o}
-            </div>
-          ))
-        )}
-      </div>
-    );
-  } else if (gosterilen === "ide") {
-    altBaslik = t("ide.terminal");
+  if (gosterilen === "ide") {
     altEylemler = <div id="sakai-alt-eylem" className="flex items-center gap-1.5" />;
     altIcerik = <div id="sakai-alt-slot" className="flex min-h-0 flex-1 flex-col overflow-hidden" />;
-  } else if (gosterilen === "studio") {
-    altIcerik = null;
-  } else if (gosterilen === "browser") {
-    altBaslik = t("shell.page");
-    altIcerik = (
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
-        <InfoSatir etiket={t("browser.address")} deger={tarayiciHost || "—"} />
-        <InfoSatir etiket={t("shell.page")} deger={tarayiciAd || "—"} />
-        {tarayiciUrl && <div className="break-all font-mono text-[10.5px] leading-relaxed text-faint">{tarayiciUrl}</div>}
-      </div>
-    );
-  } else if (gosterilen === "logs") {
-    altBaslik = t("shell.info");
-    altIcerik = (
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
-        <InfoSatir etiket={t("tab.logs")} deger={olaylar.length} />
-        <InfoSatir etiket={t("shell.gateway")} deger={acik ? t("status.connected") : t("status.offline")} />
-        {bilgi && <div className="break-words text-[11px] leading-relaxed text-faint">{bilgi}</div>}
-      </div>
-    );
-  } else {
-    altBaslik = t("shell.info");
-    altIcerik = (
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
-        <InfoSatir etiket={t("shell.gateway")} deger={hostOf(gateway)} />
-        <InfoSatir etiket={t("settings.name")} deger={isim || "—"} />
-        <InfoSatir etiket={t("shell.info")} deger={SURUM} />
-      </div>
-    );
   }
 
-  // --- uygulamaya gore alt durum cubugu ---
+  // --- alt durum cubugu: tek satir, tekrar yok ---
   let durumSol: React.ReactNode = null;
-  let durumSag: React.ReactNode = null;
+  const durumSag: React.ReactNode = null;
   if (gosterilen === "chat") {
     durumSol = (
       <span className="flex items-center gap-1.5">
@@ -1015,39 +906,17 @@ export function App() {
         {acik ? t("status.connected") : t("status.offline")}
       </span>
     );
-    durumSag = (
-      <>
-        <span>{etkinModel === "auto" ? t("models.auto") : etkinModel}</span>
-        <span>
-          {aktifThread?.count ?? 0} {t("status.messages")}
-        </span>
-      </>
-    );
   } else if (gosterilen === "ide") {
-    durumSol = <span className="truncate">{kokDizin || t("tab.ide")}</span>;
-    durumSag = (
-      <>
-        <span>{shellAd}</span>
-      </>
-    );
+    durumSol = <span className="truncate font-mono text-[10px]">{kokDizin || t("tab.ide")}</span>;
   } else if (gosterilen === "studio") {
     durumSol = <span>{t("tab.studio")}</span>;
-    durumSag = <span>{studioDoc.width} × {studioDoc.height}</span>;
   } else if (gosterilen === "browser") {
-    durumSol = <span className="truncate">{tarayiciHost || t("browser.emptyTitle")}</span>;
-    durumSag = (
-      <>
-        <span>Chromium</span>
-      </>
-    );
+    durumSol = <span className="truncate font-mono text-[10px]">{tarayiciHost || t("browser.emptyTitle")}</span>;
   } else if (gosterilen === "logs") {
-    durumSol = <span>{t("tab.logs")}</span>;
-    durumSag = (
-      <>
-        <span>
-          {olaylar.length} {t("events.count")}
-        </span>
-      </>
+    durumSol = (
+      <span>
+        {olaylar.length} {t("events.count")}
+      </span>
     );
   } else {
     durumSol = (
@@ -1055,12 +924,6 @@ export function App() {
         <span className={`size-1.5 rounded-full ${acik ? "bg-accent" : "bg-red-3"}`} />
         {SURUM}
       </span>
-    );
-    durumSag = (
-      <>
-        <span>{hostOf(gateway)}</span>
-        <span>{dil === "tr" ? "Türkçe" : "English"}</span>
-      </>
     );
   }
 
@@ -1070,10 +933,7 @@ export function App() {
         t={t}
         ai={ai}
         aktif={gosterilen}
-        cevrimici={acik}
         onAktif={uygulamaSec}
-        onPalette={() => setPaletAcik(true)}
-        onYeniSohbet={yeniSohbet}
         ustBar={ustBar}
         sol={solIcerik}
         sag={sagIcerik}
@@ -1081,9 +941,10 @@ export function App() {
         sagAcik={sagAcik}
         onSolAcik={() => yanDegistir(gosterilen, "sol")}
         onSagAcik={() => yanDegistir(gosterilen, "sag")}
+        sagVar={gosterilen === "studio"}
         icerik={icerik}
-        altVar={gosterilen !== "studio"}
-        altAcik={gosterilen !== "studio" && altAcik}
+        altVar={gosterilen === "ide"}
+        altAcik={gosterilen === "ide" && altAcik}
         altBaslik={altBaslik}
         altEylemler={altEylemler}
         altIcerik={altIcerik}

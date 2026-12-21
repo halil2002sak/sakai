@@ -295,6 +295,7 @@ export function IdeView(props: {
   }, [hizliQ, tumDosyalar]);
 
   function hizliAc() {
+    window.dispatchEvent(new CustomEvent("sakai:ide-quick"));
     setHizliAcik(true);
     setHizliQ("");
     setHizliSec(0);
@@ -332,6 +333,12 @@ export function IdeView(props: {
     window.addEventListener("sakai:ide-event", dinle);
     for (const o of ideKuyrukAl()) isle(o);
     return () => window.removeEventListener("sakai:ide-event", dinle);
+  }, []);
+
+  useEffect(() => {
+    const kapat = () => setHizliAcik(false);
+    window.addEventListener("sakai:palette-open", kapat);
+    return () => window.removeEventListener("sakai:palette-open", kapat);
   }, []);
 
   // IDE kisayollari: Ctrl+P hizli ac, Ctrl+` terminal
