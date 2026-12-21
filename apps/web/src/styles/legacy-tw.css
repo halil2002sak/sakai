@@ -1689,6 +1689,16 @@ body,
   letter-spacing: -0.01em;
   transform: translateY(-1px);
 }
+
+.kelime-logo {
+  gap: 4px;
+}
+.kelime-nokta {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+}
 .baslik-marka {
     @apply flex items-center border-0 bg-transparent text-[var(--text)] cursor-pointer;
     padding: 0 16px;

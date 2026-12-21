@@ -27,6 +27,7 @@ import {
 } from "monocolor/react";
 import { akis, threadApi, type AracIzi, type CevapMeta, type Mesaj, type ModelSatir } from "./api";
 import { Markdown } from "./markdown";
+import { Wordmark } from "./icons";
 
 export type ChatAyar = {
   model: string;
@@ -275,7 +276,7 @@ const MesajSatir = memo(function MesajSatir(props: {
   if (m.role === "user") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[78%] whitespace-pre-wrap break-words rounded-lg rounded-br-sm bg-surface px-3 py-2 text-sm leading-relaxed text-text">
+        <div className="max-w-[78%] whitespace-pre-wrap break-words rounded-xl rounded-br-md border border-border bg-surface-2 px-3.5 py-2.5 text-[13px] leading-relaxed text-text">
           {yazi || <span className="italic text-faint">{t("msg.empty")}</span>}
         </div>
       </div>
@@ -283,7 +284,7 @@ const MesajSatir = memo(function MesajSatir(props: {
   }
 
   return (
-    <article className="group flex min-w-0 flex-col gap-1.5">
+    <article className="group flex min-w-0 flex-col gap-2">
       {(m.meta?.model || m.meta?.ms != null) && (
         <div className="flex min-w-0 items-center gap-2">
           <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="muted" className="shrink-0 uppercase">
@@ -771,13 +772,13 @@ export function ChatPane(props: {
 
   const composer = (
     <form
-      className={cn("w-full", ev ? "" : "px-6 pb-3 pt-1.5")}
+      className={cn("w-full", ev ? "" : "px-6 pb-4 pt-2")}
       onSubmit={(e) => {
         e.preventDefault();
         void gonder();
       }}
     >
-      <div className="mx-auto w-full max-w-[760px] rounded-xl border border-border-strong bg-surface transition-colors focus-within:border-accent">
+      <div className="mx-auto w-full max-w-[720px] rounded-2xl border border-border bg-surface transition-colors focus-within:border-border-strong">
         <Textarea
           ref={girdiRef}
           rows={1}
@@ -791,11 +792,11 @@ export function ChatPane(props: {
             }
           }}
           className={cn(
-            "min-h-0 resize-none border-0 bg-transparent px-3.5 pb-1 pt-3 text-sm leading-relaxed text-text placeholder:text-faint focus:border-transparent focus-visible:outline-none",
-            ev && "min-h-[46px] pt-3",
+            "min-h-0 resize-none border-0 bg-transparent px-4 pb-1.5 pt-3.5 text-[13px] leading-relaxed text-text placeholder:text-faint focus:border-transparent focus-visible:outline-none",
+            ev && "min-h-[48px] pt-3.5",
           )}
         />
-        <div className="flex min-w-0 items-center gap-1.5 px-2 pb-2 pt-0.5">
+        <div className="flex min-w-0 items-center gap-1 px-2.5 pb-2.5 pt-1">
           <ModelSec value={props.ayar.model || "auto"} modeller={props.modeller} t={t} onChange={props.onModel} />
           <span className="flex-1" />
           <Text as="span" size="2xs" tone="faint" className="hidden min-w-0 truncate sm:block">
@@ -820,12 +821,12 @@ export function ChatPane(props: {
   if (ev) {
     return (
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-bg">
-        <div className="m-auto flex w-full max-w-[712px] flex-col items-center gap-4 self-center px-6 py-10">
-          <div className="flex flex-col items-center gap-1 text-center">
-            <Text as="h1" size="xl" weight="semibold" tracking="tight">
-              {t("chat.emptyTitle")}
-            </Text>
-            <Text as="p" size="xs" tone="muted">
+        <div className="m-auto flex w-full max-w-[720px] flex-col items-center gap-5 self-center px-6 py-10">
+          <div className="flex flex-col items-center gap-2.5 text-center">
+            <span className="text-faint">
+              <Wordmark width={104} />
+            </span>
+            <Text as="p" size="xs" tone="faint" className="max-w-[360px] leading-relaxed">
               {t("chat.emptyHint")}
             </Text>
           </div>
@@ -837,8 +838,8 @@ export function ChatPane(props: {
 
   return (
     <main className="relative grid min-h-0 min-w-0 flex-1 grid-rows-[1fr_auto] bg-bg">
-      <div ref={sonRef} onScroll={kaydirma} className="min-h-0 overflow-y-auto px-6 py-5">
-        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5">
+      <div ref={sonRef} onScroll={kaydirma} className="min-h-0 overflow-y-auto px-6 py-6">
+        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6">
           {mesajlar.map((m, i) => (
             <MesajSatir
               key={i}

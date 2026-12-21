@@ -736,7 +736,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik }: { gateway: string; 
   const studioSol = (
     <div className="flex h-full min-h-0 min-w-0 flex-1 overflow-hidden bg-surface">
   {/* arac rayi */}
-  <div className="flex w-11 shrink-0 flex-col items-center gap-1 border-r border-border bg-surface py-2">
+  <div className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-border bg-surface py-2">
     {aracDugmeleri.map((d) => (
       <IconButton
         key={d.a}
@@ -753,7 +753,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik }: { gateway: string; 
 
   {/* katmanlar */}
   <aside className="flex min-w-0 flex-1 flex-col bg-surface">
-    <div className="flex items-center gap-1.5 border-b border-border px-3 py-2">
+    <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-border px-3">
       <LayersIcon size="xs" className="text-faint" />
       <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
         {t("studio.layers")}
@@ -803,7 +803,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik }: { gateway: string; 
   );
 
   const studioSag = (
-  <aside className="flex h-full min-h-0 w-full flex-col gap-3 overflow-y-auto bg-surface p-2.5">
+  <aside className="flex h-full min-h-0 w-full flex-col gap-3 overflow-y-auto bg-surface p-3">
     <div className="flex items-center gap-1.5">
       <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
         {secili ? t("studio.properties") : t("studio.canvas")}

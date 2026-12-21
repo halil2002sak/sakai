@@ -251,11 +251,11 @@ export function BrowserView(props: {
       ) : (
         <div className="grid flex-1 place-items-center p-6">
           <div className="flex max-w-[380px] flex-col items-center gap-2 text-center">
-            <span className="mb-1 grid size-12 place-items-center rounded-full border border-border bg-surface text-muted">
+            <span className="mb-2 grid size-10 place-items-center rounded-xl border border-border bg-surface text-muted">
               <GlobeIcon size="lg" />
             </span>
             <Text as="h3" size="sm" weight="semibold">{t("browser.emptyTitle")}</Text>
-            <Text as="p" size="xs" tone="muted" className="leading-relaxed">{t("browser.hint")}</Text>
+            <Text as="p" size="xs" tone="faint" className="leading-relaxed">{t("browser.hint")}</Text>
           </div>
         </div>
       )}

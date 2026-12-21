@@ -404,7 +404,7 @@ export function IdeView(props: {
               <button
                 type="button"
                 className={cn(
-                  "flex h-6 w-full items-center gap-1 rounded-md pr-1.5 text-left text-[11.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
+                  "flex h-7 w-full items-center gap-1 rounded-md pr-2 text-left text-[12px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
                   sec ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text",
                 )}
                 style={{ paddingLeft: 6 + derinlik * 12 }}
@@ -492,7 +492,7 @@ export function IdeView(props: {
 
   const gezgin = (
     <aside className="flex h-full min-h-0 w-full shrink-0 flex-col overflow-hidden bg-surface">
-          <div className="flex h-8 shrink-0 items-center gap-1 border-b border-border pl-2.5 pr-1">
+          <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border px-3">
             <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="min-w-0 flex-1 truncate uppercase" title={kok}>
               {kok ? kok.split(/[\\/]/).filter(Boolean).pop() : t("ide.explorer")}
             </Text>
@@ -530,7 +530,7 @@ export function IdeView(props: {
 
         {/* editor + terminal */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="flex h-8 min-w-0 shrink-0 items-center border-b border-border bg-surface pl-1 pr-1.5">
+          <div className="flex h-9 min-w-0 shrink-0 items-center border-b border-border bg-surface pl-1 pr-1.5">
             <div className="flex min-w-0 flex-1 items-stretch self-stretch overflow-x-auto overflow-y-hidden">
               {sekmeler.map((s) => {
                 const sec = s.yol === aktifYol;
@@ -539,7 +539,7 @@ export function IdeView(props: {
                   <div
                     key={s.yol}
                     className={cn(
-                      "group relative flex h-8 max-w-[190px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border-r border-border px-2 text-[11.5px] transition-colors",
+                      "group relative flex h-9 max-w-[200px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border-r border-border px-3 text-[12px] transition-colors",
                       sec ? "bg-bg text-text" : "text-muted hover:bg-surface-2 hover:text-text",
                     )}
                     onClick={() => setAktifYol(s.yol)}
@@ -606,7 +606,6 @@ export function IdeView(props: {
               />
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
-                <FileIcon size="lg" className="text-faint" />
                 <Text as="p" size="xs" tone="muted">
                   {kok ? t("files.pick") : t("files.chooseHint")}
                 </Text>

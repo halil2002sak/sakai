@@ -140,8 +140,8 @@ export function SessionsPanel(props: {
     : props.threads;
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2.5 bg-surface px-2.5 py-3.5">
-      <div className="flex items-center justify-between gap-2 pl-1.5">
+    <div className="flex h-full min-h-0 flex-col bg-surface">
+      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
         <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
           {t("session.list")}
         </Text>
@@ -161,18 +161,18 @@ export function SessionsPanel(props: {
         </div>
       </div>
 
-      <div className="relative">
+      <div className="relative mx-2.5 my-2.5">
         <SearchIcon size="xs" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={t("session.search")}
           spellCheck={false}
-          className="h-8 pl-8 text-[11.5px]"
+          className="h-8 border-border bg-bg-2 pl-8 text-[11.5px]"
         />
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1.5 pb-2">
         {liste.length === 0 && (
           <Text as="div" size="xs" tone="faint" className="px-1.5 py-3.5">
             {arsiv ? t("session.archiveEmpty") : t("session.empty")}
@@ -184,7 +184,7 @@ export function SessionsPanel(props: {
             <div
               key={o.id}
               className={cn(
-                "group relative flex cursor-pointer items-center gap-1 rounded-lg py-2 pl-2.5 pr-1.5 transition-colors",
+                "group relative flex cursor-pointer items-center gap-1 rounded-md py-2 pl-2.5 pr-1.5 transition-colors",
                 aktif ? "bg-surface-2" : "hover:bg-surface-2",
               )}
               onClick={() => (arsiv ? undefined : props.onOpen(o.id))}

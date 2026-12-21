@@ -70,22 +70,24 @@ export function Logo({ size = 22 }: P) {
   );
 }
 
-// marka kilidi: 1:1 kare logo (public/logo.svg maskesi) + serif kelime; renk currentColor'dan gelir.
+// marka kilidi: saf serif kelime logosu + dugum noktasi (ikon ayri: app ikonu/tray).
 export function Wordmark({ width = 88, className }: { width?: number; className?: string }) {
-  const oran = width / 88;
-  const isaret = Math.round(30 * oran);
-  const yazi = Math.round(23 * oran);
+  const yazi = Math.round((width / 88) * 25);
+  const nokta = Math.max(3, Math.round((width / 88) * 4.5));
   return (
     <span
       className={className ? `kelime-logo ${className}` : "kelime-logo"}
-      style={{ gap: Math.max(4, Math.round(8 * oran)) }}
       role="img"
       aria-label={APP_NAME}
     >
-      <span className="kelime-isaret" style={{ width: isaret, height: isaret }} aria-hidden />
       <span className="kelime-yazi" style={{ fontSize: yazi }} aria-hidden>
         {APP_NAME}
       </span>
+      <span
+        className="kelime-nokta"
+        style={{ width: nokta, height: nokta, marginBottom: Math.max(1, Math.round(yazi * 0.12)) }}
+        aria-hidden
+      />
     </span>
   );
 }

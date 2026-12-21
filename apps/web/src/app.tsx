@@ -26,7 +26,6 @@ import {
   Kbd,
   MessageSquareIcon,
   PaletteIcon,
-  PanelBottomIcon,
   PlusIcon,
   SettingsIcon,
 } from "monocolor/react";
@@ -657,21 +656,26 @@ export function App() {
     solIcerik = (
       <div className="flex h-full flex-col">
         <YanBaslik>{t("shell.history")}</YanBaslik>
-        <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1.5">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           {gezinti.length === 0 ? (
-            <p className="px-2 py-3 text-[11px] leading-relaxed text-faint">{t("shell.noHistory")}</p>
+            <p className="px-3 py-4 text-[11.5px] leading-relaxed text-faint">{t("shell.noHistory")}</p>
           ) : (
-            gezinti.map((g) => (
-              <button
-                key={g.url}
-                type="button"
-                onClick={() => tarayiciGit(g.url)}
-                className="flex w-full flex-col gap-0.5 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-2"
-              >
-                <span className="truncate text-[11.5px] text-text">{g.ad}</span>
-                <span className="truncate font-mono text-[9.5px] text-faint">{hostOf(g.url)}</span>
-              </button>
-            ))
+            gezinti.map((g) => {
+              const secili = g.url === tarayiciUrl;
+              return (
+                <button
+                  key={g.url}
+                  type="button"
+                  onClick={() => tarayiciGit(g.url)}
+                  className={`flex w-full flex-col gap-0.5 border-b border-border px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-surface-2 ${
+                    secili ? "bg-surface-2" : ""
+                  }`}
+                >
+                  <span className={`truncate text-[12px] ${secili ? "text-text" : "text-muted"}`}>{g.ad}</span>
+                  <span className="truncate font-mono text-[10px] text-faint">{hostOf(g.url)}</span>
+                </button>
+              );
+            })
           )}
         </div>
       </div>
@@ -680,19 +684,23 @@ export function App() {
     solIcerik = (
       <div className="flex h-full flex-col">
         <YanBaslik>{t("shell.view")}</YanBaslik>
-        <div className="flex flex-col gap-0.5 p-1.5">
-          {(["etkinlik", "gelistirici"] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => setLogSekme(s)}
-              className={`rounded-md px-2 py-1.5 text-left text-[11.5px] transition-colors ${
-                logSekme === s ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
-              }`}
-            >
-              {s === "etkinlik" ? t("logs.tab.activity") : t("logs.tab.dev")}
-            </button>
-          ))}
+        <div className="flex flex-col">
+          {(["etkinlik", "gelistirici"] as const).map((s) => {
+            const secili = logSekme === s;
+            return (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setLogSekme(s)}
+                className={`relative border-b border-border px-3 py-2.5 text-left text-[12px] transition-colors last:border-b-0 ${
+                  secili ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
+                }`}
+              >
+                {secili && <span className="absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-accent" />}
+                {s === "etkinlik" ? t("logs.tab.activity") : t("logs.tab.dev")}
+              </button>
+            );
+          })}
         </div>
         {logSekme === "etkinlik" && (
           <div className="mt-auto p-2">
@@ -716,22 +724,26 @@ export function App() {
     solIcerik = (
       <div className="flex h-full flex-col">
         <YanBaslik>{t("settings.title")}</YanBaslik>
-        <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1.5">
-          {bolumler.map(([bolum, anahtar]) => (
-            <button
-              key={bolum}
-              type="button"
-              onClick={() => {
-                setAyarHedef({ bolum, n: Date.now() });
-                uygulamaSec("settings");
-              }}
-              className={`rounded-md px-2 py-1.5 text-left text-[11.5px] transition-colors ${
-                ayarHedef?.bolum === bolum ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
-              }`}
-            >
-              {t(anahtar)}
-            </button>
-          ))}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          {bolumler.map(([bolum, anahtar]) => {
+            const secili = ayarHedef?.bolum === bolum;
+            return (
+              <button
+                key={bolum}
+                type="button"
+                onClick={() => {
+                  setAyarHedef({ bolum, n: Date.now() });
+                  uygulamaSec("settings");
+                }}
+                className={`relative border-b border-border px-3 py-2.5 text-left text-[12px] transition-colors last:border-b-0 ${
+                  secili ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
+                }`}
+              >
+                {secili && <span className="absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-accent" />}
+                {t(anahtar)}
+              </button>
+            );
+          })}
         </div>
       </div>
     );
@@ -1001,20 +1013,6 @@ export function App() {
     );
   }
 
-  const altDugme = (
-    <button
-      type="button"
-      onClick={() => altDegistir(gosterilen)}
-      aria-pressed={altAcik}
-      className={`flex items-center gap-1 rounded px-1 py-0.5 transition-colors ${
-        altAcik ? "text-text" : "text-faint hover:text-muted"
-      }`}
-    >
-      <PanelBottomIcon size="xs" />
-      <span>{altBaslik}</span>
-    </button>
-  );
-
   // --- uygulamaya gore alt durum cubugu ---
   let durumSol: React.ReactNode = null;
   let durumSag: React.ReactNode = null;
@@ -1027,7 +1025,6 @@ export function App() {
     );
     durumSag = (
       <>
-        {altDugme}
         <span>{etkinModel === "auto" ? t("models.auto") : etkinModel}</span>
         <span>
           {aktifThread?.count ?? 0} {t("status.messages")}
@@ -1038,7 +1035,6 @@ export function App() {
     durumSol = <span className="truncate">{kokDizin || t("tab.ide")}</span>;
     durumSag = (
       <>
-        {altDugme}
         <span>{shellAd}</span>
       </>
     );
@@ -1046,7 +1042,6 @@ export function App() {
     durumSol = <span>{t("tab.studio")}</span>;
     durumSag = (
       <>
-        {altDugme}
         <span>SVG</span>
         <span>PNG</span>
       </>
@@ -1055,7 +1050,6 @@ export function App() {
     durumSol = <span className="truncate">{tarayiciHost || t("browser.emptyTitle")}</span>;
     durumSag = (
       <>
-        {altDugme}
         <span>Chromium</span>
       </>
     );
@@ -1063,7 +1057,6 @@ export function App() {
     durumSol = <span>{t("tab.logs")}</span>;
     durumSag = (
       <>
-        {altDugme}
         <span>
           {olaylar.length} {t("events.count")}
         </span>
@@ -1078,7 +1071,6 @@ export function App() {
     );
     durumSag = (
       <>
-        {altDugme}
         <span>{hostOf(gateway)}</span>
         <span>{dil === "tr" ? "Türkçe" : "English"}</span>
       </>
@@ -1091,7 +1083,10 @@ export function App() {
         t={t}
         ai={ai}
         aktif={gosterilen}
+        cevrimici={acik}
         onAktif={uygulamaSec}
+        onPalette={() => setPaletAcik(true)}
+        onYeniSohbet={yeniSohbet}
         ustBar={ustBar}
         sol={solIcerik}
         sag={sagIcerik}
@@ -1104,6 +1099,7 @@ export function App() {
         altBaslik={altBaslik}
         altEylemler={altEylemler}
         altIcerik={altIcerik}
+        onAltAcik={() => altDegistir(gosterilen)}
         onAltKapat={() => altDegistir(gosterilen, false)}
         durumSol={durumSol}
         durumSag={durumSag}
