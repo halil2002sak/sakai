@@ -47,8 +47,10 @@ export function paneOzelSinif(idx: number, say: number): string {
 
 // --- 4x4 slot izgarasi: paneler slot koordinatlariyla yerlestirilir ve yeniden boyutlandirilir ---
 export type PaneSlot = { x: number; y: number; w: number; h: number };
-export const SLOT_COLS = 4;
-export const SLOT_ROWS = 4;
+export const SLOT_COLS = 48;
+export const SLOT_ROWS = 48;
+export const MIN_SLOT = 4;
+const ESKI_OLCEK = 12; // eski 4x4 slotlari 48x48'e olcekle
 
 export function slotGecerli(s: unknown): s is PaneSlot {
   if (!s || typeof s !== "object") return false;
@@ -178,7 +180,17 @@ export function varsayilanYerlesim(n: number): PaneSlot[] {
 /** Panelerin slotlarini dogrular; eksik/cakisan varsa varsayilan yerlesime doner. */
 export function yerlesimNormalle(slots: (PaneSlot | undefined)[]): PaneSlot[] {
   if (slots.length && slots.length <= 16 && slots.every((s) => slotGecerli(s))) {
-    const gecerli = slots as PaneSlot[];
+    let gecerli = (slots as PaneSlot[]).map((s) => ({ ...s }));
+    // eski 4x4 slot kayitlarini 48x48'e olcekle
+    const eskiOlcek = gecerli.every((s) => s.x + s.w <= 4 && s.y + s.h <= 4);
+    if (eskiOlcek) {
+      gecerli = gecerli.map((s) => ({
+        x: s.x * ESKI_OLCEK,
+        y: s.y * ESKI_OLCEK,
+        w: s.w * ESKI_OLCEK,
+        h: s.h * ESKI_OLCEK,
+      }));
+    }
     let cakisma = false;
     for (let i = 0; i < gecerli.length && !cakisma; i++) {
       for (let j = i + 1; j < gecerli.length; j++) {
@@ -188,33 +200,37 @@ export function yerlesimNormalle(slots: (PaneSlot | undefined)[]): PaneSlot[] {
         }
       }
     }
-    if (!cakisma) return gecerli.map((s) => ({ ...s }));
+    if (!cakisma) return gecerli;
   }
   return varsayilanYerlesim(slots.length);
 }
 
 /** Bos hucrelerden en buyuk dikdortgen slotu bulur (yeni pane eklemek icin). */
 export function enBuyukBosSlot(dolu: Set<string>): PaneSlot | null {
+  const yukseklik = new Array<number>(SLOT_COLS).fill(0);
   let enIyi: PaneSlot | null = null;
+  let enIyiAlan = 0;
   for (let y = 0; y < SLOT_ROWS; y++) {
     for (let x = 0; x < SLOT_COLS; x++) {
-      for (let h = 1; y + h <= SLOT_ROWS; h++) {
-        for (let w = 1; x + w <= SLOT_COLS; w++) {
-          let bos = true;
-          for (let yy = y; yy < y + h && bos; yy++) {
-            for (let xx = x; xx < x + w; xx++) {
-              if (dolu.has(`${xx},${yy}`)) {
-                bos = false;
-                break;
-              }
-            }
-          }
-          if (!bos) continue;
-          if (!enIyi || w * h > enIyi.w * enIyi.h || (w * h === enIyi.w * enIyi.h && w > enIyi.w)) {
-            enIyi = { x, y, w, h };
-          }
+      yukseklik[x] = dolu.has(`${x},${y}`) ? 0 : (yukseklik[x] ?? 0) + 1;
+    }
+    const yigin: number[] = [];
+    for (let x = 0; x <= SLOT_COLS; x++) {
+      const h = x === SLOT_COLS ? 0 : (yukseklik[x] ?? 0);
+      while (yigin.length) {
+        const ust = yigin[yigin.length - 1]!;
+        if ((yukseklik[ust] ?? 0) <= h) break;
+        yigin.pop();
+        const yuk = yukseklik[ust] ?? 0;
+        const sol = yigin.length ? yigin[yigin.length - 1]! + 1 : 0;
+        const gen = x - sol;
+        const alan = yuk * gen;
+        if (alan > enIyiAlan || (alan === enIyiAlan && enIyi && gen > enIyi.w)) {
+          enIyiAlan = alan;
+          enIyi = { x: sol, y: y - yuk + 1, w: gen, h: yuk };
         }
       }
+      yigin.push(x);
     }
   }
   return enIyi;

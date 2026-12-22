@@ -35,6 +35,7 @@ import { BrowserView } from "../browser";
 import { IcSekmeCubugu } from "../shell/IcSekmeCubugu";
 import {
   MAKS_PANE,
+  MIN_SLOT,
   SLOT_COLS,
   SLOT_ROWS,
   enBuyukBosSlot,
@@ -392,7 +393,7 @@ export function GrupTab(props: {
   const [editorIstek, setEditorIstek] = useState<{ path: string; n: number } | null>(null);
   const [surukId, setSurukId] = useState<string | null>(null);
   const [browserIstek, setBrowserIstek] = useState<{ paneId: string; url: string; n: number } | null>(null);
-  const [boyutOnizleme, setBoyutOnizleme] = useState<{ paneId: string; rect: PaneSlot } | null>(null);
+  const [boyutOnizleme, setBoyutOnizleme] = useState<Record<string, PaneSlot> | null>(null);
   const izgaraRef = useRef<HTMLDivElement | null>(null);
   const [ustHedef, setUstHedef] = useState<HTMLElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -501,12 +502,57 @@ export function GrupTab(props: {
     return [...liste, yeni].map((p, i) => ({ ...p, slot: def[i]! }));
   }
 
-  function adaySlotGecerli(rect: PaneSlot, paneId: string): boolean {
-    if (!slotGecerli(rect)) return false;
-    return !paneler.some((p) => p.id !== paneId && p.slot && slotCakisma(rect, p.slot));
+  function boyutAdayi(paneId: string, bas: PaneSlot, dc: number, dr: number): Record<string, PaneSlot> | null {
+    const map = new Map<string, PaneSlot>();
+    for (const p of paneler) if (p.slot) map.set(p.id, { ...p.slot });
+    const a0 = map.get(paneId);
+    if (!a0) return null;
+    // yatay: sag kenar; bitisik sagdaki panelleri de kaydir/daralt
+    const yeniW = Math.max(MIN_SLOT, Math.min(SLOT_COLS - a0.x, a0.w + dc));
+    const gDc = yeniW - a0.w;
+    if (gDc !== 0) {
+      const eskiSag = a0.x + a0.w;
+      const komsular = [...map.entries()].filter(
+        ([id, s]) => id !== paneId && Math.abs(s.x - eskiSag) < 0.0001 && s.y < a0.y + a0.h && s.y + s.h > a0.y,
+      );
+      for (const [id, s] of komsular) {
+        const yeniX = s.x + gDc;
+        const yeniGen = s.w - gDc;
+        if (yeniGen < MIN_SLOT || yeniX < 0 || yeniX + yeniGen > SLOT_COLS) return null;
+        map.set(id, { ...s, x: yeniX, w: yeniGen });
+      }
+      map.set(paneId, { ...a0, w: yeniW });
+    }
+    // dikey: alt kenar; bitisik alttaki panelleri de kaydir/daralt
+    const a1 = map.get(paneId)!;
+    const yeniH = Math.max(MIN_SLOT, Math.min(SLOT_ROWS - a1.y, a1.h + dr));
+    const gDr = yeniH - a1.h;
+    if (gDr !== 0) {
+      const eskiAlt = a1.y + a1.h;
+      const komsular = [...map.entries()].filter(
+        ([id, s]) => id !== paneId && Math.abs(s.y - eskiAlt) < 0.0001 && s.x < a1.x + a1.w && s.x + s.w > a1.x,
+      );
+      for (const [id, s] of komsular) {
+        const yeniY = s.y + gDr;
+        const yeniYuk = s.h - gDr;
+        if (yeniYuk < MIN_SLOT || yeniY < 0 || yeniY + yeniYuk > SLOT_ROWS) return null;
+        map.set(id, { ...s, y: yeniY, h: yeniYuk });
+      }
+      map.set(paneId, { ...a1, h: yeniH });
+    }
+    const liste = [...map.entries()];
+    for (const [, s] of liste) {
+      if (!slotGecerli(s) || s.w < MIN_SLOT || s.h < MIN_SLOT) return null;
+    }
+    for (let i = 0; i < liste.length; i++) {
+      for (let j = i + 1; j < liste.length; j++) {
+        if (slotCakisma(liste[i]![1], liste[j]![1])) return null;
+      }
+    }
+    return Object.fromEntries(liste);
   }
 
-  function yenidenBoyutBasla(e: React.PointerEvent, paneId: string, kenar: "e" | "s" | "w" | "n" | "se" | "sw" | "ne" | "nw") {
+  function yenidenBoyutBasla(e: React.PointerEvent, paneId: string, kenar: "e" | "s" | "se") {
     e.preventDefault();
     e.stopPropagation();
     const pane = paneler.find((p) => p.id === paneId);
@@ -516,38 +562,25 @@ export function GrupTab(props: {
     const gr = izgara.getBoundingClientRect();
     const basX = e.clientX;
     const basY = e.clientY;
-    let son = bas;
+    let son: Record<string, PaneSlot> | null = null;
     const hareket = (ev: PointerEvent) => {
-      const dc = Math.round((ev.clientX - basX) / (gr.width / SLOT_COLS));
-      const dr = Math.round((ev.clientY - basY) / (gr.height / SLOT_ROWS));
-      const aday = { ...bas };
-      if (kenar.includes("w")) {
-        const yeniX = Math.max(0, Math.min(bas.x + bas.w - 1, bas.x + dc));
-        aday.x = yeniX;
-        aday.w = bas.x + bas.w - yeniX;
-      } else if (kenar.includes("e")) {
-        aday.w = Math.max(1, Math.min(SLOT_COLS - bas.x, bas.w + dc));
-      }
-      if (kenar.includes("n")) {
-        const yeniY = Math.max(0, Math.min(bas.y + bas.h - 1, bas.y + dr));
-        aday.y = yeniY;
-        aday.h = bas.y + bas.h - yeniY;
-      } else if (kenar.includes("s")) {
-        aday.h = Math.max(1, Math.min(SLOT_ROWS - bas.y, bas.h + dr));
-      }
-      if (!adaySlotGecerli(aday, paneId)) return;
+      const hamDc = Math.round((ev.clientX - basX) / (gr.width / SLOT_COLS));
+      const hamDr = Math.round((ev.clientY - basY) / (gr.height / SLOT_ROWS));
+      const dc = kenar === "s" ? 0 : hamDc;
+      const dr = kenar === "e" ? 0 : hamDr;
+      const aday = boyutAdayi(paneId, bas, dc, dr);
+      if (!aday) return;
       son = aday;
-      setBoyutOnizleme({ paneId, rect: aday });
+      setBoyutOnizleme(aday);
     };
     const bitir = () => {
       window.removeEventListener("pointermove", hareket);
       window.removeEventListener("pointerup", bitir);
+      const sonuc = son;
       setBoyutOnizleme(null);
-      if (son.x !== bas.x || son.y !== bas.y || son.w !== bas.w || son.h !== bas.h) {
-        setPaneler((l) => l.map((p) => (p.id === paneId ? { ...p, slot: son } : p)));
-      }
+      if (!sonuc) return;
+      setPaneler((l) => l.map((p) => (sonuc[p.id] ? { ...p, slot: sonuc[p.id]! } : p)));
     };
-    setBoyutOnizleme({ paneId, rect: bas });
     window.addEventListener("pointermove", hareket);
     window.addEventListener("pointerup", bitir);
   }
@@ -691,17 +724,8 @@ export function GrupTab(props: {
   const etkinSlotlar = new Map<string, PaneSlot>();
   for (const p of paneler) {
     if (!p.slot) continue;
-    etkinSlotlar.set(p.id, boyutOnizleme?.paneId === p.id ? boyutOnizleme.rect : p.slot);
+    etkinSlotlar.set(p.id, boyutOnizleme?.[p.id] ?? p.slot);
   }
-  const doluHucreler = new Set<string>();
-  for (const slot of etkinSlotlar.values()) for (const c of slotHucreleri(slot)) doluHucreler.add(c);
-  const bosSlotlar: PaneSlot[] = [];
-  for (let y = 0; y < SLOT_ROWS; y++) {
-    for (let x = 0; x < SLOT_COLS; x++) {
-      if (!doluHucreler.has(`${x},${y}`)) bosSlotlar.push({ x, y, w: 1, h: 1 });
-    }
-  }
-
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
       {ustHedef ? (
@@ -742,15 +766,11 @@ export function GrupTab(props: {
           style={{
             gridTemplateColumns: `repeat(${SLOT_COLS}, minmax(0, 1fr))`,
             gridTemplateRows: `repeat(${SLOT_ROWS}, minmax(0, 1fr))`,
+            backgroundImage:
+              "linear-gradient(to right, color-mix(in srgb, var(--line, #26262b) 30%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--line, #26262b) 30%, transparent) 1px, transparent 1px)",
+            backgroundSize: `calc(100% / ${SLOT_COLS}) calc(100% / ${SLOT_ROWS})`,
           }}
         >
-          {bosSlotlar.map((s) => (
-            <div
-              key={`bos-${s.x}-${s.y}`}
-              style={{ gridColumn: `${s.x + 1} / span 1`, gridRow: `${s.y + 1} / span 1` }}
-              className="rounded-lg border border-dashed border-border/40"
-            />
-          ))}
           {paneler.map((pane, idx) => {
             const odakta = pane.id === odak;
             const tutac = paneTutac(pane, odakta);
@@ -901,18 +921,8 @@ export function GrupTab(props: {
                     />
                     <div
                       title="Boyutlandır"
-                      onPointerDown={(e) => yenidenBoyutBasla(e, pane.id, "w")}
-                      className="absolute bottom-0 left-0 top-0 z-30 w-1.5 cursor-ew-resize hover:bg-accent/40"
-                    />
-                    <div
-                      title="Boyutlandır"
                       onPointerDown={(e) => yenidenBoyutBasla(e, pane.id, "s")}
                       className="absolute bottom-0 left-0 right-0 z-30 h-1.5 cursor-ns-resize hover:bg-accent/40"
-                    />
-                    <div
-                      title="Boyutlandır"
-                      onPointerDown={(e) => yenidenBoyutBasla(e, pane.id, "n")}
-                      className="absolute left-0 right-0 top-0 z-30 h-1.5 cursor-ns-resize hover:bg-accent/40"
                     />
                     <div
                       title="Boyutlandır"
