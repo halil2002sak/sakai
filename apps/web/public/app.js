@@ -74440,6 +74440,19 @@ function WelcomeScreen(props) {
   const { t } = props;
   const [adim, setAdim] = import_react59.useState(0);
   const son = adim === ADIMLAR.length - 1;
+  const aktifTema = props.temalar.find((x) => x.id === props.aktifTemaId);
+  const eslesme = /^t-renk-([a-z]+)-([dl])$/.exec(props.aktifTemaId);
+  const aktifRenk = eslesme?.[1] ?? "blue";
+  function temaSecRenk(renkId, koyu) {
+    const sec = TEMA_RENK_SECENEKLERI.find((x) => x.id === renkId) ?? TEMA_RENK_SECENEKLERI[0];
+    const id = `t-renk-${sec.id}-${koyu ? "d" : "l"}`;
+    if (props.temalar.some((x) => x.id === id)) {
+      props.onTema(id);
+      return;
+    }
+    const tema = temaUret(t(`theme.preset.${sec.id}`), sec.hex, koyu);
+    props.onTemaKaydet({ ...tema, id });
+  }
   return /* @__PURE__ */ jsx_runtime43.jsx("div", {
     className: "flex h-screen w-screen items-center justify-center overflow-y-auto bg-bg p-6 text-text",
     children: /* @__PURE__ */ jsx_runtime43.jsxs("div", {
@@ -74545,66 +74558,44 @@ function WelcomeScreen(props) {
                     })
                   ]
                 }),
+                /* @__PURE__ */ jsx_runtime43.jsxs("div", {
+                  className: "flex flex-wrap items-center gap-3",
+                  children: [
+                    /* @__PURE__ */ jsx_runtime43.jsx(Segmented2, {
+                      size: "sm",
+                      value: aktifTema?.dark === false ? "light" : "dark",
+                      options: [
+                        { value: "dark", label: t("theme.dark") },
+                        { value: "light", label: t("theme.light") }
+                      ],
+                      onChange: (v) => temaSecRenk(aktifRenk || "blue", v === "dark")
+                    }),
+                    /* @__PURE__ */ jsx_runtime43.jsx("span", {
+                      className: "text-[11px] text-faint",
+                      children: t("theme.pickColor")
+                    })
+                  ]
+                }),
                 /* @__PURE__ */ jsx_runtime43.jsx("div", {
-                  className: "grid gap-3 sm:grid-cols-2",
-                  children: props.temalar.filter((x) => !x.id.startsWith("t-")).map((tema) => {
-                    const aktif = tema.id === props.aktifTemaId;
+                  className: "grid grid-cols-3 gap-2 sm:grid-cols-6",
+                  children: TEMA_RENK_SECENEKLERI.map((renk) => {
+                    const secili = renk.id === aktifRenk;
                     return /* @__PURE__ */ jsx_runtime43.jsxs("button", {
                       type: "button",
-                      onClick: () => props.onTema(tema.id),
-                      className: `flex flex-col gap-2 rounded-xl border p-3 text-left transition-colors ${aktif ? "border-accent" : "border-border hover:border-border-strong"}`,
+                      onClick: () => temaSecRenk(renk.id, aktifTema?.dark !== false),
+                      title: t(`theme.preset.${renk.id}`),
+                      className: `flex flex-col items-center gap-2 rounded-xl border px-2 py-2.5 transition-colors ${secili ? "border-accent bg-surface-2" : "border-border bg-surface hover:border-border-strong"}`,
                       children: [
-                        /* @__PURE__ */ jsx_runtime43.jsxs("span", {
-                          className: "flex h-20 w-full flex-col justify-between rounded-lg border p-2.5",
-                          style: { background: tema.colors.bg, borderColor: tema.colors.line },
-                          children: [
-                            /* @__PURE__ */ jsx_runtime43.jsxs("span", {
-                              className: "flex items-center gap-1.5",
-                              children: [
-                                /* @__PURE__ */ jsx_runtime43.jsx("span", {
-                                  className: "size-2.5 rounded-full",
-                                  style: { background: tema.colors.accent }
-                                }),
-                                /* @__PURE__ */ jsx_runtime43.jsx("span", {
-                                  className: "h-1.5 w-12 rounded-full",
-                                  style: { background: tema.colors.text }
-                                }),
-                                /* @__PURE__ */ jsx_runtime43.jsx("span", {
-                                  className: "ml-auto h-1.5 w-6 rounded-full",
-                                  style: { background: tema.colors.muted }
-                                })
-                              ]
-                            }),
-                            /* @__PURE__ */ jsx_runtime43.jsxs("span", {
-                              className: "flex items-center gap-1.5",
-                              children: [
-                                /* @__PURE__ */ jsx_runtime43.jsx("span", {
-                                  className: "h-8 flex-1 rounded-md border",
-                                  style: { background: tema.colors.panel, borderColor: tema.colors.line }
-                                }),
-                                /* @__PURE__ */ jsx_runtime43.jsx("span", {
-                                  className: "h-8 w-10 rounded-md",
-                                  style: { background: tema.colors.accent }
-                                })
-                              ]
-                            })
-                          ]
+                        /* @__PURE__ */ jsx_runtime43.jsx("span", {
+                          className: `size-8 rounded-full border ${secili ? "border-accent" : "border-border"}`,
+                          style: { background: renk.hex }
                         }),
-                        /* @__PURE__ */ jsx_runtime43.jsxs("span", {
-                          className: "flex items-center gap-2",
-                          children: [
-                            /* @__PURE__ */ jsx_runtime43.jsx("span", {
-                              className: "flex-1 text-[12px] font-medium",
-                              children: tema.ad
-                            }),
-                            /* @__PURE__ */ jsx_runtime43.jsx("span", {
-                              className: "text-[10px] uppercase tracking-[0.08em] text-faint",
-                              children: tema.dark ? t("theme.dark") : t("theme.light")
-                            })
-                          ]
+                        /* @__PURE__ */ jsx_runtime43.jsx("span", {
+                          className: `w-full truncate text-center text-[11px] font-medium ${secili ? "text-text" : "text-muted"}`,
+                          children: t(`theme.preset.${renk.id}`)
                         })
                       ]
-                    }, tema.id);
+                    }, renk.id);
                   })
                 })
               ]
@@ -77377,6 +77368,7 @@ function App() {
       temalar,
       aktifTemaId: aktifTema.id,
       onTema: temaSec,
+      onTemaKaydet: temaKaydet,
       onOpenModels: () => welcomeBitir(true),
       onDone: () => welcomeBitir(false),
       t
@@ -77404,7 +77396,7 @@ function App() {
         className: "min-w-0 flex-1 truncate",
         children: sekmeBaslik(aktifSekme)
       }),
-      aktifSekme.tur === "group" && /* @__PURE__ */ jsx_runtime45.jsxs(jsx_runtime45.Fragment, {
+      aktifSekme.tur === "group" && (aktifSekme.panes ?? []).length > 0 && /* @__PURE__ */ jsx_runtime45.jsxs(jsx_runtime45.Fragment, {
         children: [
           /* @__PURE__ */ jsx_runtime45.jsxs("span", {
             className: "shrink-0 font-mono tabular-nums text-faint",

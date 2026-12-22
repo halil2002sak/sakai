@@ -2460,6 +2460,7 @@ export function App() {
         temalar={temalar}
         aktifTemaId={aktifTema.id}
         onTema={temaSec}
+        onTemaKaydet={temaKaydet}
         onOpenModels={() => welcomeBitir(true)}
         onDone={() => welcomeBitir(false)}
         t={t}
@@ -2478,7 +2479,7 @@ export function App() {
       </span>
       <span className="h-3 w-px shrink-0 bg-border" />
       <span className="min-w-0 flex-1 truncate">{sekmeBaslik(aktifSekme)}</span>
-      {aktifSekme.tur === "group" && (
+      {aktifSekme.tur === "group" && (aktifSekme.panes ?? []).length > 0 && (
         <>
           <span className="shrink-0 font-mono tabular-nums text-faint">
             {(aktifSekme.panes ?? []).length} {t("grup.panes")}

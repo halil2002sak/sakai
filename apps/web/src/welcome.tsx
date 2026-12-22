@@ -4,7 +4,7 @@ import { ArrowLeftIcon, ArrowRightIcon } from "monocolor/react";
 import { DILLER, type Dil } from "./i18n";
 import { LogoMark } from "./icons";
 import { Btn, Input, Segmented } from "./ui";
-import type { Tema } from "./theme";
+import { TEMA_RENK_SECENEKLERI, temaUret, type Tema } from "./theme";
 
 const ADIMLAR = ["language", "theme", "model"] as const;
 
@@ -16,6 +16,7 @@ export function WelcomeScreen(props: {
   temalar: Tema[];
   aktifTemaId: string;
   onTema: (id: string) => void;
+  onTemaKaydet: (t: Tema) => void;
   onOpenModels: () => void;
   onDone: () => void;
   t: (k: string) => string;
@@ -23,6 +24,20 @@ export function WelcomeScreen(props: {
   const { t } = props;
   const [adim, setAdim] = useState(0);
   const son = adim === ADIMLAR.length - 1;
+  const aktifTema = props.temalar.find((x) => x.id === props.aktifTemaId);
+  const eslesme = /^t-renk-([a-z]+)-([dl])$/.exec(props.aktifTemaId);
+  const aktifRenk = eslesme?.[1] ?? "blue";
+
+  function temaSecRenk(renkId: string, koyu: boolean) {
+    const sec = TEMA_RENK_SECENEKLERI.find((x) => x.id === renkId) ?? TEMA_RENK_SECENEKLERI[0]!;
+    const id = `t-renk-${sec.id}-${koyu ? "d" : "l"}`;
+    if (props.temalar.some((x) => x.id === id)) {
+      props.onTema(id);
+      return;
+    }
+    const tema = temaUret(t(`theme.preset.${sec.id}`), sec.hex, koyu);
+    props.onTemaKaydet({ ...tema, id });
+  }
 
   return (
     <div className="flex h-screen w-screen items-center justify-center overflow-y-auto bg-bg p-6 text-text">
@@ -88,46 +103,38 @@ export function WelcomeScreen(props: {
                 <h2 className="text-[15px] font-semibold tracking-tight">{t("welcome.step.theme")}</h2>
                 <p className="mt-1 text-[12px] text-muted">{t("welcome.themeHint")}</p>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {props.temalar
-                  .filter((x) => !x.id.startsWith("t-"))
-                  .map((tema) => {
-                    const aktif = tema.id === props.aktifTemaId;
-                    return (
-                      <button
-                        key={tema.id}
-                        type="button"
-                        onClick={() => props.onTema(tema.id)}
-                        className={`flex flex-col gap-2 rounded-xl border p-3 text-left transition-colors ${
-                          aktif ? "border-accent" : "border-border hover:border-border-strong"
-                        }`}
-                      >
-                        <span
-                          className="flex h-20 w-full flex-col justify-between rounded-lg border p-2.5"
-                          style={{ background: tema.colors.bg, borderColor: tema.colors.line }}
-                        >
-                          <span className="flex items-center gap-1.5">
-                            <span className="size-2.5 rounded-full" style={{ background: tema.colors.accent }} />
-                            <span className="h-1.5 w-12 rounded-full" style={{ background: tema.colors.text }} />
-                            <span className="ml-auto h-1.5 w-6 rounded-full" style={{ background: tema.colors.muted }} />
-                          </span>
-                          <span className="flex items-center gap-1.5">
-                            <span
-                              className="h-8 flex-1 rounded-md border"
-                              style={{ background: tema.colors.panel, borderColor: tema.colors.line }}
-                            />
-                            <span className="h-8 w-10 rounded-md" style={{ background: tema.colors.accent }} />
-                          </span>
-                        </span>
-                        <span className="flex items-center gap-2">
-                          <span className="flex-1 text-[12px] font-medium">{tema.ad}</span>
-                          <span className="text-[10px] uppercase tracking-[0.08em] text-faint">
-                            {tema.dark ? t("theme.dark") : t("theme.light")}
-                          </span>
-                        </span>
-                      </button>
-                    );
-                  })}
+              <div className="flex flex-wrap items-center gap-3">
+                <Segmented
+                  size="sm"
+                  value={aktifTema?.dark === false ? "light" : "dark"}
+                  options={[
+                    { value: "dark", label: t("theme.dark") },
+                    { value: "light", label: t("theme.light") },
+                  ]}
+                  onChange={(v) => temaSecRenk(aktifRenk || "blue", v === "dark")}
+                />
+                <span className="text-[11px] text-faint">{t("theme.pickColor")}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                {TEMA_RENK_SECENEKLERI.map((renk) => {
+                  const secili = renk.id === aktifRenk;
+                  return (
+                    <button
+                      key={renk.id}
+                      type="button"
+                      onClick={() => temaSecRenk(renk.id, aktifTema?.dark !== false)}
+                      title={t(`theme.preset.${renk.id}`)}
+                      className={`flex flex-col items-center gap-2 rounded-xl border px-2 py-2.5 transition-colors ${
+                        secili ? "border-accent bg-surface-2" : "border-border bg-surface hover:border-border-strong"
+                      }`}
+                    >
+                      <span className={`size-8 rounded-full border ${secili ? "border-accent" : "border-border"}`} style={{ background: renk.hex }} />
+                      <span className={`w-full truncate text-center text-[11px] font-medium ${secili ? "text-text" : "text-muted"}`}>
+                        {t(`theme.preset.${renk.id}`)}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </>
           )}
