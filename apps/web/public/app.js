@@ -31932,6 +31932,7 @@ var en = {
   "profile.tools": "Tools",
   "profile.settings": "Open settings",
   "tab.group": "Workbench",
+  "tab.blank": "New workbench",
   "rail.apps": "Workspaces",
   "workspace.add": "New workspace",
   "workspace.defaultName": "Workspace",
@@ -32619,6 +32620,7 @@ var tr = {
   "profile.tools": "Araç",
   "profile.settings": "Ayarları aç",
   "tab.group": "Çalışma tezgahı",
+  "tab.blank": "Yeni tezgah",
   "rail.apps": "Çalışma alanları",
   "workspace.add": "Yeni çalışma alanı",
   "workspace.defaultName": "Çalışma alanı",
@@ -59225,6 +59227,9 @@ function yeniAlanId() {
 function yeniGrupId() {
   return `wg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
+function bosWorkbench() {
+  return { id: yeniSekmeId("group"), tur: "group", panes: [] };
+}
 function sekmeTemizle(v) {
   if (!Array.isArray(v))
     return [];
@@ -59261,10 +59266,8 @@ function alanTemizle(x) {
     return null;
   const ad = typeof p.ad === "string" && p.ad.trim() ? p.ad.trim() : "Genel";
   let sekmeler = sekmeTemizle(p.sekmeler);
-  if (!sekmeler.length) {
-    const homeId = yeniSekmeId("home");
-    sekmeler = [{ id: homeId, tur: "home" }];
-  }
+  if (!sekmeler.length)
+    sekmeler = [bosWorkbench()];
   const aktifId = typeof p.aktifId === "string" && sekmeler.some((s) => s.id === p.aktifId) ? p.aktifId : sekmeler[0].id;
   return { id: p.id, ad, sekmeler, aktifId };
 }
@@ -59328,12 +59331,29 @@ function okuCalismaAlani() {
       }
     }
   } catch {}
-  const eski = okuSekmeler();
+  const eskiHam = (() => {
+    try {
+      return localStorage.getItem("sakai_sekmeler_v1");
+    } catch {
+      return null;
+    }
+  })();
+  let sekmeler;
+  let aktifId;
+  if (eskiHam) {
+    const eski = okuSekmeler();
+    sekmeler = eski.sekmeler;
+    aktifId = eski.aktifId;
+  } else {
+    const bos = bosWorkbench();
+    sekmeler = [bos];
+    aktifId = bos.id;
+  }
   const alan = {
     id: yeniAlanId(),
     ad: varsayilanAd(),
-    sekmeler: eski.sekmeler,
-    aktifId: eski.aktifId
+    sekmeler,
+    aktifId
   };
   const durum = { alanlar: [alan], gruplar: [], aktifId: alan.id };
   yazCalismaAlanlari(durum);
@@ -71843,15 +71863,11 @@ function DocsTab(props) {
               }),
               /* @__PURE__ */ jsx_runtime40.jsxs("li", {
                 children: [
-                  "Yeni sekme ekranındaki ",
+                  "Sol raydaki ",
                   /* @__PURE__ */ jsx_runtime40.jsx("b", {
-                    children: "çalışma şablonlarıyla"
+                    children: "çalışma alanları"
                   }),
-                  " (Kod, Araştırma, Sohbet + Dosyalar, Boş çalışma alanı) tek sekmede 1-16 uygulamayı (Dosyalar, Editör, Terminal, AI Chat, Tarayıcı, Dokümanlar, Studio; aynı uygulamadan birden fazla pane dahil) yan yana kullan; üstteki ",
-                  /* @__PURE__ */ jsx_runtime40.jsx("b", {
-                    children: "Pane ekle"
-                  }),
-                  " menüsünden pane ekle, başlıklardan sürükleyip sırala veya kapat."
+                  " her biri kendi sekmelerine (workbench) sahiptir; sürükleyip üst üste bırakınca klasörleşir. Yeni sekmeler boş bir tezgah açar; uygulama kartlarından pane ekle (1-16 pane: Dosyalar, Editör, Terminal, AI Chat, Tarayıcı, Dokümanlar, Studio). Ana sayfa ve tezgah şablonları (Kod, Araştırma, Sohbet + Dosyalar, Boş tezgah) logoya tıklayınca açılır."
                 ]
               }),
               /* @__PURE__ */ jsx_runtime40.jsx("li", {
@@ -72100,15 +72116,10 @@ function DocsTab(props) {
               }),
               /* @__PURE__ */ jsx_runtime40.jsxs("li", {
                 children: [
-                  "Use the ",
                   /* @__PURE__ */ jsx_runtime40.jsx("b", {
-                    children: "workspace templates"
+                    children: "Workspaces"
                   }),
-                  " on the new tab screen (Code, Research, Chat + Files, Empty workspace) to place 1-16 apps side by side as panes in one tab (Files, Editor, Terminal, AI Chat, Browser, Docs, Studio; including multiple panes of the same app); add panes from the ",
-                  /* @__PURE__ */ jsx_runtime40.jsx("b", {
-                    children: "Add pane"
-                  }),
-                  " menu, drag pane headers to reorder, or close them."
+                  " on the left rail each keep their own tabs (workbenches); drag one onto another to group them into a folder. New tabs open an empty workbench; add panes from the app cards (1-16 panes: Files, Editor, Terminal, AI Chat, Browser, Docs, Studio). Click the logo for Home and workbench templates (Code, Research, Chat + Files, Empty workbench)."
                 ]
               }),
               /* @__PURE__ */ jsx_runtime40.jsx("li", {
@@ -74649,12 +74660,12 @@ function App() {
   }
   function calismaAlaniEkle() {
     const sayi = alanlarRef.current.length + 1;
-    const home = { id: yeniSekmeId("home"), tur: "home" };
+    const bos = bosWorkbench();
     const ws = {
       id: yeniAlanId(),
       ad: `${t("workspace.defaultName")} ${sayi}`,
-      sekmeler: [home],
-      aktifId: home.id
+      sekmeler: [bos],
+      aktifId: bos.id
     };
     const yeniListe = [...alanlarRef.current, ws];
     const next = { sekmeler: ws.sekmeler, aktifId: ws.aktifId };
@@ -74741,13 +74752,13 @@ function App() {
     }
     const id = tekil ? tur : yeniSekmeId(tur);
     const yeni = { ...ek, id, tur };
-    const aktifHome = tur === "home" ? undefined : cur.sekmeler.find((s) => s.id === cur.aktifId && s.tur === "home");
-    if (aktifHome) {
-      yazTab({ sekmeler: cur.sekmeler.map((s) => s.id === aktifHome.id ? yeni : s), aktifId: id });
-    } else {
-      yazTab({ sekmeler: [...cur.sekmeler, yeni], aktifId: id });
-    }
+    yazTab({ sekmeler: [...cur.sekmeler, yeni], aktifId: id });
     return id;
+  }
+  function yeniWorkbenchAc() {
+    const yeni = bosWorkbench();
+    const cur = tabsRef.current;
+    yazTab({ sekmeler: [...cur.sekmeler, yeni], aktifId: yeni.id });
   }
   function sekmeKapat(id) {
     const kapanan = tabsRef.current.sekmeler.find((s) => s.id === id);
@@ -74757,7 +74768,7 @@ function App() {
       const cur = tabsRef.current;
       const kalan = cur.sekmeler.filter((s) => s.id !== id);
       if (!kalan.length) {
-        const yeni = { id: yeniSekmeId("home"), tur: "home" };
+        const yeni = bosWorkbench();
         yazTab({ sekmeler: [yeni], aktifId: yeni.id });
         return;
       }
@@ -74806,7 +74817,7 @@ function App() {
       const cur = tabsRef.current;
       const kalan = cur.sekmeler.filter((s) => !ids.includes(s.id));
       if (!kalan.length) {
-        const yeni = { id: yeniSekmeId("home"), tur: "home" };
+        const yeni = bosWorkbench();
         yazTab({ sekmeler: [yeni], aktifId: yeni.id });
         return;
       }
@@ -75447,7 +75458,7 @@ function App() {
       if (kalan.length === cur.sekmeler.length)
         return;
       if (!kalan.length) {
-        const yeni = { id: yeniSekmeId("home"), tur: "home" };
+        const yeni = bosWorkbench();
         yazTab({ sekmeler: [yeni], aktifId: yeni.id });
         return;
       }
@@ -75642,8 +75653,11 @@ function App() {
       return threads.find((x) => x.id === s.threadId)?.title || t("tab.chat");
     if (s.tur === "sessions")
       return t("tab.sessions");
-    if (s.tur === "group")
+    if (s.tur === "group") {
+      if (!s.panes || s.panes.length === 0)
+        return t("tab.blank");
       return t("tab.group");
+    }
     if (s.tur === "files")
       return t("tab.files");
     if (s.tur === "editor") {
@@ -76876,7 +76890,7 @@ function App() {
         onKapatDigerleri: sekmeKapatDigerleri,
         onKapatSag: sekmeKapatSag,
         onTasi: sekmeTasi,
-        onYeniSekme: () => sekmeAc("home"),
+        onYeniSekme: yeniWorkbenchAc,
         onPalette: () => setPaletAcik(true),
         sekmeIkon,
         sekmeBaslik,

@@ -30,6 +30,11 @@ export function yeniGrupId(): string {
   return `wg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+/** Yeni bos workbench sekmesi (pane eklenmeye hazir bos ekran). */
+export function bosWorkbench(): Sekme {
+  return { id: yeniSekmeId("group"), tur: "group", panes: [] };
+}
+
 function sekmeTemizle(v: unknown): Sekme[] {
   if (!Array.isArray(v)) return [];
   const out: Sekme[] = [];
@@ -60,10 +65,7 @@ function alanTemizle(x: unknown): CalismaAlani | null {
   if (typeof p.id !== "string" || !p.id) return null;
   const ad = typeof p.ad === "string" && p.ad.trim() ? p.ad.trim() : "Genel";
   let sekmeler = sekmeTemizle(p.sekmeler);
-  if (!sekmeler.length) {
-    const homeId = yeniSekmeId("home");
-    sekmeler = [{ id: homeId, tur: "home" }];
-  }
+  if (!sekmeler.length) sekmeler = [bosWorkbench()];
   const aktifId =
     typeof p.aktifId === "string" && sekmeler.some((s) => s.id === p.aktifId) ? p.aktifId : sekmeler[0]!.id;
   return { id: p.id, ad, sekmeler, aktifId };
@@ -132,12 +134,29 @@ export function okuCalismaAlani(): CalismaDurumu {
   } catch {
     /* bozuk kayit: asagida varsayilana don */
   }
-  const eski = okuSekmeler();
+  const eskiHam = (() => {
+    try {
+      return localStorage.getItem("sakai_sekmeler_v1");
+    } catch {
+      return null;
+    }
+  })();
+  let sekmeler: Sekme[];
+  let aktifId: string;
+  if (eskiHam) {
+    const eski = okuSekmeler();
+    sekmeler = eski.sekmeler;
+    aktifId = eski.aktifId;
+  } else {
+    const bos = bosWorkbench();
+    sekmeler = [bos];
+    aktifId = bos.id;
+  }
   const alan: CalismaAlani = {
     id: yeniAlanId(),
     ad: varsayilanAd(),
-    sekmeler: eski.sekmeler,
-    aktifId: eski.aktifId,
+    sekmeler,
+    aktifId,
   };
   const durum: CalismaDurumu = { alanlar: [alan], gruplar: [], aktifId: alan.id };
   yazCalismaAlanlari(durum);

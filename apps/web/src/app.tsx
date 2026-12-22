@@ -76,6 +76,7 @@ import { sekmeleriGrupla, yeniSekmeId, TEKIL_TURLER, type Sekme, type SekmeTuru 
 import {
   okuCalismaAlani,
   yazCalismaAlanlari,
+  bosWorkbench,
   yeniAlanId,
   yeniGrupId,
   type CalismaAlani,
@@ -435,12 +436,12 @@ export function App() {
 
   function calismaAlaniEkle() {
     const sayi = alanlarRef.current.length + 1;
-    const home: Sekme = { id: yeniSekmeId("home"), tur: "home" };
+    const bos = bosWorkbench();
     const ws: CalismaAlani = {
       id: yeniAlanId(),
       ad: `${t("workspace.defaultName")} ${sayi}`,
-      sekmeler: [home],
-      aktifId: home.id,
+      sekmeler: [bos],
+      aktifId: bos.id,
     };
     const yeniListe = [...alanlarRef.current, ws];
     const next = { sekmeler: ws.sekmeler, aktifId: ws.aktifId };
@@ -530,13 +531,14 @@ export function App() {
     }
     const id = tekil ? tur : yeniSekmeId(tur);
     const yeni: Sekme = { ...ek, id, tur };
-    const aktifHome = tur === "home" ? undefined : cur.sekmeler.find((s) => s.id === cur.aktifId && s.tur === "home");
-    if (aktifHome) {
-      yazTab({ sekmeler: cur.sekmeler.map((s) => (s.id === aktifHome.id ? yeni : s)), aktifId: id });
-    } else {
-      yazTab({ sekmeler: [...cur.sekmeler, yeni], aktifId: id });
-    }
+    yazTab({ sekmeler: [...cur.sekmeler, yeni], aktifId: id });
     return id;
+  }
+
+  function yeniWorkbenchAc() {
+    const yeni = bosWorkbench();
+    const cur = tabsRef.current;
+    yazTab({ sekmeler: [...cur.sekmeler, yeni], aktifId: yeni.id });
   }
 
   function sekmeKapat(id: string) {
@@ -546,7 +548,7 @@ export function App() {
       const cur = tabsRef.current;
       const kalan = cur.sekmeler.filter((s) => s.id !== id);
       if (!kalan.length) {
-        const yeni: Sekme = { id: yeniSekmeId("home"), tur: "home" };
+        const yeni = bosWorkbench();
         yazTab({ sekmeler: [yeni], aktifId: yeni.id });
         return;
       }
@@ -592,7 +594,7 @@ export function App() {
       const cur = tabsRef.current;
       const kalan = cur.sekmeler.filter((s) => !ids.includes(s.id));
       if (!kalan.length) {
-        const yeni: Sekme = { id: yeniSekmeId("home"), tur: "home" };
+        const yeni = bosWorkbench();
         yazTab({ sekmeler: [yeni], aktifId: yeni.id });
         return;
       }
@@ -1255,7 +1257,7 @@ export function App() {
       const kalan = cur.sekmeler.filter((s) => !((s.tur === "editor" || s.tur === "preview") && eslesir(s.path, path)));
       if (kalan.length === cur.sekmeler.length) return;
       if (!kalan.length) {
-        const yeni: Sekme = { id: yeniSekmeId("home"), tur: "home" };
+        const yeni = bosWorkbench();
         yazTab({ sekmeler: [yeni], aktifId: yeni.id });
         return;
       }
@@ -1462,7 +1464,10 @@ export function App() {
     if (s.tur === "home") return t("shell.newTab");
     if (s.tur === "chat") return threads.find((x) => x.id === s.threadId)?.title || t("tab.chat");
     if (s.tur === "sessions") return t("tab.sessions");
-    if (s.tur === "group") return t("tab.group");
+    if (s.tur === "group") {
+      if (!s.panes || s.panes.length === 0) return t("tab.blank");
+      return t("tab.group");
+    }
     if (s.tur === "files") return t("tab.files");
     if (s.tur === "editor") {
       const f = editorDosyalar.find((x) => x.path === aktifEditorPath);
@@ -2427,7 +2432,7 @@ export function App() {
         onKapatDigerleri={sekmeKapatDigerleri}
         onKapatSag={sekmeKapatSag}
         onTasi={sekmeTasi}
-        onYeniSekme={() => sekmeAc("home")}
+        onYeniSekme={yeniWorkbenchAc}
         onPalette={() => setPaletAcik(true)}
         sekmeIkon={sekmeIkon}
         sekmeBaslik={sekmeBaslik}
