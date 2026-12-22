@@ -36,7 +36,7 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
                   </p>
                   <ul className="list-disc space-y-1 pl-5 text-muted">
                     <li>Üstteki <b>+</b> ile yeni sekme aç; sekmeleri sürükleyip sırala, orta tık veya sağ tık ile kapat.</li>
-                    <li>Sol raydaki <b>çalışma alanları</b> her biri kendi sekmelerine (workbench) sahiptir; sürükleyip üst üste bırakınca klasörleşir. Yeni sekmeler boş bir tezgah açar; uygulama kartlarından pane ekle (1-16 pane: Dosyalar, Editör, Terminal, AI Chat, Tarayıcı, Dokümanlar, Studio). Ana sayfa ve tezgah şablonları (Kod, Araştırma, Sohbet + Dosyalar, Boş tezgah) logoya tıklayınca açılır.</li>
+                    <li>Sol raydaki <b>çalışma alanları</b> her biri kendi sekmelerine (workbench) sahiptir; sürükleyip üst üste bırakınca klasörleşir. Yeni sekmeler boş bir tezgah açar; uygulama kartlarından pane ekle (1-12 pane: Dosyalar, Editör, Terminal, AI Chat, Tarayıcı, Dokümanlar, Studio). Ana sayfa ve tezgah şablonları (Kod, Araştırma, Sohbet + Dosyalar, Boş tezgah) logoya tıklayınca açılır.</li>
                     <li>Aynı tür sekmeler otomatik olarak bir arada durur.</li>
                     <li>Tüm veriler uygulamanın yanındaki <code>.sakai</code> klasöründe tutulur.</li>
                     <li>Dil, Ayarlar → Genel'den değiştirilir (Türkçe / English).</li>
@@ -162,7 +162,7 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
                   </p>
                   <ul className="list-disc space-y-1 pl-5 text-muted">
                     <li>Use the top <b>+</b> to open a new tab; drag tabs to reorder, middle-click or right-click to close.</li>
-                    <li><b>Workspaces</b> on the left rail each keep their own tabs (workbenches); drag one onto another to group them into a folder. New tabs open an empty workbench; add panes from the app cards (1-16 panes: Files, Editor, Terminal, AI Chat, Browser, Docs, Studio). Click the logo for Home and workbench templates (Code, Research, Chat + Files, Empty workbench).</li>
+                    <li><b>Workspaces</b> on the left rail each keep their own tabs (workbenches); drag one onto another to group them into a folder. New tabs open an empty workbench; add panes from the app cards (1-12 panes: Files, Editor, Terminal, AI Chat, Browser, Docs, Studio). Click the logo for Home and workbench templates (Code, Research, Chat + Files, Empty workbench).</li>
                     <li>Tabs of the same kind are grouped automatically.</li>
                     <li>All data lives in the <code>.sakai</code> folder next to the app.</li>
                     <li>Language is changed in Settings → General (Türkçe / English).</li>

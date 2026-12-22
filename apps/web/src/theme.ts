@@ -43,8 +43,8 @@ const GRAPHITE: Record<string, string> = {
   text: "#f9f9f9", // white-3
   muted: "#a3a3a3", // gray-5
   faint: "#737373", // gray-3
-  accent: "#4a91f8", // blue-3
-  "accent-soft": "#1e2837", // mix(blue-3 18%, black-3)
+  accent: "#7aa7e6",
+  "accent-soft": "#1c2532",
   ok: "#3bac56", // green-3
   bad: "#f05653", // red-3
   warn: "#c68206", // amber-3
@@ -69,8 +69,8 @@ const PAPER: Record<string, string> = {
   text: "#141414", // black-3
   muted: "#5e5e5e", // gray-2
   faint: "#737373", // gray-3
-  accent: "#1a5fbe", // blue-2
-  "accent-soft": "#dfecff", // mix(blue-3 18%, white-6)
+  accent: "#5b84bf",
+  "accent-soft": "#e3ebf6",
   ok: "#03782e", // green-2
   bad: "#b42027", // red-2
   warn: "#875809", // amber-2
@@ -85,18 +85,18 @@ const PAPER: Record<string, string> = {
 };
 
 export const TEMA_RENK_SECENEKLERI: { id: string; hex: string }[] = [
-  { id: "blue", hex: "#4a91f8" },
-  { id: "indigo", hex: "#6366f1" },
-  { id: "violet", hex: "#8b5cf6" },
-  { id: "pink", hex: "#ec4899" },
-  { id: "red", hex: "#e5484d" },
-  { id: "orange", hex: "#f97316" },
-  { id: "amber", hex: "#eab308" },
-  { id: "lime", hex: "#84cc16" },
-  { id: "green", hex: "#22c55e" },
-  { id: "teal", hex: "#14b8a6" },
-  { id: "cyan", hex: "#06b6d4" },
-  { id: "slate", hex: "#64748b" },
+  { id: "blue", hex: "#6b9ee0" },
+  { id: "indigo", hex: "#7c7fe0" },
+  { id: "violet", hex: "#9a7fdf" },
+  { id: "pink", hex: "#e07aa8" },
+  { id: "red", hex: "#df6f73" },
+  { id: "orange", hex: "#e78955" },
+  { id: "amber", hex: "#d9b24f" },
+  { id: "lime", hex: "#9cc95b" },
+  { id: "green", hex: "#5cc684" },
+  { id: "teal", hex: "#4dc4b4" },
+  { id: "cyan", hex: "#54bfd6" },
+  { id: "slate", hex: "#7b8798" },
 ];
 
 export const HAZIR_TEMALAR: Tema[] = [
@@ -225,9 +225,10 @@ export function temaUret(ad: string, tabanHex: string, dark: boolean): Tema {
   const muted = kontrastAyarla(tone(dark ? 0.72 : 0.3, Math.min(0.18, S * 0.4)), bg, 4.5);
   const faint = kontrastAyarla(tone(dark ? 0.56 : 0.45, Math.min(0.16, S * 0.35)), bg, 3);
   // accent: canlı ton, zeminde yeterince kontrastlı
-  const accentRaw = tone(dark ? 0.68 : 0.42, S);
+  const accentS = Math.max(0.2, Math.min(0.58, S * 0.72));
+  const accentRaw = tone(dark ? 0.7 : 0.46, accentS);
   const accent = kontrastAyarla(accentRaw, bg, 3);
-  const accentSoft = dark ? tone(0.16, S * 0.4) : tone(0.88, S * 0.35);
+  const accentSoft = dark ? tone(0.17, S * 0.32) : tone(0.89, S * 0.28);
 
   const lightZ = dark ? tone(0.35, 12) : tone(0.75, 12);
   void lightZ;

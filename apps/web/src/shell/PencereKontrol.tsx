@@ -1,6 +1,6 @@
 // shell/PencereKontrol.tsx - tek dugmeden saga dogru acilan pencere denetimleri (sag ust).
 import { useEffect, useRef, useState } from "react";
-import { IconButton, MinusIcon, MoreHorizontalIcon, SquareIcon, XIcon } from "monocolor/react";
+import { MinusIcon, MoreHorizontalIcon, SquareIcon, XIcon } from "monocolor/react";
 import { winApi } from "../win";
 
 export function PencereKontrol({ t }: { t: (k: string) => string }) {
@@ -34,49 +34,51 @@ export function PencereKontrol({ t }: { t: (k: string) => string }) {
 
   if (!api) return null;
 
+  const dugme = "grid h-6 w-7 place-items-center rounded-md text-muted transition-colors";
+
   return (
     <div
       ref={ref}
       data-pencere-kontrol
-      className={`flex h-8 shrink-0 items-center justify-end overflow-hidden rounded-lg border transition-[width] duration-200 ease-out [-webkit-app-region:no-drag] ${
-        acik ? "w-[100px] border-border bg-surface" : "w-8 border-transparent hover:bg-surface-2"
+      className={`flex h-7 shrink-0 items-center justify-end overflow-hidden rounded-lg border transition-all duration-200 ease-out [-webkit-app-region:no-drag] ${
+        acik ? "w-[102px] border-border bg-surface" : "w-8 border-transparent hover:border-border hover:bg-surface-2"
       }`}
     >
       {acik ? (
-        <div className="flex items-center gap-0.5 px-0.5">
-          <IconButton
-            label={t("window.minimize")}
-            size="sm"
-            variant="ghost"
-            className="size-7 rounded-md"
+        <div className="flex h-full items-center gap-0.5 px-1">
+          <button
+            type="button"
+            title={t("window.minimize")}
+            aria-label={t("window.minimize")}
             onClick={() => {
               setAcik(false);
               api.minimize();
             }}
+            className={`${dugme} hover:bg-surface-2 hover:text-text`}
           >
             <MinusIcon size="sm" />
-          </IconButton>
-          <IconButton
-            label={max ? t("window.restore") : t("window.maximize")}
-            size="sm"
-            variant="ghost"
-            className="size-7 rounded-md"
+          </button>
+          <button
+            type="button"
+            title={max ? t("window.restore") : t("window.maximize")}
+            aria-label={max ? t("window.restore") : t("window.maximize")}
             onClick={() => {
               setAcik(false);
               api.toggleMax();
             }}
+            className={`${dugme} hover:bg-surface-2 hover:text-text`}
           >
-            <SquareIcon size={max ? 9 : 11} />
-          </IconButton>
-          <IconButton
-            label={t("window.close")}
-            size="sm"
-            variant="ghost"
-            className="size-7 rounded-md hover:bg-danger-solid hover:text-white-6"
+            <SquareIcon size={max ? 8 : 10} />
+          </button>
+          <button
+            type="button"
+            title={t("window.close")}
+            aria-label={t("window.close")}
             onClick={() => api.close()}
+            className={`${dugme} hover:bg-danger-solid hover:text-white-6`}
           >
             <XIcon size="sm" />
-          </IconButton>
+          </button>
         </div>
       ) : (
         <button

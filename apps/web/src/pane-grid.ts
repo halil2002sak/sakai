@@ -1,6 +1,6 @@
 // pane-grid.ts - calisma alani ve tarayici bolmeleri icin ortak pane izgarasi (en fazla 16 pane).
 
-export const MAKS_PANE = 16;
+export const MAKS_PANE = 12;
 
 const IZGARA: Record<number, [number, number]> = {
   1: [1, 1],

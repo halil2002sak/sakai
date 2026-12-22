@@ -557,7 +557,8 @@ export function GrupTab(props: {
           e.preventDefault();
           e.stopPropagation();
           setOdak(pane.id);
-          setPaneMenu({ x: e.clientX, y: e.clientY, id: pane.id });
+          if (paneMenu?.id === pane.id) setPaneMenu(null);
+          else setPaneMenu({ x: e.clientX, y: e.clientY, id: pane.id });
         }}
         className={`flex w-7 shrink-0 cursor-grab items-center justify-center active:cursor-grabbing ${
           odakta ? "text-accent" : "text-faint"
@@ -766,7 +767,12 @@ export function GrupTab(props: {
                         />
                       )}
                       {DIGER_PANE_TURLERI.includes(pane.tur) && (
-                        <PaneKabuk baslik={tutac} kapat={kapatDugmesi} icerik={props.digerPane?.(pane.tur)} />
+                        <PaneKabuk
+                      baslik={tutac}
+                      kapat={kapatDugmesi}
+                      arac={<span className="text-[10.5px] font-medium text-muted">{paneEtiket(pane.tur, t)}</span>}
+                      icerik={props.digerPane?.(pane.tur)}
+                    />
                       )}
                     </div>
       </div>
@@ -847,6 +853,11 @@ export function GrupTab(props: {
         return (
           <div
             data-pane-menu
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setPaneMenu(null);
+            }}
             className="fixed z-[80] w-48 rounded-lg border border-border bg-surface p-1 text-text"
             style={{ left: sol, top: ust }}
           >

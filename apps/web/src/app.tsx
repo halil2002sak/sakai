@@ -474,6 +474,13 @@ export function App() {
     alanlariKaydet(yeniListe, gruplarRef.current, ws.id);
   }
 
+  function calismaAlaniYenidenAdlandir(id: string, ad: string) {
+    const temiz = ad.trim();
+    if (!temiz) return;
+    const yeni = alanlarRef.current.map((a) => (a.id === id ? { ...a, ad: temiz } : a));
+    alanlariKaydet(yeni, gruplarRef.current, aktifAlanRef.current);
+  }
+
   function calismaAlaniSil(id: string) {
     if (alanlarRef.current.length <= 1) return;
     const kalan = alanlarRef.current.filter((a) => a.id !== id);
@@ -2538,6 +2545,7 @@ export function App() {
             onGrupla={calismaAlaniGrupla}
             onGruptanCikar={calismaAlaniGruptanCikar}
             onGrubuDagit={calismaGrubuDagit}
+            onYenidenAdlandir={calismaAlaniYenidenAdlandir}
             onProfil={() => uygulamaAc("profile")}
           />
         }

@@ -82,6 +82,10 @@ export function TabWorkbench(props: {
                 }}
                 onContextMenu={(e) => {
                   e.preventDefault();
+                  if (menu?.id === s.id) {
+                    setMenu(null);
+                    return;
+                  }
                   setMenu({ x: e.clientX, y: e.clientY, id: s.id });
                 }}
                 onDragStart={(e) => {
@@ -165,6 +169,11 @@ export function TabWorkbench(props: {
       {menu && (
         <div
           data-sekme-sagmenu
+          onContextMenu={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setMenu(null);
+          }}
           className="fixed z-[80] w-52 rounded-lg border border-border bg-surface p-1 text-text"
           style={{ left: menuSol, top: menuUst }}
         >

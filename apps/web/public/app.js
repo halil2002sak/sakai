@@ -31647,7 +31647,7 @@ var en = {
   "browser.history": "Recent",
   "browser.clearHistory": "Clear",
   "browser.noHistory": "No history yet.",
-  "browser.split": "Split (up to 16)",
+  "browser.split": "Split (up to 12)",
   "browser.closePane": "Close pane",
   "browser.tabMenu.closeTab": "Close tab",
   "browser.tabMenu.closeOthers": "Close other tabs",
@@ -31951,6 +31951,8 @@ var en = {
   "workspace.add": "New workspace",
   "workspace.defaultName": "Workspace",
   "workspace.delete": "Delete workspace",
+  "workspace.settings": "Workspace settings",
+  "workspace.name": "Workspace name",
   "workspace.folder": "Folder",
   "workspace.ungroup": "Ungroup",
   "workspace.removeFromGroup": "Remove from folder",
@@ -32363,7 +32365,7 @@ var tr = {
   "browser.history": "Son gezilenler",
   "browser.clearHistory": "Temizle",
   "browser.noHistory": "Henüz geçmiş yok.",
-  "browser.split": "Böl (en fazla 16)",
+  "browser.split": "Böl (en fazla 12)",
   "browser.closePane": "Bölmeyi kapat",
   "browser.tabMenu.closeTab": "Sekmeyi kapat",
   "browser.tabMenu.closeOthers": "Diğer sekmeleri kapat",
@@ -32667,6 +32669,8 @@ var tr = {
   "workspace.add": "Yeni çalışma alanı",
   "workspace.defaultName": "Çalışma alanı",
   "workspace.delete": "Çalışma alanını sil",
+  "workspace.settings": "Çalışma alanı ayarları",
+  "workspace.name": "Çalışma alanı adı",
   "workspace.folder": "Klasör",
   "workspace.ungroup": "Klasörü dağıt",
   "workspace.removeFromGroup": "Klasörden çıkar",
@@ -48916,8 +48920,8 @@ var GRAPHITE = {
   text: "#f9f9f9",
   muted: "#a3a3a3",
   faint: "#737373",
-  accent: "#4a91f8",
-  "accent-soft": "#1e2837",
+  accent: "#7aa7e6",
+  "accent-soft": "#1c2532",
   ok: "#3bac56",
   bad: "#f05653",
   warn: "#c68206",
@@ -48941,8 +48945,8 @@ var PAPER = {
   text: "#141414",
   muted: "#5e5e5e",
   faint: "#737373",
-  accent: "#1a5fbe",
-  "accent-soft": "#dfecff",
+  accent: "#5b84bf",
+  "accent-soft": "#e3ebf6",
   ok: "#03782e",
   bad: "#b42027",
   warn: "#875809",
@@ -48956,18 +48960,18 @@ var PAPER = {
   "scroll-hover": "#a3a3a3"
 };
 var TEMA_RENK_SECENEKLERI = [
-  { id: "blue", hex: "#4a91f8" },
-  { id: "indigo", hex: "#6366f1" },
-  { id: "violet", hex: "#8b5cf6" },
-  { id: "pink", hex: "#ec4899" },
-  { id: "red", hex: "#e5484d" },
-  { id: "orange", hex: "#f97316" },
-  { id: "amber", hex: "#eab308" },
-  { id: "lime", hex: "#84cc16" },
-  { id: "green", hex: "#22c55e" },
-  { id: "teal", hex: "#14b8a6" },
-  { id: "cyan", hex: "#06b6d4" },
-  { id: "slate", hex: "#64748b" }
+  { id: "blue", hex: "#6b9ee0" },
+  { id: "indigo", hex: "#7c7fe0" },
+  { id: "violet", hex: "#9a7fdf" },
+  { id: "pink", hex: "#e07aa8" },
+  { id: "red", hex: "#df6f73" },
+  { id: "orange", hex: "#e78955" },
+  { id: "amber", hex: "#d9b24f" },
+  { id: "lime", hex: "#9cc95b" },
+  { id: "green", hex: "#5cc684" },
+  { id: "teal", hex: "#4dc4b4" },
+  { id: "cyan", hex: "#54bfd6" },
+  { id: "slate", hex: "#7b8798" }
 ];
 var HAZIR_TEMALAR = [
   { id: "graphite", ad: "Graphite", dark: true, colors: GRAPHITE },
@@ -49101,9 +49105,10 @@ function temaUret(ad, tabanHex, dark) {
   const text = kontrastAyarla(dark ? "#f4f4f1" : "#111112", bg, 12);
   const muted = kontrastAyarla(tone(dark ? 0.72 : 0.3, Math.min(0.18, S * 0.4)), bg, 4.5);
   const faint = kontrastAyarla(tone(dark ? 0.56 : 0.45, Math.min(0.16, S * 0.35)), bg, 3);
-  const accentRaw = tone(dark ? 0.68 : 0.42, S);
+  const accentS = Math.max(0.2, Math.min(0.58, S * 0.72));
+  const accentRaw = tone(dark ? 0.7 : 0.46, accentS);
   const accent = kontrastAyarla(accentRaw, bg, 3);
-  const accentSoft = dark ? tone(0.16, S * 0.4) : tone(0.88, S * 0.35);
+  const accentSoft = dark ? tone(0.17, S * 0.32) : tone(0.89, S * 0.28);
   const lightZ = dark ? tone(0.35, 12) : tone(0.75, 12);
   const line = dark ? tone(0.16, Math.min(0.2, S * 0.35)) : tone(0.86, Math.min(0.2, S * 0.35));
   const line2 = dark ? tone(0.24, Math.min(0.24, S * 0.45)) : tone(0.78, Math.min(0.24, S * 0.45));
@@ -58216,45 +58221,46 @@ function PencereKontrol({ t }) {
   }, [acik]);
   if (!api)
     return null;
+  const dugme = "grid h-6 w-7 place-items-center rounded-md text-muted transition-colors";
   return /* @__PURE__ */ jsx_runtime24.jsx("div", {
     ref,
     "data-pencere-kontrol": true,
-    className: `flex h-8 shrink-0 items-center justify-end overflow-hidden rounded-lg border transition-[width] duration-200 ease-out [-webkit-app-region:no-drag] ${acik ? "w-[100px] border-border bg-surface" : "w-8 border-transparent hover:bg-surface-2"}`,
+    className: `flex h-7 shrink-0 items-center justify-end overflow-hidden rounded-lg border transition-all duration-200 ease-out [-webkit-app-region:no-drag] ${acik ? "w-[102px] border-border bg-surface" : "w-8 border-transparent hover:border-border hover:bg-surface-2"}`,
     children: acik ? /* @__PURE__ */ jsx_runtime24.jsxs("div", {
-      className: "flex items-center gap-0.5 px-0.5",
+      className: "flex h-full items-center gap-0.5 px-1",
       children: [
-        /* @__PURE__ */ jsx_runtime24.jsx(IconButton, {
-          label: t("window.minimize"),
-          size: "sm",
-          variant: "ghost",
-          className: "size-7 rounded-md",
+        /* @__PURE__ */ jsx_runtime24.jsx("button", {
+          type: "button",
+          title: t("window.minimize"),
+          "aria-label": t("window.minimize"),
           onClick: () => {
             setAcik(false);
             api.minimize();
           },
+          className: `${dugme} hover:bg-surface-2 hover:text-text`,
           children: /* @__PURE__ */ jsx_runtime24.jsx(MinusIcon, {
             size: "sm"
           })
         }),
-        /* @__PURE__ */ jsx_runtime24.jsx(IconButton, {
-          label: max ? t("window.restore") : t("window.maximize"),
-          size: "sm",
-          variant: "ghost",
-          className: "size-7 rounded-md",
+        /* @__PURE__ */ jsx_runtime24.jsx("button", {
+          type: "button",
+          title: max ? t("window.restore") : t("window.maximize"),
+          "aria-label": max ? t("window.restore") : t("window.maximize"),
           onClick: () => {
             setAcik(false);
             api.toggleMax();
           },
+          className: `${dugme} hover:bg-surface-2 hover:text-text`,
           children: /* @__PURE__ */ jsx_runtime24.jsx(SquareIcon, {
-            size: max ? 9 : 11
+            size: max ? 8 : 10
           })
         }),
-        /* @__PURE__ */ jsx_runtime24.jsx(IconButton, {
-          label: t("window.close"),
-          size: "sm",
-          variant: "ghost",
-          className: "size-7 rounded-md hover:bg-danger-solid hover:text-white-6",
+        /* @__PURE__ */ jsx_runtime24.jsx("button", {
+          type: "button",
+          title: t("window.close"),
+          "aria-label": t("window.close"),
           onClick: () => api.close(),
+          className: `${dugme} hover:bg-danger-solid hover:text-white-6`,
           children: /* @__PURE__ */ jsx_runtime24.jsx(XIcon, {
             size: "sm"
           })
@@ -58338,6 +58344,10 @@ function TabWorkbench(props) {
                       },
                       onContextMenu: (e) => {
                         e.preventDefault();
+                        if (menu?.id === s.id) {
+                          setMenu(null);
+                          return;
+                        }
                         setMenu({ x: e.clientX, y: e.clientY, id: s.id });
                       },
                       onDragStart: (e) => {
@@ -58424,6 +58434,11 @@ function TabWorkbench(props) {
           }),
           menu && /* @__PURE__ */ jsx_runtime25.jsxs("div", {
             "data-sekme-sagmenu": true,
+            onContextMenu: (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setMenu(null);
+            },
             className: "fixed z-[80] w-52 rounded-lg border border-border bg-surface p-1 text-text",
             style: { left: menuSol, top: menuUst },
             children: [
@@ -58513,6 +58528,7 @@ function AppRail(props) {
   const [surukId, setSurukId] = import_react37.useState(null);
   const [grupAcik, setGrupAcik] = import_react37.useState(null);
   const [menu, setMenu] = import_react37.useState(null);
+  const [ayar, setAyar] = import_react37.useState(null);
   const grupRef = import_react37.useRef(null);
   const menuRef = import_react37.useRef(null);
   import_react37.useEffect(() => {
@@ -58683,6 +58699,10 @@ function AppRail(props) {
         return /* @__PURE__ */ jsx_runtime26.jsxs("div", {
           ref: grupRef,
           "data-rail-grup": true,
+          onContextMenu: (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          },
           className: "fixed z-[80] w-56 rounded-lg border border-border bg-surface p-1 text-text",
           style: { left: sol, top: ust },
           children: [
@@ -58761,7 +58781,21 @@ function AppRail(props) {
           "data-rail-menu": true,
           className: "fixed z-[80] w-52 rounded-lg border border-border bg-surface p-1 text-text",
           style: { left: sol, top: ust },
+          onContextMenu: (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setMenu(null);
+          },
           children: [
+            /* @__PURE__ */ jsx_runtime26.jsx("button", {
+              type: "button",
+              onClick: () => {
+                setAyar({ id: alan.id, ad: alan.ad });
+                setMenu(null);
+              },
+              className: "flex w-full items-center rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text",
+              children: t("workspace.settings")
+            }),
             grup && /* @__PURE__ */ jsx_runtime26.jsx("button", {
               type: "button",
               onClick: () => {
@@ -58783,7 +58817,60 @@ function AppRail(props) {
             })
           ]
         });
-      })()
+      })(),
+      ayar && /* @__PURE__ */ jsx_runtime26.jsx("div", {
+        className: "fixed inset-0 z-[90] grid place-items-center bg-black-1/60 p-4",
+        onMouseDown: (e) => {
+          if (e.target === e.currentTarget)
+            setAyar(null);
+        },
+        children: /* @__PURE__ */ jsx_runtime26.jsxs("div", {
+          className: "flex w-full max-w-sm flex-col gap-3 rounded-xl border border-border bg-surface p-4 text-text",
+          onContextMenu: (e) => e.preventDefault(),
+          children: [
+            /* @__PURE__ */ jsx_runtime26.jsx("span", {
+              className: "text-[12px] font-semibold",
+              children: t("workspace.settings")
+            }),
+            /* @__PURE__ */ jsx_runtime26.jsx("input", {
+              autoFocus: true,
+              value: ayar.ad,
+              onChange: (e) => setAyar({ ...ayar, ad: e.target.value }),
+              onKeyDown: (e) => {
+                if (e.key === "Escape")
+                  setAyar(null);
+                if (e.key === "Enter" && ayar.ad.trim()) {
+                  props.onYenidenAdlandir(ayar.id, ayar.ad.trim());
+                  setAyar(null);
+                }
+              },
+              placeholder: t("workspace.name"),
+              className: "h-8 rounded-lg border border-border bg-bg-2 px-2.5 text-[12px] text-text outline-none focus:border-border-strong"
+            }),
+            /* @__PURE__ */ jsx_runtime26.jsxs("div", {
+              className: "flex justify-end gap-2",
+              children: [
+                /* @__PURE__ */ jsx_runtime26.jsx("button", {
+                  type: "button",
+                  onClick: () => setAyar(null),
+                  className: "h-7 rounded-md px-2.5 text-[11px] text-muted transition-colors hover:bg-surface-2 hover:text-text",
+                  children: t("action.cancel")
+                }),
+                /* @__PURE__ */ jsx_runtime26.jsx("button", {
+                  type: "button",
+                  disabled: !ayar.ad.trim(),
+                  onClick: () => {
+                    props.onYenidenAdlandir(ayar.id, ayar.ad.trim());
+                    setAyar(null);
+                  },
+                  className: "h-7 rounded-md border border-border bg-surface-2 px-2.5 text-[11px] text-text transition-colors hover:bg-surface disabled:pointer-events-none disabled:opacity-40",
+                  children: t("action.save")
+                })
+              ]
+            })
+          ]
+        })
+      })
     ]
   });
 }
@@ -71885,7 +71972,7 @@ function DocsTab(props) {
                   /* @__PURE__ */ jsx_runtime41.jsx("b", {
                     children: "çalışma alanları"
                   }),
-                  " her biri kendi sekmelerine (workbench) sahiptir; sürükleyip üst üste bırakınca klasörleşir. Yeni sekmeler boş bir tezgah açar; uygulama kartlarından pane ekle (1-16 pane: Dosyalar, Editör, Terminal, AI Chat, Tarayıcı, Dokümanlar, Studio). Ana sayfa ve tezgah şablonları (Kod, Araştırma, Sohbet + Dosyalar, Boş tezgah) logoya tıklayınca açılır."
+                  " her biri kendi sekmelerine (workbench) sahiptir; sürükleyip üst üste bırakınca klasörleşir. Yeni sekmeler boş bir tezgah açar; uygulama kartlarından pane ekle (1-12 pane: Dosyalar, Editör, Terminal, AI Chat, Tarayıcı, Dokümanlar, Studio). Ana sayfa ve tezgah şablonları (Kod, Araştırma, Sohbet + Dosyalar, Boş tezgah) logoya tıklayınca açılır."
                 ]
               }),
               /* @__PURE__ */ jsx_runtime41.jsx("li", {
@@ -72137,7 +72224,7 @@ function DocsTab(props) {
                   /* @__PURE__ */ jsx_runtime41.jsx("b", {
                     children: "Workspaces"
                   }),
-                  " on the left rail each keep their own tabs (workbenches); drag one onto another to group them into a folder. New tabs open an empty workbench; add panes from the app cards (1-16 panes: Files, Editor, Terminal, AI Chat, Browser, Docs, Studio). Click the logo for Home and workbench templates (Code, Research, Chat + Files, Empty workbench)."
+                  " on the left rail each keep their own tabs (workbenches); drag one onto another to group them into a folder. New tabs open an empty workbench; add panes from the app cards (1-12 panes: Files, Editor, Terminal, AI Chat, Browser, Docs, Studio). Click the logo for Home and workbench templates (Code, Research, Chat + Files, Empty workbench)."
                 ]
               }),
               /* @__PURE__ */ jsx_runtime41.jsx("li", {
@@ -73228,7 +73315,7 @@ var import_react57 = __toESM(require_react(), 1);
 var import_react_dom5 = __toESM(require_react_dom(), 1);
 
 // apps/web/src/pane-grid.ts
-var MAKS_PANE = 16;
+var MAKS_PANE = 12;
 var IZGARA2 = {
   1: [1, 1],
   2: [2, 1],
@@ -74101,7 +74188,10 @@ function GrupTab(props) {
         e.preventDefault();
         e.stopPropagation();
         setOdak(pane.id);
-        setPaneMenu({ x: e.clientX, y: e.clientY, id: pane.id });
+        if (paneMenu?.id === pane.id)
+          setPaneMenu(null);
+        else
+          setPaneMenu({ x: e.clientX, y: e.clientY, id: pane.id });
       },
       className: `flex w-7 shrink-0 cursor-grab items-center justify-center active:cursor-grabbing ${odakta ? "text-accent" : "text-faint"} transition-colors hover:bg-surface-2 hover:text-text`,
       children: /* @__PURE__ */ jsx_runtime42.jsx(GripVerticalIcon, {
@@ -74301,6 +74391,10 @@ function GrupTab(props) {
           DIGER_PANE_TURLERI.includes(pane.tur) && /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
             baslik: tutac,
             kapat: kapatDugmesi,
+            arac: /* @__PURE__ */ jsx_runtime42.jsx("span", {
+              className: "text-[10.5px] font-medium text-muted",
+              children: paneEtiket(pane.tur, t)
+            }),
             icerik: props.digerPane?.(pane.tur)
           })
         ]
@@ -74385,6 +74479,11 @@ function GrupTab(props) {
         const ust = Math.max(8, Math.min(paneMenu.y, window.innerHeight - 300));
         return /* @__PURE__ */ jsx_runtime42.jsxs("div", {
           "data-pane-menu": true,
+          onContextMenu: (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setPaneMenu(null);
+          },
           className: "fixed z-[80] w-48 rounded-lg border border-border bg-surface p-1 text-text",
           style: { left: sol, top: ust },
           children: [
@@ -75238,6 +75337,13 @@ function App() {
     tabsRef.current = next;
     setTabState(next);
     alanlariKaydet(yeniListe, gruplarRef.current, ws.id);
+  }
+  function calismaAlaniYenidenAdlandir(id, ad) {
+    const temiz = ad.trim();
+    if (!temiz)
+      return;
+    const yeni = alanlarRef.current.map((a) => a.id === id ? { ...a, ad: temiz } : a);
+    alanlariKaydet(yeni, gruplarRef.current, aktifAlanRef.current);
   }
   function calismaAlaniSil(id) {
     if (alanlarRef.current.length <= 1)
@@ -77464,6 +77570,7 @@ function App() {
           onGrupla: calismaAlaniGrupla,
           onGruptanCikar: calismaAlaniGruptanCikar,
           onGrubuDagit: calismaGrubuDagit,
+          onYenidenAdlandir: calismaAlaniYenidenAdlandir,
           onProfil: () => uygulamaAc("profile")
         }),
         icerik,

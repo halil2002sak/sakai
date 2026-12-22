@@ -76,12 +76,14 @@ export function AppRail(props: {
   onGrupla: (kaynakId: string, hedefId: string) => void;
   onGruptanCikar: (id: string) => void;
   onGrubuDagit: (grupId: string) => void;
+  onYenidenAdlandir: (id: string, ad: string) => void;
   onProfil: () => void;
 }) {
   const { t } = props;
   const [surukId, setSurukId] = useState<string | null>(null);
   const [grupAcik, setGrupAcik] = useState<{ id: string; x: number; y: number } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; alanId: string } | null>(null);
+  const [ayar, setAyar] = useState<{ id: string; ad: string } | null>(null);
   const grupRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -257,6 +259,10 @@ export function AppRail(props: {
           <div
             ref={grupRef}
             data-rail-grup
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
             className="fixed z-[80] w-56 rounded-lg border border-border bg-surface p-1 text-text"
             style={{ left: sol, top: ust }}
           >
@@ -326,7 +332,22 @@ export function AppRail(props: {
             data-rail-menu
             className="fixed z-[80] w-52 rounded-lg border border-border bg-surface p-1 text-text"
             style={{ left: sol, top: ust }}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setMenu(null);
+            }}
           >
+            <button
+              type="button"
+              onClick={() => {
+                setAyar({ id: alan.id, ad: alan.ad });
+                setMenu(null);
+              }}
+              className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text"
+            >
+              {t("workspace.settings")}
+            </button>
             {grup && (
               <button
                 type="button"
@@ -353,6 +374,56 @@ export function AppRail(props: {
           </div>
         );
       })()}
+
+      {ayar && (
+        <div
+          className="fixed inset-0 z-[90] grid place-items-center bg-black-1/60 p-4"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setAyar(null);
+          }}
+        >
+          <div
+            className="flex w-full max-w-sm flex-col gap-3 rounded-xl border border-border bg-surface p-4 text-text"
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <span className="text-[12px] font-semibold">{t("workspace.settings")}</span>
+            <input
+              autoFocus
+              value={ayar.ad}
+              onChange={(e) => setAyar({ ...ayar, ad: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setAyar(null);
+                if (e.key === "Enter" && ayar.ad.trim()) {
+                  props.onYenidenAdlandir(ayar.id, ayar.ad.trim());
+                  setAyar(null);
+                }
+              }}
+              placeholder={t("workspace.name")}
+              className="h-8 rounded-lg border border-border bg-bg-2 px-2.5 text-[12px] text-text outline-none focus:border-border-strong"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setAyar(null)}
+                className="h-7 rounded-md px-2.5 text-[11px] text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              >
+                {t("action.cancel")}
+              </button>
+              <button
+                type="button"
+                disabled={!ayar.ad.trim()}
+                onClick={() => {
+                  props.onYenidenAdlandir(ayar.id, ayar.ad.trim());
+                  setAyar(null);
+                }}
+                className="h-7 rounded-md border border-border bg-surface-2 px-2.5 text-[11px] text-text transition-colors hover:bg-surface disabled:pointer-events-none disabled:opacity-40"
+              >
+                {t("action.save")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </nav>
   );
 }
