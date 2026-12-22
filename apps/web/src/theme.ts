@@ -84,6 +84,21 @@ const PAPER: Record<string, string> = {
   "scroll-hover": "#a3a3a3", // gray-5
 };
 
+export const TEMA_RENK_SECENEKLERI: { id: string; hex: string }[] = [
+  { id: "blue", hex: "#4a91f8" },
+  { id: "indigo", hex: "#6366f1" },
+  { id: "violet", hex: "#8b5cf6" },
+  { id: "pink", hex: "#ec4899" },
+  { id: "red", hex: "#e5484d" },
+  { id: "orange", hex: "#f97316" },
+  { id: "amber", hex: "#eab308" },
+  { id: "lime", hex: "#84cc16" },
+  { id: "green", hex: "#22c55e" },
+  { id: "teal", hex: "#14b8a6" },
+  { id: "cyan", hex: "#06b6d4" },
+  { id: "slate", hex: "#64748b" },
+];
+
 export const HAZIR_TEMALAR: Tema[] = [
   { id: "graphite", ad: "Graphite", dark: true, colors: GRAPHITE },
   { id: "paper", ad: "Paper", dark: false, colors: PAPER },
