@@ -2,7 +2,7 @@
   "name": "sakai",
   "private": true,
   "main": "apps/desktop/electron/main.cjs",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "type": "module",
   "workspaces": [
     "packages/*",

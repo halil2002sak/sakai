@@ -2,7 +2,7 @@
 import { APP_NAME } from "./brand";
 export const SAKAI_BILGI = `# About ${APP_NAME} v1.0
 
-${APP_NAME} is a local AI workbench for Windows: an Electron desktop shell, a local Bun gateway, and a built-in local engine (llama.cpp llama-server). GGUF models are downloaded from HuggingFace into .sakai/data/models and loaded in-app (no cloud provider or API key needed for local models). Optional cloud providers can be added in Settings with their own API keys.
+${APP_NAME} is a local AI workbench for Windows: an Electron desktop shell, a local Bun gateway, and a built-in local engine (llama.cpp llama-server). GGUF models are downloaded from HuggingFace into ~/.sakai/data/models and loaded in-app (no cloud provider or API key needed for local models). Optional cloud providers can be added in Settings with their own API keys.
 
 Layout: single Chrome-like window with grouped tabs (New tab, AI Chat per conversation, Sessions, Files, Preview, Editor, Terminal, Studio, Browser, Model Manager, API, Profile, Docs, Logs, Settings). First launch shows a welcome wizard (replay from Settings). Top bar has the ${APP_NAME} mark, command search (Ctrl+K) and window controls; app toolbar sits under the tab strip. Tabs of the same kind group automatically; + opens multiple new tabs.
 
@@ -17,6 +17,6 @@ Layout: single Chrome-like window with grouped tabs (New tab, AI Chat per conver
 
 App tools: app_open (home, chat, files, editor, terminal, studio, browser, logs, settings), ide_open, ide_terminal, studio_get/set/add/update/remove/clear, files_list/read/write/search (workspace root only), terminal_run (20s timeout), browser_open/browser_read, threads_list/read/search, logs_read, sakai_info.
 
-Data: everything lives in the .sakai folder next to the app (or repo root in dev): .sakai/data/sakai.db (sessions), .sakai/data/engine/llama (runtime), .sakai/data/models (GGUF), .sakai/data/desktop (logs, prefs, window state), .sakai/pools (providers, models, keys, engine, workspace). AI can be turned off in Settings > General.
+Data: everything lives in the user home folder (~/.sakai): ~/.sakai/data/sakai.db (sessions), .sakai/data/engine/llama (runtime), ~/.sakai/data/models (GGUF), ~/.sakai/data/desktop (logs, prefs, window state), ~/.sakai/pools (providers, models, keys, engine, workspace). AI can be turned off in Settings > General.
 
 Limits: localhost only; Windows desktop only; terminal tool has a 20s timeout; files tools cannot leave the workspace root.`;

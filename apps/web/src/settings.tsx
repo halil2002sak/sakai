@@ -111,7 +111,7 @@ export function SettingsView(props: {
                 </div>
                 <div className="mt-4 flex flex-col gap-1.5 border-t border-border pt-3 text-[11px] text-faint">
                   <span>{t("settings.dataHint")}</span>
-                  <span className="font-mono text-muted">.sakai/</span>
+                  <span className="font-mono text-muted">~/.sakai/</span>
                 </div>
               </Kart>
             </div>
@@ -137,7 +137,7 @@ export function SettingsView(props: {
               </Kart>
               <Kart>
                 <span className="text-[10px] uppercase tracking-[0.09em] text-faint">DB</span>
-                <b className="mt-1 font-mono text-[13px] font-medium text-text">.sakai/data/sakai.db</b>
+                <b className="mt-1 font-mono text-[13px] font-medium text-text">~/.sakai/data/sakai.db</b>
               </Kart>
             </div>
             <Kart baslik={t("welcome.replayTitle")}>

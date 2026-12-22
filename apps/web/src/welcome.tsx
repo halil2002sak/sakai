@@ -92,7 +92,7 @@ export function WelcomeScreen(props: {
                 <span className="text-[11px] text-faint">{t("welcome.nameHint")}</span>
               </div>
               <p className="mt-auto rounded-lg border border-border bg-bg-2 px-3 py-2.5 font-mono text-[11px] text-muted">
-                {t("settings.dataHint")} .sakai/
+                {t("settings.dataHint")} ~/.sakai/
               </p>
             </>
           )}

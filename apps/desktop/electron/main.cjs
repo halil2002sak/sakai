@@ -20,6 +20,7 @@ const { spawn, spawnSync } = require("node:child_process");
 const net = require("node:net");
 const fs = require("node:fs");
 const path = require("node:path");
+const os = require("node:os");
 const { Readable } = require("node:stream");
 const BRAND = brandOku();
 
@@ -30,15 +31,53 @@ const WEB_URL = "http://127.0.0.1:8522";
 const GATEWAY_URL = "http://127.0.0.1:8520";
 const SMOKE = process.argv.includes("--smoke");
 
-// .sakai: uygulamanin kendi klasorundeki tasinabilir veri koku (db, havuzlar, ayarlar, loglar, modeller).
-// Yazilamiyorsa kullanici profilindeki yedek konuma dusulur. SAKAI_HOME ile elle de verilebilir.
+// ~/.sakai: kullanici klasorundeki veri koku (db, havuzlar, ayarlar, loglar, modeller).
+// Eski kurulumlardaki uygulama klasoru icindeki .sakai ilk acilista buraya tasinir.
+// SAKAI_HOME ile elle de verilebilir.
+function eskiVeriyiTasi(eski, yeni) {
+  if (eski === yeni) return;
+  try {
+    if (!fs.existsSync(eski)) return;
+  } catch {
+    return;
+  }
+  let hedefBos = !fs.existsSync(yeni);
+  if (!hedefBos) {
+    try {
+      hedefBos = fs.readdirSync(yeni).length === 0;
+    } catch {
+      hedefBos = false;
+    }
+  }
+  if (!hedefBos) return;
+  try {
+    if (fs.existsSync(yeni)) fs.rmdirSync(yeni);
+    fs.renameSync(eski, yeni);
+    return;
+  } catch {
+    /* farkli disk veya kilit: kopyalayarak dene */
+  }
+  const gecici = `${yeni}.tasiniyor-${process.pid}`;
+  try {
+    fs.rmSync(gecici, { recursive: true, force: true });
+    fs.cpSync(eski, gecici, { recursive: true });
+    if (fs.existsSync(yeni)) fs.rmSync(yeni, { recursive: true, force: true });
+    fs.renameSync(gecici, yeni);
+  } catch {
+    try {
+      fs.rmSync(gecici, { recursive: true, force: true });
+    } catch {}
+  }
+}
+
 function secHome() {
   if (process.env.SAKAI_HOME) return path.resolve(process.env.SAKAI_HOME);
-  const d = path.join(APP_DIR, ".sakai");
+  const yeni = path.join(os.homedir(), ".sakai");
   try {
-    fs.mkdirSync(d, { recursive: true });
-    fs.accessSync(d, fs.constants.W_OK);
-    return d;
+    eskiVeriyiTasi(path.join(APP_DIR, ".sakai"), yeni);
+    fs.mkdirSync(yeni, { recursive: true });
+    fs.accessSync(yeni, fs.constants.W_OK);
+    return yeni;
   } catch {
     return path.join(app.getPath("userData"), "sakai-home");
   }

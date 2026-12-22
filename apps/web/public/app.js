@@ -31553,7 +31553,7 @@ var en = {
   "engine.installing": "Installing…",
   "engine.modelSettings": "Model & settings",
   "engine.model": "GGUF model",
-  "engine.modelHint": "Downloaded models in .sakai/data/models",
+  "engine.modelHint": "Downloaded models in ~/.sakai/data/models",
   "engine.noModels": "No local model — download one below",
   "engine.ctx": "Context window",
   "engine.ctxHint": "Tokens reserved for prompt + answer",
@@ -31814,7 +31814,7 @@ var en = {
   "settings.behaviorHint": "Chat sends requests to the loaded local llama.cpp model. No cloud provider is used.",
   "settings.gateway": "Gateway",
   "settings.gatewayHint": "Local API address. Default 127.0.0.1:8520.",
-  "settings.dataHint": "Data folder (portable):",
+  "settings.dataHint": "Data folder:",
   "settings.name": "Name",
   "settings.nameHint": "Shown in the greeting.",
   "settings.appearance": "Appearance",
@@ -31960,7 +31960,7 @@ var en = {
   "profile.photo": "Profile photo",
   "profile.choosePhoto": "Choose photo",
   "profile.removePhoto": "Remove",
-  "profile.photoHint": "Stored locally in this .sakai folder. Images are resized to 256px.",
+  "profile.photoHint": "Stored locally in ~/.sakai. Images are resized to 256px.",
   "profile.name": "Name",
   "profile.nameHint": "Shown in the greeting and profile.",
   "profile.local": "local account",
@@ -32284,7 +32284,7 @@ var tr = {
   "engine.installing": "Kuruluyor…",
   "engine.modelSettings": "Model ve ayarlar",
   "engine.model": "GGUF model",
-  "engine.modelHint": ".sakai/data/models altındaki indirilmiş modeller",
+  "engine.modelHint": "~/.sakai/data/models altındaki indirilmiş modeller",
   "engine.noModels": "Yerel model yok — aşağıdan indir",
   "engine.ctx": "Bağlam penceresi",
   "engine.ctxHint": "İstem + cevap için ayrılan token",
@@ -32545,7 +32545,7 @@ var tr = {
   "settings.behaviorHint": "Sohbet, istekleri yüklü yerel llama.cpp modeline gönderir. Bulut sağlayıcı kullanılmaz.",
   "settings.gateway": "Geçit",
   "settings.gatewayHint": "Yerel API adresi. Varsayılan 127.0.0.1:8520.",
-  "settings.dataHint": "Veri klasörü (taşınabilir):",
+  "settings.dataHint": "Veri klasörü:",
   "settings.name": "İsim",
   "settings.nameHint": "Karşılamada kullanılır.",
   "settings.appearance": "Görünüm",
@@ -32691,7 +32691,7 @@ var tr = {
   "profile.photo": "Profil fotoğrafı",
   "profile.choosePhoto": "Fotoğraf seç",
   "profile.removePhoto": "Kaldır",
-  "profile.photoHint": "Bu .sakai klasöründe yerel saklanır. Görseller 256px'e küçültülür.",
+  "profile.photoHint": "~/.sakai klasöründe yerel saklanır. Görseller 256px'e küçültülür.",
   "profile.name": "İsim",
   "profile.nameHint": "Karşılama ve profilde görünür.",
   "profile.local": "yerel hesap",
@@ -48142,7 +48142,7 @@ function SettingsView(props) {
                       }),
                       /* @__PURE__ */ jsx_runtime14.jsx("span", {
                         className: "font-mono text-muted",
-                        children: ".sakai/"
+                        children: "~/.sakai/"
                       })
                     ]
                   })
@@ -48195,7 +48195,7 @@ function SettingsView(props) {
                     }),
                     /* @__PURE__ */ jsx_runtime14.jsx("b", {
                       className: "mt-1 font-mono text-[13px] font-medium text-text",
-                      children: ".sakai/data/sakai.db"
+                      children: "~/.sakai/data/sakai.db"
                     })
                   ]
                 })
@@ -57797,7 +57797,7 @@ function wasmHazirla() {
 // apps/web/src/knowledge.ts
 var SAKAI_BILGI = `# About ${APP_NAME} v1.0
 
-${APP_NAME} is a local AI workbench for Windows: an Electron desktop shell, a local Bun gateway, and a built-in local engine (llama.cpp llama-server). GGUF models are downloaded from HuggingFace into .sakai/data/models and loaded in-app (no cloud provider or API key needed for local models). Optional cloud providers can be added in Settings with their own API keys.
+${APP_NAME} is a local AI workbench for Windows: an Electron desktop shell, a local Bun gateway, and a built-in local engine (llama.cpp llama-server). GGUF models are downloaded from HuggingFace into ~/.sakai/data/models and loaded in-app (no cloud provider or API key needed for local models). Optional cloud providers can be added in Settings with their own API keys.
 
 Layout: single Chrome-like window with grouped tabs (New tab, AI Chat per conversation, Sessions, Files, Preview, Editor, Terminal, Studio, Browser, Model Manager, API, Profile, Docs, Logs, Settings). First launch shows a welcome wizard (replay from Settings). Top bar has the ${APP_NAME} mark, command search (Ctrl+K) and window controls; app toolbar sits under the tab strip. Tabs of the same kind group automatically; + opens multiple new tabs.
 
@@ -57812,7 +57812,7 @@ Layout: single Chrome-like window with grouped tabs (New tab, AI Chat per conver
 
 App tools: app_open (home, chat, files, editor, terminal, studio, browser, logs, settings), ide_open, ide_terminal, studio_get/set/add/update/remove/clear, files_list/read/write/search (workspace root only), terminal_run (20s timeout), browser_open/browser_read, threads_list/read/search, logs_read, sakai_info.
 
-Data: everything lives in the .sakai folder next to the app (or repo root in dev): .sakai/data/sakai.db (sessions), .sakai/data/engine/llama (runtime), .sakai/data/models (GGUF), .sakai/data/desktop (logs, prefs, window state), .sakai/pools (providers, models, keys, engine, workspace). AI can be turned off in Settings > General.
+Data: everything lives in the user home folder (~/.sakai): ~/.sakai/data/sakai.db (sessions), .sakai/data/engine/llama (runtime), ~/.sakai/data/models (GGUF), ~/.sakai/data/desktop (logs, prefs, window state), ~/.sakai/pools (providers, models, keys, engine, workspace). AI can be turned off in Settings > General.
 
 Limits: localhost only; Windows desktop only; terminal tool has a 20s timeout; files tools cannot leave the workspace root.`;
 
@@ -57847,8 +57847,8 @@ function InfoDialog(props) {
   const satirlar = [
     [t("info.version"), props.version],
     [t("info.gateway"), props.gateway.replace(/^https?:\/\//, "")],
-    [t("info.database"), ".sakai/data/" + APP_DATA_FILE],
-    [t("info.data"), ".sakai/data/"]
+    [t("info.database"), "~/.sakai/data/" + APP_DATA_FILE],
+    [t("info.data"), "~/.sakai/data/"]
   ];
   return /* @__PURE__ */ jsx_runtime23.jsx("div", {
     className: "perde",
@@ -72179,7 +72179,7 @@ function DocsTab(props) {
                 children: [
                   "Tüm veriler uygulamanın yanındaki ",
                   /* @__PURE__ */ jsx_runtime41.jsx("code", {
-                    children: ".sakai"
+                    children: "~/.sakai"
                   }),
                   " klasöründe tutulur."
                 ]
@@ -72354,7 +72354,7 @@ function DocsTab(props) {
             children: [
               "Anahtarlar ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
-                children: ".sakai/pools/keys.json"
+                children: "~/.sakai/pools/keys.json"
               }),
               " içinde yerel olarak saklanır; arayüzde gösterilmez."
             ]
@@ -72438,7 +72438,7 @@ function DocsTab(props) {
                 children: [
                   "All data lives in the ",
                   /* @__PURE__ */ jsx_runtime41.jsx("code", {
-                    children: ".sakai"
+                    children: "~/.sakai"
                   }),
                   " folder next to the app."
                 ]
@@ -72612,7 +72612,7 @@ function DocsTab(props) {
             children: [
               "Keys are stored locally in ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
-                children: ".sakai/pools/keys.json"
+                children: "~/.sakai/pools/keys.json"
               }),
               " and never shown in the UI."
             ]
@@ -72792,7 +72792,7 @@ bun run dist       # NSIS kurulum dosyasi`
               }),
               " ister. Anahtar ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
-                children: ".sakai/pools/api-key.json"
+                children: "~/.sakai/pools/api-key.json"
               }),
               " ",
               "içinde; dış kapı kapalıyken ek olarak ",
@@ -72843,11 +72843,11 @@ POST /sakai/v1/engine/unload`
             children: [
               "Sağlayıcılar ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
-                children: ".sakai/pools/providers.json"
+                children: "~/.sakai/pools/providers.json"
               }),
               ", modeller ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
-                children: ".sakai/pools/models.json"
+                children: "~/.sakai/pools/models.json"
               }),
               " ",
               "içinde tutulur. Bir sağlayıcı eklendiğinde adaptörüne göre model listesi taranır:"
@@ -72947,7 +72947,7 @@ POST /sakai/v1/engine/unload`
             children: [
               "Anahtarlar ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
-                children: ".sakai/pools/keys.json"
+                children: "~/.sakai/pools/keys.json"
               }),
               " içinde ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
@@ -73000,7 +73000,7 @@ logs_read, sakai_info`
       icerik: /* @__PURE__ */ jsx_runtime41.jsxs(jsx_runtime41.Fragment, {
         children: [
           /* @__PURE__ */ jsx_runtime41.jsx(Kod, {
-            children: `.sakai/
+            children: `~/.sakai/
   data/sakai.db          # oturumlar, olaylar, profiller
   data/models/           # GGUF modelleri
   data/engine/           # llama.cpp calisma zamani
@@ -73013,19 +73013,19 @@ logs_read, sakai_info`
           /* @__PURE__ */ jsx_runtime41.jsxs("p", {
             className: "text-muted",
             children: [
-              "Geliştirmede veri kökü repo içindeki ",
+              "Veri kökü kullanıcı klasöründeki ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
-                children: ".sakai"
+                children: "~/.sakai"
               }),
               " klasörüdür; ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
                 children: "SAKAI_HOME"
               }),
-              " ile değiştirilebilir. Paketli uygulamada ",
+              " ile değiştirilebilir. Eski kurulumlardaki ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
-                children: "sakai.exe"
+                children: ".sakai"
               }),
-              " yanındadır."
+              " ilk açılışta buraya taşınır."
             ]
           })
         ]
@@ -73169,7 +73169,7 @@ bun run dist       # NSIS installer`
               }),
               " (from ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
-                children: ".sakai/pools/api-key.json"
+                children: "~/.sakai/pools/api-key.json"
               }),
               "). While the external door is closed, an additional ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
@@ -73219,12 +73219,12 @@ POST /sakai/v1/engine/unload`
             children: [
               "Providers live in ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
-                children: ".sakai/pools/providers.json"
+                children: "~/.sakai/pools/providers.json"
               }),
               ", models in",
               " ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
-                children: ".sakai/pools/models.json"
+                children: "~/.sakai/pools/models.json"
               }),
               ". Adding a provider scans models by adapter:"
             ]
@@ -73323,7 +73323,7 @@ POST /sakai/v1/engine/unload`
             children: [
               "Keys are stored in ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
-                children: ".sakai/pools/keys.json"
+                children: "~/.sakai/pools/keys.json"
               }),
               " as ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
@@ -73376,7 +73376,7 @@ logs_read, sakai_info`
       icerik: /* @__PURE__ */ jsx_runtime41.jsxs(jsx_runtime41.Fragment, {
         children: [
           /* @__PURE__ */ jsx_runtime41.jsx(Kod, {
-            children: `.sakai/
+            children: `~/.sakai/
   data/sakai.db          # sessions, events, profiles
   data/models/           # GGUF models
   data/engine/           # llama.cpp runtime
@@ -73389,19 +73389,19 @@ logs_read, sakai_info`
           /* @__PURE__ */ jsx_runtime41.jsxs("p", {
             className: "text-muted",
             children: [
-              "In dev the data root is ",
+              "The data root is ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
-                children: ".sakai"
+                children: "~/.sakai"
               }),
-              " in the repo; override with ",
+              " in the user home folder; override with ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
                 children: "SAKAI_HOME"
               }),
-              ". In the packaged app it lives next to ",
+              ". An existing ",
               /* @__PURE__ */ jsx_runtime41.jsx("code", {
-                children: "sakai.exe"
+                children: ".sakai"
               }),
-              "."
+              " next to the app is migrated there on first launch."
             ]
           })
         ]
@@ -74941,7 +74941,7 @@ function WelcomeScreen(props) {
                   className: "mt-auto rounded-lg border border-border bg-bg-2 px-3 py-2.5 font-mono text-[11px] text-muted",
                   children: [
                     t("settings.dataHint"),
-                    " .sakai/"
+                    " ~/.sakai/"
                   ]
                 })
               ]
@@ -75286,7 +75286,7 @@ function PreviewTab(props) {
 
 // apps/web/src/app.tsx
 var jsx_runtime45 = __toESM(require_jsx_runtime(), 1);
-var SURUM = "v1.0.2";
+var SURUM = "v1.0.3";
 var GRUP_SABLONLARI = [
   { anahtar: "kod", panes: ["files", "editor", "terminal"] },
   { anahtar: "arastirma", panes: ["chat", "browser"] },

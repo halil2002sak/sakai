@@ -34,15 +34,15 @@ bun run dist   # NSIS kurulum dosyası: build/dist/sakai-1.0.0-setup.exe
 
 ## Veri
 
-Her şey uygulamanın yanındaki **`.sakai`** klasöründe tutulur (geliştirmede repo kökünde):
+Her şey kullanıcı klasöründeki **`~/.sakai`** klasöründe tutulur (`C:\Users\<kullanici>\.sakai`):
 
-- `.sakai/data/sakai.db` — oturumlar, olaylar, profiller
-- `.sakai/data/models/` — indirilen GGUF modeller
-- `.sakai/data/engine/` — llama.cpp runtime
-- `.sakai/data/desktop/` — pencere durumu, ayarlar, günlükler, tarayıcı oturumu
-- `.sakai/pools/` — sağlayıcı/model/anahtar/çalışma alanı ayarları (`keys.json`, `providers.json`, `models.json`, `engine.json`, `workspace.json`)
+- `~/.sakai/data/sakai.db` — oturumlar, olaylar, profiller
+- `~/.sakai/data/models/` — indirilen GGUF modeller
+- `~/.sakai/data/engine/` — llama.cpp runtime
+- `~/.sakai/data/desktop/` — pencere durumu, ayarlar, günlükler, tarayıcı oturumu
+- `~/.sakai/pools/` — sağlayıcı/model/anahtar/çalışma alanı ayarları (`keys.json`, `providers.json`, `models.json`, `engine.json`, `workspace.json`)
 
-`.sakai` klasörünü taşımak tüm veriyi taşır. Yazılamayan bir konumdaysa kullanıcı profilindeki yedek konuma düşülür (`SAKAI_HOME` ile elle de verilebilir). Varsayılan havuz dosyaları ilk açılışta otomatik oluşturulur.
+Eski kurulumlardaki uygulama klasörü yanındaki `.sakai` ilk açılışta `~/.sakai` konumuna taşınır. `~/.sakai` klasörünü taşımak tüm veriyi taşır. Yazılamayan bir konumdaysa kullanıcı profilindeki yedek konuma düşülür (`SAKAI_HOME` ile elle de verilebilir). Varsayılan havuz dosyaları ilk açılışta otomatik oluşturulur.
 
 ## Komutlar
 

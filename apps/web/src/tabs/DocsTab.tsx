@@ -53,7 +53,7 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
                       Her pane tek uygulama tutar; boş panelerde uygulama kartları görünür. AI Chat isteğinin araç
                       kapsamı odaklı çalışma alanı ve workbench panelerine göre belirlenir.
                     </li>
-                    <li>Tüm veriler uygulamanın yanındaki <code>.sakai</code> klasöründe tutulur.</li>
+                    <li>Tüm veriler uygulamanın yanındaki <code>~/.sakai</code> klasöründe tutulur.</li>
                     <li>Dil ve tema Ayarlar'dan değiştirilir (Türkçe / English; 12 renk ve Koyu/Açık mod).</li>
                   </ul>
                 </>
@@ -132,7 +132,7 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
                     <li><b>Yerel Motor:</b> llama.cpp çalışma zamanını kur, HuggingFace'ten GGUF model indir, modeli yükle/boşalt.</li>
                   </ul>
                   <p className="text-muted">
-                    Anahtarlar <code>.sakai/pools/keys.json</code> içinde yerel olarak saklanır; arayüzde gösterilmez.
+                    Anahtarlar <code>~/.sakai/pools/keys.json</code> içinde yerel olarak saklanır; arayüzde gösterilmez.
                   </p>
                 </>
               ),
@@ -194,7 +194,7 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
                       Each pane holds one app; empty panes show app cards. AI Chat tool scope follows the focused
                       workspace and workbench panes.
                     </li>
-                    <li>All data lives in the <code>.sakai</code> folder next to the app.</li>
+                    <li>All data lives in the <code>~/.sakai</code> folder next to the app.</li>
                     <li>Language and theme are changed in Settings (English / Türkçe; 12 colors and Dark/Light mode).</li>
                   </ul>
                 </>
@@ -273,7 +273,7 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
                     <li><b>Local Engine:</b> install the llama.cpp runtime, download GGUF models from HuggingFace, load/unload.</li>
                   </ul>
                   <p className="text-muted">
-                    Keys are stored locally in <code>.sakai/pools/keys.json</code> and never shown in the UI.
+                    Keys are stored locally in <code>~/.sakai/pools/keys.json</code> and never shown in the UI.
                   </p>
                 </>
               ),
@@ -338,7 +338,7 @@ bun run dist       # NSIS kurulum dosyasi`}</Kod>
                 <>
                   <p>
                     Taban: <code>http://127.0.0.1:8520</code>. Tüm uçlar (yalnız <code>/health</code> hariç){" "}
-                    <code>Authorization: Bearer &lt;api-key&gt;</code> ister. Anahtar <code>.sakai/pools/api-key.json</code>{" "}
+                    <code>Authorization: Bearer &lt;api-key&gt;</code> ister. Anahtar <code>~/.sakai/pools/api-key.json</code>{" "}
                     içinde; dış kapı kapalıyken ek olarak <code>x-sakai-internal</code> jetonu gerekir.
                   </p>
                   <Kod>{`GET  /health
@@ -372,7 +372,7 @@ POST /sakai/v1/engine/unload`}</Kod>
               icerik: (
                 <>
                   <p>
-                    Sağlayıcılar <code>.sakai/pools/providers.json</code>, modeller <code>.sakai/pools/models.json</code>{" "}
+                    Sağlayıcılar <code>~/.sakai/pools/providers.json</code>, modeller <code>~/.sakai/pools/models.json</code>{" "}
                     içinde tutulur. Bir sağlayıcı eklendiğinde adaptörüne göre model listesi taranır:
                   </p>
                   <ul className="list-disc space-y-1 pl-5 text-muted">
@@ -381,7 +381,7 @@ POST /sakai/v1/engine/unload`}</Kod>
                     <li><b>google:</b> <code>GET {"{baseUrl}"}/models</code> (<code>x-goog-api-key</code>) → <code>POST {"{baseUrl}"}/models/:id:generateContent</code>.</li>
                   </ul>
                   <p className="text-muted">
-                    Anahtarlar <code>.sakai/pools/keys.json</code> içinde <code>SAKAI_KEY_&lt;ID&gt;</code> olarak saklanır;
+                    Anahtarlar <code>~/.sakai/pools/keys.json</code> içinde <code>SAKAI_KEY_&lt;ID&gt;</code> olarak saklanır;
                     gateway açılışta bunları ortam değişkenlerine yükler.
                   </p>
                 </>
@@ -410,7 +410,7 @@ logs_read, sakai_info`}</Kod>
               baslik: "Veri ve klasörler",
               icerik: (
                 <>
-                  <Kod>{`.sakai/
+                  <Kod>{`~/.sakai/
   data/sakai.db          # oturumlar, olaylar, profiller
   data/models/           # GGUF modelleri
   data/engine/           # llama.cpp calisma zamani
@@ -420,8 +420,8 @@ logs_read, sakai_info`}</Kod>
   pools/keys.json        # API anahtarlari (yerel)
   pools/workspace.json`}</Kod>
                   <p className="text-muted">
-                    Geliştirmede veri kökü repo içindeki <code>.sakai</code> klasörüdür; <code>SAKAI_HOME</code> ile
-                    değiştirilebilir. Paketli uygulamada <code>sakai.exe</code> yanındadır.
+                    Veri kökü kullanıcı klasöründeki <code>~/.sakai</code> klasörüdür; <code>SAKAI_HOME</code> ile
+                    değiştirilebilir. Eski kurulumlardaki <code>.sakai</code> ilk açılışta buraya taşınır.
                   </p>
                 </>
               ),
@@ -453,7 +453,7 @@ bun run dist       # NSIS installer`}</Kod>
                 <>
                   <p>
                     Base: <code>http://127.0.0.1:8520</code>. Every endpoint except <code>/health</code> requires{" "}
-                    <code>Authorization: Bearer &lt;api-key&gt;</code> (from <code>.sakai/pools/api-key.json</code>).
+                    <code>Authorization: Bearer &lt;api-key&gt;</code> (from <code>~/.sakai/pools/api-key.json</code>).
                     While the external door is closed, an additional <code>x-sakai-internal</code> token is required.
                   </p>
                   <Kod>{`GET  /health
@@ -487,8 +487,8 @@ POST /sakai/v1/engine/unload`}</Kod>
               icerik: (
                 <>
                   <p>
-                    Providers live in <code>.sakai/pools/providers.json</code>, models in{" "}
-                    <code>.sakai/pools/models.json</code>. Adding a provider scans models by adapter:
+                    Providers live in <code>~/.sakai/pools/providers.json</code>, models in{" "}
+                    <code>~/.sakai/pools/models.json</code>. Adding a provider scans models by adapter:
                   </p>
                   <ul className="list-disc space-y-1 pl-5 text-muted">
                     <li><b>openai:</b> <code>GET {"{baseUrl}"}/models</code> (Bearer) → <code>POST {"{baseUrl}"}/chat/completions</code>.</li>
@@ -496,7 +496,7 @@ POST /sakai/v1/engine/unload`}</Kod>
                     <li><b>google:</b> <code>GET {"{baseUrl}"}/models</code> (<code>x-goog-api-key</code>) → <code>POST {"{baseUrl}"}/models/:id:generateContent</code>.</li>
                   </ul>
                   <p className="text-muted">
-                    Keys are stored in <code>.sakai/pools/keys.json</code> as <code>SAKAI_KEY_&lt;ID&gt;</code> and loaded
+                    Keys are stored in <code>~/.sakai/pools/keys.json</code> as <code>SAKAI_KEY_&lt;ID&gt;</code> and loaded
                     into the gateway environment at startup.
                   </p>
                 </>
@@ -525,7 +525,7 @@ logs_read, sakai_info`}</Kod>
               baslik: "Data and folders",
               icerik: (
                 <>
-                  <Kod>{`.sakai/
+                  <Kod>{`~/.sakai/
   data/sakai.db          # sessions, events, profiles
   data/models/           # GGUF models
   data/engine/           # llama.cpp runtime
@@ -535,8 +535,8 @@ logs_read, sakai_info`}</Kod>
   pools/keys.json        # API keys (local)
   pools/workspace.json`}</Kod>
                   <p className="text-muted">
-                    In dev the data root is <code>.sakai</code> in the repo; override with <code>SAKAI_HOME</code>. In the
-                    packaged app it lives next to <code>sakai.exe</code>.
+                    The data root is <code>~/.sakai</code> in the user home folder; override with <code>SAKAI_HOME</code>.
+                    An existing <code>.sakai</code> next to the app is migrated there on first launch.
                   </p>
                 </>
               ),

@@ -96,7 +96,7 @@ import { PreviewTab } from "./tabs/PreviewTab";
 import type { Panel, PanelKind } from "./canvas-state";
 import { MAKS_PANE, paneGridStil, paneOzelSinif } from "./pane-grid";
 
-const SURUM = "v1.0.2";
+const SURUM = "v1.0.3";
 
 const GRUP_SABLONLARI: { anahtar: string; panes: string[] }[] = [
   { anahtar: "kod", panes: ["files", "editor", "terminal"] },
