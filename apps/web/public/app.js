@@ -73468,7 +73468,8 @@ function slotHucreleri(s) {
   return out;
 }
 function varsayilanYerlesim(n) {
-  const R = (x, y, w, h) => ({ x, y, w, h });
+  const K = SLOT_COLS / 4;
+  const R = (x, y, w, h) => ({ x: x * K, y: y * K, w: w * K, h: h * K });
   const sayi = Math.max(1, Math.min(16, n));
   if (sayi === 1)
     return [R(0, 0, 4, 4)];
@@ -73479,7 +73480,7 @@ function varsayilanYerlesim(n) {
   if (sayi === 4)
     return [R(0, 0, 2, 2), R(2, 0, 2, 2), R(0, 2, 2, 2), R(2, 2, 2, 2)];
   if (sayi === 5)
-    return [R(0, 0, 2, 4), R(2, 0, 2, 2), R(2, 2, 1, 2), R(3, 2, 1, 2)];
+    return [R(0, 0, 2, 2), R(2, 0, 2, 2), R(0, 2, 1, 2), R(1, 2, 1, 2), R(2, 2, 2, 2)];
   if (sayi === 6)
     return [R(0, 0, 2, 2), R(2, 0, 2, 2), R(0, 2, 1, 2), R(1, 2, 1, 2), R(2, 2, 1, 2), R(3, 2, 1, 2)];
   if (sayi === 7)

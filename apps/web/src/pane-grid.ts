@@ -85,13 +85,15 @@ export function slotHucreleri(s: PaneSlot): string[] {
 
 /** 1..16 pane icin 4x4 slotlari dolduracak varsayilan yerlesim. */
 export function varsayilanYerlesim(n: number): PaneSlot[] {
-  const R = (x: number, y: number, w: number, h: number): PaneSlot => ({ x, y, w, h });
+  const K = SLOT_COLS / 4;
+  const R = (x: number, y: number, w: number, h: number): PaneSlot => ({ x: x * K, y: y * K, w: w * K, h: h * K });
   const sayi = Math.max(1, Math.min(16, n));
   if (sayi === 1) return [R(0, 0, 4, 4)];
   if (sayi === 2) return [R(0, 0, 2, 4), R(2, 0, 2, 4)];
   if (sayi === 3) return [R(0, 0, 2, 4), R(2, 0, 2, 2), R(2, 2, 2, 2)];
   if (sayi === 4) return [R(0, 0, 2, 2), R(2, 0, 2, 2), R(0, 2, 2, 2), R(2, 2, 2, 2)];
-  if (sayi === 5) return [R(0, 0, 2, 4), R(2, 0, 2, 2), R(2, 2, 1, 2), R(3, 2, 1, 2)];
+  if (sayi === 5)
+    return [R(0, 0, 2, 2), R(2, 0, 2, 2), R(0, 2, 1, 2), R(1, 2, 1, 2), R(2, 2, 2, 2)];
   if (sayi === 6)
     return [R(0, 0, 2, 2), R(2, 0, 2, 2), R(0, 2, 1, 2), R(1, 2, 1, 2), R(2, 2, 1, 2), R(3, 2, 1, 2)];
   if (sayi === 7)
