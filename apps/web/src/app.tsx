@@ -22,10 +22,12 @@ import {
   FileIcon,
   FolderIcon,
   FolderOpenIcon,
+  FolderPlusIcon,
   GlobeIcon,
   HistoryIcon,
   HomeIcon,
   IconButton,
+  ImageIcon,
   Input,
   KeyIcon,
   MessageSquareIcon,
@@ -75,6 +77,7 @@ import { ApiTab } from "./tabs/ApiTab";
 import { ProfileTab } from "./tabs/ProfileTab";
 import { DocsTab } from "./tabs/DocsTab";
 import { WelcomeScreen } from "./welcome";
+import { PreviewTab } from "./tabs/PreviewTab";
 import type { Panel, PanelKind } from "./canvas-state";
 
 const SURUM = "v1.0";
@@ -209,8 +212,8 @@ export function App() {
 
   function sekmeAc(tur: SekmeTuru, ek: Partial<Sekme> = {}): string {
     const cur = tabsRef.current;
-    if (tur === "editor" && ek.path) {
-      const varOlan = cur.sekmeler.find((s) => s.tur === "editor" && s.path === ek.path);
+    if ((tur === "editor" || tur === "preview") && ek.path) {
+      const varOlan = cur.sekmeler.find((s) => s.tur === tur && s.path === ek.path);
       if (varOlan) {
         yazTab({ sekmeler: cur.sekmeler, aktifId: varOlan.id });
         return varOlan.id;
@@ -364,6 +367,12 @@ export function App() {
 
   function openFiles() {
     sekmeAc("files");
+  }
+
+  function openPreview(path: string) {
+    if (!path) return;
+    setKokDizin(localStorage.getItem("sakai_klasor") ?? kokDizin);
+    sekmeAc("preview", { path, ad: path.split("/").pop() ?? path });
   }
 
   function openEditor(path: string) {
@@ -585,9 +594,66 @@ export function App() {
   }, [gateway, yenile]);
 
   useEffect(() => {
+    const a = winApi();
     const root = localStorage.getItem("sakai_klasor");
-    if (root) void appsApi.workspace(gateway, root).catch(() => {});
+    if (!root || !a) return;
+    a.files
+      .setRoot(root)
+      .then(() => appsApi.workspace(gateway, root).catch(() => {}))
+      .catch(() => {
+        localStorage.removeItem("sakai_klasor");
+        setKokDizin("");
+      });
   }, [gateway]);
+
+  useEffect(() => {
+    const silindi = (e: Event) => {
+      const path = (e as CustomEvent<{ path: string }>).detail?.path;
+      if (!path) return;
+      const cur = tabsRef.current;
+      const kalan = cur.sekmeler.filter(
+        (s) =>
+          !(
+            (s.tur === "editor" || s.tur === "preview") &&
+            s.path &&
+            (s.path === path || s.path.startsWith(path + "/"))
+          ),
+      );
+      if (kalan.length === cur.sekmeler.length) return;
+      if (!kalan.length) {
+        const yeni: Sekme = { id: yeniSekmeId("home"), tur: "home" };
+        yazTab({ sekmeler: [yeni], aktifId: yeni.id });
+        return;
+      }
+      const aktif = kalan.some((s) => s.id === cur.aktifId) ? cur.aktifId : kalan[0]!.id;
+      yazTab({ sekmeler: kalan, aktifId: aktif });
+    };
+    const yenidenAd = (e: Event) => {
+      const d = (e as CustomEvent<{ from: string; to: string }>).detail;
+      if (!d) return;
+      const cur = tabsRef.current;
+      let degisti = false;
+      const sekmeler = cur.sekmeler.map((s) => {
+        if (
+          (s.tur === "editor" || s.tur === "preview") &&
+          s.path &&
+          (s.path === d.from || s.path.startsWith(d.from + "/"))
+        ) {
+          degisti = true;
+          const yeniPath = s.path === d.from ? d.to : d.to + s.path.slice(d.from.length);
+          return { ...s, path: yeniPath, ad: yeniPath.split("/").pop() ?? yeniPath };
+        }
+        return s;
+      });
+      if (degisti) yazTab({ sekmeler, aktifId: cur.aktifId });
+    };
+    window.addEventListener("sakai:file-deleted", silindi);
+    window.addEventListener("sakai:file-renamed", yenidenAd);
+    return () => {
+      window.removeEventListener("sakai:file-deleted", silindi);
+      window.removeEventListener("sakai:file-renamed", yenidenAd);
+    };
+  }, []);
 
   // AI Chat'in uygulama mudahaleleri (sekme acar, komut gonderir, belge gunceller)
   useEffect(() => {
@@ -750,6 +816,7 @@ export function App() {
     if (s.tur === "chat") return aktifThread?.title || t("tab.chat");
     if (s.tur === "files") return t("tab.files");
     if (s.tur === "editor") return `${kirliDosyalar[s.path ?? ""] ? "• " : ""}${s.ad || s.path || t("tab.editor")}`;
+    if (s.tur === "preview") return s.ad || s.path || t("tab.preview");
     if (s.tur === "terminal") return t("tab.terminal");
     if (s.tur === "studio") return t("tab.studio");
     if (s.tur === "browser") return s.ad || (s.url ? hostOf(s.url) : "") || t("tab.browser");
@@ -766,6 +833,7 @@ export function App() {
     if (s.tur === "chat") return <MessageSquareIcon size="xs" />;
     if (s.tur === "files") return <FolderIcon size="xs" />;
     if (s.tur === "editor") return <FileIcon size="xs" />;
+    if (s.tur === "preview") return <ImageIcon size="xs" />;
     if (s.tur === "terminal") return <TerminalIcon size="xs" />;
     if (s.tur === "studio") return <PaletteIcon size="xs" />;
     if (s.tur === "browser") return <GlobeIcon size="xs" />;
@@ -847,6 +915,15 @@ export function App() {
         >
           <PlusIcon size="sm" />
         </IconButton>
+        <IconButton
+          label={t("files.newFolder")}
+          size="sm"
+          variant="ghost"
+          className="size-7 shrink-0"
+          onClick={() => window.dispatchEvent(new Event("sakai:files-new-folder"))}
+        >
+          <FolderPlusIcon size="sm" />
+        </IconButton>
       </>
     );
   } else if (aktifSekme.tur === "editor") {
@@ -902,6 +979,13 @@ export function App() {
         >
           <RotateCwIcon size="sm" />
         </IconButton>
+      </>
+    );
+  } else if (aktifSekme.tur === "preview") {
+    ustBar = (
+      <>
+        <ImageIcon size="xs" className="shrink-0 text-faint" />
+        <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted">{aktifSekme.path ?? ""}</span>
       </>
     );
   } else if (aktifSekme.tur === "studio") {
@@ -1226,11 +1310,18 @@ export function App() {
               <FilesTab
                 gateway={gateway}
                 t={t}
-                onOpenFile={openEditor}
+                onOpenFile={openPreview}
                 onKok={(k) => {
                   setKokDizin(k);
                 }}
               />
+            </div>
+          );
+        }
+        if (s.tur === "preview") {
+          return (
+            <div key={s.id} className={sinif}>
+              <PreviewTab t={t} path={s.path ?? ""} onEdit={openEditor} />
             </div>
           );
         }

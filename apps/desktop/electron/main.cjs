@@ -20,6 +20,7 @@ const { spawn, spawnSync } = require("node:child_process");
 const net = require("node:net");
 const fs = require("node:fs");
 const path = require("node:path");
+const { Readable } = require("node:stream");
 const BRAND = brandOku();
 
 const PAKET = app.isPackaged;
@@ -781,6 +782,49 @@ ipcMain.handle("files:new", (_event, rel) => {
   return true;
 });
 
+ipcMain.handle("files:mkdir", (_event, rel) => {
+  const tam = kokIcinde(rel);
+  if (fs.existsSync(tam)) throw new Error("klasor zaten var");
+  fs.mkdirSync(tam, { recursive: true });
+  return true;
+});
+
+ipcMain.handle("files:rename", (_event, rel, yeniAd) => {
+  const tam = kokIcinde(rel);
+  const ad = String(yeniAd ?? "").trim();
+  if (!ad || ad === "." || ad === ".." || /[\\/:*?"<>|]/.test(ad)) throw new Error("gecersiz ad");
+  const kok = path.resolve(dosyaKok);
+  const hedef = path.join(path.dirname(tam), ad);
+  if (hedef !== kok && !hedef.startsWith(kok + path.sep)) throw new Error("yol klasor disinda");
+  if (fs.existsSync(hedef)) throw new Error("hedef zaten var");
+  fs.renameSync(tam, hedef);
+  return path.relative(kok, hedef).replace(/\\/g, "/");
+});
+
+ipcMain.handle("files:delete", (_event, rel) => {
+  const tam = kokIcinde(rel);
+  const kok = path.resolve(dosyaKok);
+  if (tam === kok) throw new Error("kok klasor silinemez");
+  if (!fs.existsSync(tam)) throw new Error("dosya yok");
+  fs.rmSync(tam, { recursive: true, force: true });
+  return true;
+});
+
+function medyaTipi(dosya) {
+  const e = path.extname(dosya).toLowerCase();
+  const m = {
+    ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+    ".webp": "image/webp", ".bmp": "image/bmp", ".svg": "image/svg+xml", ".avif": "image/avif",
+    ".ico": "image/x-icon",
+    ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".m4v": "video/mp4",
+    ".ogv": "video/ogg", ".mkv": "video/x-matroska",
+    ".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg", ".flac": "audio/flac",
+    ".m4a": "audio/mp4", ".aac": "audio/aac", ".opus": "audio/ogg",
+    ".pdf": "application/pdf",
+  };
+  return m[e] ?? "application/octet-stream";
+}
+
 ipcMain.on("term:create", (_event, id, cols, rows, shell, cwd) =>
   terminalBaslat(String(id), cols, rows, shell, cwd),
 );
@@ -857,6 +901,7 @@ const gotLock = app.requestSingleInstanceLock();if (!gotLock) {
 
   protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
+  { scheme: "sakai-file", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
 ]);
 
 app.whenReady().then(() => {
@@ -866,6 +911,44 @@ app.whenReady().then(() => {
       callback(IZINLI.has(permission));
     });
     session.defaultSession.setPermissionCheckHandler((_wc, permission) => IZINLI.has(permission));
+    // sakai-file://local/<rel> : calisma alani icindeki medya dosyalari (onizleme; Range destekli)
+    protocol.handle("sakai-file", async (req) => {
+      try {
+        const u = new URL(req.url);
+        const rel = decodeURIComponent(u.pathname.replace(/^\/+/, ""));
+        const tam = kokIcinde(rel);
+        const st = fs.statSync(tam);
+        if (!st.isFile()) return new Response("not found", { status: 404 });
+        const tip = medyaTipi(tam);
+        const aralik = req.headers.get("range");
+        if (aralik) {
+          const m = /^bytes=(\d*)-(\d*)$/.exec(aralik);
+          if (m) {
+            const bas = m[1] ? Number(m[1]) : 0;
+            const son = m[2] ? Math.min(Number(m[2]), st.size - 1) : st.size - 1;
+            if (bas <= son && bas < st.size) {
+              const akis = fs.createReadStream(tam, { start: bas, end: son });
+              return new Response(Readable.toWeb(akis), {
+                status: 206,
+                headers: {
+                  "content-type": tip,
+                  "content-length": String(son - bas + 1),
+                  "content-range": `bytes ${bas}-${son}/${st.size}`,
+                  "accept-ranges": "bytes",
+                },
+              });
+            }
+          }
+        }
+        return new Response(Readable.toWeb(fs.createReadStream(tam)), {
+          status: 200,
+          headers: { "content-type": tip, "content-length": String(st.size), "accept-ranges": "bytes" },
+        });
+      } catch {
+        return new Response("forbidden", { status: 403 });
+      }
+    });
+
     // app://sakai : uygulama protokolu. dev: 8522 web sunucusuna proxy (/__dev, /__build), paket: public/ dosyasi
     protocol.handle("app", async (req) => {
       const u = new URL(req.url);

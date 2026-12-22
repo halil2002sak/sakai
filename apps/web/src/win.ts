@@ -43,6 +43,9 @@ export type WinApi = {
     read: (rel: string) => Promise<string>;
     write: (rel: string, icerik: string) => Promise<boolean>;
     yeni: (rel: string) => Promise<boolean>;
+    mkdir: (rel: string) => Promise<boolean>;
+    rename: (rel: string, yeniAd: string) => Promise<string>;
+    delete: (rel: string) => Promise<boolean>;
   };
 };
 

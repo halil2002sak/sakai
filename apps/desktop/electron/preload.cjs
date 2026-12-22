@@ -49,6 +49,9 @@ contextBridge.exposeInMainWorld("sakaiWin", {
     read: (rel) => ipcRenderer.invoke("files:read", rel),
     write: (rel, icerik) => ipcRenderer.invoke("files:write", rel, icerik),
     yeni: (rel) => ipcRenderer.invoke("files:new", rel),
+    mkdir: (rel) => ipcRenderer.invoke("files:mkdir", rel),
+    rename: (rel, yeniAd) => ipcRenderer.invoke("files:rename", rel, yeniAd),
+    delete: (rel) => ipcRenderer.invoke("files:delete", rel),
   },
   onState: (cb) => {
     const handler = (_event, value) => cb(value);
