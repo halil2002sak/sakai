@@ -249,3 +249,60 @@ export function enBuyukBosSlot(dolu: Set<string>): PaneSlot | null {
   }
   return enIyi;
 }
+
+
+function esitPaylas(total: number, adet: number): number[] {
+  const taban = Math.floor(total / adet);
+  const kalan = total - taban * adet;
+  return Array.from({ length: adet }, (_, i) => taban + (i < kalan ? 1 : 0));
+}
+
+export function esitSutunlar(n: number): PaneSlot[] | null {
+  if (n < 1 || n > SLOT_COLS / MIN_SLOT) return null;
+  const genislikler = esitPaylas(SLOT_COLS, n);
+  let x = 0;
+  return genislikler.map((w) => {
+    const slot = { x, y: 0, w, h: SLOT_ROWS };
+    x += w;
+    return slot;
+  });
+}
+
+export function esitSatirlar(n: number): PaneSlot[] | null {
+  if (n < 1 || n > SLOT_ROWS / MIN_SLOT) return null;
+  const yukseklikler = esitPaylas(SLOT_ROWS, n);
+  let y = 0;
+  return yukseklikler.map((h) => {
+    const slot = { x: 0, y, w: SLOT_COLS, h };
+    y += h;
+    return slot;
+  });
+}
+
+export function duzenIzgara(n: number): PaneSlot[] | null {
+  if (n < 1) return null;
+  const cols = Math.ceil(Math.sqrt(n));
+  const rows = Math.ceil(n / cols);
+  if (cols > SLOT_COLS / MIN_SLOT || rows > SLOT_ROWS / MIN_SLOT) return null;
+  const genislikler = esitPaylas(SLOT_COLS, cols);
+  const yukseklikler = esitPaylas(SLOT_ROWS, rows);
+  const xs: number[] = [];
+  const ys: number[] = [];
+  let x = 0;
+  for (const w of genislikler) {
+    xs.push(x);
+    x += w;
+  }
+  let y = 0;
+  for (const h of yukseklikler) {
+    ys.push(y);
+    y += h;
+  }
+  const out: PaneSlot[] = [];
+  for (let i = 0; i < n; i++) {
+    const r = Math.floor(i / cols);
+    const c = i % cols;
+    out.push({ x: xs[c]!, y: ys[r]!, w: genislikler[c]!, h: yukseklikler[r]! });
+  }
+  return out;
+}

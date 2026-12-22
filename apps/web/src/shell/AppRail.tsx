@@ -51,8 +51,8 @@ function WalletButton(props: {
         onDrop={props.onBirak}
         className={`grid size-9 shrink-0 place-items-center rounded-xl border text-[12px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
           props.aktif
-            ? "border-border bg-surface-2 text-text"
-            : "border-transparent text-muted hover:border-border hover:bg-surface-2 hover:text-text"
+            ? "border-border-strong bg-surface-2 text-text"
+            : "border-border bg-surface text-muted hover:border-border-strong hover:bg-surface-2 hover:text-text"
         } ${props.surukId === props.alan.id ? "opacity-40" : ""}`}
       >
         {harf(props.alan.ad)}
@@ -138,7 +138,7 @@ export function AppRail(props: {
   return (
     <nav aria-label={t("rail.apps")} className="relative flex w-14 shrink-0 flex-col items-center border-r border-border bg-bg">
       {/* 1) ust bolum: yalniz logo */}
-      <div className="flex w-full shrink-0 justify-center border-b border-border py-2">{props.logo}</div>
+      <div className="flex h-10 w-full shrink-0 items-center justify-center border-b border-border">{props.logo}</div>
 
       {/* 2) orta bolum: calisma alanlari (ve klasorler) */}
       <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1.5 overflow-y-auto py-2">
@@ -218,7 +218,7 @@ export function AppRail(props: {
           title={t("workspace.add")}
           aria-label={t("workspace.add")}
           onClick={props.onEkle}
-          className="grid size-9 shrink-0 place-items-center rounded-xl border border-dashed border-border text-faint transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="grid size-9 shrink-0 place-items-center rounded-xl border border-border bg-surface text-muted transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <PlusIcon size="sm" />
         </button>

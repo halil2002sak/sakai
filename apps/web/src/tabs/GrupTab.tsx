@@ -38,7 +38,10 @@ import {
   MIN_SLOT,
   SLOT_COLS,
   SLOT_ROWS,
+  duzenIzgara,
   enBuyukBosSlot,
+  esitSatirlar,
+  esitSutunlar,
   slotCakisma,
   slotGecerli,
   slotHucreleri,
@@ -392,6 +395,11 @@ export function GrupTab(props: {
   const [paneMenu, setPaneMenu] = useState<{ x: number; y: number; id: string } | null>(null);
   const [editorIstek, setEditorIstek] = useState<{ path: string; n: number } | null>(null);
   const [surukId, setSurukId] = useState<string | null>(null);
+  const [surukHedef, setSurukHedef] = useState<
+    { tip: "pane"; id: string } | { tip: "bos"; slot: PaneSlot } | null
+  >(null);
+  const [duzenAcik, setDuzenAcik] = useState(false);
+  const duzenRef = useRef<HTMLDivElement | null>(null);
   const [browserIstek, setBrowserIstek] = useState<{ paneId: string; url: string; n: number } | null>(null);
   const [boyutOnizleme, setBoyutOnizleme] = useState<Record<string, PaneSlot> | null>(null);
   const izgaraRef = useRef<HTMLDivElement | null>(null);
@@ -441,7 +449,10 @@ export function GrupTab(props: {
 
   useEffect(() => {
     if (!paneMenu) return;
-    const kapat = () => setPaneMenu(null);
+    const kapat = (e?: Event) => {
+      if (e && e.target instanceof Element && e.target.closest("[data-pane-menu]")) return;
+      setPaneMenu(null);
+    };
     const tus = (e: KeyboardEvent) => {
       if (e.key === "Escape") setPaneMenu(null);
     };
@@ -483,6 +494,80 @@ export function GrupTab(props: {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.aktif, paneler, odak]);
+
+  useEffect(() => {
+    if (!duzenAcik) return;
+    const kapat = (e: PointerEvent) => {
+      if (duzenRef.current && e.target instanceof Node && duzenRef.current.contains(e.target)) return;
+      setDuzenAcik(false);
+    };
+    const tus = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDuzenAcik(false);
+    };
+    window.addEventListener("pointerdown", kapat, true);
+    window.addEventListener("keydown", tus);
+    return () => {
+      window.removeEventListener("pointerdown", kapat, true);
+      window.removeEventListener("keydown", tus);
+    };
+  }, [duzenAcik]);
+
+  function duzenUygula(slots: PaneSlot[] | null) {
+    if (!slots) return;
+    setPaneler((l) => l.map((p, i) => ({ ...p, slot: slots[i] ?? p.slot })));
+    setDuzenAcik(false);
+  }
+
+  function paneYonTasi(paneId: string, yon: "left" | "right" | "up" | "down") {
+    setPaneler((l) => {
+      const a = l.find((p) => p.id === paneId);
+      if (!a?.slot) return l;
+      const as = a.slot;
+      const adaylar = l
+        .filter((p) => p.id !== paneId && p.slot)
+        .filter((p) => {
+          const sl = p.slot!;
+          const yOv = sl.y < as.y + as.h && sl.y + sl.h > as.y;
+          const xOv = sl.x < as.x + as.w && sl.x + sl.w > as.x;
+          if (yon === "left") return sl.x + sl.w <= as.x && yOv;
+          if (yon === "right") return sl.x >= as.x + as.w && yOv;
+          if (yon === "up") return sl.y + sl.h <= as.y && xOv;
+          return sl.y >= as.y + as.h && xOv;
+        });
+      if (!adaylar.length) return l;
+      adaylar.sort((p, q) => {
+        const ps = p.slot!;
+        const qs = q.slot!;
+        if (yon === "left") return qs.x + qs.w - (ps.x + ps.w);
+        if (yon === "right") return ps.x - qs.x;
+        if (yon === "up") return qs.y + qs.h - (ps.y + ps.h);
+        return ps.y - qs.y;
+      });
+      const b = adaylar[0]!;
+      const bs = b.slot!;
+      return l.map((p) =>
+        p.id === paneId ? { ...p, slot: bs } : p.id === b.id ? { ...p, slot: as } : p,
+      );
+    });
+  }
+
+  function bosOnizlemeHesapla(clientX: number, clientY: number, kaynak: GrupPane): PaneSlot | null {
+    const izgara = izgaraRef.current;
+    if (!izgara || !kaynak.slot) return null;
+    const gr = izgara.getBoundingClientRect();
+    const hucreW = gr.width / SLOT_COLS;
+    const hucreH = gr.height / SLOT_ROWS;
+    const x = Math.round((clientX - gr.left) / hucreW - kaynak.slot.w / 2);
+    const y = Math.round((clientY - gr.top) / hucreH - kaynak.slot.h / 2);
+    const aday = {
+      ...kaynak.slot,
+      x: Math.max(0, Math.min(SLOT_COLS - kaynak.slot.w, x)),
+      y: Math.max(0, Math.min(SLOT_ROWS - kaynak.slot.h, y)),
+    };
+    if (!slotGecerli(aday)) return null;
+    if (paneler.some((p) => p.id !== kaynak.id && p.slot && slotCakisma(aday, p.slot))) return null;
+    return aday;
+  }
 
   function paneEkle(liste: GrupPane[], yeni: GrupPane): GrupPane[] {
     const slots = liste.map((p) => p.slot);
@@ -648,7 +733,10 @@ export function GrupTab(props: {
           e.dataTransfer.effectAllowed = "move";
           setSurukId(pane.id);
         }}
-        onDragEnd={() => setSurukId(null)}
+        onDragEnd={() => {
+          setSurukId(null);
+          setSurukHedef(null);
+        }}
         onClick={() => setOdak(pane.id)}
         onContextMenu={(e) => {
           e.preventDefault();
@@ -656,7 +744,7 @@ export function GrupTab(props: {
           setOdak(pane.id);
           setPaneMenu({ x: e.clientX, y: e.clientY, id: pane.id });
         }}
-        className={`flex w-7 shrink-0 cursor-grab items-center justify-center border-r border-border active:cursor-grabbing ${
+        className={`flex w-7 shrink-0 cursor-grab items-center justify-center active:cursor-grabbing ${
           odakta ? "text-accent" : "text-faint"
         } transition-colors hover:bg-surface-2 hover:text-text`}
       >
@@ -672,7 +760,7 @@ export function GrupTab(props: {
         title={t("browser.closePane")}
         aria-label={t("browser.closePane")}
         onClick={() => paneKapat(pane.id)}
-        className="grid w-7 shrink-0 place-items-center border-l border-border text-faint transition-colors hover:bg-bg-2 hover:text-text"
+        className="grid w-7 shrink-0 place-items-center text-faint transition-colors hover:bg-bg-2 hover:text-text"
       >
         <XIcon size={11} />
       </button>
@@ -684,6 +772,42 @@ export function GrupTab(props: {
       <span className="min-w-0 truncate text-[10.5px] font-medium text-faint">
         {say}/{MAKS_PANE} {t("grup.panes")}
       </span>
+      {say > 1 && (
+        <div ref={duzenRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setDuzenAcik((v) => !v)}
+            title={t("grup.layout")}
+            className="flex h-6 items-center gap-1 rounded-md border border-border bg-bg-2 px-2 text-[10.5px] text-muted transition-colors hover:border-border-strong hover:text-text"
+          >
+            <LayoutGridIcon size="xs" />
+            <span>{t("grup.layout")}</span>
+            <ChevronDownIcon size="xs" className="text-faint" />
+          </button>
+          {duzenAcik && (
+            <div className="absolute right-0 top-full z-50 mt-1 flex w-44 flex-col rounded-lg border border-border bg-surface p-1 text-text">
+              {(
+                [
+                  { etiket: t("grup.layout.cols"), slotlar: esitSutunlar(say) },
+                  { etiket: t("grup.layout.rows"), slotlar: esitSatirlar(say) },
+                  { etiket: t("grup.layout.grid"), slotlar: duzenIzgara(say) },
+                  { etiket: t("grup.resetLayout"), slotlar: varsayilanYerlesim(say) },
+                ] as { etiket: string; slotlar: PaneSlot[] | null }[]
+              ).map((o) => (
+                <button
+                  key={o.etiket}
+                  type="button"
+                  disabled={!o.slotlar}
+                  onClick={() => duzenUygula(o.slotlar)}
+                  className="flex items-center rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
+                >
+                  {o.etiket}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       <div ref={menuRef} className="relative">
         <button
           type="button"
@@ -763,29 +887,39 @@ export function GrupTab(props: {
         <div
           ref={izgaraRef}
           onDragOver={(e) => {
-            if (e.dataTransfer.types.includes("text/sakai-grup-pane")) e.preventDefault();
+            if (!e.dataTransfer.types.includes("text/sakai-grup-pane")) return;
+            e.preventDefault();
+            const kaynak = paneler.find((p) => p.id === surukId);
+            if (!kaynak?.slot) return;
+            const aday = bosOnizlemeHesapla(e.clientX, e.clientY, kaynak);
+            setSurukHedef((eski) => {
+              if (!aday) return eski?.tip === "bos" ? null : eski;
+              if (
+                eski?.tip === "bos" &&
+                eski.slot.x === aday.x &&
+                eski.slot.y === aday.y &&
+                eski.slot.w === aday.w &&
+                eski.slot.h === aday.h
+              ) {
+                return eski;
+              }
+              return { tip: "bos", slot: aday };
+            });
           }}
           onDrop={(e) => {
             const veri = e.dataTransfer.getData("text/sakai-grup-pane");
             if (!veri) return;
             e.preventDefault();
             const kaynak = paneler.find((p) => p.id === veri);
-            const izgara = izgaraRef.current;
-            if (!kaynak?.slot || !izgara) return;
-            const gr = izgara.getBoundingClientRect();
-            const hucreW = gr.width / SLOT_COLS;
-            const hucreH = gr.height / SLOT_ROWS;
-            const yeniX = Math.max(0, Math.min(SLOT_COLS - kaynak.slot.w, Math.floor((e.clientX - gr.left) / hucreW)));
-            const yeniY = Math.max(0, Math.min(SLOT_ROWS - kaynak.slot.h, Math.floor((e.clientY - gr.top) / hucreH)));
-            const aday = { ...kaynak.slot, x: yeniX, y: yeniY };
-            if (aday.x === kaynak.slot.x && aday.y === kaynak.slot.y) return;
-            if (!slotGecerli(aday)) return;
-            if (paneler.some((p) => p.id !== kaynak.id && p.slot && slotCakisma(aday, p.slot))) return;
+            setSurukHedef(null);
+            setSurukId(null);
+            if (!kaynak?.slot) return;
+            const aday = bosOnizlemeHesapla(e.clientX, e.clientY, kaynak);
+            if (!aday) return;
             setPaneler((l) => l.map((p) => (p.id === kaynak.id ? { ...p, slot: aday } : p)));
             setOdak(kaynak.id);
-            setSurukId(null);
           }}
-          className="grid min-h-0 min-w-0 flex-1 gap-0 bg-bg"
+          className="relative grid min-h-0 min-w-0 flex-1 gap-0 bg-bg"
           style={{
             gridTemplateColumns: `repeat(${SLOT_COLS}, minmax(0, 1fr))`,
             gridTemplateRows: `repeat(${SLOT_ROWS}, minmax(0, 1fr))`,
@@ -805,12 +939,26 @@ export function GrupTab(props: {
                 data-pane-id={pane.id}
                 style={{ gridColumn: `${slot.x + 1} / span ${slot.w}`, gridRow: `${slot.y + 1} / span ${slot.h}` }}
                 onPointerDownCapture={() => setOdak(pane.id)}
+                onContextMenu={(e) => {
+                  const hedef = e.target instanceof HTMLElement ? e.target : null;
+                  if (hedef?.closest("input, textarea, [contenteditable='true'], .xterm, canvas, select, [data-studio-ctx]")) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setOdak(pane.id);
+                  setPaneMenu({ x: e.clientX, y: e.clientY, id: pane.id });
+                }}
                 onDragOver={(e) => {
                   if (e.dataTransfer.types.includes("text/sakai-term-tab") && pane.tur === "terminal") {
                     e.preventDefault();
                     return;
                   }
-                  if (surukId) e.preventDefault();
+                  if (e.dataTransfer.types.includes("text/sakai-grup-pane") && surukId && surukId !== pane.id) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setSurukHedef((eski) =>
+                      eski?.tip === "pane" && eski.id === pane.id ? eski : { tip: "pane", id: pane.id },
+                    );
+                  }
                 }}
                 onDrop={(e) => {
                   const termVeri = e.dataTransfer.getData("text/sakai-term-tab");
@@ -831,13 +979,16 @@ export function GrupTab(props: {
                   if (kaynak) {
                     e.preventDefault();
                     e.stopPropagation();
-                    tasi(kaynak, pane.id);
+                    if (kaynak !== pane.id) tasi(kaynak, pane.id);
                   }
                   setSurukId(null);
+                  setSurukHedef(null);
                 }}
                 className={`group/pane relative m-[3px] flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-bg ${
                   odakta ? "border-border-strong" : "border-border"
-                } ${say > 1 ? "" : "border-transparent"} ${surukId === pane.id ? "opacity-50" : ""}`}
+                } ${say > 1 ? "" : "border-transparent"} ${surukId === pane.id ? "opacity-50" : ""} ${
+                  surukHedef?.tip === "pane" && surukHedef.id === pane.id ? "ring-2 ring-accent/70" : ""
+                }`}
               >
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                   {pane.tur === "files" && (
@@ -943,25 +1094,34 @@ export function GrupTab(props: {
                     <div
                       title="Boyutlandır"
                       onPointerDown={(e) => yenidenBoyutBasla(e, pane.id, "e")}
-                      className="absolute bottom-0 right-0 top-0 z-30 w-1.5 cursor-ew-resize hover:bg-accent/40"
+                      className="absolute bottom-0 right-0 top-0 z-30 w-2.5 cursor-ew-resize hover:bg-accent/40"
                     />
                     <div
                       title="Boyutlandır"
                       onPointerDown={(e) => yenidenBoyutBasla(e, pane.id, "s")}
-                      className="absolute bottom-0 left-0 right-0 z-30 h-1.5 cursor-ns-resize hover:bg-accent/40"
+                      className="absolute bottom-0 left-0 right-0 z-30 h-2.5 cursor-ns-resize hover:bg-accent/40"
                     />
                     <div
                       title="Boyutlandır"
                       onPointerDown={(e) => yenidenBoyutBasla(e, pane.id, "se")}
-                      className="absolute bottom-0 right-0 z-40 size-3.5 cursor-nwse-resize"
+                      className="absolute bottom-0 right-0 z-40 size-5 cursor-nwse-resize"
                     >
-                      <span className="pointer-events-none absolute bottom-1 right-1 size-1.5 rounded-sm border-b border-r border-faint" />
+                      <span className="pointer-events-none absolute bottom-1.5 right-1.5 size-2 rounded-sm border-b border-r border-faint/70" />
                     </div>
                   </>
                 )}
               </div>
             );
           })}
+          {surukHedef?.tip === "bos" && (
+            <div
+              style={{
+                gridColumn: `${surukHedef.slot.x + 1} / span ${surukHedef.slot.w}`,
+                gridRow: `${surukHedef.slot.y + 1} / span ${surukHedef.slot.h}`,
+              }}
+              className="pointer-events-none relative z-50 m-[3px] rounded-lg border-2 border-accent/70 bg-accent/10"
+            />
+          )}
         </div>
       )}
 
@@ -969,13 +1129,33 @@ export function GrupTab(props: {
         const hedef = paneler.find((p) => p.id === paneMenu.id);
         if (!hedef) return null;
         const sol = Math.max(8, Math.min(paneMenu.x, window.innerWidth - 200));
-        const ust = Math.max(8, Math.min(paneMenu.y, window.innerHeight - 110));
+        const ust = Math.max(8, Math.min(paneMenu.y, window.innerHeight - 300));
         return (
           <div
             data-pane-menu
             className="fixed z-[80] w-48 rounded-lg border border-border bg-surface p-1 text-text"
             style={{ left: sol, top: ust }}
           >
+            {(
+              [
+                ["left", t("grup.move.left")],
+                ["right", t("grup.move.right")],
+                ["up", t("grup.move.up")],
+                ["down", t("grup.move.down")],
+              ] as ["left" | "right" | "up" | "down", string][]
+            ).map(([yon, etiket]) => (
+              <button
+                key={yon}
+                type="button"
+                onClick={() => {
+                  paneYonTasi(hedef.id, yon);
+                  setPaneMenu(null);
+                }}
+                className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              >
+                {etiket}
+              </button>
+            ))}
             <button
               type="button"
               disabled={say <= 1}

@@ -61,7 +61,7 @@ export function TabWorkbench(props: {
       {props.ray}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       {/* ust satir: logo + komut cubugu + pencere dugmesi */}
-      <header className="relative flex h-10 shrink-0 items-center gap-2 bg-bg pl-2 pr-1 [-webkit-app-region:drag]">
+      <header className="relative flex h-10 shrink-0 items-center gap-2 border-b border-border bg-bg pl-2 pr-1 [-webkit-app-region:drag]">
         <button
           type="button"
           onClick={props.onPalette}
