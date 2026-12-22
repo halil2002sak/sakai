@@ -73888,6 +73888,7 @@ function CaptureTab(props) {
   const videoRef = import_react57.useRef(null);
   const aktifRef = import_react57.useRef(false);
   aktifRef.current = durum.active;
+  const kameraDurdurRef = import_react57.useRef(null);
   async function cihazlariYukle() {
     if (!api)
       return;
@@ -73998,6 +73999,14 @@ function CaptureTab(props) {
     }
     let iptal = false;
     let stream = null;
+    const kapat = () => {
+      iptal = true;
+      stream?.getTracks().forEach((tr) => tr.stop());
+      stream = null;
+      if (videoRef.current)
+        videoRef.current.srcObject = null;
+    };
+    kameraDurdurRef.current = kapat;
     setKameraHata(false);
     (async () => {
       try {
@@ -74032,10 +74041,9 @@ function CaptureTab(props) {
       }
     })();
     return () => {
-      iptal = true;
-      stream?.getTracks().forEach((tr) => tr.stop());
-      if (videoRef.current)
-        videoRef.current.srcObject = null;
+      kapat();
+      if (kameraDurdurRef.current === kapat)
+        kameraDurdurRef.current = null;
     };
   }, [props.aktif, durum.active, kam]);
   async function baslat() {
@@ -74048,6 +74056,8 @@ function CaptureTab(props) {
         return;
       }
     }
+    kameraDurdurRef.current?.();
+    await new Promise((r) => setTimeout(r, 250));
     const r = await api.start({
       mode: mod,
       camera: kam === KAM_YOK ? "" : kam,

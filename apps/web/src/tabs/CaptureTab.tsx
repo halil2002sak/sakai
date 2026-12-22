@@ -60,6 +60,7 @@ export function CaptureTab(props: { t: (k: string) => string; aktif: boolean }) 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const aktifRef = useRef(false);
   aktifRef.current = durum.active;
+  const kameraDurdurRef = useRef<(() => void) | null>(null);
 
   async function cihazlariYukle() {
     if (!api) return;
@@ -181,6 +182,13 @@ export function CaptureTab(props: { t: (k: string) => string; aktif: boolean }) 
     }
     let iptal = false;
     let stream: MediaStream | null = null;
+    const kapat = () => {
+      iptal = true;
+      stream?.getTracks().forEach((tr) => tr.stop());
+      stream = null;
+      if (videoRef.current) videoRef.current.srcObject = null;
+    };
+    kameraDurdurRef.current = kapat;
     setKameraHata(false);
     void (async () => {
       try {
@@ -217,9 +225,8 @@ export function CaptureTab(props: { t: (k: string) => string; aktif: boolean }) 
       }
     })();
     return () => {
-      iptal = true;
-      stream?.getTracks().forEach((tr) => tr.stop());
-      if (videoRef.current) videoRef.current.srcObject = null;
+      kapat();
+      if (kameraDurdurRef.current === kapat) kameraDurdurRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.aktif, durum.active, kam]);
@@ -233,6 +240,9 @@ export function CaptureTab(props: { t: (k: string) => string; aktif: boolean }) 
         return;
       }
     }
+    // Onizleme kamerayi biraksin; DirectShow cihazi ffmpeg'e devretsin.
+    kameraDurdurRef.current?.();
+    await new Promise((r) => setTimeout(r, 250));
     const r = await api.start({
       mode: mod,
       camera: kam === KAM_YOK ? "" : kam,
