@@ -102,7 +102,7 @@ const GRUP_SABLONLARI: { anahtar: string; panes: string[] }[] = [
   { anahtar: "kod", panes: ["files", "editor", "terminal"] },
   { anahtar: "arastirma", panes: ["chat", "browser"] },
   { anahtar: "sohbet", panes: ["chat", "files"] },
-  { anahtar: "bos", panes: [] },
+  { anahtar: "bos", panes: ["empty"] },
 ];
 
 function MasaustuEkrani() {
@@ -1555,7 +1555,9 @@ export function App() {
     if (s.tur === "group") {
       const ps = s.panes ?? [];
       if (!ps.length) return t("tab.blank");
-      if (ps.length === 1 && grupPaneGecerliMi(ps[0]!.tur)) return paneEtiket(ps[0]!.tur, t);
+      if (ps.length === 1 && grupPaneGecerliMi(ps[0]!.tur) && ps[0]!.tur !== "empty") {
+        return paneEtiket(ps[0]!.tur, t);
+      }
       return t("tab.group");
     }
     if (s.tur === "files") return t("tab.files");
@@ -1588,7 +1590,7 @@ export function App() {
     if (s.tur === "sessions") return <MessageSquareIcon size="xs" />;
     if (s.tur === "group") {
       const ps = s.panes ?? [];
-      if (ps.length === 1 && grupPaneGecerliMi(ps[0]!.tur)) return paneIkon(ps[0]!.tur);
+      if (ps.length === 1 && grupPaneGecerliMi(ps[0]!.tur) && ps[0]!.tur !== "empty") return paneIkon(ps[0]!.tur);
       return <Grid2x2Icon size="xs" />;
     }
     if (s.tur === "files") return <FolderIcon size="xs" />;

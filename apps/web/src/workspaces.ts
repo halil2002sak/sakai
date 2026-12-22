@@ -30,9 +30,14 @@ export function yeniGrupId(): string {
   return `wg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-/** Yeni bos workbench sekmesi (pane eklenmeye hazir bos ekran). */
+/** Yeni bos workbench sekmesi: tam alani kaplayan bir bos pane ile acilir. */
 export function bosWorkbench(): Sekme {
-  return { id: yeniSekmeId("group"), tur: "group", panes: [] };
+  const id = `gp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  return {
+    id: yeniSekmeId("group"),
+    tur: "group",
+    panes: [{ id, tur: "empty", slot: { x: 0, y: 0, w: 48, h: 48 } }],
+  };
 }
 
 function sekmeTemizle(v: unknown): Sekme[] {
