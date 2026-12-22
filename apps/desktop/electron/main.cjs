@@ -15,7 +15,7 @@ function brandOku() {
 // Starts the local gateway and web server if they are not running,
 // then shows the app in a native window.
 
-const { app, BrowserWindow, Menu, Tray, WebContentsView, nativeImage, shell, dialog, nativeTheme, ipcMain, protocol, net: eNet, session } = require("electron");
+const { app, BrowserWindow, Menu, Tray, WebContentsView, nativeImage, shell, dialog, nativeTheme, ipcMain, protocol, net: eNet, session, desktopCapturer } = require("electron");
 const { spawn, spawnSync } = require("node:child_process");
 const net = require("node:net");
 const fs = require("node:fs");
@@ -382,6 +382,7 @@ async function boot() {
     return;
   }
 
+  await eklentileriYukle();
   log(`services ready, opening window (home: ${HOME})`);
   const win = createWindow();
   if (!SMOKE) createTray(win);
@@ -696,6 +697,242 @@ function terminalBaslat(id, cols, rows, shellId, cwd) {
 
 ipcMain.handle("term:shells", () => SHELLS);
 
+// --- tarayici eklentileri (paketlenmemis Chrome eklentileri) ---
+
+const EKLENTI_DOSYA = path.join(HOME, "extensions.json");
+
+function eklentiYollariOku() {
+  try {
+    const j = JSON.parse(fs.readFileSync(EKLENTI_DOSYA, "utf8"));
+    return Array.isArray(j?.paths) ? j.paths.filter((x) => typeof x === "string" && x.trim()) : [];
+  } catch {
+    return [];
+  }
+}
+
+function eklentiYollariYaz(yollar) {
+  try {
+    fs.writeFileSync(EKLENTI_DOSYA, JSON.stringify({ paths: [...new Set(yollar)] }, null, 2) + "\n");
+  } catch {}
+}
+
+function eklentiListesi() {
+  try {
+    return session.defaultSession.extensions.getAllExtensions().map((e) => ({
+      id: e.id,
+      name: e.name || e.id,
+      version: e.version || "",
+      description: typeof e.manifest?.description === "string" ? e.manifest.description : "",
+      path: e.path,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function eklentileriYukle() {
+  const yollar = eklentiYollariOku();
+  for (const dir of yollar) {
+    try {
+      if (!fs.existsSync(path.join(dir, "manifest.json"))) continue;
+      const varOlan = session.defaultSession.extensions
+        .getAllExtensions()
+        .find((e) => path.resolve(e.path).toLowerCase() === path.resolve(dir).toLowerCase());
+      if (varOlan) continue;
+      await session.defaultSession.extensions.loadExtension(dir, { allowFileAccess: true });
+      log(`eklenti yuklendi: ${path.basename(dir)}`);
+    } catch (e) {
+      log(`eklenti yuklenemedi (${dir}): ${e && e.message ? e.message : String(e)}`);
+    }
+  }
+}
+
+ipcMain.handle("extensions:list", () => eklentiListesi());
+
+ipcMain.handle("extensions:add", async () => {
+  try {
+    const secim = await dialog.showOpenDialog(winRef, {
+      title: "Eklenti klasörü seç",
+      properties: ["openDirectory"],
+    });
+    if (secim.canceled || !secim.filePaths[0]) {
+      return { ok: false, canceled: true, items: eklentiListesi() };
+    }
+    const dir = secim.filePaths[0];
+    if (!fs.existsSync(path.join(dir, "manifest.json"))) {
+      return { ok: false, error: "manifest.json bulunamadı", items: eklentiListesi() };
+    }
+    const varOlan = session.defaultSession.extensions
+      .getAllExtensions()
+      .find((e) => path.resolve(e.path).toLowerCase() === path.resolve(dir).toLowerCase());
+    if (!varOlan) {
+      await session.defaultSession.extensions.loadExtension(dir, { allowFileAccess: true });
+    }
+    const yollar = eklentiYollariOku();
+    if (!yollar.some((x) => path.resolve(x).toLowerCase() === path.resolve(dir).toLowerCase())) {
+      yollar.push(dir);
+      eklentiYollariYaz(yollar);
+    }
+    return { ok: true, items: eklentiListesi() };
+  } catch (e) {
+    return { ok: false, error: e && e.message ? e.message : String(e), items: eklentiListesi() };
+  }
+});
+
+ipcMain.handle("extensions:remove", (_e, id) => {
+  try {
+    const ext = session.defaultSession.extensions.getExtension(String(id));
+    const yol = ext?.path ?? "";
+    session.defaultSession.extensions.removeExtension(String(id));
+    if (yol) {
+      const kalan = eklentiYollariOku().filter(
+        (x) => path.resolve(x).toLowerCase() !== path.resolve(yol).toLowerCase(),
+      );
+      eklentiYollariYaz(kalan);
+    }
+  } catch {}
+  return eklentiListesi();
+});
+
+// --- capture (ekran kaydi + canli yayin, ffmpeg sidecar) ---
+
+const { cihazlariAyristir, argumanlariKur } = require("./capture.cjs");
+const KAYIT_DIR = path.join(HOME, "recordings");
+let captureProc = null;
+let captureState = { active: false, mode: null, startedAt: 0, file: "", error: "" };
+let captureDurduruluyor = false;
+let captureLog = [];
+
+function ffmpegYolu() {
+  const adaylar = [
+    process.env.SAKAI_FFMPEG,
+    PAKET ? path.join(process.resourcesPath, "runtime", "ffmpeg.exe") : path.join(KAYNAK, "build", "runtime", "ffmpeg.exe"),
+  ].filter(Boolean);
+  for (const aday of adaylar) {
+    try {
+      if (fs.existsSync(aday)) return aday;
+    } catch {}
+  }
+  return "ffmpeg";
+}
+
+function captureDurum() {
+  return { ...captureState, dir: KAYIT_DIR };
+}
+
+function captureYayinla() {
+  if (winRef && !winRef.isDestroyed()) winRef.webContents.send("capture:state", captureDurum());
+}
+
+function captureCihazlari() {
+  try {
+    const r = spawnSync(
+      ffmpegYolu(),
+      ["-hide_banner", "-list_devices", "true", "-f", "dshow", "-i", "dummy"],
+      { encoding: "utf8", windowsHide: true, timeout: 12000 },
+    );
+    const metin = `${r.stdout ?? ""}\n${r.stderr ?? ""}`;
+    return cihazlariAyristir(metin);
+  } catch (e) {
+    return { cameras: [], mics: [], error: e && e.message ? e.message : String(e) };
+  }
+}
+
+async function captureEkranlar() {
+  try {
+    const kaynaklar = await desktopCapturer.getSources({
+      types: ["screen"],
+      thumbnailSize: { width: 640, height: 360 },
+    });
+    return kaynaklar.map((s) => ({ id: s.id, name: s.name, thumbnail: s.thumbnail.toDataURL() }));
+  } catch {
+    return [];
+  }
+}
+
+function captureBaslat(cfg) {
+  if (captureProc) return { ok: false, error: "Zaten aktif bir kayıt/yayın var" };
+  try {
+    fs.mkdirSync(KAYIT_DIR, { recursive: true });
+  } catch {}
+  let plan;
+  try {
+    plan = argumanlariKur(cfg || {}, KAYIT_DIR);
+  } catch (e) {
+    return { ok: false, error: e && e.message ? e.message : String(e) };
+  }
+  captureDurduruluyor = false;
+  captureLog = [];
+  let proc;
+  try {
+    proc = spawn(ffmpegYolu(), plan.args, { windowsHide: true, stdio: ["pipe", "ignore", "pipe"] });
+  } catch (e) {
+    captureState = { active: false, mode: null, startedAt: 0, file: "", error: e && e.message ? e.message : String(e) };
+    captureYayinla();
+    return { ok: false, error: captureState.error };
+  }
+  captureProc = proc;
+  captureState = { active: true, mode: plan.mode, startedAt: Date.now(), file: plan.file, error: "" };
+  captureYayinla();
+  proc.stderr.on("data", (d) => {
+    for (const satir of String(d).split(/\r?\n/).map((x) => x.trim()).filter(Boolean)) captureLog.push(satir);
+    if (captureLog.length > 40) captureLog.splice(0, captureLog.length - 40);
+  });
+  const bitir = (hata) => {
+    if (captureProc !== proc) return;
+    captureProc = null;
+    const mesaj = hata ?? "";
+    captureState = { active: false, mode: captureState.mode, startedAt: captureState.startedAt, file: captureState.file, error: mesaj };
+    captureYayinla();
+  };
+  proc.on("error", (e) => bitir(e && e.message ? e.message : "ffmpeg başlatılamadı"));
+  proc.on("exit", (code) => {
+    const hata = captureDurduruluyor || code === 0 ? "" : captureLog.slice(-3).join(" | ") || `ffmpeg exit ${code}`;
+    bitir(hata);
+  });
+  return { ok: true, file: plan.file };
+}
+
+function captureDurdur() {
+  const proc = captureProc;
+  if (!proc) return Promise.resolve({ ok: true });
+  captureDurduruluyor = true;
+  return new Promise((resolve) => {
+    let bitti = false;
+    let zaman;
+    const bitir = () => {
+      if (bitti) return;
+      bitti = true;
+      clearTimeout(zaman);
+      resolve({ ok: true });
+    };
+    proc.once("exit", bitir);
+    proc.once("error", bitir);
+    zaman = setTimeout(() => {
+      try {
+        proc.kill();
+      } catch {}
+      bitir();
+    }, 4000);
+    try {
+      proc.stdin.write("q");
+    } catch {}
+  });
+}
+
+ipcMain.handle("capture:devices", () => captureCihazlari());
+ipcMain.handle("capture:screens", () => captureEkranlar());
+ipcMain.handle("capture:start", (_e, cfg) => captureBaslat(cfg));
+ipcMain.handle("capture:stop", () => captureDurdur());
+ipcMain.handle("capture:state", () => captureDurum());
+ipcMain.handle("capture:open-folder", async () => {
+  try {
+    fs.mkdirSync(KAYIT_DIR, { recursive: true });
+  } catch {}
+  await shell.openPath(KAYIT_DIR);
+  return true;
+});
+
 // --- api anahtari (gateway her zaman anahtar ister) ---
 
 // --- gateway koprusu: renderer dogrudan HTTP yapmaz, istek buradan 8520'ye gider ---
@@ -774,6 +1011,11 @@ function tarayiciAl(id, url) {
     },
   });
   const wc = view.webContents;
+  // Bazi siteler Electron UA'sina takiliyor; standart Chrome UA gonder.
+  const chromeSurum = String(process.versions.chrome ?? "140").split(".")[0];
+  wc.setUserAgent(
+    `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeSurum}.0.0.0 Safari/537.36`,
+  );
   const durum = () => ({
     canGoBack: wc.navigationHistory.canGoBack(),
     canGoForward: wc.navigationHistory.canGoForward(),
@@ -1122,6 +1364,13 @@ function terminalleriKapat() {
 
 app.on("before-quit", terminalleriKapat);
 app.on("before-quit", tarayiciTemizle);
+app.on("before-quit", () => {
+  if (!captureProc) return;
+  captureDurduruluyor = true;
+  try {
+    captureProc.stdin.write("q");
+  } catch {}
+});
 
 const gotLock = app.requestSingleInstanceLock();if (!gotLock) {
   log("another instance is running, quitting");
@@ -1148,11 +1397,14 @@ const gotLock = app.requestSingleInstanceLock();if (!gotLock) {
 
 app.whenReady().then(() => {
     // Tarayici sekmesi dahil tum pencereler icin izinler: varsayilan reddet, yalniz guvenli olanlara izin ver.
+    // Capture onizlemesi (kamera) icin yalniz ana uygulama penceresine medya izni verilir.
     const IZINLI = new Set(["clipboard-sanitized-write", "fullscreen", "pointerLock"]);
-    session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
-      callback(IZINLI.has(permission));
+    const izinVar = (wc, permission) =>
+      IZINLI.has(permission) || (permission === "media" && Boolean(winRef) && wc === winRef.webContents);
+    session.defaultSession.setPermissionRequestHandler((wc, permission, callback) => {
+      callback(izinVar(wc, permission));
     });
-    session.defaultSession.setPermissionCheckHandler((_wc, permission) => IZINLI.has(permission));
+    session.defaultSession.setPermissionCheckHandler((wc, permission) => izinVar(wc, permission));
     // sakai-file://local/<rel> : calisma alani icindeki medya dosyalari (onizleme; Range destekli)
     protocol.handle("sakai-file", async (req) => {
       try {

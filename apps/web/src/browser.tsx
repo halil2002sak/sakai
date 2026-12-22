@@ -9,15 +9,19 @@ import {
   HomeIcon,
   IconButton,
   LockIcon,
+  PlusIcon,
+  PuzzleIcon,
   RotateCwIcon,
   SearchIcon,
   StarIcon,
   Text,
+  TrashIcon,
   XIcon,
   ZoomInIcon,
   ZoomOutIcon,
 } from "monocolor/react";
 import { winApi } from "./win";
+import { Btn } from "./ui";
 
 type Kisayol = { url: string; ad: string };
 
@@ -76,6 +80,12 @@ export function BrowserView(props: {
       return [];
     }
   });
+  const [eklentiAcik, setEklentiAcik] = useState(false);
+  const [eklentiler, setEklentiler] = useState<
+    { id: string; name: string; version: string; description: string; path: string }[]
+  >([]);
+  const [eklentiHata, setEklentiHata] = useState("");
+  const [eklentiMesgul, setEklentiMesgul] = useState(false);
   const [bulAcik, setBulAcik] = useState(false);
   const [bulMetin, setBulMetin] = useState("");
   const [bulSonuc, setBulSonuc] = useState<{ aktif: number; toplam: number } | null>(null);
@@ -176,6 +186,48 @@ export function BrowserView(props: {
     void wc.find(id, metin, { forward: ileri, findNext: !ilk });
   }
 
+  async function eklentileriYenile() {
+    const e = winApi()?.extensions;
+    if (!e) return;
+    try {
+      setEklentiler(await e.list());
+    } catch (err) {
+      setEklentiHata((err as Error).message);
+    }
+  }
+
+  async function eklentiEkle() {
+    const e = winApi()?.extensions;
+    if (!e) return;
+    setEklentiMesgul(true);
+    setEklentiHata("");
+    try {
+      const r = await e.add();
+      setEklentiler(r.items ?? []);
+      if (!r.ok && !r.canceled && r.error) setEklentiHata(`${t("browser.extFail")} ${r.error}`);
+    } catch (err) {
+      setEklentiHata(`${t("browser.extFail")} ${(err as Error).message}`);
+    }
+    setEklentiMesgul(false);
+  }
+
+  async function eklentiKaldir(id: string) {
+    const e = winApi()?.extensions;
+    if (!e) return;
+    setEklentiMesgul(true);
+    try {
+      setEklentiler(await e.remove(id));
+    } catch (err) {
+      setEklentiHata((err as Error).message);
+    }
+    setEklentiMesgul(false);
+  }
+
+  useEffect(() => {
+    if (eklentiAcik) void eklentileriYenile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eklentiAcik]);
+
   // WebContentsView olaylari
   useEffect(() => {
     if (!wc) return;
@@ -240,9 +292,9 @@ export function BrowserView(props: {
   // native view konumu + gorunurluk (ResizeObserver ile pencere/duzen degisimlerini izler)
   useLayoutEffect(() => {
     if (!wc) return;
-    if (props.aktif === false || !props.url) wc.visible(id, false);
+    if (props.aktif === false || !props.url || eklentiAcik) wc.visible(id, false);
     const gonder = () => {
-      if (props.aktif === false || !props.url) {
+      if (props.aktif === false || !props.url || eklentiAcik) {
         wc.visible(id, false);
         return;
       }
@@ -280,7 +332,7 @@ export function BrowserView(props: {
       window.removeEventListener("sakai:layout-degisti", gonder);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wc, id, props.aktif, props.url, bulAcik]);
+  }, [wc, id, props.aktif, props.url, bulAcik, eklentiAcik]);
 
   // sayfada bulma
   useEffect(() => {
@@ -305,6 +357,7 @@ export function BrowserView(props: {
   function git(ham: string) {
     const u = gez(ham);
     if (!u) return;
+    setEklentiAcik(false);
     setAdres(u);
     setYukleniyor(true);
     props.onUrl(u);
@@ -449,6 +502,15 @@ export function BrowserView(props: {
       >
         <StarIcon size="xs" />
       </IconButton>
+      <IconButton
+        label={t("browser.extensions")}
+        size="sm"
+        variant="ghost"
+        className={`size-6 shrink-0 ${eklentiAcik ? "text-accent" : ""}`}
+        onClick={() => setEklentiAcik((v) => !v)}
+      >
+        <PuzzleIcon size="xs" />
+      </IconButton>
       <a
         className="grid size-6 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         href={props.url || undefined}
@@ -533,7 +595,72 @@ export function BrowserView(props: {
         </div>
       )}
 
-      {props.url ? (
+      {eklentiAcik ? (
+        <div className="min-h-0 flex-1 overflow-y-auto bg-bg p-6">
+          <div className="mx-auto flex w-full max-w-[720px] flex-col gap-4 py-2">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-[15px] font-semibold tracking-tight text-text">{t("browser.extensions")}</h3>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-muted">{t("browser.extensionsHint")}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Btn variant="ghost" size="sm" disabled={eklentiMesgul} onClick={() => void eklentileriYenile()}>
+                  <RotateCwIcon size="xs" />
+                  <span>{t("browser.extReload")}</span>
+                </Btn>
+                <Btn variant="primary" size="sm" disabled={eklentiMesgul} onClick={() => void eklentiEkle()}>
+                  <PlusIcon size="xs" />
+                  <span>{t("browser.extAdd")}</span>
+                </Btn>
+              </div>
+            </div>
+            {eklentiHata && (
+              <p className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-[11px] leading-relaxed text-bad">
+                {eklentiHata}
+              </p>
+            )}
+            {eklentiler.length === 0 ? (
+              <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-12 text-center">
+                <PuzzleIcon size="lg" className="text-faint" />
+                <p className="text-[12px] text-faint">{t("browser.extEmpty")}</p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {eklentiler.map((e) => (
+                  <div key={e.id} className="flex items-start gap-3 rounded-xl border border-border bg-surface p-3">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-bg-2 text-faint">
+                      <PuzzleIcon size="sm" />
+                    </span>
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <div className="flex flex-wrap items-baseline gap-2">
+                        <span className="text-[12px] font-medium text-text">{e.name}</span>
+                        {e.version && <span className="font-mono text-[10px] text-faint">v{e.version}</span>}
+                      </div>
+                      {e.description && (
+                        <p className="text-[11px] leading-relaxed text-muted">{e.description}</p>
+                      )}
+                      <p className="truncate font-mono text-[10px] text-faint" title={e.path}>
+                        {e.path}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      title={t("browser.extRemove")}
+                      aria-label={t("browser.extRemove")}
+                      disabled={eklentiMesgul}
+                      onClick={() => void eklentiKaldir(e.id)}
+                      className="grid size-7 shrink-0 place-items-center rounded-md border border-border bg-bg-2 text-faint transition-colors hover:bg-bad/10 hover:text-bad disabled:pointer-events-none disabled:opacity-40"
+                    >
+                      <TrashIcon size="xs" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <p className="text-[10.5px] leading-relaxed text-faint">{t("browser.extNote")}</p>
+          </div>
+        </div>
+      ) : props.url ? (
         chromium ? (
           <div ref={kapRef} className="min-h-0 min-w-0 flex-1 bg-white-6" />
         ) : (

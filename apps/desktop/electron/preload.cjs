@@ -25,6 +25,24 @@ contextBridge.exposeInMainWorld("sakaiWin", {
     ipcRenderer.on("gw:bitti", b);
     return bitir;
   },
+  extensions: {
+    list: () => ipcRenderer.invoke("extensions:list"),
+    add: () => ipcRenderer.invoke("extensions:add"),
+    remove: (id) => ipcRenderer.invoke("extensions:remove", id),
+  },
+  capture: {
+    devices: () => ipcRenderer.invoke("capture:devices"),
+    screens: () => ipcRenderer.invoke("capture:screens"),
+    start: (cfg) => ipcRenderer.invoke("capture:start", cfg),
+    stop: () => ipcRenderer.invoke("capture:stop"),
+    state: () => ipcRenderer.invoke("capture:state"),
+    openFolder: () => ipcRenderer.invoke("capture:open-folder"),
+    onState: (cb) => {
+      const h = (_e, v) => cb(v);
+      ipcRenderer.on("capture:state", h);
+      return () => ipcRenderer.removeListener("capture:state", h);
+    },
+  },
   term: {
     shells: () => ipcRenderer.invoke("term:shells"),
     create: (id, cols, rows, shell, cwd) => ipcRenderer.send("term:create", id, cols, rows, shell, cwd),

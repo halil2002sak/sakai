@@ -4,6 +4,31 @@ export type ShellDef = { id: string; ad: string };
 
 export type Prefs = { startAtLogin: boolean };
 
+export type CaptureState = {
+  active: boolean;
+  mode: "record" | "stream" | null;
+  startedAt: number;
+  file: string;
+  error: string;
+  dir?: string;
+};
+
+export type ExtensionInfo = {
+  id: string;
+  name: string;
+  version: string;
+  description: string;
+  path: string;
+};
+
+export type CaptureCfg = {
+  mode: "record" | "stream";
+  camera?: string;
+  mic?: string;
+  url?: string;
+  key?: string;
+};
+
 export type WinApi = {
   minimize: () => void;
   toggleMax: () => void;
@@ -27,6 +52,20 @@ export type WinApi = {
   }) => Promise<{ durum: number; metin: string; akisId?: string }>;
   /** akis (SSE) parcalari: id ile dinlenir */
   gwAkis?: (id: string, onParca: (parca: string) => void, onBitti: () => void) => () => void;
+  extensions?: {
+    list: () => Promise<ExtensionInfo[]>;
+    add: () => Promise<{ ok: boolean; canceled?: boolean; error?: string; items: ExtensionInfo[] }>;
+    remove: (id: string) => Promise<ExtensionInfo[]>;
+  };
+  capture?: {
+    devices: () => Promise<{ cameras: string[]; mics: string[]; error?: string }>;
+    screens: () => Promise<{ id: string; name: string; thumbnail: string }[]>;
+    start: (cfg: CaptureCfg) => Promise<{ ok: boolean; error?: string; file?: string }>;
+    stop: () => Promise<{ ok: boolean }>;
+    state: () => Promise<CaptureState>;
+    openFolder: () => Promise<boolean>;
+    onState: (cb: (s: CaptureState) => void) => () => void;
+  };
   term: {
     shells: () => Promise<ShellDef[]>;
     create: (id: string, cols: number, rows: number, shell: string, cwd?: string) => void;

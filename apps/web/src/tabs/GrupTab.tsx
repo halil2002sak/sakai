@@ -21,6 +21,7 @@ import {
   SettingsIcon,
   TerminalIcon,
   UserIcon,
+  VideoIcon,
   XIcon,
 } from "monocolor/react";
 import type { ChatAyar } from "../chat";
@@ -31,6 +32,7 @@ import { FilesTab } from "./FilesTab";
 import { EditorTab } from "./EditorTab";
 import { TerminalTab } from "./TerminalTab";
 import { DocsTab } from "./DocsTab";
+import { CaptureTab } from "./CaptureTab";
 import { StudioView } from "../studio";
 import { BrowserView } from "../browser";
 import { IcSekmeCubugu } from "../shell/IcSekmeCubugu";
@@ -60,6 +62,7 @@ export type GrupPaneTuru =
   | "terminal"
   | "chat"
   | "browser"
+  | "capture"
   | "docs"
   | "studio"
   | "preview"
@@ -79,6 +82,7 @@ const PANE_TURLERI: GrupPaneTuru[] = [
   "terminal",
   "chat",
   "browser",
+  "capture",
   "docs",
   "studio",
   "preview",
@@ -108,6 +112,7 @@ export function paneIkon(tur: GrupPaneTuru): ReactNode {
   if (tur === "terminal") return <TerminalIcon size="xs" />;
   if (tur === "chat") return <MessageSquareIcon size="xs" />;
   if (tur === "browser") return <GlobeIcon size="xs" />;
+  if (tur === "capture") return <VideoIcon size="xs" />;
   if (tur === "studio") return <PaletteIcon size="xs" />;
   if (tur === "preview") return <ImageIcon size="xs" />;
   if (tur === "sessions") return <LayoutListIcon size="xs" />;
@@ -126,6 +131,7 @@ export function paneEtiket(tur: GrupPaneTuru, t: (k: string) => string): string 
   if (tur === "terminal") return t("tab.terminal");
   if (tur === "chat") return t("tab.chat");
   if (tur === "browser") return t("tab.browser");
+  if (tur === "capture") return t("tab.capture");
   if (tur === "studio") return t("tab.studio");
   if (tur === "preview") return t("tab.preview");
   if (tur === "sessions") return t("tab.sessions");
@@ -144,6 +150,7 @@ function paneAciklama(tur: GrupPaneTuru, t: (k: string) => string): string {
   if (tur === "terminal") return t("home.hint.terminal");
   if (tur === "chat") return t("home.hint.chat");
   if (tur === "browser") return t("home.hint.browser");
+  if (tur === "capture") return t("capture.hint");
   if (tur === "studio") return t("home.hint.studio");
   if (tur === "preview") return t("preview.noFiles");
   if (tur === "sessions") return t("tab.sessions");
@@ -791,6 +798,14 @@ export function GrupTab(props: {
                           baslik={tutac}
                           kapat={kapatDugmesi}
                           istek={browserIstek?.paneId === pane.id ? browserIstek : undefined}
+                        />
+                      )}
+                      {pane.tur === "capture" && (
+                        <PaneKabuk
+                          baslik={tutac}
+                          kapat={kapatDugmesi}
+                          arac={<span className="text-[10.5px] font-medium text-muted">{paneEtiket(pane.tur, t)}</span>}
+                          icerik={<CaptureTab t={t} aktif={props.aktif && odakta} />}
                         />
                       )}
                       {pane.tur === "studio" && (

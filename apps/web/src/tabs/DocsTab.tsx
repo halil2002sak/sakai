@@ -32,7 +32,7 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
                   <p>
                     Sakai tek pencereli, sekmeli bir çalışma tezgahıdır. Her workbench sekmesi kendi panelerini
                     barındırır; her pane tek bir uygulama açar: AI Chat, Dosyalar, Editör, Terminal, Tarayıcı,
-                    Dokümanlar, Studio, Önizleme, Oturumlar, Modeller, API, Profil, Kayıtlar ve Ayarlar.
+                    Dokümanlar, Studio, Capture, Önizleme, Oturumlar, Modeller, API, Profil, Kayıtlar ve Ayarlar.
                   </p>
                   <ul className="list-disc space-y-1 pl-5 text-muted">
                     <li>
@@ -113,10 +113,15 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
               icerik: (
                 <>
                   <p>Tarayıcı sekmesi Chromium tabanlıdır. Adres çubuğunda Ctrl+L odaklanır.</p>
-                  <p className="text-muted">
-                    Güvenlik için kamera, mikrofon ve konum gibi izinler varsayılan olarak reddedilir. Bağlantılar
-                    sistem tarayıcısında açılır.
-                  </p>
+                  <ul className="list-disc space-y-1 pl-5 text-muted">
+                    <li>
+                      Araç çubuğundaki <b>Eklentiler</b> düğmesinden <code>manifest.json</code> içeren paketlenmemiş
+                      Chrome eklentisi klasörü yüklenebilir; eklentiler yeniden başlatınca da açık kalır.
+                    </li>
+                    <li>Paketli <code>.crx</code> dosyaları ve Chrome Web Store kurulumu desteklenmez.</li>
+                    <li>Güvenlik için kamera, mikrofon ve konum gibi izinler tarayıcı görünümünde reddedilir.</li>
+                    <li>Bağlantılar sistem tarayıcısında açılır.</li>
+                  </ul>
                 </>
               ),
             },
@@ -254,10 +259,15 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
               icerik: (
                 <>
                   <p>The Browser tab is Chromium based. Ctrl+L focuses the address bar.</p>
-                  <p className="text-muted">
-                    For safety, camera, microphone and location permissions are denied by default. External links open
-                    in your system browser.
-                  </p>
+                  <ul className="list-disc space-y-1 pl-5 text-muted">
+                    <li>
+                      Use the <b>Extensions</b> button in the toolbar to load an unpacked Chrome extension folder with
+                      <code>manifest.json</code>; extensions stay loaded after restart.
+                    </li>
+                    <li>Packed <code>.crx</code> files and Chrome Web Store installation are not supported.</li>
+                    <li>For safety, camera, microphone and location permissions are denied in the browser view.</li>
+                    <li>External links open in your system browser.</li>
+                  </ul>
                 </>
               ),
             },
