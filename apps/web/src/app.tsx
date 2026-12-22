@@ -17,8 +17,10 @@ import { ceviri, type Dil } from "./i18n";
 import {
   ArrowUpIcon,
   BookOpenIcon,
+  BoxesIcon,
   Button,
   CpuIcon,
+  DownloadIcon,
   FileIcon,
   FolderIcon,
   FolderOpenIcon,
@@ -79,6 +81,9 @@ import { ProfileTab } from "./tabs/ProfileTab";
 import { DocsTab } from "./tabs/DocsTab";
 import { WelcomeScreen } from "./welcome";
 import { PreviewTab } from "./tabs/PreviewTab";
+import { ColorsTab } from "./tabs/ColorsTab";
+import { BuilderTab } from "./tabs/BuilderTab";
+import { ExportTab } from "./tabs/ExportTab";
 import type { Panel, PanelKind } from "./canvas-state";
 
 const SURUM = "v1.0";
@@ -647,6 +652,15 @@ export function App() {
   }, [gateway]);
 
   useEffect(() => {
+    const ac = (e: Event) => {
+      const tur = (e as CustomEvent<{ tur?: SekmeTuru }>).detail?.tur;
+      if (tur) sekmeAc(tur);
+    };
+    window.addEventListener("sakai:open-tab", ac);
+    return () => window.removeEventListener("sakai:open-tab", ac);
+  }, []);
+
+  useEffect(() => {
     const silindi = (e: Event) => {
       const path = (e as CustomEvent<{ path: string }>).detail?.path;
       if (!path) return;
@@ -857,6 +871,9 @@ export function App() {
     if (s.tur === "preview") return s.ad || s.path || t("tab.preview");
     if (s.tur === "terminal") return t("tab.terminal");
     if (s.tur === "studio") return t("tab.studio");
+    if (s.tur === "colors") return t("tab.colors");
+    if (s.tur === "builder") return t("tab.builder");
+    if (s.tur === "export") return t("tab.export");
     if (s.tur === "browser") return s.ad || (s.url ? hostOf(s.url) : "") || t("tab.browser");
     if (s.tur === "models") return t("tab.models");
     if (s.tur === "api") return t("tab.api");
@@ -874,7 +891,9 @@ export function App() {
     if (s.tur === "editor") return <FileIcon size="xs" />;
     if (s.tur === "preview") return <ImageIcon size="xs" />;
     if (s.tur === "terminal") return <TerminalIcon size="xs" />;
-    if (s.tur === "studio") return <PaletteIcon size="xs" />;
+    if (s.tur === "studio" || s.tur === "colors") return <PaletteIcon size="xs" />;
+    if (s.tur === "builder") return <BoxesIcon size="xs" />;
+    if (s.tur === "export") return <DownloadIcon size="xs" />;
     if (s.tur === "browser") return <GlobeIcon size="xs" />;
     if (s.tur === "models") return <CpuIcon size="xs" />;
     if (s.tur === "api") return <KeyIcon size="xs" />;
@@ -889,6 +908,9 @@ export function App() {
     { tur: "files", ad: t("tab.files"), aciklama: t("home.hint.files"), ikon: <FolderIcon size="sm" /> },
     { tur: "terminal", ad: t("tab.terminal"), aciklama: t("home.hint.terminal"), ikon: <TerminalIcon size="sm" /> },
     { tur: "studio", ad: t("tab.studio"), aciklama: t("home.hint.studio"), ikon: <PaletteIcon size="sm" /> },
+    { tur: "colors", ad: t("tab.colors"), aciklama: t("home.hint.colors"), ikon: <PaletteIcon size="sm" /> },
+    { tur: "builder", ad: t("tab.builder"), aciklama: t("home.hint.builder"), ikon: <BoxesIcon size="sm" /> },
+    { tur: "export", ad: t("tab.export"), aciklama: t("home.hint.export"), ikon: <DownloadIcon size="sm" /> },
     { tur: "browser", ad: t("tab.browser"), aciklama: t("home.hint.browser"), ikon: <GlobeIcon size="sm" /> },
     { tur: "models", ad: t("tab.models"), aciklama: t("home.hint.models"), ikon: <CpuIcon size="sm" /> },
     { tur: "docs", ad: t("tab.docs"), aciklama: t("home.hint.docs"), ikon: <BookOpenIcon size="sm" /> },
@@ -1034,6 +1056,30 @@ export function App() {
       <>
         <ImageIcon size="xs" className="shrink-0 text-faint" />
         <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted">{aktifSekme.path ?? ""}</span>
+      </>
+    );
+  } else if (aktifSekme.tur === "colors") {
+    ustBar = (
+      <>
+        <PaletteIcon size="xs" className="shrink-0 text-faint" />
+        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.colors")}</span>
+        <span className="flex-1" />
+      </>
+    );
+  } else if (aktifSekme.tur === "builder") {
+    ustBar = (
+      <>
+        <BoxesIcon size="xs" className="shrink-0 text-faint" />
+        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.builder")}</span>
+        <span className="flex-1" />
+      </>
+    );
+  } else if (aktifSekme.tur === "export") {
+    ustBar = (
+      <>
+        <DownloadIcon size="xs" className="shrink-0 text-faint" />
+        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.export")}</span>
+        <span className="flex-1" />
       </>
     );
   } else if (aktifSekme.tur === "studio") {
@@ -1396,6 +1442,27 @@ export function App() {
           return (
             <div key={s.id} className={sinif}>
               <TerminalTab t={t} shell={shell} aktif={gorunur} />
+            </div>
+          );
+        }
+        if (s.tur === "colors") {
+          return (
+            <div key={s.id} className={sinif}>
+              <ColorsTab t={t} />
+            </div>
+          );
+        }
+        if (s.tur === "builder") {
+          return (
+            <div key={s.id} className={sinif}>
+              <BuilderTab t={t} />
+            </div>
+          );
+        }
+        if (s.tur === "export") {
+          return (
+            <div key={s.id} className={sinif}>
+              <ExportTab t={t} />
             </div>
           );
         }

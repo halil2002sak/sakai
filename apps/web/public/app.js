@@ -31304,7 +31304,7 @@ var APP_DESCRIPTION = `${APP_NAME} - local model gateway`;
 var APP_DATA_FILE = brand_default.dbFile;
 
 // apps/web/src/app.tsx
-var import_react58 = __toESM(require_react(), 1);
+var import_react61 = __toESM(require_react(), 1);
 var import_client = __toESM(require_client(), 1);
 
 // apps/web/src/win.ts
@@ -31931,6 +31931,9 @@ var en = {
   "tab.profile": "Profile",
   "tab.docs": "Docs",
   "tab.preview": "Preview",
+  "tab.colors": "Palette",
+  "tab.builder": "Shape Builder",
+  "tab.export": "Export",
   "session.count": "sessions",
   "session.one": "session",
   "session.search": "Search sessions",
@@ -32017,6 +32020,9 @@ var en = {
   "studio.openFile": "Open file",
   "studio.saveFile": "Save file",
   "studio.unsupportedFile": "Unsupported graphic file",
+  "studio.exportTools": "Export tools",
+  "studio.openBuilder": "Open Shape Builder",
+  "studio.builderHint": "Combine selected shapes in the Shape Builder mini app.",
   "studio.tool.select": "Select",
   "studio.tool.rect": "Rectangle",
   "studio.tool.ellipse": "Ellipse",
@@ -32144,6 +32150,50 @@ var en = {
   "home.hint.logs": "Activity and events",
   "home.hint.models": "Providers, models, local engine",
   "home.hint.docs": "User guide and API docs",
+  "home.hint.colors": "Palette generator and document colors",
+  "home.hint.builder": "Combine shapes (union, subtract…)",
+  "home.hint.export": "Open, save and export designs",
+  "colors.title": "Palette",
+  "colors.hint": "Generate tones from a base color, or pick colors already used in the Studio design.",
+  "colors.base": "Base color",
+  "colors.clickToCopy": "Click a color to copy its hex",
+  "colors.tone": "Generated palette",
+  "colors.gray": "Grayscale",
+  "colors.accentTones": "Color tones",
+  "colors.grayTones": "Gray tones",
+  "colors.docColors": "Colors in document",
+  "colors.noDocColors": "No custom colors in the document yet.",
+  "colors.docColorsHint": "Click a color to copy its hex code.",
+  "colors.copied": "Copied",
+  "builder.title": "Shape Builder",
+  "builder.hint": "Pick at least two shapes from the Studio design and apply a boolean operation. The result takes the style of the first selected shape.",
+  "builder.pick": "Shapes",
+  "builder.empty": "The Studio design has no shapes yet.",
+  "builder.operation": "Operation",
+  "builder.apply": "Apply",
+  "builder.applying": "Applying…",
+  "builder.applied": "Shape created and selected.",
+  "builder.failed": "Operation could not be applied.",
+  "builder.needTwo": "Pick at least two shapes.",
+  "builder.note": "You can fine-tune the result in the Studio tab.",
+  "export.title": "Export",
+  "export.hint": "Open and save design files, or download SVG/PNG.",
+  "export.summary": "Design",
+  "export.file": "File",
+  "export.noFile": "Not saved to a file yet",
+  "export.fileHint": "Open an existing SVG or Studio JSON file, or save the current design.",
+  "export.fileNote": "Saving to an existing file overwrites it. SVG saves are transparent.",
+  "export.download": "Download",
+  "export.downloadHint": "Download a copy to your Downloads folder.",
+  "export.downloadSvg": "Download SVG",
+  "export.downloadPng": "Download PNG",
+  "export.transparent": "Both exports use a transparent background.",
+  "export.opened": "Opened",
+  "export.saved": "Saved",
+  "export.downloadedSvg": "SVG downloaded.",
+  "export.downloadedPng": "PNG downloaded.",
+  "export.pngFailed": "PNG could not be created.",
+  "export.working": "Working…",
   "home.hint.settings": "Models, engine, themes",
   "welcome.title": "Welcome to Sakai",
   "welcome.sub": "A quick setup before you start. You can replay it from Settings later.",
@@ -32578,6 +32628,9 @@ var tr = {
   "tab.profile": "Profil",
   "tab.docs": "Dokümanlar",
   "tab.preview": "Önizleme",
+  "tab.colors": "Palet",
+  "tab.builder": "Şekil Oluşturucu",
+  "tab.export": "Dışa Aktar",
   "session.count": "oturum",
   "session.one": "oturum",
   "session.search": "Oturumlarda ara",
@@ -32664,6 +32717,9 @@ var tr = {
   "studio.openFile": "Dosya aç",
   "studio.saveFile": "Dosyayı kaydet",
   "studio.unsupportedFile": "Desteklenmeyen grafik dosyası",
+  "studio.exportTools": "Dışa aktarma araçları",
+  "studio.openBuilder": "Şekil Oluşturucu'yu aç",
+  "studio.builderHint": "Seçili şekilleri Şekil Oluşturucu uygulamacığında birleştir.",
   "studio.tool.select": "Seç",
   "studio.tool.rect": "Dikdörtgen",
   "studio.tool.ellipse": "Elips",
@@ -32791,6 +32847,50 @@ var tr = {
   "home.hint.logs": "Etkinlik ve olaylar",
   "home.hint.models": "Sağlayıcılar, modeller, yerel motor",
   "home.hint.docs": "Kullanıcı rehberi ve API dokümanı",
+  "home.hint.colors": "Palet üretici ve belge renkleri",
+  "home.hint.builder": "Şekilleri birleştir (birleştir, çıkar…)",
+  "home.hint.export": "Tasarımları aç, kaydet ve dışa aktar",
+  "colors.title": "Palet",
+  "colors.hint": "Bir baz renkten ton üret ya da Studio tasarımındaki renkleri seç.",
+  "colors.base": "Baz renk",
+  "colors.clickToCopy": "Kopyalamak için renge tıkla",
+  "colors.tone": "Üretilen palet",
+  "colors.gray": "Gri tonları",
+  "colors.accentTones": "Renk tonları",
+  "colors.grayTones": "Gri tonları",
+  "colors.docColors": "Belgedeki renkler",
+  "colors.noDocColors": "Belgede henüz özel renk yok.",
+  "colors.docColorsHint": "Kopyalamak için renge tıkla.",
+  "colors.copied": "Kopyalandı",
+  "builder.title": "Şekil Oluşturucu",
+  "builder.hint": "Studio tasarımından en az iki şekil seç ve boolean işlemi uygula. Sonuç, seçilen ilk şeklin stilini alır.",
+  "builder.pick": "Şekiller",
+  "builder.empty": "Studio tasarımında henüz şekil yok.",
+  "builder.operation": "İşlem",
+  "builder.apply": "Uygula",
+  "builder.applying": "Uygulanıyor…",
+  "builder.applied": "Şekil oluşturuldu ve seçildi.",
+  "builder.failed": "İşlem uygulanamadı.",
+  "builder.needTwo": "En az iki şekil seç.",
+  "builder.note": "Sonucu Studio sekmesinde ince ayarlayabilirsin.",
+  "export.title": "Dışa aktar",
+  "export.hint": "Tasarım dosyalarını açıp kaydet ya da SVG/PNG indir.",
+  "export.summary": "Tasarım",
+  "export.file": "Dosya",
+  "export.noFile": "Henüz dosyaya kaydedilmedi",
+  "export.fileHint": "Var olan bir SVG ya da Studio JSON dosyasını aç veya mevcut tasarımı kaydet.",
+  "export.fileNote": "Var olan dosyaya kaydetmek üzerine yazar. SVG kaydı şeffaftır.",
+  "export.download": "İndir",
+  "export.downloadHint": "Kopyasını İndirilenler klasörüne indir.",
+  "export.downloadSvg": "SVG indir",
+  "export.downloadPng": "PNG indir",
+  "export.transparent": "İki çıktı da şeffaf arka plan kullanır.",
+  "export.opened": "Açıldı",
+  "export.saved": "Kaydedildi",
+  "export.downloadedSvg": "SVG indirildi.",
+  "export.downloadedPng": "PNG indirildi.",
+  "export.pngFailed": "PNG oluşturulamadı.",
+  "export.working": "İşleniyor…",
   "home.hint.settings": "Modeller, motor, temalar",
   "welcome.title": "Sakai'ye hoş geldin",
   "welcome.sub": "Başlamadan önce kısa bir kurulum. Sonra Ayarlar'dan tekrar açabilirsin.",
@@ -55373,6 +55473,121 @@ async function svgDenDoc(svgMetin, ad) {
   };
 }
 
+// apps/web/src/studio-export.ts
+var FONT_EXPORT = {
+  sans: "Inter, Segoe UI, sans-serif",
+  serif: "Source Serif 4, Georgia, serif",
+  mono: "JetBrains Mono, Consolas, monospace"
+};
+function cozRenk(deger) {
+  if (!deger || deger === "transparent")
+    return "transparent";
+  const m = /^var\((--[\w-]+)\)$/.exec(deger.trim());
+  if (!m)
+    return deger;
+  const v = getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim();
+  return v || "#000000";
+}
+function studioOgeKutu(e) {
+  if (e.type === "rect" || e.type === "ellipse") {
+    return { x: e.x ?? 0, y: e.y ?? 0, w: e.w ?? 0, h: e.h ?? 0 };
+  }
+  if (e.type === "text") {
+    const size = e.size ?? 32;
+    const satirlar = (e.text ?? "").split(`
+`);
+    const en = Math.max(size * 0.5, ...satirlar.map((s) => s.length * size * 0.56));
+    return { x: e.x ?? 0, y: e.y ?? 0, w: en, h: size * 1.16 * satirlar.length };
+  }
+  if (e.type === "line") {
+    const x1 = e.x1 ?? 0;
+    const y1 = e.y1 ?? 0;
+    const x2 = e.x2 ?? 0;
+    const y2 = e.y2 ?? 0;
+    return { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) };
+  }
+  if (e.type === "path" && e.x !== undefined && e.y !== undefined && e.w !== undefined && e.h !== undefined) {
+    return { x: e.x, y: e.y, w: e.w, h: e.h };
+  }
+  return null;
+}
+function studioSvgMetni(d) {
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const sar = (e, cx, cy, ic) => e.rotation ? `<g transform="rotate(${e.rotation} ${cx} ${cy})">${ic}</g>` : ic;
+  const govde = d.elements.filter((e) => !e.hidden).map((e) => {
+    const op = e.opacity ?? 1;
+    const sw = e.strokeWidth ?? 0;
+    const dolgu = cozRenk(e.fill);
+    const cizgi = cozRenk(e.stroke);
+    if (e.type === "rect") {
+      const cx = (e.x ?? 0) + (e.w ?? 0) / 2;
+      const cy = (e.y ?? 0) + (e.h ?? 0) / 2;
+      return sar(e, cx, cy, `<rect x="${e.x ?? 0}" y="${e.y ?? 0}" width="${Math.max(0, e.w ?? 0)}" height="${Math.max(0, e.h ?? 0)}" rx="${e.radius ?? 0}" fill="${dolgu}" stroke="${sw > 0 ? cizgi : "none"}" stroke-width="${sw}" opacity="${op}"/>`);
+    }
+    if (e.type === "ellipse") {
+      const cx = (e.x ?? 0) + (e.w ?? 0) / 2;
+      const cy = (e.y ?? 0) + (e.h ?? 0) / 2;
+      return sar(e, cx, cy, `<ellipse cx="${cx}" cy="${cy}" rx="${Math.max(0, (e.w ?? 0) / 2)}" ry="${Math.max(0, (e.h ?? 0) / 2)}" fill="${dolgu}" stroke="${sw > 0 ? cizgi : "none"}" stroke-width="${sw}" opacity="${op}"/>`);
+    }
+    if (e.type === "line") {
+      const cx = ((e.x1 ?? 0) + (e.x2 ?? 0)) / 2;
+      const cy = ((e.y1 ?? 0) + (e.y2 ?? 0)) / 2;
+      return sar(e, cx, cy, `<line x1="${e.x1 ?? 0}" y1="${e.y1 ?? 0}" x2="${e.x2 ?? 0}" y2="${e.y2 ?? 0}" stroke="${cozRenk(e.stroke) === "transparent" ? "#000" : cizgi}" stroke-width="${sw || 3}" stroke-linecap="round" opacity="${op}"/>`);
+    }
+    if (e.type === "text") {
+      const k = studioOgeKutu(e);
+      const cx = k ? k.x + k.w / 2 : 0;
+      const cy = k ? k.y + k.h / 2 : 0;
+      return sar(e, cx, cy, `<text x="${e.x ?? 0}" y="${e.y ?? 0}" fill="${dolgu}" opacity="${op}" dominant-baseline="hanging" style="font-family:${FONT_EXPORT[e.font ?? "sans"]};font-size:${e.size ?? 32}px;font-weight:${e.weight ?? 500};white-space:pre">${esc(e.text ?? "")}</text>`);
+    }
+    const bw = e.bw ?? e.w ?? 1;
+    const bh = e.bh ?? e.h ?? 1;
+    const sx = (e.w ?? bw) / Math.max(0.0001, bw);
+    const sy = (e.h ?? bh) / Math.max(0.0001, bh);
+    const cx = (e.x ?? 0) + (e.w ?? 0) / 2;
+    const cy = (e.y ?? 0) + (e.h ?? 0) / 2;
+    return sar(e, cx, cy, `<path transform="translate(${e.x ?? 0} ${e.y ?? 0}) scale(${sx} ${sy})" d="${esc(e.d ?? "")}" fill="${dolgu}" stroke="${cizgi}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`);
+  }).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${d.width}" height="${d.height}" viewBox="0 0 ${d.width} ${d.height}">${govde}</svg>`;
+}
+function studioDosyaAdi(d, uzanti) {
+  return `${(d.name || "studio").trim().replace(/[^\w.-]+/g, "-")}.${uzanti}`;
+}
+function studioIndir(veri, ad) {
+  const url = URL.createObjectURL(veri);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = ad;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function studioPngBlob(d) {
+  const svg = studioSvgMetni(d);
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+  try {
+    const img = new Image;
+    await new Promise((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error("image"));
+      img.src = url;
+    });
+    const c = document.createElement("canvas");
+    c.width = d.width;
+    c.height = d.height;
+    const ctx = c.getContext("2d");
+    if (!ctx)
+      return null;
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise((resolve) => c.toBlob((b) => resolve(b), "image/png"));
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 // apps/web/src/studio-boolean.ts
 var paperRef2 = null;
 async function paperAl2() {
@@ -55493,11 +55708,6 @@ var FONT_CSS = {
   serif: "var(--font-serif)",
   mono: "var(--font-mono)"
 };
-var FONT_EXPORT = {
-  sans: "Inter, Segoe UI, sans-serif",
-  serif: "Source Serif 4, Georgia, serif",
-  mono: "JetBrains Mono, Consolas, monospace"
-};
 var RENK_SINIF = {
   "var(--color-black-2)": "bg-black-2",
   "var(--color-black-6)": "bg-black-6",
@@ -55512,15 +55722,6 @@ var RENK_SINIF = {
   "var(--color-amber-3)": "bg-amber-3",
   "var(--color-violet-3)": "bg-violet-3"
 };
-function cozRenk(deger) {
-  if (!deger || deger === "transparent")
-    return "transparent";
-  const m = /^var\((--[\w-]+)\)$/.exec(deger.trim());
-  if (!m)
-    return deger;
-  const v = getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim();
-  return v || "#000000";
-}
 function ogeKutu(e) {
   if (e.type === "rect" || e.type === "ellipse") {
     return { x: e.x ?? 0, y: e.y ?? 0, w: e.w ?? 0, h: e.h ?? 0 };
@@ -56324,6 +56525,11 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
         dosyaKaydet();
         return;
       }
+      if (mod && k === "o") {
+        e.preventDefault();
+        dosyaAc();
+        return;
+      }
       if (mod && k === "z") {
         e.preventDefault();
         if (e.shiftKey)
@@ -56420,7 +56626,7 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
       return;
     const su = studioAl();
     const jsonMu = Boolean(dosya?.path.toLowerCase().endsWith(".json"));
-    const icerik = jsonMu ? JSON.stringify(su, null, 2) : svgMetni(su);
+    const icerik = jsonMu ? JSON.stringify(su, null, 2) : studioSvgMetni(su);
     const onAd = `${(su.name || "tasarim").trim().replace(/[^\w.-]+/g, "-")}${jsonMu ? ".json" : ".svg"}`;
     const r = await a.graphic.save(dosya?.path, icerik, onAd);
     if (!r)
@@ -56431,79 +56637,6 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
     }
     studioDosyaYaz({ path: r.path, ad: r.ad });
     setDosyaHata("");
-  }
-  function svgMetni(d) {
-    const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const sar = (e, cx, cy, ic) => e.rotation ? `<g transform="rotate(${e.rotation} ${cx} ${cy})">${ic}</g>` : ic;
-    const govde = d.elements.filter((e) => !e.hidden).map((e) => {
-      const op = e.opacity ?? 1;
-      const sw = e.strokeWidth ?? 0;
-      const dolgu = cozRenk(e.fill);
-      const cizgi = cozRenk(e.stroke);
-      if (e.type === "rect") {
-        const cx = (e.x ?? 0) + (e.w ?? 0) / 2;
-        const cy = (e.y ?? 0) + (e.h ?? 0) / 2;
-        return sar(e, cx, cy, `<rect x="${e.x ?? 0}" y="${e.y ?? 0}" width="${Math.max(0, e.w ?? 0)}" height="${Math.max(0, e.h ?? 0)}" rx="${e.radius ?? 0}" fill="${dolgu}" stroke="${sw > 0 ? cizgi : "none"}" stroke-width="${sw}" opacity="${op}"/>`);
-      }
-      if (e.type === "ellipse") {
-        const cx = (e.x ?? 0) + (e.w ?? 0) / 2;
-        const cy = (e.y ?? 0) + (e.h ?? 0) / 2;
-        return sar(e, cx, cy, `<ellipse cx="${cx}" cy="${cy}" rx="${Math.max(0, (e.w ?? 0) / 2)}" ry="${Math.max(0, (e.h ?? 0) / 2)}" fill="${dolgu}" stroke="${sw > 0 ? cizgi : "none"}" stroke-width="${sw}" opacity="${op}"/>`);
-      }
-      if (e.type === "line") {
-        const cx = ((e.x1 ?? 0) + (e.x2 ?? 0)) / 2;
-        const cy = ((e.y1 ?? 0) + (e.y2 ?? 0)) / 2;
-        return sar(e, cx, cy, `<line x1="${e.x1 ?? 0}" y1="${e.y1 ?? 0}" x2="${e.x2 ?? 0}" y2="${e.y2 ?? 0}" stroke="${cozRenk(e.stroke) === "transparent" ? "#000" : cizgi}" stroke-width="${sw || 3}" stroke-linecap="round" opacity="${op}"/>`);
-      }
-      if (e.type === "text") {
-        const k = ogeKutu(e);
-        const cx = k ? k.x + k.w / 2 : 0;
-        const cy = k ? k.y + k.h / 2 : 0;
-        return sar(e, cx, cy, `<text x="${e.x ?? 0}" y="${e.y ?? 0}" fill="${dolgu}" opacity="${op}" dominant-baseline="hanging" style="font-family:${FONT_EXPORT[e.font ?? "sans"]};font-size:${e.size ?? 32}px;font-weight:${e.weight ?? 500};white-space:pre">${esc(e.text ?? "")}</text>`);
-      }
-      const bw = e.bw ?? e.w ?? 1;
-      const bh = e.bh ?? e.h ?? 1;
-      const sx = (e.w ?? bw) / Math.max(0.0001, bw);
-      const sy = (e.h ?? bh) / Math.max(0.0001, bh);
-      const cx = (e.x ?? 0) + (e.w ?? 0) / 2;
-      const cy = (e.y ?? 0) + (e.h ?? 0) / 2;
-      return sar(e, cx, cy, `<path transform="translate(${e.x ?? 0} ${e.y ?? 0}) scale(${sx} ${sy})" d="${esc(e.d ?? "")}" fill="${dolgu}" stroke="${cizgi}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`);
-    }).join("");
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${d.width}" height="${d.height}" viewBox="0 0 ${d.width} ${d.height}">${govde}</svg>`;
-  }
-  function indir(veri, ad) {
-    const url = URL.createObjectURL(veri);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = ad;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-  function exportSvg() {
-    indir(new Blob([svgMetni(doc)], { type: "image/svg+xml" }), `${(doc.name || "studio").trim().replace(/[^\w.-]+/g, "-")}.svg`);
-  }
-  function exportPng() {
-    const svg = svgMetni(doc);
-    const img = new Image;
-    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
-    img.onload = () => {
-      const c = document.createElement("canvas");
-      c.width = doc.width;
-      c.height = doc.height;
-      const ctx = c.getContext("2d");
-      if (ctx) {
-        ctx.drawImage(img, 0, 0, c.width, c.height);
-        c.toBlob((b) => {
-          if (b)
-            indir(b, `${(doc.name || "studio").trim().replace(/[^\w.-]+/g, "-")}.png`);
-        }, "image/png");
-      }
-      URL.revokeObjectURL(url);
-    };
-    img.onerror = () => URL.revokeObjectURL(url);
-    img.src = url;
   }
   const aracDugmeleri = [
     { a: "select", ikon: /* @__PURE__ */ jsx_runtime22.jsx(MousePointer2Icon, {
@@ -56547,35 +56680,6 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
         onChange: (e) => studioYaz({ ...doc, name: e.target.value }),
         "aria-label": t("studio.name"),
         className: "h-7 w-36 shrink-0 border-transparent bg-transparent px-1.5 text-[11.5px] font-medium text-text hover:bg-surface-2 focus:border-border focus:bg-bg-2"
-      }),
-      /* @__PURE__ */ jsx_runtime22.jsx(IconButton, {
-        label: t("studio.openFile"),
-        size: "sm",
-        variant: "ghost",
-        className: "size-8 shrink-0",
-        onClick: () => void dosyaAc(),
-        children: /* @__PURE__ */ jsx_runtime22.jsx(FolderOpenIcon, {
-          size: "sm"
-        })
-      }),
-      /* @__PURE__ */ jsx_runtime22.jsx(IconButton, {
-        label: t("studio.saveFile"),
-        size: "sm",
-        variant: "ghost",
-        className: "size-8 shrink-0",
-        onClick: () => void dosyaKaydet(),
-        children: /* @__PURE__ */ jsx_runtime22.jsx(SaveIcon, {
-          size: "sm"
-        })
-      }),
-      dosyaHata && /* @__PURE__ */ jsx_runtime22.jsx("span", {
-        className: "shrink-0 max-w-40 truncate text-[10px] text-red-3",
-        title: dosyaHata,
-        children: dosyaHata
-      }),
-      /* @__PURE__ */ jsx_runtime22.jsx(Separator, {
-        orientation: "vertical",
-        className: "mx-0.5 h-4"
       }),
       /* @__PURE__ */ jsx_runtime22.jsx(IconButton, {
         label: t("studio.undo"),
@@ -56722,33 +56826,25 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
         orientation: "vertical",
         className: "mx-0.5 h-4"
       }),
-      /* @__PURE__ */ jsx_runtime22.jsxs(Button, {
-        variant: "ghost",
+      /* @__PURE__ */ jsx_runtime22.jsx(IconButton, {
+        label: t("studio.exportTools"),
         size: "sm",
-        className: "h-6 shrink-0 gap-1 px-2 text-[11px] text-muted hover:text-text",
-        onClick: exportSvg,
-        children: [
-          /* @__PURE__ */ jsx_runtime22.jsx(DownloadIcon, {
-            size: "sm"
-          }),
-          /* @__PURE__ */ jsx_runtime22.jsx("span", {
-            children: "SVG"
-          })
-        ]
+        variant: "ghost",
+        className: "size-7 shrink-0",
+        onClick: () => window.dispatchEvent(new CustomEvent("sakai:open-tab", { detail: { tur: "export" } })),
+        children: /* @__PURE__ */ jsx_runtime22.jsx(DownloadIcon, {
+          size: "sm"
+        })
       }),
-      /* @__PURE__ */ jsx_runtime22.jsxs(Button, {
-        variant: "ghost",
+      /* @__PURE__ */ jsx_runtime22.jsx(IconButton, {
+        label: t("studio.openBuilder"),
         size: "sm",
-        className: "h-6 shrink-0 gap-1 px-2 text-[11px] text-muted hover:text-text",
-        onClick: exportPng,
-        children: [
-          /* @__PURE__ */ jsx_runtime22.jsx(DownloadIcon, {
-            size: "sm"
-          }),
-          /* @__PURE__ */ jsx_runtime22.jsx("span", {
-            children: "PNG"
-          })
-        ]
+        variant: "ghost",
+        className: "size-7 shrink-0",
+        onClick: () => window.dispatchEvent(new CustomEvent("sakai:open-tab", { detail: { tur: "builder" } })),
+        children: /* @__PURE__ */ jsx_runtime22.jsx(LayersIcon, {
+          size: "sm"
+        })
       })
     ]
   });
@@ -56874,38 +56970,15 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
                 className: "uppercase",
                 children: t("studio.boolean")
               }),
-              /* @__PURE__ */ jsx_runtime22.jsxs("div", {
-                className: "grid grid-cols-2 gap-1.5",
-                children: [
-                  /* @__PURE__ */ jsx_runtime22.jsx(Button, {
-                    variant: "outline",
-                    size: "sm",
-                    onClick: () => void booleanUygula("birlestir"),
-                    children: t("studio.union")
-                  }),
-                  /* @__PURE__ */ jsx_runtime22.jsx(Button, {
-                    variant: "outline",
-                    size: "sm",
-                    onClick: () => void booleanUygula("cikar"),
-                    children: t("studio.subtract")
-                  }),
-                  /* @__PURE__ */ jsx_runtime22.jsx(Button, {
-                    variant: "outline",
-                    size: "sm",
-                    onClick: () => void booleanUygula("kesisim"),
-                    children: t("studio.intersect")
-                  }),
-                  /* @__PURE__ */ jsx_runtime22.jsx(Button, {
-                    variant: "outline",
-                    size: "sm",
-                    onClick: () => void booleanUygula("disla"),
-                    children: t("studio.exclude")
-                  })
-                ]
+              /* @__PURE__ */ jsx_runtime22.jsx(Button, {
+                variant: "outline",
+                size: "sm",
+                onClick: () => window.dispatchEvent(new CustomEvent("sakai:open-tab", { detail: { tur: "builder" } })),
+                children: t("studio.openBuilder")
               }),
               /* @__PURE__ */ jsx_runtime22.jsx("p", {
                 className: "text-[10.5px] leading-relaxed text-faint",
-                children: t("studio.subtractHint")
+                children: t("studio.builderHint")
               })
             ]
           }),
@@ -58335,6 +58408,9 @@ var TEKIL_TURLER = [
   "files",
   "terminal",
   "studio",
+  "colors",
+  "builder",
+  "export",
   "models",
   "api",
   "profile",
@@ -58351,13 +58427,16 @@ var SEKME_SIRA = {
   preview: 5,
   terminal: 6,
   studio: 7,
-  browser: 8,
-  models: 9,
-  api: 10,
-  profile: 11,
-  docs: 12,
-  logs: 13,
-  settings: 14
+  colors: 8,
+  builder: 9,
+  export: 10,
+  browser: 11,
+  models: 12,
+  api: 13,
+  profile: 14,
+  docs: 15,
+  logs: 16,
+  settings: 17
 };
 function sekmeleriGrupla(sekmeler) {
   return sekmeler.map((s, i) => ({ s, i })).sort((a, b) => SEKME_SIRA[a.s.tur] - SEKME_SIRA[b.s.tur] || a.i - b.i).map((x) => x.s);
@@ -58367,7 +58446,7 @@ function yeniSekmeId(tur) {
   return `${tur}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 function gecerli(t) {
-  return t === "home" || t === "chat" || t === "sessions" || t === "files" || t === "editor" || t === "preview" || t === "terminal" || t === "studio" || t === "browser" || t === "models" || t === "api" || t === "profile" || t === "docs" || t === "logs" || t === "settings";
+  return t === "home" || t === "chat" || t === "sessions" || t === "files" || t === "editor" || t === "preview" || t === "terminal" || t === "studio" || t === "colors" || t === "builder" || t === "export" || t === "browser" || t === "models" || t === "api" || t === "profile" || t === "docs" || t === "logs" || t === "settings";
 }
 function okuSekmeler() {
   const homeId = yeniSekmeId("home");
@@ -70734,7 +70813,7 @@ function DocsTab(props) {
       icerik: /* @__PURE__ */ jsx_runtime38.jsxs(jsx_runtime38.Fragment, {
         children: [
           /* @__PURE__ */ jsx_runtime38.jsx("p", {
-            children: "Sakai tek pencereli, sekmeli bir çalışma tezgahıdır. Her sekme bir uygulamadır: AI Chat, Dosyalar, Önizleme, Editör, Terminal, Studio, Tarayıcı, Model Yönetimi, API, Profil, Dokümantasyon, Kayıtlar ve Ayarlar."
+            children: "Sakai tek pencereli, sekmeli bir çalışma tezgahıdır. Her sekme bir uygulamadır: AI Chat (her sohbet ayrı sekme), Oturumlar, Dosyalar, Önizleme, Editör, Terminal, Studio, Palet, Şekil Oluşturucu, Dışa Aktar, Tarayıcı, Model Yönetimi, API, Profil, Dokümantasyon, Kayıtlar ve Ayarlar."
           }),
           /* @__PURE__ */ jsx_runtime38.jsxs("ul", {
             className: "list-disc space-y-1 pl-5 text-muted",
@@ -70855,6 +70934,23 @@ function DocsTab(props) {
               }),
               /* @__PURE__ */ jsx_runtime38.jsx("li", {
                 children: "SVG ve PNG dışa aktarımı şeffaf arka planla yapılır."
+              }),
+              /* @__PURE__ */ jsx_runtime38.jsxs("li", {
+                children: [
+                  "Yardımcı uygulamacıklar: ",
+                  /* @__PURE__ */ jsx_runtime38.jsx("b", {
+                    children: "Palet"
+                  }),
+                  " (renk tonları), ",
+                  /* @__PURE__ */ jsx_runtime38.jsx("b", {
+                    children: "Şekil Oluşturucu"
+                  }),
+                  " (boolean işlemleri), ",
+                  /* @__PURE__ */ jsx_runtime38.jsx("b", {
+                    children: "Dışa Aktar"
+                  }),
+                  " (SVG/JSON aç-kaydet, SVG/PNG indir)."
+                ]
               })
             ]
           })
@@ -70867,7 +70963,7 @@ function DocsTab(props) {
       icerik: /* @__PURE__ */ jsx_runtime38.jsxs(jsx_runtime38.Fragment, {
         children: [
           /* @__PURE__ */ jsx_runtime38.jsx("p", {
-            children: "Tarayıcı sekmesi Chromium tabanlıdır. Adres çubuğunda Ctrl+L odaklanır."
+            children: "Tarayıcı sekmesi Chromium tabanlıdır (Electron WebContentsView). Adres çubuğunda Ctrl+L, sayfada bulmada Ctrl+F çalışır; favoriler ve geçmiş boş sayfada görünür."
           }),
           /* @__PURE__ */ jsx_runtime38.jsx("p", {
             className: "text-muted",
@@ -70966,7 +71062,7 @@ function DocsTab(props) {
       icerik: /* @__PURE__ */ jsx_runtime38.jsxs(jsx_runtime38.Fragment, {
         children: [
           /* @__PURE__ */ jsx_runtime38.jsx("p", {
-            children: "Sakai is a single-window, tabbed workbench. Every tab is an app: AI Chat, Files, Preview, Editor, Terminal, Studio, Browser, Model Manager, API, Profile, Docs, Logs and Settings."
+            children: "Sakai is a single-window, tabbed workbench. Every tab is an app: AI Chat (one tab per conversation), Sessions, Files, Preview, Editor, Terminal, Studio, Palette, Shape Builder, Export, Browser, Model Manager, API, Profile, Docs, Logs and Settings."
           }),
           /* @__PURE__ */ jsx_runtime38.jsxs("ul", {
             className: "list-disc space-y-1 pl-5 text-muted",
@@ -71087,6 +71183,23 @@ function DocsTab(props) {
               }),
               /* @__PURE__ */ jsx_runtime38.jsx("li", {
                 children: "SVG and PNG export are transparent."
+              }),
+              /* @__PURE__ */ jsx_runtime38.jsxs("li", {
+                children: [
+                  "Mini apps: ",
+                  /* @__PURE__ */ jsx_runtime38.jsx("b", {
+                    children: "Palette"
+                  }),
+                  " (color tones), ",
+                  /* @__PURE__ */ jsx_runtime38.jsx("b", {
+                    children: "Shape Builder"
+                  }),
+                  " (boolean operations), ",
+                  /* @__PURE__ */ jsx_runtime38.jsx("b", {
+                    children: "Export"
+                  }),
+                  " (open/save SVG/JSON, download SVG/PNG)."
+                ]
               })
             ]
           })
@@ -71099,7 +71212,7 @@ function DocsTab(props) {
       icerik: /* @__PURE__ */ jsx_runtime38.jsxs(jsx_runtime38.Fragment, {
         children: [
           /* @__PURE__ */ jsx_runtime38.jsx("p", {
-            children: "The Browser tab is Chromium based. Ctrl+L focuses the address bar."
+            children: "The Browser tab is Chromium based (Electron WebContentsView). Ctrl+L focuses the address bar, Ctrl+F finds on page; favorites and history appear on the empty page."
           }),
           /* @__PURE__ */ jsx_runtime38.jsx("p", {
             className: "text-muted",
@@ -72511,25 +72624,553 @@ function PreviewTab(props) {
   });
 }
 
-// apps/web/src/app.tsx
+// apps/web/src/tabs/ColorsTab.tsx
+var import_react58 = __toESM(require_react(), 1);
 var jsx_runtime41 = __toESM(require_jsx_runtime(), 1);
+function kopyala2(metin) {
+  navigator.clipboard?.writeText(metin).catch(() => {});
+}
+function ColorsTab(props) {
+  const { t } = props;
+  const doc = import_react58.useSyncExternalStore(studioDinle, studioAl, studioAl);
+  const [taban, setTaban] = import_react58.useState("#c8443c");
+  const [kopyalanan, setKopyalanan] = import_react58.useState("");
+  const ton = import_react58.useMemo(() => tonPaleti(taban, 8), [taban]);
+  const gri = import_react58.useMemo(() => griPalet(8), []);
+  const belgeRenkleri = import_react58.useMemo(() => {
+    const set = new Set;
+    for (const e of doc.elements) {
+      for (const v of [e.fill, e.stroke]) {
+        if (v && v !== "transparent" && !v.startsWith("var("))
+          set.add(v);
+      }
+    }
+    return [...set];
+  }, [doc]);
+  function sec(renk) {
+    kopyala2(renk);
+    setKopyalanan(renk);
+    window.setTimeout(() => setKopyalanan((x) => x === renk ? "" : x), 1200);
+  }
+  const serit = (baslik, renkler) => /* @__PURE__ */ jsx_runtime41.jsxs("div", {
+    className: "flex flex-col gap-2",
+    children: [
+      baslik && /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        className: "text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
+        children: baslik
+      }),
+      /* @__PURE__ */ jsx_runtime41.jsx("div", {
+        className: "grid grid-cols-4 gap-2 sm:grid-cols-8",
+        children: renkler.map((c) => /* @__PURE__ */ jsx_runtime41.jsxs("button", {
+          type: "button",
+          title: c,
+          onClick: () => sec(c),
+          className: "flex flex-col gap-1.5 text-left",
+          children: [
+            /* @__PURE__ */ jsx_runtime41.jsx("span", {
+              className: "h-12 w-full rounded-lg border border-border",
+              style: { background: c }
+            }),
+            /* @__PURE__ */ jsx_runtime41.jsx("span", {
+              className: "truncate font-mono text-[9.5px] text-faint",
+              children: kopyalanan === c ? t("colors.copied") : c
+            })
+          ]
+        }, c))
+      })
+    ]
+  });
+  return /* @__PURE__ */ jsx_runtime41.jsx(Sayfa, {
+    children: /* @__PURE__ */ jsx_runtime41.jsxs(Bolum, {
+      baslik: t("colors.title"),
+      aciklama: t("colors.hint"),
+      children: [
+        /* @__PURE__ */ jsx_runtime41.jsx(Kart, {
+          baslik: t("colors.base"),
+          children: /* @__PURE__ */ jsx_runtime41.jsxs("div", {
+            className: "flex flex-wrap items-center gap-2",
+            children: [
+              /* @__PURE__ */ jsx_runtime41.jsx("input", {
+                type: "color",
+                value: taban,
+                onChange: (e) => setTaban(e.target.value),
+                className: "h-8 w-12 cursor-pointer rounded-md border border-border bg-transparent",
+                "aria-label": t("colors.base")
+              }),
+              /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                className: "font-mono text-[12px] text-text",
+                children: taban
+              }),
+              /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                className: "flex-1"
+              }),
+              /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                className: "text-[11px] text-faint",
+                children: t("colors.clickToCopy")
+              })
+            ]
+          })
+        }),
+        /* @__PURE__ */ jsx_runtime41.jsx(Kart, {
+          baslik: t("colors.tone"),
+          children: serit(t("colors.accentTones"), ton)
+        }),
+        /* @__PURE__ */ jsx_runtime41.jsx(Kart, {
+          baslik: t("colors.gray"),
+          children: serit("", gri)
+        }),
+        /* @__PURE__ */ jsx_runtime41.jsxs(Kart, {
+          baslik: t("colors.docColors"),
+          children: [
+            belgeRenkleri.length === 0 ? /* @__PURE__ */ jsx_runtime41.jsx("p", {
+              className: "text-[11.5px] text-faint",
+              children: t("colors.noDocColors")
+            }) : /* @__PURE__ */ jsx_runtime41.jsx("div", {
+              className: "flex flex-wrap gap-2",
+              children: belgeRenkleri.map((c) => /* @__PURE__ */ jsx_runtime41.jsxs("button", {
+                type: "button",
+                onClick: () => sec(c),
+                className: "flex items-center gap-2 rounded-lg border border-border bg-bg-2 px-2 py-1.5 text-left transition-colors hover:border-border-strong",
+                children: [
+                  /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                    className: "size-4 rounded border border-border",
+                    style: { background: c }
+                  }),
+                  /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                    className: "font-mono text-[10.5px] text-muted",
+                    children: kopyalanan === c ? t("colors.copied") : c
+                  })
+                ]
+              }, c))
+            }),
+            /* @__PURE__ */ jsx_runtime41.jsx(Not, {
+              children: t("colors.docColorsHint")
+            })
+          ]
+        })
+      ]
+    })
+  });
+}
+
+// apps/web/src/tabs/BuilderTab.tsx
+var import_react59 = __toESM(require_react(), 1);
+var jsx_runtime42 = __toESM(require_jsx_runtime(), 1);
+function ogeAdi(e, t) {
+  if (e.type === "text")
+    return (e.text ?? "").trim().slice(0, 26) || t("studio.tool.text");
+  if (e.type === "rect")
+    return t("studio.tool.rect");
+  if (e.type === "ellipse")
+    return t("studio.tool.ellipse");
+  if (e.type === "line")
+    return t("studio.tool.line");
+  return "Path";
+}
+function BuilderTab(props) {
+  const { t } = props;
+  const doc = import_react59.useSyncExternalStore(studioDinle, studioAl, studioAl);
+  const [secili, setSecili] = import_react59.useState([]);
+  const [islem, setIslem] = import_react59.useState("birlestir");
+  const [mesgul, setMesgul] = import_react59.useState(false);
+  const [bilgi, setBilgi] = import_react59.useState("");
+  const [hata, setHata] = import_react59.useState("");
+  function sec(id) {
+    setSecili((l) => l.includes(id) ? l.filter((x) => x !== id) : [...l, id]);
+    setBilgi("");
+    setHata("");
+  }
+  async function uygula() {
+    if (mesgul)
+      return;
+    const seciliOgeler = doc.elements.filter((e) => secili.includes(e.id));
+    if (seciliOgeler.length < 2) {
+      setHata(t("builder.needTwo"));
+      return;
+    }
+    setMesgul(true);
+    setHata("");
+    setBilgi("");
+    const sonuc = await booleanHesapla(seciliOgeler, islem);
+    if (!sonuc) {
+      setHata(t("builder.failed"));
+      setMesgul(false);
+      return;
+    }
+    const guncel = studioAl();
+    const ilkIdx = guncel.elements.findIndex((e) => e.id === seciliOgeler[0].id);
+    const kalan = guncel.elements.filter((e) => !secili.includes(e.id));
+    const ekleIdx = Math.max(0, Math.min(ilkIdx < 0 ? kalan.length : ilkIdx, kalan.length));
+    kalan.splice(ekleIdx, 0, sonuc);
+    studioYaz({ ...guncel, elements: kalan });
+    setSecili([sonuc.id]);
+    setBilgi(t("builder.applied"));
+    setMesgul(false);
+  }
+  return /* @__PURE__ */ jsx_runtime42.jsx(Sayfa, {
+    genis: true,
+    children: /* @__PURE__ */ jsx_runtime42.jsx(Bolum, {
+      baslik: t("builder.title"),
+      aciklama: t("builder.hint"),
+      children: /* @__PURE__ */ jsx_runtime42.jsxs("div", {
+        className: "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]",
+        children: [
+          /* @__PURE__ */ jsx_runtime42.jsx(Kart, {
+            baslik: t("builder.pick"),
+            children: /* @__PURE__ */ jsx_runtime42.jsxs("div", {
+              className: "flex flex-col gap-1",
+              children: [
+                doc.elements.length === 0 && /* @__PURE__ */ jsx_runtime42.jsx("p", {
+                  className: "py-3 text-[11.5px] text-faint",
+                  children: t("builder.empty")
+                }),
+                doc.elements.map((e, i) => {
+                  const acik = secili.includes(e.id);
+                  return /* @__PURE__ */ jsx_runtime42.jsxs("button", {
+                    type: "button",
+                    onClick: () => sec(e.id),
+                    className: `flex items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left text-[12px] transition-colors ${acik ? "border-accent bg-surface-2 text-text" : "border-transparent text-muted hover:bg-surface-2 hover:text-text"}`,
+                    children: [
+                      /* @__PURE__ */ jsx_runtime42.jsx("span", {
+                        className: `grid size-4 shrink-0 place-items-center rounded border text-[10px] ${acik ? "border-accent bg-accent text-accent-fg" : "border-border"}`,
+                        children: acik ? "✓" : ""
+                      }),
+                      /* @__PURE__ */ jsx_runtime42.jsx("span", {
+                        className: "min-w-0 flex-1 truncate",
+                        children: ogeAdi(e, t)
+                      }),
+                      /* @__PURE__ */ jsx_runtime42.jsxs("span", {
+                        className: "shrink-0 font-mono text-[10px] text-faint",
+                        children: [
+                          "#",
+                          i + 1
+                        ]
+                      }),
+                      /* @__PURE__ */ jsx_runtime42.jsx("span", {
+                        className: "size-3.5 shrink-0 rounded border border-border",
+                        style: { background: e.fill && e.fill !== "transparent" ? e.fill : "transparent" }
+                      })
+                    ]
+                  }, e.id);
+                })
+              ]
+            })
+          }),
+          /* @__PURE__ */ jsx_runtime42.jsxs("div", {
+            className: "flex flex-col gap-4",
+            children: [
+              /* @__PURE__ */ jsx_runtime42.jsx(Kart, {
+                baslik: t("builder.operation"),
+                children: /* @__PURE__ */ jsx_runtime42.jsxs("div", {
+                  className: "flex flex-col gap-3",
+                  children: [
+                    /* @__PURE__ */ jsx_runtime42.jsx(Segmented2, {
+                      size: "sm",
+                      value: islem,
+                      options: [
+                        { value: "birlestir", label: t("studio.union") },
+                        { value: "cikar", label: t("studio.subtract") },
+                        { value: "kesisim", label: t("studio.intersect") },
+                        { value: "disla", label: t("studio.exclude") }
+                      ],
+                      onChange: (v) => {
+                        setIslem(v);
+                        setBilgi("");
+                        setHata("");
+                      }
+                    }),
+                    /* @__PURE__ */ jsx_runtime42.jsx("p", {
+                      className: "text-[11px] leading-relaxed text-faint",
+                      children: t("studio.subtractHint")
+                    }),
+                    /* @__PURE__ */ jsx_runtime42.jsx(Btn, {
+                      variant: "primary",
+                      size: "sm",
+                      disabled: mesgul || secili.length < 2,
+                      onClick: () => void uygula(),
+                      children: mesgul ? t("builder.applying") : t("builder.apply")
+                    }),
+                    bilgi && /* @__PURE__ */ jsx_runtime42.jsx("p", {
+                      className: "text-[11px] text-muted",
+                      children: bilgi
+                    }),
+                    hata && /* @__PURE__ */ jsx_runtime42.jsx("p", {
+                      className: "text-[11px] text-red-3",
+                      children: hata
+                    })
+                  ]
+                })
+              }),
+              /* @__PURE__ */ jsx_runtime42.jsx(Not, {
+                children: t("builder.note")
+              })
+            ]
+          })
+        ]
+      })
+    })
+  });
+}
+
+// apps/web/src/tabs/ExportTab.tsx
+var import_react60 = __toESM(require_react(), 1);
+var jsx_runtime43 = __toESM(require_jsx_runtime(), 1);
+function ExportTab(props) {
+  const { t } = props;
+  const doc = import_react60.useSyncExternalStore(studioDinle, studioAl, studioAl);
+  const [dosya, setDosya] = import_react60.useState(() => studioDosyaAl());
+  const [bilgi, setBilgi] = import_react60.useState("");
+  const [hata, setHata] = import_react60.useState("");
+  const [mesgul, setMesgul] = import_react60.useState("");
+  import_react60.useEffect(() => {
+    const yenile = () => setDosya(studioDosyaAl());
+    window.addEventListener("sakai:studio-dosya", yenile);
+    return () => window.removeEventListener("sakai:studio-dosya", yenile);
+  }, []);
+  async function dosyaAc() {
+    const a = winApi();
+    if (!a?.graphic)
+      return;
+    setMesgul("open");
+    setHata("");
+    setBilgi("");
+    const r = await a.graphic.open().catch(() => null);
+    if (!r) {
+      setMesgul("");
+      return;
+    }
+    if ("hata" in r) {
+      setHata(r.hata);
+      setMesgul("");
+      return;
+    }
+    const kucuk = r.ad.toLowerCase();
+    try {
+      let d = null;
+      if (kucuk.endsWith(".svg"))
+        d = await svgDenDoc(r.icerik, r.ad.replace(/\.svg$/i, ""));
+      else if (kucuk.endsWith(".json"))
+        d = studioNormalize(JSON.parse(r.icerik));
+      if (!d) {
+        setHata(t("studio.unsupportedFile"));
+        setMesgul("");
+        return;
+      }
+      studioYaz({ ...d, name: r.ad.replace(/\.(svg|json)$/i, "") });
+      studioDosyaYaz({ path: r.path, ad: r.ad });
+      setDosya({ path: r.path, ad: r.ad });
+      setBilgi(`${t("export.opened")}: ${r.ad}`);
+    } catch (e) {
+      setHata(e.message);
+    }
+    setMesgul("");
+  }
+  async function dosyaKaydet() {
+    const a = winApi();
+    if (!a?.graphic)
+      return;
+    setMesgul("save");
+    setHata("");
+    setBilgi("");
+    const su = studioAl();
+    const jsonMu = Boolean(dosya?.path.toLowerCase().endsWith(".json"));
+    const icerik = jsonMu ? JSON.stringify(su, null, 2) : studioSvgMetni(su);
+    const onAd = studioDosyaAdi(su, jsonMu ? "json" : "svg");
+    const r = await a.graphic.save(dosya?.path, icerik, onAd).catch(() => null);
+    if (!r) {
+      setMesgul("");
+      return;
+    }
+    if ("hata" in r) {
+      setHata(r.hata);
+    } else {
+      studioDosyaYaz({ path: r.path, ad: r.ad });
+      setDosya({ path: r.path, ad: r.ad });
+      setBilgi(`${t("export.saved")}: ${r.ad}`);
+    }
+    setMesgul("");
+  }
+  function svgIndir() {
+    const su = studioAl();
+    studioIndir(new Blob([studioSvgMetni(su)], { type: "image/svg+xml" }), studioDosyaAdi(su, "svg"));
+    setBilgi(t("export.downloadedSvg"));
+    setHata("");
+  }
+  async function pngIndir() {
+    setMesgul("png");
+    setHata("");
+    setBilgi("");
+    const su = studioAl();
+    const blob = await studioPngBlob(su);
+    if (blob) {
+      studioIndir(blob, studioDosyaAdi(su, "png"));
+      setBilgi(t("export.downloadedPng"));
+    } else {
+      setHata(t("export.pngFailed"));
+    }
+    setMesgul("");
+  }
+  return /* @__PURE__ */ jsx_runtime43.jsx(Sayfa, {
+    children: /* @__PURE__ */ jsx_runtime43.jsxs(Bolum, {
+      baslik: t("export.title"),
+      aciklama: t("export.hint"),
+      children: [
+        /* @__PURE__ */ jsx_runtime43.jsx(Kart, {
+          baslik: t("export.summary"),
+          children: /* @__PURE__ */ jsx_runtime43.jsxs("div", {
+            className: "grid gap-2 sm:grid-cols-3",
+            children: [
+              /* @__PURE__ */ jsx_runtime43.jsxs("div", {
+                className: "flex flex-col gap-0.5",
+                children: [
+                  /* @__PURE__ */ jsx_runtime43.jsx("span", {
+                    className: "text-[10px] uppercase tracking-[0.09em] text-faint",
+                    children: t("studio.canvas")
+                  }),
+                  /* @__PURE__ */ jsx_runtime43.jsxs("span", {
+                    className: "font-mono text-[12px] text-text",
+                    children: [
+                      doc.width,
+                      " × ",
+                      doc.height
+                    ]
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime43.jsxs("div", {
+                className: "flex flex-col gap-0.5",
+                children: [
+                  /* @__PURE__ */ jsx_runtime43.jsx("span", {
+                    className: "text-[10px] uppercase tracking-[0.09em] text-faint",
+                    children: t("studio.layers")
+                  }),
+                  /* @__PURE__ */ jsx_runtime43.jsx("span", {
+                    className: "font-mono text-[12px] text-text",
+                    children: doc.elements.length
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime43.jsxs("div", {
+                className: "flex min-w-0 flex-col gap-0.5",
+                children: [
+                  /* @__PURE__ */ jsx_runtime43.jsx("span", {
+                    className: "text-[10px] uppercase tracking-[0.09em] text-faint",
+                    children: t("export.file")
+                  }),
+                  /* @__PURE__ */ jsx_runtime43.jsx("span", {
+                    className: "truncate font-mono text-[11px] text-muted",
+                    title: dosya?.path,
+                    children: dosya?.path || t("export.noFile")
+                  })
+                ]
+              })
+            ]
+          })
+        }),
+        /* @__PURE__ */ jsx_runtime43.jsxs("div", {
+          className: "grid gap-4 sm:grid-cols-2",
+          children: [
+            /* @__PURE__ */ jsx_runtime43.jsx(Kart, {
+              baslik: t("export.file"),
+              children: /* @__PURE__ */ jsx_runtime43.jsxs("div", {
+                className: "flex flex-col gap-3",
+                children: [
+                  /* @__PURE__ */ jsx_runtime43.jsx("p", {
+                    className: "text-[11.5px] leading-relaxed text-muted",
+                    children: t("export.fileHint")
+                  }),
+                  /* @__PURE__ */ jsx_runtime43.jsxs("div", {
+                    className: "flex flex-wrap gap-2",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime43.jsx(Btn, {
+                        variant: "default",
+                        size: "sm",
+                        disabled: Boolean(mesgul),
+                        onClick: () => void dosyaAc(),
+                        children: mesgul === "open" ? t("export.working") : t("studio.openFile")
+                      }),
+                      /* @__PURE__ */ jsx_runtime43.jsx(Btn, {
+                        variant: "primary",
+                        size: "sm",
+                        disabled: Boolean(mesgul),
+                        onClick: () => void dosyaKaydet(),
+                        children: mesgul === "save" ? t("export.working") : t("studio.saveFile")
+                      })
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime43.jsx(Not, {
+                    children: t("export.fileNote")
+                  })
+                ]
+              })
+            }),
+            /* @__PURE__ */ jsx_runtime43.jsx(Kart, {
+              baslik: t("export.download"),
+              children: /* @__PURE__ */ jsx_runtime43.jsxs("div", {
+                className: "flex flex-col gap-3",
+                children: [
+                  /* @__PURE__ */ jsx_runtime43.jsx("p", {
+                    className: "text-[11.5px] leading-relaxed text-muted",
+                    children: t("export.downloadHint")
+                  }),
+                  /* @__PURE__ */ jsx_runtime43.jsxs("div", {
+                    className: "flex flex-wrap gap-2",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime43.jsx(Btn, {
+                        variant: "default",
+                        size: "sm",
+                        onClick: svgIndir,
+                        children: t("export.downloadSvg")
+                      }),
+                      /* @__PURE__ */ jsx_runtime43.jsx(Btn, {
+                        variant: "default",
+                        size: "sm",
+                        disabled: Boolean(mesgul),
+                        onClick: () => void pngIndir(),
+                        children: mesgul === "png" ? t("export.working") : t("export.downloadPng")
+                      })
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime43.jsx(Not, {
+                    children: t("export.transparent")
+                  })
+                ]
+              })
+            })
+          ]
+        }),
+        bilgi && /* @__PURE__ */ jsx_runtime43.jsx("p", {
+          className: "text-[11.5px] text-muted",
+          children: bilgi
+        }),
+        hata && /* @__PURE__ */ jsx_runtime43.jsx("p", {
+          className: "text-[11.5px] text-red-3",
+          children: hata
+        })
+      ]
+    })
+  });
+}
+
+// apps/web/src/app.tsx
+var jsx_runtime44 = __toESM(require_jsx_runtime(), 1);
 var SURUM = "v1.0";
 function MasaustuEkrani() {
   const dil = oku("sakai_lang", "tr");
   const t = ceviri(dil);
-  return /* @__PURE__ */ jsx_runtime41.jsx("div", {
+  return /* @__PURE__ */ jsx_runtime44.jsx("div", {
     className: "masaustu-ekran",
-    children: /* @__PURE__ */ jsx_runtime41.jsxs("div", {
+    children: /* @__PURE__ */ jsx_runtime44.jsxs("div", {
       className: "masaustu-kutu",
       children: [
-        /* @__PURE__ */ jsx_runtime41.jsx("div", {
+        /* @__PURE__ */ jsx_runtime44.jsx("div", {
           className: "masaustu-ad",
           children: APP_NAME
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("p", {
+        /* @__PURE__ */ jsx_runtime44.jsx("p", {
           children: t("app.desktopOnly")
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("p", {
+        /* @__PURE__ */ jsx_runtime44.jsx("p", {
           className: "masaustu-not",
           children: t("app.desktopOnlyHint")
         })
@@ -72540,19 +73181,19 @@ function MasaustuEkrani() {
 function App() {
   const A = useAyarlar();
   const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, model, setModel } = A;
-  const [gateway, setGateway] = import_react58.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
-  const [acik, setAcik] = import_react58.useState(false);
-  const [modeller, setModeller] = import_react58.useState([]);
-  const [tabState, setTabState] = import_react58.useState(() => okuSekmeler());
-  const tabsRef = import_react58.useRef(tabState);
+  const [gateway, setGateway] = import_react61.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
+  const [acik, setAcik] = import_react61.useState(false);
+  const [modeller, setModeller] = import_react61.useState([]);
+  const [tabState, setTabState] = import_react61.useState(() => okuSekmeler());
+  const tabsRef = import_react61.useRef(tabState);
   tabsRef.current = tabState;
   const sekmeler = tabState.sekmeler;
   const aktifId = tabState.aktifId;
   const aktifSekme = sekmeler.find((s) => s.id === aktifId) ?? sekmeler[0];
-  const [kirliDosyalar, setKirliDosyalar] = import_react58.useState({});
-  const [kokDizin, setKokDizin] = import_react58.useState(() => localStorage.getItem("sakai_klasor") ?? "");
-  const [logSekme, setLogSekme] = import_react58.useState("etkinlik");
-  import_react58.useEffect(() => {
+  const [kirliDosyalar, setKirliDosyalar] = import_react61.useState({});
+  const [kokDizin, setKokDizin] = import_react61.useState(() => localStorage.getItem("sakai_klasor") ?? "");
+  const [logSekme, setLogSekme] = import_react61.useState("etkinlik");
+  import_react61.useEffect(() => {
     if (!modeller.length)
       return;
     if (model !== "auto" && !modeller.some((m) => m.ref === model)) {
@@ -72560,7 +73201,7 @@ function App() {
       localStorage.setItem("sakai_model", "auto");
     }
   }, [modeller, model, setModel]);
-  import_react58.useEffect(() => {
+  import_react61.useEffect(() => {
     document.title = APP_NAME;
     devYakala();
     wasmHazirla();
@@ -72569,7 +73210,7 @@ function App() {
         anahtarAyarla(k);
     }).catch(() => {});
   }, []);
-  const [isim, setIsim] = import_react58.useState(() => localStorage.getItem("sakai_isim") ?? "");
+  const [isim, setIsim] = import_react61.useState(() => localStorage.getItem("sakai_isim") ?? "");
   function isimAyarla(v) {
     setIsim(v);
     localStorage.setItem("sakai_isim", v);
@@ -72581,31 +73222,31 @@ function App() {
     else
       localStorage.removeItem("sakai_avatar");
   }
-  const [olaylar, setOlaylar] = import_react58.useState(() => {
+  const [olaylar, setOlaylar] = import_react61.useState(() => {
     const kayit = oku("sakai_olaylar", []);
     return Array.isArray(kayit) ? kayit.filter((x) => typeof x === "string").slice(0, 200) : [];
   });
-  const [bilgi, setBilgi] = import_react58.useState("");
-  const [secilenModel, setSecilenModel] = import_react58.useState("");
-  const [why, setWhy] = import_react58.useState(null);
-  const [shell, setShell] = import_react58.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
-  const [shells, setShells] = import_react58.useState([]);
-  const [arsiv, setArsiv] = import_react58.useState(false);
-  const [infoAcik, setInfoAcik] = import_react58.useState(false);
-  const [onay, setOnay] = import_react58.useState(null);
-  const [gezinti, setGezinti] = import_react58.useState(() => oku("sakai_gezinti", []));
-  const [paletAcik, setPaletAcik] = import_react58.useState(false);
-  const [ayarHedef, setAyarHedef] = import_react58.useState(null);
-  const [yenile, setYenile] = import_react58.useState(0);
-  const [avatar, setAvatar] = import_react58.useState(() => localStorage.getItem("sakai_avatar") ?? "");
-  const [welcome, setWelcome] = import_react58.useState(() => !localStorage.getItem("sakai_welcome_done"));
-  const [anaSoru, setAnaSoru] = import_react58.useState("");
-  const [chatTaslak, setChatTaslak] = import_react58.useState("");
-  const t = import_react58.useMemo(() => ceviri(dil), [dil]);
-  import_react58.useEffect(() => {
+  const [bilgi, setBilgi] = import_react61.useState("");
+  const [secilenModel, setSecilenModel] = import_react61.useState("");
+  const [why, setWhy] = import_react61.useState(null);
+  const [shell, setShell] = import_react61.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
+  const [shells, setShells] = import_react61.useState([]);
+  const [arsiv, setArsiv] = import_react61.useState(false);
+  const [infoAcik, setInfoAcik] = import_react61.useState(false);
+  const [onay, setOnay] = import_react61.useState(null);
+  const [gezinti, setGezinti] = import_react61.useState(() => oku("sakai_gezinti", []));
+  const [paletAcik, setPaletAcik] = import_react61.useState(false);
+  const [ayarHedef, setAyarHedef] = import_react61.useState(null);
+  const [yenile, setYenile] = import_react61.useState(0);
+  const [avatar, setAvatar] = import_react61.useState(() => localStorage.getItem("sakai_avatar") ?? "");
+  const [welcome, setWelcome] = import_react61.useState(() => !localStorage.getItem("sakai_welcome_done"));
+  const [anaSoru, setAnaSoru] = import_react61.useState("");
+  const [chatTaslak, setChatTaslak] = import_react61.useState("");
+  const t = import_react61.useMemo(() => ceviri(dil), [dil]);
+  import_react61.useEffect(() => {
     yazSekmeler(sekmeler, aktifId);
   }, [sekmeler, aktifId]);
-  import_react58.useEffect(() => {
+  import_react61.useEffect(() => {
     let iptal = false;
     winApi()?.term.shells().then((l) => {
       if (!iptal)
@@ -72615,7 +73256,7 @@ function App() {
       iptal = true;
     };
   }, []);
-  import_react58.useEffect(() => {
+  import_react61.useEffect(() => {
     if (!shells.length)
       return;
     if (!shells.some((s) => s.id === shell)) {
@@ -72624,7 +73265,7 @@ function App() {
       localStorage.setItem("sakai_shell", ilk);
     }
   }, [shells, shell]);
-  import_react58.useEffect(() => {
+  import_react61.useEffect(() => {
     yaz2("sakai_olaylar", olaylar);
   }, [olaylar]);
   function olay(yazi) {
@@ -73013,7 +73654,7 @@ function App() {
   const T = useThreads(gateway, arsiv, olay);
   const threads = T.threads;
   const threadlerYukle = T.yukle;
-  import_react58.useEffect(() => {
+  import_react61.useEffect(() => {
     let iptal = false;
     async function dene() {
       const ok = await saglik(gateway);
@@ -73027,7 +73668,7 @@ function App() {
       clearInterval(z);
     };
   }, [gateway]);
-  import_react58.useEffect(() => {
+  import_react61.useEffect(() => {
     let iptal = false;
     async function yukle() {
       try {
@@ -73046,7 +73687,7 @@ function App() {
       iptal = true;
     };
   }, [gateway, yenile]);
-  import_react58.useEffect(() => {
+  import_react61.useEffect(() => {
     const a = winApi();
     const root = localStorage.getItem("sakai_klasor");
     if (!root || !a)
@@ -73056,7 +73697,16 @@ function App() {
       setKokDizin("");
     });
   }, [gateway]);
-  import_react58.useEffect(() => {
+  import_react61.useEffect(() => {
+    const ac = (e) => {
+      const tur = e.detail?.tur;
+      if (tur)
+        sekmeAc(tur);
+    };
+    window.addEventListener("sakai:open-tab", ac);
+    return () => window.removeEventListener("sakai:open-tab", ac);
+  }, []);
+  import_react61.useEffect(() => {
     const silindi = (e) => {
       const path = e.detail?.path;
       if (!path)
@@ -73097,7 +73747,7 @@ function App() {
       window.removeEventListener("sakai:file-renamed", yenidenAd);
     };
   }, []);
-  import_react58.useEffect(() => {
+  import_react61.useEffect(() => {
     if (!ai)
       return;
     let iptal = false;
@@ -73199,7 +73849,7 @@ function App() {
   }
   const etkinModel = model === "auto" || modeller.some((m) => m.ref === model) ? model : "auto";
   const ayar = { model: etkinModel, instructions: SAKAI_BILGI, isim };
-  const komutlar = import_react58.useMemo(() => {
+  const komutlar = import_react61.useMemo(() => {
     const liste = buildCommands({
       t,
       dil,
@@ -73259,6 +73909,12 @@ function App() {
       return t("tab.terminal");
     if (s.tur === "studio")
       return t("tab.studio");
+    if (s.tur === "colors")
+      return t("tab.colors");
+    if (s.tur === "builder")
+      return t("tab.builder");
+    if (s.tur === "export")
+      return t("tab.export");
     if (s.tur === "browser")
       return s.ad || (s.url ? hostOf(s.url) : "") || t("tab.browser");
     if (s.tur === "models")
@@ -73275,196 +73931,213 @@ function App() {
   }
   function sekmeIkon(s) {
     if (s.tur === "home")
-      return /* @__PURE__ */ jsx_runtime41.jsx(HomeIcon, {
+      return /* @__PURE__ */ jsx_runtime44.jsx(HomeIcon, {
         size: "xs"
       });
     if (s.tur === "chat")
-      return /* @__PURE__ */ jsx_runtime41.jsx(MessageSquareIcon, {
+      return /* @__PURE__ */ jsx_runtime44.jsx(MessageSquareIcon, {
         size: "xs"
       });
     if (s.tur === "sessions")
-      return /* @__PURE__ */ jsx_runtime41.jsx(MessageSquareIcon, {
+      return /* @__PURE__ */ jsx_runtime44.jsx(MessageSquareIcon, {
         size: "xs"
       });
     if (s.tur === "files")
-      return /* @__PURE__ */ jsx_runtime41.jsx(FolderIcon, {
+      return /* @__PURE__ */ jsx_runtime44.jsx(FolderIcon, {
         size: "xs"
       });
     if (s.tur === "editor")
-      return /* @__PURE__ */ jsx_runtime41.jsx(FileIcon, {
+      return /* @__PURE__ */ jsx_runtime44.jsx(FileIcon, {
         size: "xs"
       });
     if (s.tur === "preview")
-      return /* @__PURE__ */ jsx_runtime41.jsx(ImageIcon, {
+      return /* @__PURE__ */ jsx_runtime44.jsx(ImageIcon, {
         size: "xs"
       });
     if (s.tur === "terminal")
-      return /* @__PURE__ */ jsx_runtime41.jsx(TerminalIcon, {
+      return /* @__PURE__ */ jsx_runtime44.jsx(TerminalIcon, {
         size: "xs"
       });
-    if (s.tur === "studio")
-      return /* @__PURE__ */ jsx_runtime41.jsx(PaletteIcon, {
+    if (s.tur === "studio" || s.tur === "colors")
+      return /* @__PURE__ */ jsx_runtime44.jsx(PaletteIcon, {
+        size: "xs"
+      });
+    if (s.tur === "builder")
+      return /* @__PURE__ */ jsx_runtime44.jsx(BoxesIcon, {
+        size: "xs"
+      });
+    if (s.tur === "export")
+      return /* @__PURE__ */ jsx_runtime44.jsx(DownloadIcon, {
         size: "xs"
       });
     if (s.tur === "browser")
-      return /* @__PURE__ */ jsx_runtime41.jsx(GlobeIcon, {
+      return /* @__PURE__ */ jsx_runtime44.jsx(GlobeIcon, {
         size: "xs"
       });
     if (s.tur === "models")
-      return /* @__PURE__ */ jsx_runtime41.jsx(CpuIcon, {
+      return /* @__PURE__ */ jsx_runtime44.jsx(CpuIcon, {
         size: "xs"
       });
     if (s.tur === "api")
-      return /* @__PURE__ */ jsx_runtime41.jsx(KeyIcon, {
+      return /* @__PURE__ */ jsx_runtime44.jsx(KeyIcon, {
         size: "xs"
       });
     if (s.tur === "profile")
-      return /* @__PURE__ */ jsx_runtime41.jsx(UserIcon, {
+      return /* @__PURE__ */ jsx_runtime44.jsx(UserIcon, {
         size: "xs"
       });
     if (s.tur === "docs")
-      return /* @__PURE__ */ jsx_runtime41.jsx(BookOpenIcon, {
+      return /* @__PURE__ */ jsx_runtime44.jsx(BookOpenIcon, {
         size: "xs"
       });
     if (s.tur === "logs")
-      return /* @__PURE__ */ jsx_runtime41.jsx(HistoryIcon, {
+      return /* @__PURE__ */ jsx_runtime44.jsx(HistoryIcon, {
         size: "xs"
       });
-    return /* @__PURE__ */ jsx_runtime41.jsx(SettingsIcon, {
+    return /* @__PURE__ */ jsx_runtime44.jsx(SettingsIcon, {
       size: "xs"
     });
   }
   const ekleOgeleri = [
-    { tur: "chat", ad: t("tab.chat"), aciklama: t("home.hint.chat"), ikon: /* @__PURE__ */ jsx_runtime41.jsx(MessageSquareIcon, {
+    { tur: "chat", ad: t("tab.chat"), aciklama: t("home.hint.chat"), ikon: /* @__PURE__ */ jsx_runtime44.jsx(MessageSquareIcon, {
       size: "sm"
     }) },
-    { tur: "files", ad: t("tab.files"), aciklama: t("home.hint.files"), ikon: /* @__PURE__ */ jsx_runtime41.jsx(FolderIcon, {
+    { tur: "files", ad: t("tab.files"), aciklama: t("home.hint.files"), ikon: /* @__PURE__ */ jsx_runtime44.jsx(FolderIcon, {
       size: "sm"
     }) },
-    { tur: "terminal", ad: t("tab.terminal"), aciklama: t("home.hint.terminal"), ikon: /* @__PURE__ */ jsx_runtime41.jsx(TerminalIcon, {
+    { tur: "terminal", ad: t("tab.terminal"), aciklama: t("home.hint.terminal"), ikon: /* @__PURE__ */ jsx_runtime44.jsx(TerminalIcon, {
       size: "sm"
     }) },
-    { tur: "studio", ad: t("tab.studio"), aciklama: t("home.hint.studio"), ikon: /* @__PURE__ */ jsx_runtime41.jsx(PaletteIcon, {
+    { tur: "studio", ad: t("tab.studio"), aciklama: t("home.hint.studio"), ikon: /* @__PURE__ */ jsx_runtime44.jsx(PaletteIcon, {
       size: "sm"
     }) },
-    { tur: "browser", ad: t("tab.browser"), aciklama: t("home.hint.browser"), ikon: /* @__PURE__ */ jsx_runtime41.jsx(GlobeIcon, {
+    { tur: "colors", ad: t("tab.colors"), aciklama: t("home.hint.colors"), ikon: /* @__PURE__ */ jsx_runtime44.jsx(PaletteIcon, {
       size: "sm"
     }) },
-    { tur: "models", ad: t("tab.models"), aciklama: t("home.hint.models"), ikon: /* @__PURE__ */ jsx_runtime41.jsx(CpuIcon, {
+    { tur: "builder", ad: t("tab.builder"), aciklama: t("home.hint.builder"), ikon: /* @__PURE__ */ jsx_runtime44.jsx(BoxesIcon, {
       size: "sm"
     }) },
-    { tur: "docs", ad: t("tab.docs"), aciklama: t("home.hint.docs"), ikon: /* @__PURE__ */ jsx_runtime41.jsx(BookOpenIcon, {
+    { tur: "export", ad: t("tab.export"), aciklama: t("home.hint.export"), ikon: /* @__PURE__ */ jsx_runtime44.jsx(DownloadIcon, {
       size: "sm"
     }) },
-    { tur: "logs", ad: t("tab.logs"), aciklama: t("home.hint.logs"), ikon: /* @__PURE__ */ jsx_runtime41.jsx(HistoryIcon, {
+    { tur: "browser", ad: t("tab.browser"), aciklama: t("home.hint.browser"), ikon: /* @__PURE__ */ jsx_runtime44.jsx(GlobeIcon, {
       size: "sm"
     }) },
-    { tur: "settings", ad: t("tab.settings"), aciklama: t("home.hint.settings"), ikon: /* @__PURE__ */ jsx_runtime41.jsx(SettingsIcon, {
+    { tur: "models", ad: t("tab.models"), aciklama: t("home.hint.models"), ikon: /* @__PURE__ */ jsx_runtime44.jsx(CpuIcon, {
+      size: "sm"
+    }) },
+    { tur: "docs", ad: t("tab.docs"), aciklama: t("home.hint.docs"), ikon: /* @__PURE__ */ jsx_runtime44.jsx(BookOpenIcon, {
+      size: "sm"
+    }) },
+    { tur: "logs", ad: t("tab.logs"), aciklama: t("home.hint.logs"), ikon: /* @__PURE__ */ jsx_runtime44.jsx(HistoryIcon, {
+      size: "sm"
+    }) },
+    { tur: "settings", ad: t("tab.settings"), aciklama: t("home.hint.settings"), ikon: /* @__PURE__ */ jsx_runtime44.jsx(SettingsIcon, {
       size: "sm"
     }) }
   ];
   let ustBar = null;
   if (aktifSekme.tur === "chat") {
-    ustBar = /* @__PURE__ */ jsx_runtime41.jsxs(jsx_runtime41.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsxs(jsx_runtime44.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime41.jsx(IconButton, {
+        /* @__PURE__ */ jsx_runtime44.jsx(IconButton, {
           label: t("tab.sessions"),
           size: "sm",
           variant: "ghost",
           "aria-pressed": sekmeler.some((x) => x.tur === "sessions"),
           className: `size-7 shrink-0 ${sekmeler.some((x) => x.tur === "sessions") ? "bg-surface-2 text-text" : ""}`,
           onClick: () => sekmeAc("sessions"),
-          children: /* @__PURE__ */ jsx_runtime41.jsx(PanelLeftIcon, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(PanelLeftIcon, {
             size: "sm"
           })
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "h-4 w-px shrink-0 bg-border"
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "min-w-0 flex-1 truncate text-[12px] font-medium text-text",
           children: threads.find((x) => x.id === aktifSekme.threadId)?.title || t("cmd.newChat")
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx(IconButton, {
+        /* @__PURE__ */ jsx_runtime44.jsx(IconButton, {
           label: t("cmd.newChat"),
           size: "sm",
           variant: "ghost",
           className: "size-7 shrink-0",
           onClick: yeniSohbet,
-          children: /* @__PURE__ */ jsx_runtime41.jsx(PlusIcon, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(PlusIcon, {
             size: "sm"
           })
         })
       ]
     });
   } else if (aktifSekme.tur === "sessions") {
-    ustBar = /* @__PURE__ */ jsx_runtime41.jsxs(jsx_runtime41.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsxs(jsx_runtime44.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime41.jsx(MessageSquareIcon, {
+        /* @__PURE__ */ jsx_runtime44.jsx(MessageSquareIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "shrink-0 text-[12px] font-medium text-text",
           children: t("tab.sessions")
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "shrink-0 font-mono text-[10.5px] tabular-nums text-faint",
           children: threads.length
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "flex-1"
         })
       ]
     });
   } else if (aktifSekme.tur === "files") {
-    ustBar = /* @__PURE__ */ jsx_runtime41.jsxs(jsx_runtime41.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsxs(jsx_runtime44.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime41.jsx(FolderIcon, {
+        /* @__PURE__ */ jsx_runtime44.jsx(FolderIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "min-w-0 flex-1 truncate font-mono text-[11px] text-muted",
           children: kokDizin || t("files.chooseHint")
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx(IconButton, {
+        /* @__PURE__ */ jsx_runtime44.jsx(IconButton, {
           label: t("files.choose"),
           size: "sm",
           variant: "ghost",
           className: "size-7 shrink-0",
           onClick: () => window.dispatchEvent(new Event("sakai:files-choose")),
-          children: /* @__PURE__ */ jsx_runtime41.jsx(FolderOpenIcon, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(FolderOpenIcon, {
             size: "sm"
           })
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx(IconButton, {
+        /* @__PURE__ */ jsx_runtime44.jsx(IconButton, {
           label: t("ide.refresh"),
           size: "sm",
           variant: "ghost",
           className: "size-7 shrink-0",
           onClick: () => window.dispatchEvent(new Event("sakai:files-refresh")),
-          children: /* @__PURE__ */ jsx_runtime41.jsx(RotateCwIcon, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(RotateCwIcon, {
             size: "sm"
           })
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx(IconButton, {
+        /* @__PURE__ */ jsx_runtime44.jsx(IconButton, {
           label: t("files.new"),
           size: "sm",
           variant: "ghost",
           className: "size-7 shrink-0",
           onClick: () => window.dispatchEvent(new Event("sakai:files-new")),
-          children: /* @__PURE__ */ jsx_runtime41.jsx(PlusIcon, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(PlusIcon, {
             size: "sm"
           })
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx(IconButton, {
+        /* @__PURE__ */ jsx_runtime44.jsx(IconButton, {
           label: t("files.newFolder"),
           size: "sm",
           variant: "ghost",
           className: "size-7 shrink-0",
           onClick: () => window.dispatchEvent(new Event("sakai:files-new-folder")),
-          children: /* @__PURE__ */ jsx_runtime41.jsx(FolderPlusIcon, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(FolderPlusIcon, {
             size: "sm"
           })
         })
@@ -73473,27 +74146,27 @@ function App() {
   } else if (aktifSekme.tur === "editor") {
     const path = aktifSekme.path ?? "";
     const kirli = Boolean(kirliDosyalar[path]);
-    ustBar = /* @__PURE__ */ jsx_runtime41.jsxs(jsx_runtime41.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsxs(jsx_runtime44.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime41.jsx(FileIcon, {
+        /* @__PURE__ */ jsx_runtime44.jsx(FileIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "min-w-0 flex-1 truncate font-mono text-[11px] text-muted",
           children: path
         }),
-        /* @__PURE__ */ jsx_runtime41.jsxs(Button, {
+        /* @__PURE__ */ jsx_runtime44.jsxs(Button, {
           variant: kirli ? "secondary" : "ghost",
           size: "sm",
           className: "h-7 shrink-0 gap-1.5 text-[11px]",
           disabled: !kirli,
           onClick: () => window.dispatchEvent(new CustomEvent("sakai:editor-save", { detail: path })),
           children: [
-            /* @__PURE__ */ jsx_runtime41.jsx(SaveIcon, {
+            /* @__PURE__ */ jsx_runtime44.jsx(SaveIcon, {
               size: "xs"
             }),
-            /* @__PURE__ */ jsx_runtime41.jsx("span", {
+            /* @__PURE__ */ jsx_runtime44.jsx("span", {
               children: t("action.save")
             })
           ]
@@ -73501,20 +74174,20 @@ function App() {
       ]
     });
   } else if (aktifSekme.tur === "terminal") {
-    ustBar = /* @__PURE__ */ jsx_runtime41.jsxs(jsx_runtime41.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsxs(jsx_runtime44.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime41.jsx(TerminalIcon, {
+        /* @__PURE__ */ jsx_runtime44.jsx(TerminalIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "shrink-0 text-[12px] font-medium text-text",
           children: t("tab.terminal")
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "flex-1"
         }),
-        shells.length > 0 && /* @__PURE__ */ jsx_runtime41.jsx(Select, {
+        shells.length > 0 && /* @__PURE__ */ jsx_runtime44.jsx(Select, {
           boyut: "sm",
           value: shell,
           title: t("terminal.shell"),
@@ -73524,61 +74197,109 @@ function App() {
             localStorage.setItem("sakai_shell", e.target.value);
           },
           className: "h-7 w-auto px-2 text-[11px]",
-          children: shells.map((sh) => /* @__PURE__ */ jsx_runtime41.jsx("option", {
+          children: shells.map((sh) => /* @__PURE__ */ jsx_runtime44.jsx("option", {
             value: sh.id,
             children: sh.ad
           }, sh.id))
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx(IconButton, {
+        /* @__PURE__ */ jsx_runtime44.jsx(IconButton, {
           label: t("terminal.restart"),
           size: "sm",
           variant: "ghost",
           className: "size-7 shrink-0",
           onClick: () => window.dispatchEvent(new Event("sakai:terminal-restart")),
-          children: /* @__PURE__ */ jsx_runtime41.jsx(RotateCwIcon, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(RotateCwIcon, {
             size: "sm"
           })
         })
       ]
     });
   } else if (aktifSekme.tur === "preview") {
-    ustBar = /* @__PURE__ */ jsx_runtime41.jsxs(jsx_runtime41.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsxs(jsx_runtime44.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime41.jsx(ImageIcon, {
+        /* @__PURE__ */ jsx_runtime44.jsx(ImageIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "min-w-0 flex-1 truncate font-mono text-[11px] text-muted",
           children: aktifSekme.path ?? ""
         })
       ]
     });
+  } else if (aktifSekme.tur === "colors") {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsxs(jsx_runtime44.Fragment, {
+      children: [
+        /* @__PURE__ */ jsx_runtime44.jsx(PaletteIcon, {
+          size: "xs",
+          className: "shrink-0 text-faint"
+        }),
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
+          className: "shrink-0 text-[12px] font-medium text-text",
+          children: t("tab.colors")
+        }),
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
+          className: "flex-1"
+        })
+      ]
+    });
+  } else if (aktifSekme.tur === "builder") {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsxs(jsx_runtime44.Fragment, {
+      children: [
+        /* @__PURE__ */ jsx_runtime44.jsx(BoxesIcon, {
+          size: "xs",
+          className: "shrink-0 text-faint"
+        }),
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
+          className: "shrink-0 text-[12px] font-medium text-text",
+          children: t("tab.builder")
+        }),
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
+          className: "flex-1"
+        })
+      ]
+    });
+  } else if (aktifSekme.tur === "export") {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsxs(jsx_runtime44.Fragment, {
+      children: [
+        /* @__PURE__ */ jsx_runtime44.jsx(DownloadIcon, {
+          size: "xs",
+          className: "shrink-0 text-faint"
+        }),
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
+          className: "shrink-0 text-[12px] font-medium text-text",
+          children: t("tab.export")
+        }),
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
+          className: "flex-1"
+        })
+      ]
+    });
   } else if (aktifSekme.tur === "studio") {
-    ustBar = /* @__PURE__ */ jsx_runtime41.jsx("div", {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsx("div", {
       id: "sakai-studio-ust",
       className: "flex min-w-0 flex-1 items-center"
     });
   } else if (aktifSekme.tur === "browser") {
-    ustBar = /* @__PURE__ */ jsx_runtime41.jsx("div", {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsx("div", {
       id: "sakai-browser-ust",
       className: "flex min-w-0 flex-1 items-center"
     });
   } else if (aktifSekme.tur === "logs") {
-    ustBar = /* @__PURE__ */ jsx_runtime41.jsxs(jsx_runtime41.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsxs(jsx_runtime44.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "shrink-0 text-[12px] font-medium text-text",
           children: t("tab.logs")
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "font-mono text-[10.5px] tabular-nums text-faint",
           children: olaylar.length
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "flex-1"
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx(Segmented2, {
+        /* @__PURE__ */ jsx_runtime44.jsx(Segmented2, {
           size: "sm",
           value: logSekme,
           options: [
@@ -73587,16 +74308,16 @@ function App() {
           ],
           onChange: setLogSekme
         }),
-        logSekme === "etkinlik" && /* @__PURE__ */ jsx_runtime41.jsxs(Button, {
+        logSekme === "etkinlik" && /* @__PURE__ */ jsx_runtime44.jsxs(Button, {
           variant: "ghost",
           size: "sm",
           className: "h-7 shrink-0 gap-1.5 text-[11px] text-muted hover:text-text",
           onClick: () => setOlaylar([]),
           children: [
-            /* @__PURE__ */ jsx_runtime41.jsx(TrashIcon, {
+            /* @__PURE__ */ jsx_runtime44.jsx(TrashIcon, {
               size: "xs"
             }),
-            /* @__PURE__ */ jsx_runtime41.jsx("span", {
+            /* @__PURE__ */ jsx_runtime44.jsx("span", {
               children: t("action.clear")
             })
           ]
@@ -73604,104 +74325,104 @@ function App() {
       ]
     });
   } else if (aktifSekme.tur === "models") {
-    ustBar = /* @__PURE__ */ jsx_runtime41.jsxs(jsx_runtime41.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsxs(jsx_runtime44.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime41.jsx(CpuIcon, {
+        /* @__PURE__ */ jsx_runtime44.jsx(CpuIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "shrink-0 text-[12px] font-medium text-text",
           children: t("tab.models")
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "shrink-0 font-mono text-[10.5px] tabular-nums text-faint",
           children: modeller.length
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "flex-1"
         })
       ]
     });
   } else if (aktifSekme.tur === "api") {
-    ustBar = /* @__PURE__ */ jsx_runtime41.jsxs(jsx_runtime41.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsxs(jsx_runtime44.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime41.jsx(KeyIcon, {
+        /* @__PURE__ */ jsx_runtime44.jsx(KeyIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "shrink-0 text-[12px] font-medium text-text",
           children: t("tab.api")
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "flex-1"
         })
       ]
     });
   } else if (aktifSekme.tur === "profile") {
-    ustBar = /* @__PURE__ */ jsx_runtime41.jsxs(jsx_runtime41.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsxs(jsx_runtime44.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime41.jsx(UserIcon, {
+        /* @__PURE__ */ jsx_runtime44.jsx(UserIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "shrink-0 text-[12px] font-medium text-text",
           children: t("tab.profile")
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "flex-1"
         })
       ]
     });
   } else if (aktifSekme.tur === "docs") {
-    ustBar = /* @__PURE__ */ jsx_runtime41.jsxs(jsx_runtime41.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsxs(jsx_runtime44.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime41.jsx(BookOpenIcon, {
+        /* @__PURE__ */ jsx_runtime44.jsx(BookOpenIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "shrink-0 text-[12px] font-medium text-text",
           children: t("tab.docs")
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "flex-1"
         })
       ]
     });
   } else if (aktifSekme.tur === "settings") {
-    ustBar = /* @__PURE__ */ jsx_runtime41.jsxs(jsx_runtime41.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsxs(jsx_runtime44.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime41.jsx(SettingsIcon, {
+        /* @__PURE__ */ jsx_runtime44.jsx(SettingsIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "shrink-0 text-[12px] font-medium text-text",
           children: t("tab.settings")
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "flex-1"
         })
       ]
     });
   } else {
-    ustBar = /* @__PURE__ */ jsx_runtime41.jsxs("button", {
+    ustBar = /* @__PURE__ */ jsx_runtime44.jsxs("button", {
       type: "button",
       onClick: () => setPaletAcik(true),
       className: "mx-auto flex h-8 w-full max-w-[640px] items-center gap-2.5 rounded-lg border border-border bg-bg-2 px-3 text-[12px] text-faint transition-colors hover:border-border-strong hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
       children: [
-        /* @__PURE__ */ jsx_runtime41.jsx(SearchIcon, {
+        /* @__PURE__ */ jsx_runtime44.jsx(SearchIcon, {
           size: "sm",
           className: "shrink-0"
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "min-w-0 flex-1 truncate text-left",
           children: t("home.search")
         }),
-        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+        /* @__PURE__ */ jsx_runtime44.jsx("span", {
           className: "shrink-0 rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-faint",
           children: "Ctrl K"
         })
@@ -73713,7 +74434,7 @@ function App() {
     ["appearance", "theme.title"],
     ["advanced", "settings.advanced"]
   ];
-  const icerik = /* @__PURE__ */ jsx_runtime41.jsx(jsx_runtime41.Fragment, {
+  const icerik = /* @__PURE__ */ jsx_runtime44.jsx(jsx_runtime44.Fragment, {
     children: sekmeler.map((s) => {
       const gorunur = s.id === aktifId;
       const sinif = `min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${gorunur ? "flex" : "hidden"}`;
@@ -73729,33 +74450,33 @@ function App() {
           setAnaSoru("");
           chatTaslakla(m);
         };
-        return /* @__PURE__ */ jsx_runtime41.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime44.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime41.jsx("div", {
+          children: /* @__PURE__ */ jsx_runtime44.jsx("div", {
             className: "min-h-0 min-w-0 flex-1 overflow-y-auto",
-            children: /* @__PURE__ */ jsx_runtime41.jsxs("div", {
+            children: /* @__PURE__ */ jsx_runtime44.jsxs("div", {
               className: "mx-auto flex min-h-full w-full max-w-[1240px] items-stretch gap-10 px-8 py-9",
               children: [
-                /* @__PURE__ */ jsx_runtime41.jsxs("aside", {
+                /* @__PURE__ */ jsx_runtime44.jsxs("aside", {
                   className: "hidden w-[214px] shrink-0 flex-col gap-7 lg:flex",
                   children: [
-                    /* @__PURE__ */ jsx_runtime41.jsxs("div", {
+                    /* @__PURE__ */ jsx_runtime44.jsxs("div", {
                       className: "flex items-center gap-2.5",
                       children: [
-                        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                        /* @__PURE__ */ jsx_runtime44.jsx("span", {
                           className: "grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-surface text-text",
-                          children: /* @__PURE__ */ jsx_runtime41.jsx(LogoMark, {
+                          children: /* @__PURE__ */ jsx_runtime44.jsx(LogoMark, {
                             size: 26
                           })
                         }),
-                        /* @__PURE__ */ jsx_runtime41.jsxs("div", {
+                        /* @__PURE__ */ jsx_runtime44.jsxs("div", {
                           className: "flex min-w-0 flex-col",
                           children: [
-                            /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                            /* @__PURE__ */ jsx_runtime44.jsx("span", {
                               className: "text-[12px] font-semibold tracking-tight text-text",
                               children: APP_NAME
                             }),
-                            /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                            /* @__PURE__ */ jsx_runtime44.jsx("span", {
                               className: "truncate text-[10px] text-faint",
                               children: t("home.sub")
                             })
@@ -73763,42 +74484,42 @@ function App() {
                         })
                       ]
                     }),
-                    /* @__PURE__ */ jsx_runtime41.jsxs("div", {
+                    /* @__PURE__ */ jsx_runtime44.jsxs("div", {
                       className: "flex flex-col gap-1",
                       children: [
-                        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                        /* @__PURE__ */ jsx_runtime44.jsx("span", {
                           className: "text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
                           children: t("home.status")
                         }),
-                        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                        /* @__PURE__ */ jsx_runtime44.jsx("span", {
                           className: "font-mono text-[11px] text-muted",
                           children: acik ? t("status.connected") : t("status.offline")
                         }),
-                        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                        /* @__PURE__ */ jsx_runtime44.jsx("span", {
                           className: "truncate font-mono text-[10.5px] text-faint",
                           title: model,
                           children: model
                         })
                       ]
                     }),
-                    /* @__PURE__ */ jsx_runtime41.jsxs("nav", {
+                    /* @__PURE__ */ jsx_runtime44.jsxs("nav", {
                       className: "flex flex-col gap-0.5",
                       children: [
-                        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                        /* @__PURE__ */ jsx_runtime44.jsx("span", {
                           className: "mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
                           children: t("home.apps")
                         }),
-                        hizli.map((o) => /* @__PURE__ */ jsx_runtime41.jsxs("button", {
+                        hizli.map((o) => /* @__PURE__ */ jsx_runtime44.jsxs("button", {
                           type: "button",
                           onClick: () => sekmeAc(o.tur),
                           title: o.aciklama,
                           className: "flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-text",
                           children: [
-                            /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                            /* @__PURE__ */ jsx_runtime44.jsx("span", {
                               className: "shrink-0 text-faint",
                               children: o.ikon
                             }),
-                            /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                            /* @__PURE__ */ jsx_runtime44.jsx("span", {
                               className: "truncate",
                               children: o.ad
                             })
@@ -73808,57 +74529,57 @@ function App() {
                     })
                   ]
                 }),
-                /* @__PURE__ */ jsx_runtime41.jsxs("main", {
+                /* @__PURE__ */ jsx_runtime44.jsxs("main", {
                   className: "flex min-h-[420px] min-w-0 flex-1 flex-col items-center justify-center gap-6",
                   children: [
-                    /* @__PURE__ */ jsx_runtime41.jsxs("div", {
+                    /* @__PURE__ */ jsx_runtime44.jsxs("div", {
                       className: "flex flex-col items-center gap-2.5 text-center",
                       children: [
-                        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                        /* @__PURE__ */ jsx_runtime44.jsx("span", {
                           className: "text-text",
-                          children: /* @__PURE__ */ jsx_runtime41.jsx(LogoMark, {
+                          children: /* @__PURE__ */ jsx_runtime44.jsx(LogoMark, {
                             size: 52
                           })
                         }),
-                        /* @__PURE__ */ jsx_runtime41.jsx("h1", {
+                        /* @__PURE__ */ jsx_runtime44.jsx("h1", {
                           className: "text-[20px] font-semibold tracking-tight text-text",
                           children: selam
                         })
                       ]
                     }),
-                    /* @__PURE__ */ jsx_runtime41.jsxs("form", {
+                    /* @__PURE__ */ jsx_runtime44.jsxs("form", {
                       className: "flex w-full max-w-[480px] flex-col gap-2",
                       onSubmit: (e) => {
                         e.preventDefault();
                         gonder();
                       },
                       children: [
-                        /* @__PURE__ */ jsx_runtime41.jsxs("div", {
+                        /* @__PURE__ */ jsx_runtime44.jsxs("div", {
                           className: "flex h-11 items-center gap-2 rounded-xl border border-border bg-surface pl-3.5 pr-2 transition-colors focus-within:border-border-strong",
                           children: [
-                            /* @__PURE__ */ jsx_runtime41.jsx(Input, {
+                            /* @__PURE__ */ jsx_runtime44.jsx(Input, {
                               value: anaSoru,
                               onChange: (e) => setAnaSoru(e.target.value),
                               placeholder: t("home.prompt"),
                               "aria-label": t("home.prompt"),
                               className: "h-9 border-0 bg-transparent px-0 text-sm focus:border-transparent"
                             }),
-                            /* @__PURE__ */ jsx_runtime41.jsx(IconButton, {
+                            /* @__PURE__ */ jsx_runtime44.jsx(IconButton, {
                               type: "submit",
                               variant: "primary",
                               size: "sm",
                               label: t("home.start"),
                               disabled: !ai || !anaSoru.trim(),
                               className: "size-7 shrink-0 rounded-lg",
-                              children: /* @__PURE__ */ jsx_runtime41.jsx(ArrowUpIcon, {
+                              children: /* @__PURE__ */ jsx_runtime44.jsx(ArrowUpIcon, {
                                 size: "xs"
                               })
                             })
                           ]
                         }),
-                        /* @__PURE__ */ jsx_runtime41.jsx("div", {
+                        /* @__PURE__ */ jsx_runtime44.jsx("div", {
                           className: "flex flex-wrap items-center justify-center gap-1",
-                          children: [1, 2, 3].map((i) => /* @__PURE__ */ jsx_runtime41.jsx("button", {
+                          children: [1, 2, 3].map((i) => /* @__PURE__ */ jsx_runtime44.jsx("button", {
                             type: "button",
                             onClick: () => chatTaslakla(t(`scenario.${i}.prompt`)),
                             className: "rounded-md px-2 py-1 text-[10.5px] text-faint transition-colors hover:bg-surface-2 hover:text-muted",
@@ -73869,20 +74590,20 @@ function App() {
                     })
                   ]
                 }),
-                /* @__PURE__ */ jsx_runtime41.jsxs("aside", {
+                /* @__PURE__ */ jsx_runtime44.jsxs("aside", {
                   className: "hidden w-[248px] shrink-0 flex-col gap-6 lg:flex",
                   children: [
-                    ai && /* @__PURE__ */ jsx_runtime41.jsxs("section", {
+                    ai && /* @__PURE__ */ jsx_runtime44.jsxs("section", {
                       className: "flex flex-col gap-2",
                       children: [
-                        /* @__PURE__ */ jsx_runtime41.jsxs("div", {
+                        /* @__PURE__ */ jsx_runtime44.jsxs("div", {
                           className: "flex items-center justify-between gap-2",
                           children: [
-                            /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                            /* @__PURE__ */ jsx_runtime44.jsx("span", {
                               className: "text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
                               children: t("home.recent")
                             }),
-                            /* @__PURE__ */ jsx_runtime41.jsx("button", {
+                            /* @__PURE__ */ jsx_runtime44.jsx("button", {
                               type: "button",
                               onClick: () => sekmeAc("sessions"),
                               className: "text-[10.5px] text-faint transition-colors hover:text-text",
@@ -73890,27 +74611,27 @@ function App() {
                             })
                           ]
                         }),
-                        /* @__PURE__ */ jsx_runtime41.jsxs("div", {
+                        /* @__PURE__ */ jsx_runtime44.jsxs("div", {
                           className: "overflow-hidden rounded-xl border border-border bg-surface",
                           children: [
-                            threads.length === 0 && /* @__PURE__ */ jsx_runtime41.jsx("p", {
+                            threads.length === 0 && /* @__PURE__ */ jsx_runtime44.jsx("p", {
                               className: "px-3 py-3 text-[11px] text-faint",
                               children: t("session.empty")
                             }),
-                            threads.slice(0, 6).map((th) => /* @__PURE__ */ jsx_runtime41.jsxs("button", {
+                            threads.slice(0, 6).map((th) => /* @__PURE__ */ jsx_runtime44.jsxs("button", {
                               type: "button",
                               onClick: () => sohbetAc(th.id),
                               className: "flex w-full items-center gap-2 border-b border-border px-3 py-2 text-left transition-colors last:border-b-0 hover:bg-surface-2",
                               children: [
-                                /* @__PURE__ */ jsx_runtime41.jsx(MessageSquareIcon, {
+                                /* @__PURE__ */ jsx_runtime44.jsx(MessageSquareIcon, {
                                   size: "xs",
                                   className: "shrink-0 text-faint"
                                 }),
-                                /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                                /* @__PURE__ */ jsx_runtime44.jsx("span", {
                                   className: "min-w-0 flex-1 truncate text-[11.5px] text-muted",
                                   children: th.title || t("session.untitled")
                                 }),
-                                /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                                /* @__PURE__ */ jsx_runtime44.jsx("span", {
                                   className: "shrink-0 font-mono text-[9.5px] text-faint",
                                   children: th.count
                                 })
@@ -73920,19 +74641,19 @@ function App() {
                         })
                       ]
                     }),
-                    /* @__PURE__ */ jsx_runtime41.jsxs("section", {
+                    /* @__PURE__ */ jsx_runtime44.jsxs("section", {
                       className: "flex flex-col gap-2",
                       children: [
-                        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                        /* @__PURE__ */ jsx_runtime44.jsx("span", {
                           className: "text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
                           children: t("home.workspace")
                         }),
-                        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                        /* @__PURE__ */ jsx_runtime44.jsx("span", {
                           className: "truncate rounded-lg border border-border bg-surface px-2.5 py-2 font-mono text-[10.5px] text-muted",
                           title: kokDizin,
                           children: kokDizin || t("files.none")
                         }),
-                        /* @__PURE__ */ jsx_runtime41.jsxs("button", {
+                        /* @__PURE__ */ jsx_runtime44.jsxs("button", {
                           type: "button",
                           onClick: () => openFiles(),
                           className: "text-left text-[11px] text-muted transition-colors hover:text-text",
@@ -73951,9 +74672,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "sessions") {
-        return /* @__PURE__ */ jsx_runtime41.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime44.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime41.jsx(SessionsView, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(SessionsView, {
             threads,
             arsiv,
             onArsiv: setArsiv,
@@ -73966,11 +74687,11 @@ function App() {
         }, s.id);
       }
       if (s.tur === "chat") {
-        return /* @__PURE__ */ jsx_runtime41.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime44.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime41.jsx("div", {
+          children: /* @__PURE__ */ jsx_runtime44.jsx("div", {
             className: "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
-            children: /* @__PURE__ */ jsx_runtime41.jsx(ChatPane, {
+            children: /* @__PURE__ */ jsx_runtime44.jsx(ChatPane, {
               gateway,
               threadId: s.threadId ?? "",
               taslak: s.id === aktifId ? chatTaslak : undefined,
@@ -74000,9 +74721,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "files") {
-        return /* @__PURE__ */ jsx_runtime41.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime44.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime41.jsx(FilesTab, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(FilesTab, {
             gateway,
             t,
             onOpenFile: openPreview,
@@ -74013,9 +74734,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "preview") {
-        return /* @__PURE__ */ jsx_runtime41.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime44.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime41.jsx(PreviewTab, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(PreviewTab, {
             t,
             path: s.path ?? "",
             onEdit: openEditor,
@@ -74024,9 +74745,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "editor") {
-        return /* @__PURE__ */ jsx_runtime41.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime44.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime41.jsx(EditorTab, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(EditorTab, {
             t,
             path: s.path ?? "",
             aktif: gorunur,
@@ -74044,19 +74765,43 @@ function App() {
         }, s.id);
       }
       if (s.tur === "terminal") {
-        return /* @__PURE__ */ jsx_runtime41.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime44.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime41.jsx(TerminalTab, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(TerminalTab, {
             t,
             shell,
             aktif: gorunur
           })
         }, s.id);
       }
-      if (s.tur === "studio") {
-        return /* @__PURE__ */ jsx_runtime41.jsx("div", {
+      if (s.tur === "colors") {
+        return /* @__PURE__ */ jsx_runtime44.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime41.jsx(StudioView, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(ColorsTab, {
+            t
+          })
+        }, s.id);
+      }
+      if (s.tur === "builder") {
+        return /* @__PURE__ */ jsx_runtime44.jsx("div", {
+          className: sinif,
+          children: /* @__PURE__ */ jsx_runtime44.jsx(BuilderTab, {
+            t
+          })
+        }, s.id);
+      }
+      if (s.tur === "export") {
+        return /* @__PURE__ */ jsx_runtime44.jsx("div", {
+          className: sinif,
+          children: /* @__PURE__ */ jsx_runtime44.jsx(ExportTab, {
+            t
+          })
+        }, s.id);
+      }
+      if (s.tur === "studio") {
+        return /* @__PURE__ */ jsx_runtime44.jsx("div", {
+          className: sinif,
+          children: /* @__PURE__ */ jsx_runtime44.jsx(StudioView, {
             gateway,
             t,
             aktif: gorunur,
@@ -74065,9 +74810,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "browser") {
-        return /* @__PURE__ */ jsx_runtime41.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime44.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime41.jsx(BrowserView, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(BrowserView, {
             id: s.id,
             url: s.url ?? "",
             aktif: gorunur,
@@ -74081,9 +74826,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "logs") {
-        return /* @__PURE__ */ jsx_runtime41.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime44.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime41.jsx(LogsView, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(LogsView, {
             olaylar,
             bilgi,
             why,
@@ -74096,9 +74841,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "models") {
-        return /* @__PURE__ */ jsx_runtime41.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime44.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime41.jsx(ModelsTab, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(ModelsTab, {
             gateway,
             modeller,
             model,
@@ -74109,9 +74854,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "api") {
-        return /* @__PURE__ */ jsx_runtime41.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime44.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime41.jsx(ApiTab, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(ApiTab, {
             gateway,
             acik,
             t
@@ -74119,9 +74864,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "profile") {
-        return /* @__PURE__ */ jsx_runtime41.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime44.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime41.jsx(ProfileTab, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(ProfileTab, {
             name: isim,
             onName: isimAyarla,
             avatar,
@@ -74137,29 +74882,29 @@ function App() {
         }, s.id);
       }
       if (s.tur === "docs") {
-        return /* @__PURE__ */ jsx_runtime41.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime44.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime41.jsx(DocsTab, {
+          children: /* @__PURE__ */ jsx_runtime44.jsx(DocsTab, {
             dil,
             aktif: gorunur
           })
         }, s.id);
       }
-      return /* @__PURE__ */ jsx_runtime41.jsx("div", {
+      return /* @__PURE__ */ jsx_runtime44.jsx("div", {
         className: sinif,
-        children: /* @__PURE__ */ jsx_runtime41.jsxs("div", {
+        children: /* @__PURE__ */ jsx_runtime44.jsxs("div", {
           className: "flex min-h-0 min-w-0 flex-1 overflow-hidden",
           children: [
-            /* @__PURE__ */ jsx_runtime41.jsx("aside", {
+            /* @__PURE__ */ jsx_runtime44.jsx("aside", {
               className: "flex w-[200px] shrink-0 flex-col overflow-y-auto border-r border-border bg-surface",
               children: bolumler.map(([bolum, anahtar]) => {
                 const secili = ayarHedef?.bolum === bolum;
-                return /* @__PURE__ */ jsx_runtime41.jsxs("button", {
+                return /* @__PURE__ */ jsx_runtime44.jsxs("button", {
                   type: "button",
                   onClick: () => setAyarHedef({ bolum, n: Date.now() }),
                   className: `relative border-b border-border px-3 py-2.5 text-left text-[12px] transition-colors last:border-b-0 ${secili ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"}`,
                   children: [
-                    secili && /* @__PURE__ */ jsx_runtime41.jsx("span", {
+                    secili && /* @__PURE__ */ jsx_runtime44.jsx("span", {
                       className: "absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-accent"
                     }),
                     t(anahtar)
@@ -74167,9 +74912,9 @@ function App() {
                 }, bolum);
               })
             }),
-            /* @__PURE__ */ jsx_runtime41.jsx("div", {
+            /* @__PURE__ */ jsx_runtime44.jsx("div", {
               className: "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
-              children: /* @__PURE__ */ jsx_runtime41.jsx(SettingsView, {
+              children: /* @__PURE__ */ jsx_runtime44.jsx(SettingsView, {
                 gateway,
                 onGateway: kaydetAdres,
                 lang: dil,
@@ -74186,7 +74931,7 @@ function App() {
                 hedef: ayarHedef?.bolum ?? null,
                 hedefAnahtar: ayarHedef?.n ?? 0,
                 onReplayWelcome: kurulumTekrar,
-                themes: /* @__PURE__ */ jsx_runtime41.jsx(ThemesView, {
+                themes: /* @__PURE__ */ jsx_runtime44.jsx(ThemesView, {
                   temalar,
                   aktifId: aktifTema.id,
                   duzenle: true,
@@ -74209,7 +74954,7 @@ function App() {
     })
   });
   if (welcome) {
-    return /* @__PURE__ */ jsx_runtime41.jsx(WelcomeScreen, {
+    return /* @__PURE__ */ jsx_runtime44.jsx(WelcomeScreen, {
       dil,
       onDil: dilSec,
       isim,
@@ -74222,9 +74967,9 @@ function App() {
       t
     });
   }
-  return /* @__PURE__ */ jsx_runtime41.jsxs(jsx_runtime41.Fragment, {
+  return /* @__PURE__ */ jsx_runtime44.jsxs(jsx_runtime44.Fragment, {
     children: [
-      /* @__PURE__ */ jsx_runtime41.jsx(TabWorkbench, {
+      /* @__PURE__ */ jsx_runtime44.jsx(TabWorkbench, {
         t,
         sekmeler,
         aktifId,
@@ -74240,19 +74985,19 @@ function App() {
         ustBar,
         icerik
       }),
-      /* @__PURE__ */ jsx_runtime41.jsx(InfoDialog, {
+      /* @__PURE__ */ jsx_runtime44.jsx(InfoDialog, {
         open: infoAcik,
         onClose: () => setInfoAcik(false),
         gateway,
         version: SURUM,
         t
       }),
-      /* @__PURE__ */ jsx_runtime41.jsx(ConfirmDialog, {
+      /* @__PURE__ */ jsx_runtime44.jsx(ConfirmDialog, {
         onay,
         onClose: () => setOnay(null),
         t
       }),
-      /* @__PURE__ */ jsx_runtime41.jsx(Palette2, {
+      /* @__PURE__ */ jsx_runtime44.jsx(Palette2, {
         open: paletAcik,
         onClose: () => setPaletAcik(false),
         commands: komutlar,
@@ -74266,7 +75011,7 @@ if (kok) {
   const baslangic = [...HAZIR_TEMALAR, ...temalariOku(oku("sakai_temalar", []))];
   const secili = localStorage.getItem("sakai_tema") ?? "graphite";
   temaUygula(baslangic.find((x) => x.id === secili) ?? HAZIR_TEMALAR[0]);
-  import_client.createRoot(kok).render(winApi() ? /* @__PURE__ */ jsx_runtime41.jsx(App, {}) : /* @__PURE__ */ jsx_runtime41.jsx(MasaustuEkrani, {}));
+  import_client.createRoot(kok).render(winApi() ? /* @__PURE__ */ jsx_runtime44.jsx(App, {}) : /* @__PURE__ */ jsx_runtime44.jsx(MasaustuEkrani, {}));
 }
 export {
   App
