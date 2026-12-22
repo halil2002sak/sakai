@@ -42,6 +42,10 @@ contextBridge.exposeInMainWorld("sakaiWin", {
       return () => ipcRenderer.removeListener("term:exit", handler);
     },
   },
+  graphic: {
+    open: () => ipcRenderer.invoke("graphic:open"),
+    save: (yol, icerik, onAd) => ipcRenderer.invoke("graphic:save", yol, icerik, onAd),
+  },
   browser: {
     ensure: (id, url) => ipcRenderer.invoke("browser:ensure", id, url),
     navigate: (id, url) => ipcRenderer.invoke("browser:navigate", id, url),

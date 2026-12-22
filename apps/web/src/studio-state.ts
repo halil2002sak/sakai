@@ -170,3 +170,29 @@ export function studioUzakUygula(raw: unknown): StudioDoc {
 export function studioYeniId(onek = "el"): string {
   return `${onek}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
+
+export type StudioDosya = { path: string; ad: string };
+
+const DOSYA_ANAHTAR = "sakai_studio_file";
+
+export function studioDosyaAl(): StudioDosya | null {
+  try {
+    const ham = localStorage.getItem(DOSYA_ANAHTAR);
+    if (!ham) return null;
+    const j = JSON.parse(ham) as Partial<StudioDosya>;
+    if (typeof j.path === "string" && typeof j.ad === "string") return { path: j.path, ad: j.ad };
+  } catch {
+    /* */
+  }
+  return null;
+}
+
+export function studioDosyaYaz(d: StudioDosya | null): void {
+  try {
+    if (d) localStorage.setItem(DOSYA_ANAHTAR, JSON.stringify(d));
+    else localStorage.removeItem(DOSYA_ANAHTAR);
+  } catch {
+    /* */
+  }
+  window.dispatchEvent(new Event("sakai:studio-dosya"));
+}

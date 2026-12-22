@@ -1,6 +1,6 @@
 // tabs/PreviewTab.tsx - dosya onizleme: gorsel, video, ses, pdf ve metin; buradan duzenlemeye gecilir.
 import { useEffect, useState } from "react";
-import { FileIcon, ImageIcon, PencilIcon } from "monocolor/react";
+import { FileIcon, ImageIcon, PaletteIcon, PencilIcon } from "monocolor/react";
 import { Btn } from "../ui";
 import { winApi } from "../win";
 
@@ -18,7 +18,12 @@ function dosyaUrl(path: string): string {
   return `sakai-file://local/${path.split("/").map(encodeURIComponent).join("/")}`;
 }
 
-export function PreviewTab(props: { t: (k: string) => string; path: string; onEdit: (path: string) => void }) {
+export function PreviewTab(props: {
+  t: (k: string) => string;
+  path: string;
+  onEdit: (path: string) => void;
+  onStudio?: (path: string) => void;
+}) {
   const { t, path } = props;
   const uz = uzanti(path);
   const tur = RESIM.has(uz) ? "image" : VIDEO.has(uz) ? "video" : SES.has(uz) ? "audio" : uz === "pdf" ? "pdf" : "text";
@@ -63,6 +68,12 @@ export function PreviewTab(props: { t: (k: string) => string; path: string; onEd
           {tur === "image" ? <ImageIcon size="sm" /> : <FileIcon size="sm" />}
         </span>
         <span className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-muted">{path}</span>
+        {(uz === "svg" || uz === "json") && props.onStudio && (
+          <Btn variant="default" size="sm" onClick={() => props.onStudio?.(path)}>
+            <PaletteIcon size="xs" />
+            <span>{t("preview.openStudio")}</span>
+          </Btn>
+        )}
         <Btn variant="default" size="sm" onClick={() => props.onEdit(path)}>
           <PencilIcon size="xs" />
           <span>{t("preview.edit")}</span>

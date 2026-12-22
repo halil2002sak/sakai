@@ -36,6 +36,14 @@ export type WinApi = {
     onData: (cb: (id: string, data: string) => void) => () => void;
     onExit: (cb: (id: string, code: number) => void) => () => void;
   };
+  graphic?: {
+    open: () => Promise<{ path: string; ad: string; icerik: string } | { hata: string } | null>;
+    save: (
+      yol: string | undefined,
+      icerik: string,
+      onAd?: string,
+    ) => Promise<{ path: string; ad: string } | { hata: string } | null>;
+  };
   browser?: {
     ensure: (id: string, url?: string) => Promise<boolean>;
     navigate: (id: string, url: string) => Promise<boolean>;

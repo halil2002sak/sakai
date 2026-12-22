@@ -53,7 +53,8 @@ import { ChatPane } from "./chat";
 import { SessionsView } from "./sessions";
 import { LogsView } from "./logs";
 import { StudioView } from "./studio";
-import { studioUzakUygula } from "./studio-state";
+import { studioDosyaYaz, studioNormalize, studioUzakUygula, studioYaz, type StudioDoc } from "./studio-state";
+import { svgDenDoc } from "./studio-svg";
 import { ideOlayGonder } from "./ide-bus";
 import { devYakala } from "./devmode";
 import { wasmHazirla } from "./geometri4/core/wasm";
@@ -402,6 +403,31 @@ export function App() {
 
   function openStudio() {
     sekmeAc("studio");
+  }
+
+  async function openStudioFile(path: string) {
+    const a = winApi();
+    if (!a || !path) return;
+    try {
+      const icerik = await a.files.read(path);
+      const ad = path.split("/").pop() ?? path;
+      const kucuk = ad.toLowerCase();
+      let d: StudioDoc | null = null;
+      if (kucuk.endsWith(".svg")) d = await svgDenDoc(icerik, ad.replace(/\.svg$/i, ""));
+      else if (kucuk.endsWith(".json")) {
+        try {
+          d = studioNormalize(JSON.parse(icerik) as unknown);
+        } catch {
+          d = null;
+        }
+      }
+      if (!d) return;
+      studioYaz({ ...d, name: ad.replace(/\.(svg|json)$/i, "") });
+      studioDosyaYaz({ path, ad });
+      sekmeAc("studio");
+    } catch {
+      /* dosya okunamadi */
+    }
   }
 
   function openBrowser(url?: string) {
@@ -1342,7 +1368,7 @@ export function App() {
         if (s.tur === "preview") {
           return (
             <div key={s.id} className={sinif}>
-              <PreviewTab t={t} path={s.path ?? ""} onEdit={openEditor} />
+              <PreviewTab t={t} path={s.path ?? ""} onEdit={openEditor} onStudio={(p) => void openStudioFile(p)} />
             </div>
           );
         }

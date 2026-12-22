@@ -11,6 +11,7 @@ import {
   cn,
   CopyIcon,
   DownloadIcon,
+  FolderOpenIcon,
   Grid3x3Icon,
   IconButton,
   Input,
@@ -21,6 +22,7 @@ import {
   PanelRightIcon,
   PenToolIcon,
   RedoIcon,
+  SaveIcon,
   ScanIcon,
   Separator,
   SquareIcon,
@@ -36,6 +38,9 @@ import {
   STUDIO_PALET,
   studioAl,
   studioDinle,
+  studioDosyaAl,
+  studioDosyaYaz,
+  studioNormalize,
   studioUzakUygula,
   studioYaz,
   studioYeniId,
@@ -43,6 +48,8 @@ import {
   type StudioFont,
   type StudioOge,
 } from "./studio-state";
+import { svgDenDoc } from "./studio-svg";
+import { winApi } from "./win";
 import { booleanHesapla, type BooleanIslem } from "./studio-boolean";
 
 type Arac = "select" | "rect" | "ellipse" | "line" | "text" | "pen";
@@ -270,6 +277,14 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
   const [kilavuz, setKilavuz] = useState<{ x?: number; y?: number }>({});
   const panRef = useRef<{ x: number; y: number; l: number; t: number } | null>(null);
   const [ozellikAcik, setOzellikAcik] = useState(true);
+  const [dosya, setDosya] = useState(() => studioDosyaAl());
+  const [dosyaHata, setDosyaHata] = useState("");
+
+  useEffect(() => {
+    const yenile = () => setDosya(studioDosyaAl());
+    window.addEventListener("sakai:studio-dosya", yenile);
+    return () => window.removeEventListener("sakai:studio-dosya", yenile);
+  }, []);
 
   useEffect(() => {
     const yazili = (e: KeyboardEvent) => {
@@ -888,6 +903,11 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
           return;
         }
       }
+      if (mod && k === "s") {
+        e.preventDefault();
+        void dosyaKaydet();
+        return;
+      }
       if (mod && k === "z") {
         e.preventDefault();
         if (e.shiftKey) yinele();
@@ -946,6 +966,51 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     window.addEventListener("keydown", dinle);
     return () => window.removeEventListener("keydown", dinle);
   }, [geriAl, yinele, cogalt, secimSil, histKaydet, aktif]);
+
+  async function dosyaAc() {
+    const a = winApi();
+    if (!a?.graphic) return;
+    const r = await a.graphic.open().catch(() => null);
+    if (!r) return;
+    if ("hata" in r) {
+      setDosyaHata(r.hata);
+      return;
+    }
+    const kucuk = r.ad.toLowerCase();
+    try {
+      let d: StudioDoc | null = null;
+      if (kucuk.endsWith(".svg")) d = await svgDenDoc(r.icerik, r.ad.replace(/\.svg$/i, ""));
+      else if (kucuk.endsWith(".json")) d = studioNormalize(JSON.parse(r.icerik) as unknown);
+      if (!d) {
+        setDosyaHata(t("studio.unsupportedFile"));
+        return;
+      }
+      histKaydet(studioAl());
+      studioYaz({ ...d, name: r.ad.replace(/\.(svg|json)$/i, "") });
+      studioDosyaYaz({ path: r.path, ad: r.ad });
+      secimAyarla([]);
+      setDosyaHata("");
+    } catch (e) {
+      setDosyaHata((e as Error).message);
+    }
+  }
+
+  async function dosyaKaydet() {
+    const a = winApi();
+    if (!a?.graphic) return;
+    const su = studioAl();
+    const jsonMu = Boolean(dosya?.path.toLowerCase().endsWith(".json"));
+    const icerik = jsonMu ? JSON.stringify(su, null, 2) : svgMetni(su);
+    const onAd = `${(su.name || "tasarim").trim().replace(/[^\w.-]+/g, "-")}${jsonMu ? ".json" : ".svg"}`;
+    const r = await a.graphic.save(dosya?.path, icerik, onAd);
+    if (!r) return;
+    if ("hata" in r) {
+      setDosyaHata(r.hata);
+      return;
+    }
+    studioDosyaYaz({ path: r.path, ad: r.ad });
+    setDosyaHata("");
+  }
 
   function svgMetni(d: StudioDoc): string {
     const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -1083,8 +1148,21 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     value={doc.name}
     onChange={(e) => studioYaz({ ...doc, name: e.target.value })}
     aria-label={t("studio.name")}
-    className="h-7 w-40 shrink-0 border-transparent bg-transparent px-1.5 text-[11.5px] font-medium text-text hover:bg-surface-2 focus:border-border focus:bg-bg-2"
+    className="h-7 w-36 shrink-0 border-transparent bg-transparent px-1.5 text-[11.5px] font-medium text-text hover:bg-surface-2 focus:border-border focus:bg-bg-2"
   />
+  <IconButton label={t("studio.openFile")} size="sm" variant="ghost" className="size-8 shrink-0" onClick={() => void dosyaAc()}>
+    <FolderOpenIcon size="sm" />
+  </IconButton>
+  <IconButton
+    label={t("studio.saveFile")}
+    size="sm"
+    variant="ghost"
+    className="size-8 shrink-0"
+    onClick={() => void dosyaKaydet()}
+  >
+    <SaveIcon size="sm" />
+  </IconButton>
+  {dosyaHata && <span className="shrink-0 max-w-40 truncate text-[10px] text-red-3" title={dosyaHata}>{dosyaHata}</span>}
   <Separator orientation="vertical" className="mx-0.5 h-4" />
   <IconButton label={t("studio.undo")} size="sm" variant="ghost" disabled={!gecmisRef.current.length} onClick={geriAl}>
     <UndoIcon size="sm" />

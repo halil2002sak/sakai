@@ -31607,6 +31607,7 @@ var en = {
   "files.deleteFolderAsk": "Delete this folder and everything inside?",
   "files.empty": "This folder is empty.",
   "preview.edit": "Edit",
+  "preview.openStudio": "Open in Studio",
   "preview.loading": "Loading…",
   "preview.noPreview": "No preview available for this file.",
   "preview.empty": "(empty file)",
@@ -32013,6 +32014,9 @@ var en = {
   "home.ai": "AI",
   "home.workspace": "Workspace",
   "studio.name": "Design name",
+  "studio.openFile": "Open file",
+  "studio.saveFile": "Save file",
+  "studio.unsupportedFile": "Unsupported graphic file",
   "studio.tool.select": "Select",
   "studio.tool.rect": "Rectangle",
   "studio.tool.ellipse": "Ellipse",
@@ -32250,6 +32254,7 @@ var tr = {
   "files.deleteFolderAsk": "Bu klasör ve içindekiler silinsin mi?",
   "files.empty": "Bu klasör boş.",
   "preview.edit": "Düzenle",
+  "preview.openStudio": "Studio'da aç",
   "preview.loading": "Yükleniyor…",
   "preview.noPreview": "Bu dosya için önizleme yok.",
   "preview.empty": "(boş dosya)",
@@ -32656,6 +32661,9 @@ var tr = {
   "home.ai": "AI",
   "home.workspace": "Çalışma alanı",
   "studio.name": "Tasarım adı",
+  "studio.openFile": "Dosya aç",
+  "studio.saveFile": "Dosyayı kaydet",
+  "studio.unsupportedFile": "Desteklenmeyen grafik dosyası",
   "studio.tool.select": "Seç",
   "studio.tool.rect": "Dikdörtgen",
   "studio.tool.ellipse": "Elips",
@@ -52145,7 +52153,7 @@ function createDOMPurify() {
   let document2 = window2.document;
   const originalDocument = document2;
   const currentScript = originalDocument.currentScript;
-  const { HTMLTemplateElement, Node: Node2, Element: Element2, NodeFilter, DOMParser, MutationObserver: MutationObserver2, trustedTypes } = window2;
+  const { HTMLTemplateElement, Node: Node2, Element: Element2, NodeFilter, DOMParser: DOMParser2, MutationObserver: MutationObserver2, trustedTypes } = window2;
   const ElementPrototype = Element2.prototype;
   const remove = lookupGetter(ElementPrototype, "remove");
   const removeChild = lookupGetter(ElementPrototype, "removeChild");
@@ -52809,7 +52817,7 @@ function createDOMPurify() {
     const dirtyPayload = trustedTypesPolicy ? _createTrustedHTML(dirty) : dirty;
     if (NAMESPACE === HTML_NAMESPACE)
       try {
-        doc = new DOMParser().parseFromString(dirtyPayload, PARSER_MEDIA_TYPE);
+        doc = new DOMParser2().parseFromString(dirtyPayload, PARSER_MEDIA_TYPE);
       } catch (_) {}
     if (!doc || !doc.documentElement) {
       doc = implementation.createDocument(NAMESPACE, "template", null);
@@ -55102,8 +55110,29 @@ function studioUzakUygula(raw) {
 function studioYeniId(onek = "el") {
   return `${onek}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
+var DOSYA_ANAHTAR = "sakai_studio_file";
+function studioDosyaAl() {
+  try {
+    const ham = localStorage.getItem(DOSYA_ANAHTAR);
+    if (!ham)
+      return null;
+    const j = JSON.parse(ham);
+    if (typeof j.path === "string" && typeof j.ad === "string")
+      return { path: j.path, ad: j.ad };
+  } catch {}
+  return null;
+}
+function studioDosyaYaz(d) {
+  try {
+    if (d)
+      localStorage.setItem(DOSYA_ANAHTAR, JSON.stringify(d));
+    else
+      localStorage.removeItem(DOSYA_ANAHTAR);
+  } catch {}
+  window.dispatchEvent(new Event("sakai:studio-dosya"));
+}
 
-// apps/web/src/studio-boolean.ts
+// apps/web/src/studio-svg.ts
 var paperRef = null;
 async function paperAl() {
   if (paperRef)
@@ -55117,8 +55146,249 @@ async function paperAl() {
   paperRef = paper;
   return paper;
 }
+function matMul(m, n) {
+  return [
+    m[0] * n[0] + m[2] * n[1],
+    m[1] * n[0] + m[3] * n[1],
+    m[0] * n[2] + m[2] * n[3],
+    m[1] * n[2] + m[3] * n[3],
+    m[0] * n[4] + m[2] * n[5] + m[4],
+    m[1] * n[4] + m[3] * n[5] + m[5]
+  ];
+}
+function matNokta(m, x, y) {
+  return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+}
+function transformMat(metin) {
+  let m = [1, 0, 0, 1, 0, 0];
+  if (!metin)
+    return m;
+  const re = /(translate|scale|rotate|matrix)\s*\(([^)]*)\)/g;
+  let eslesme;
+  while (eslesme = re.exec(metin)) {
+    const tip = eslesme[1];
+    const sayilar = eslesme[2].split(/[\s,]+/).filter(Boolean).map(Number);
+    if (tip === "translate") {
+      m = matMul(m, [1, 0, 0, 1, sayilar[0] ?? 0, sayilar[1] ?? 0]);
+    } else if (tip === "scale") {
+      const sx = sayilar[0] ?? 1;
+      const sy = sayilar[1] ?? sx;
+      m = matMul(m, [sx, 0, 0, sy, 0, 0]);
+    } else if (tip === "rotate") {
+      const a = (sayilar[0] ?? 0) * Math.PI / 180;
+      const cx = sayilar[1] ?? 0;
+      const cy = sayilar[2] ?? 0;
+      const cos = Math.cos(a);
+      const sin = Math.sin(a);
+      m = matMul(m, [1, 0, 0, 1, cx, cy]);
+      m = matMul(m, [cos, sin, -sin, cos, 0, 0]);
+      m = matMul(m, [1, 0, 0, 1, -cx, -cy]);
+    } else if (tip === "matrix") {
+      m = matMul(m, [
+        sayilar[0] ?? 1,
+        sayilar[1] ?? 0,
+        sayilar[2] ?? 0,
+        sayilar[3] ?? 1,
+        sayilar[4] ?? 0,
+        sayilar[5] ?? 0
+      ]);
+    }
+  }
+  return m;
+}
+function stilAttr(el, ad) {
+  const direkt = el.getAttribute(ad);
+  if (direkt)
+    return direkt.trim();
+  const stil = el.getAttribute("style");
+  if (!stil)
+    return null;
+  const m = new RegExp(`(?:^|;)\\s*${ad}\\s*:\\s*([^;]+)`, "i").exec(stil);
+  return m?.[1]?.trim() ?? null;
+}
+function metinOgeleri(svgMetin, viewBox) {
+  let dom;
+  try {
+    dom = new DOMParser().parseFromString(svgMetin, "image/svg+xml");
+  } catch {
+    return [];
+  }
+  const kok = dom.documentElement;
+  if (!kok || kok.nodeName.toLowerCase() !== "svg")
+    return [];
+  const out = [];
+  function gez(el, mat) {
+    const etiket = el.nodeName.toLowerCase();
+    const yerel = matMul(mat, transformMat(el.getAttribute("transform")));
+    if (etiket === "defs" || etiket === "clippath" || etiket === "mask" || etiket === "style" || etiket === "lineargradient") {
+      return;
+    }
+    if (etiket === "text") {
+      const metin = (el.textContent ?? "").trim();
+      if (!metin)
+        return;
+      const x = (Number(el.getAttribute("x")) || 0) - viewBox.x;
+      const y = (Number(el.getAttribute("y")) || 0) - viewBox.y;
+      const boyut = Number(stilAttr(el, "font-size")) || 16;
+      const kalinlik = Number(stilAttr(el, "font-weight")) || 500;
+      const aile = (stilAttr(el, "font-family") ?? "").toLowerCase();
+      const font = /serif|georgia|times|garamond/.test(aile) ? "serif" : /mono|consolas|courier/.test(aile) ? "mono" : "sans";
+      const olcek = Math.max(0.05, Math.hypot(yerel[0], yerel[1]));
+      const aci = Math.atan2(yerel[1], yerel[0]) * 180 / Math.PI;
+      const [px, py] = matNokta(yerel, x, y);
+      const dolgu = stilAttr(el, "fill");
+      out.push({
+        id: studioYeniId("txt"),
+        type: "text",
+        x: px,
+        y: py - boyut * olcek * 0.82,
+        text: metin,
+        size: Math.max(4, Math.round(boyut * olcek * 10) / 10),
+        font,
+        weight: Math.min(900, Math.max(100, kalinlik)),
+        fill: dolgu && dolgu !== "none" ? dolgu : "var(--color-black-2)",
+        opacity: Number(stilAttr(el, "opacity") ?? "1") || 1,
+        ...Math.abs(aci) > 0.5 ? { rotation: Math.round(aci) } : {}
+      });
+      return;
+    }
+    if (el.children.length) {
+      for (const c of [...el.children])
+        gez(c, yerel);
+    }
+  }
+  const ilkMat = matMul([1, 0, 0, 1, -viewBox.x, -viewBox.y], [1, 0, 0, 1, 0, 0]);
+  for (const c of [...kok.children])
+    gez(c, ilkMat);
+  return out;
+}
+function renkCss(paper, c) {
+  if (!c || typeof c !== "object")
+    return;
+  const color = c;
+  try {
+    return color.toCSS(true);
+  } catch {
+    return;
+  }
+}
+async function svgDenDoc(svgMetin, ad) {
+  let paper;
+  try {
+    paper = await paperAl();
+  } catch {
+    return null;
+  }
+  let dom;
+  try {
+    dom = new DOMParser().parseFromString(svgMetin, "image/svg+xml");
+  } catch {
+    return null;
+  }
+  const svgEl = dom.documentElement;
+  if (!svgEl || svgEl.nodeName.toLowerCase() !== "svg")
+    return null;
+  const vb = (svgEl.getAttribute("viewBox") ?? "").split(/[\s,]+/).filter(Boolean).map(Number);
+  const vbGecerli = vb.length === 4 && vb.every((n) => Number.isFinite(n)) && vb[2] > 0 && vb[3] > 0;
+  const genAttr = parseFloat(svgEl.getAttribute("width") ?? "");
+  const yukAttr = parseFloat(svgEl.getAttribute("height") ?? "");
+  const vbX = vbGecerli ? vb[0] : 0;
+  const vbY = vbGecerli ? vb[1] : 0;
+  const hamW = vbGecerli ? vb[2] : Number.isFinite(genAttr) ? genAttr : 800;
+  const hamH = vbGecerli ? vb[3] : Number.isFinite(yukAttr) ? yukAttr : 600;
+  const width = Math.max(100, Math.min(4000, Math.round(hamW)));
+  const height = Math.max(100, Math.min(4000, Math.round(hamH)));
+  const ogeler = [];
+  try {
+    paper.project.clear();
+    const kok = paper.project.importSVG(svgMetin);
+    const kokler = Array.isArray(kok) ? kok : [kok];
+    const gez = (item, miras) => {
+      if (!item || typeof item !== "object")
+        return;
+      const it = item;
+      const fill = it.fillColor ?? miras.fill;
+      const stroke = it.strokeColor ?? miras.stroke;
+      const strokeWidth = typeof it.strokeWidth === "number" ? it.strokeWidth : miras.strokeWidth;
+      const opacity = typeof it.opacity === "number" ? it.opacity : miras.opacity;
+      if (Array.isArray(it.children) && it.children.length) {
+        for (const c of [...it.children])
+          gez(c, { fill, stroke, strokeWidth, opacity });
+        return;
+      }
+      let yol = it;
+      if (typeof it.pathData !== "string" && typeof it.toPath === "function") {
+        const donusen = it.toPath(false);
+        if (donusen)
+          yol = donusen;
+      }
+      if (typeof yol.pathData !== "string" || !yol.bounds)
+        return;
+      const b = yol.bounds;
+      if (!Number.isFinite(b.width) || !Number.isFinite(b.height))
+        return;
+      if (b.width < 0.01 && b.height < 0.01)
+        return;
+      let d = yol.pathData;
+      try {
+        const kopya = yol.clone({ insert: false });
+        if (kopya.translate)
+          kopya.translate(new paper.Point(-b.x, -b.y));
+        if (typeof kopya.pathData === "string" && kopya.pathData)
+          d = kopya.pathData;
+      } catch {}
+      const dolgu = renkCss(paper, fill) ?? "transparent";
+      const cizgi = renkCss(paper, stroke) ?? "transparent";
+      const sw = typeof strokeWidth === "number" ? strokeWidth : 0;
+      if (dolgu === "transparent" && (cizgi === "transparent" || sw <= 0))
+        return;
+      const w = Math.max(0.01, b.width);
+      const h = Math.max(0.01, b.height);
+      ogeler.push({
+        id: studioYeniId("p"),
+        type: "path",
+        x: Math.round(b.x * 100) / 100,
+        y: Math.round(b.y * 100) / 100,
+        w: Math.round(w * 100) / 100,
+        h: Math.round(h * 100) / 100,
+        bw: Math.round(w * 100) / 100,
+        bh: Math.round(h * 100) / 100,
+        d,
+        fill: dolgu,
+        stroke: cizgi,
+        strokeWidth: Math.round(sw * 100) / 100,
+        opacity: typeof opacity === "number" ? Math.max(0, Math.min(1, opacity)) : 1
+      });
+    };
+    for (const k of kokler)
+      gez(k, {});
+  } catch {}
+  ogeler.push(...metinOgeleri(svgMetin, { x: vbX, y: vbY }));
+  return {
+    name: ad,
+    width,
+    height,
+    background: "var(--color-white-2)",
+    elements: ogeler
+  };
+}
+
+// apps/web/src/studio-boolean.ts
+var paperRef2 = null;
+async function paperAl2() {
+  if (paperRef2)
+    return paperRef2;
+  const mod = await Promise.resolve().then(() => __toESM(require_paper_full(), 1));
+  const paper = mod.default ?? mod;
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  paper.setup(canvas);
+  paperRef2 = paper;
+  return paper;
+}
 async function booleanHesapla(secili, islem) {
-  const paper = await paperAl();
+  const paper = await paperAl2();
   const parcalar = [];
   for (const e of secili) {
     if (e.type === "rect") {
@@ -55431,6 +55701,13 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
   const [kilavuz, setKilavuz] = import_react28.useState({});
   const panRef = import_react28.useRef(null);
   const [ozellikAcik, setOzellikAcik] = import_react28.useState(true);
+  const [dosya, setDosya] = import_react28.useState(() => studioDosyaAl());
+  const [dosyaHata, setDosyaHata] = import_react28.useState("");
+  import_react28.useEffect(() => {
+    const yenile = () => setDosya(studioDosyaAl());
+    window.addEventListener("sakai:studio-dosya", yenile);
+    return () => window.removeEventListener("sakai:studio-dosya", yenile);
+  }, []);
   import_react28.useEffect(() => {
     const yazili = (e) => {
       const h = e.target;
@@ -56042,6 +56319,11 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
           return;
         }
       }
+      if (mod && k === "s") {
+        e.preventDefault();
+        dosyaKaydet();
+        return;
+      }
       if (mod && k === "z") {
         e.preventDefault();
         if (e.shiftKey)
@@ -56101,6 +56383,55 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
     window.addEventListener("keydown", dinle);
     return () => window.removeEventListener("keydown", dinle);
   }, [geriAl, yinele, cogalt, secimSil, histKaydet, aktif]);
+  async function dosyaAc() {
+    const a = winApi();
+    if (!a?.graphic)
+      return;
+    const r = await a.graphic.open().catch(() => null);
+    if (!r)
+      return;
+    if ("hata" in r) {
+      setDosyaHata(r.hata);
+      return;
+    }
+    const kucuk = r.ad.toLowerCase();
+    try {
+      let d = null;
+      if (kucuk.endsWith(".svg"))
+        d = await svgDenDoc(r.icerik, r.ad.replace(/\.svg$/i, ""));
+      else if (kucuk.endsWith(".json"))
+        d = studioNormalize(JSON.parse(r.icerik));
+      if (!d) {
+        setDosyaHata(t("studio.unsupportedFile"));
+        return;
+      }
+      histKaydet(studioAl());
+      studioYaz({ ...d, name: r.ad.replace(/\.(svg|json)$/i, "") });
+      studioDosyaYaz({ path: r.path, ad: r.ad });
+      secimAyarla([]);
+      setDosyaHata("");
+    } catch (e) {
+      setDosyaHata(e.message);
+    }
+  }
+  async function dosyaKaydet() {
+    const a = winApi();
+    if (!a?.graphic)
+      return;
+    const su = studioAl();
+    const jsonMu = Boolean(dosya?.path.toLowerCase().endsWith(".json"));
+    const icerik = jsonMu ? JSON.stringify(su, null, 2) : svgMetni(su);
+    const onAd = `${(su.name || "tasarim").trim().replace(/[^\w.-]+/g, "-")}${jsonMu ? ".json" : ".svg"}`;
+    const r = await a.graphic.save(dosya?.path, icerik, onAd);
+    if (!r)
+      return;
+    if ("hata" in r) {
+      setDosyaHata(r.hata);
+      return;
+    }
+    studioDosyaYaz({ path: r.path, ad: r.ad });
+    setDosyaHata("");
+  }
   function svgMetni(d) {
     const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const sar = (e, cx, cy, ic) => e.rotation ? `<g transform="rotate(${e.rotation} ${cx} ${cy})">${ic}</g>` : ic;
@@ -56215,7 +56546,32 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
         value: doc.name,
         onChange: (e) => studioYaz({ ...doc, name: e.target.value }),
         "aria-label": t("studio.name"),
-        className: "h-7 w-40 shrink-0 border-transparent bg-transparent px-1.5 text-[11.5px] font-medium text-text hover:bg-surface-2 focus:border-border focus:bg-bg-2"
+        className: "h-7 w-36 shrink-0 border-transparent bg-transparent px-1.5 text-[11.5px] font-medium text-text hover:bg-surface-2 focus:border-border focus:bg-bg-2"
+      }),
+      /* @__PURE__ */ jsx_runtime22.jsx(IconButton, {
+        label: t("studio.openFile"),
+        size: "sm",
+        variant: "ghost",
+        className: "size-8 shrink-0",
+        onClick: () => void dosyaAc(),
+        children: /* @__PURE__ */ jsx_runtime22.jsx(FolderOpenIcon, {
+          size: "sm"
+        })
+      }),
+      /* @__PURE__ */ jsx_runtime22.jsx(IconButton, {
+        label: t("studio.saveFile"),
+        size: "sm",
+        variant: "ghost",
+        className: "size-8 shrink-0",
+        onClick: () => void dosyaKaydet(),
+        children: /* @__PURE__ */ jsx_runtime22.jsx(SaveIcon, {
+          size: "sm"
+        })
+      }),
+      dosyaHata && /* @__PURE__ */ jsx_runtime22.jsx("span", {
+        className: "shrink-0 max-w-40 truncate text-[10px] text-red-3",
+        title: dosyaHata,
+        children: dosyaHata
       }),
       /* @__PURE__ */ jsx_runtime22.jsx(Separator, {
         orientation: "vertical",
@@ -72051,6 +72407,19 @@ function PreviewTab(props) {
             className: "min-w-0 flex-1 truncate font-mono text-[11.5px] text-muted",
             children: path
           }),
+          (uz === "svg" || uz === "json") && props.onStudio && /* @__PURE__ */ jsx_runtime40.jsxs(Btn, {
+            variant: "default",
+            size: "sm",
+            onClick: () => props.onStudio?.(path),
+            children: [
+              /* @__PURE__ */ jsx_runtime40.jsx(PaletteIcon, {
+                size: "xs"
+              }),
+              /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                children: t("preview.openStudio")
+              })
+            ]
+          }),
           /* @__PURE__ */ jsx_runtime40.jsxs(Btn, {
             variant: "default",
             size: "sm",
@@ -72456,6 +72825,31 @@ function App() {
   }
   function openStudio() {
     sekmeAc("studio");
+  }
+  async function openStudioFile(path) {
+    const a = winApi();
+    if (!a || !path)
+      return;
+    try {
+      const icerik = await a.files.read(path);
+      const ad = path.split("/").pop() ?? path;
+      const kucuk = ad.toLowerCase();
+      let d = null;
+      if (kucuk.endsWith(".svg"))
+        d = await svgDenDoc(icerik, ad.replace(/\.svg$/i, ""));
+      else if (kucuk.endsWith(".json")) {
+        try {
+          d = studioNormalize(JSON.parse(icerik));
+        } catch {
+          d = null;
+        }
+      }
+      if (!d)
+        return;
+      studioYaz({ ...d, name: ad.replace(/\.(svg|json)$/i, "") });
+      studioDosyaYaz({ path, ad });
+      sekmeAc("studio");
+    } catch {}
   }
   function openBrowser(url) {
     const temiz = (url ?? "").trim();
@@ -73624,7 +74018,8 @@ function App() {
           children: /* @__PURE__ */ jsx_runtime41.jsx(PreviewTab, {
             t,
             path: s.path ?? "",
-            onEdit: openEditor
+            onEdit: openEditor,
+            onStudio: (p) => void openStudioFile(p)
           })
         }, s.id);
       }

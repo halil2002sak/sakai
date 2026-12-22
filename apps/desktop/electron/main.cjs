@@ -997,6 +997,46 @@ function medyaTipi(dosya) {
   return m[e] ?? "application/octet-stream";
 }
 
+// --- grafik dosyalari (Studio): diyalogla ac / kaydet ---
+ipcMain.handle("graphic:open", async () => {
+  try {
+    const sonuc = await dialog.showOpenDialog(winRef, {
+      properties: ["openFile"],
+      filters: [
+        { name: "Grafik", extensions: ["svg", "json"] },
+        { name: "Tum dosyalar", extensions: ["*"] },
+      ],
+    });
+    if (sonuc.canceled || !sonuc.filePaths[0]) return null;
+    const tam = sonuc.filePaths[0];
+    const st = fs.statSync(tam);
+    if (st.size > 5_000_000) throw new Error("dosya 5 MB'tan buyuk");
+    return { path: tam, ad: path.basename(tam), icerik: fs.readFileSync(tam, "utf8") };
+  } catch (e) {
+    return { hata: e && e.message ? e.message : "acilamadi" };
+  }
+});
+
+ipcMain.handle("graphic:save", async (_e, yol, icerik, onAd) => {
+  try {
+    let hedef = typeof yol === "string" && yol.trim() ? yol : "";
+    if (hedef && !path.isAbsolute(hedef)) hedef = path.resolve(dosyaKok || APP_DIR, hedef);
+    if (!hedef) {
+      const sonuc = await dialog.showSaveDialog(winRef, {
+        defaultPath: path.join(APP_DIR, onAd || "tasarim.svg"),
+        filters: [{ name: "SVG", extensions: ["svg"] }],
+      });
+      if (sonuc.canceled || !sonuc.filePath) return null;
+      hedef = sonuc.filePath;
+    }
+    fs.mkdirSync(path.dirname(hedef), { recursive: true });
+    fs.writeFileSync(hedef, String(icerik ?? ""), "utf8");
+    return { path: hedef, ad: path.basename(hedef) };
+  } catch (e) {
+    return { hata: e && e.message ? e.message : "kaydedilemedi" };
+  }
+});
+
 ipcMain.on("term:create", (_event, id, cols, rows, shell, cwd) =>
   terminalBaslat(String(id), cols, rows, shell, cwd),
 );
