@@ -21,6 +21,7 @@ export function TabWorkbench(props: {
   sekmeBaslik: (s: Sekme) => string;
   ustBar: ReactNode;
   ustBarGizle?: boolean;
+  ray?: ReactNode;
   icerik: ReactNode;
   durum?: ReactNode;
   durumKontrol?: boolean;
@@ -57,7 +58,9 @@ export function TabWorkbench(props: {
   const menuTek = props.sekmeler.length <= 1;
 
   return (
-    <div className="flex h-screen w-screen cursor-default flex-col overflow-hidden bg-bg text-text">
+    <div className="flex h-screen w-screen cursor-default overflow-hidden bg-bg text-text">
+      {props.ray}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       {/* sekme seridi + pencere kontrolleri */}
       <header className="relative flex h-10 shrink-0 items-center gap-2 bg-bg pl-2 pr-1 [-webkit-app-region:drag]">
         <button
@@ -210,6 +213,7 @@ export function TabWorkbench(props: {
           </button>
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -71,6 +71,7 @@ import { useThreads } from "./shell/useThreads";
 import { useAyarlar } from "./shell/useAyarlar";
 import { Segmented } from "./ui";
 import { TabWorkbench } from "./shell/TabWorkbench";
+import { AppRail, type RayOge } from "./shell/AppRail";
 import { IcSekmeCubugu } from "./shell/IcSekmeCubugu";
 import { okuSekmeler, sekmeleriGrupla, yazSekmeler, yeniSekmeId, TEKIL_TURLER, type Sekme, type SekmeTuru } from "./tabs";
 import { FilesTab } from "./tabs/FilesTab";
@@ -2303,6 +2304,103 @@ export function App() {
     );
   }
 
+  const rayUst: RayOge[] = [
+    {
+      id: "home",
+      etiket: t("tab.home"),
+      ikon: <HomeIcon size="sm" />,
+      aktif: aktifSekme.tur === "home",
+      onClick: () => sekmeAc("home"),
+    },
+    {
+      id: "chat",
+      etiket: t("tab.chat"),
+      ikon: <MessageSquareIcon size="sm" />,
+      aktif: aktifSekme.tur === "chat",
+      onClick: () => openChat(),
+    },
+    {
+      id: "files",
+      etiket: t("tab.files"),
+      ikon: <FolderIcon size="sm" />,
+      aktif: aktifSekme.tur === "files",
+      onClick: () => openFiles(),
+    },
+    {
+      id: "editor",
+      etiket: t("tab.editor"),
+      ikon: <FileIcon size="sm" />,
+      aktif: aktifSekme.tur === "editor",
+      onClick: () => sekmeAc("editor"),
+    },
+    {
+      id: "preview",
+      etiket: t("tab.preview"),
+      ikon: <ImageIcon size="sm" />,
+      aktif: aktifSekme.tur === "preview",
+      onClick: () => sekmeAc("preview"),
+    },
+    {
+      id: "terminal",
+      etiket: t("tab.terminal"),
+      ikon: <TerminalIcon size="sm" />,
+      aktif: aktifSekme.tur === "terminal",
+      onClick: () => openTerminal(),
+    },
+    {
+      id: "studio",
+      etiket: t("tab.studio"),
+      ikon: <PaletteIcon size="sm" />,
+      aktif: aktifSekme.tur === "studio",
+      onClick: () => openStudio(),
+    },
+    {
+      id: "browser",
+      etiket: t("tab.browser"),
+      ikon: <GlobeIcon size="sm" />,
+      aktif: aktifSekme.tur === "browser",
+      onClick: () => openBrowser(),
+    },
+    {
+      id: "docs",
+      etiket: t("tab.docs"),
+      ikon: <BookOpenIcon size="sm" />,
+      aktif: aktifSekme.tur === "docs",
+      onClick: () => sekmeAc("docs"),
+    },
+    {
+      id: "models",
+      etiket: t("tab.models"),
+      ikon: <CpuIcon size="sm" />,
+      aktif: aktifSekme.tur === "models",
+      onClick: () => openModels(),
+    },
+    {
+      id: "logs",
+      etiket: t("tab.logs"),
+      ikon: <HistoryIcon size="sm" />,
+      aktif: aktifSekme.tur === "logs",
+      onClick: () => openLogs(),
+    },
+  ];
+
+  const rayAlt: RayOge[] = [
+    {
+      id: "profile",
+      etiket: t("tab.profile"),
+      ikon: <UserIcon size="sm" />,
+      aktif: aktifSekme.tur === "profile",
+      onClick: () => sekmeAc("profile"),
+    },
+    {
+      id: "settings",
+      etiket: t("tab.settings"),
+      ikon: <SettingsIcon size="sm" />,
+      aktif: aktifSekme.tur === "settings",
+      onClick: () => openSettings("general"),
+    },
+  ];
+
   const durumKontrol = aktifSekme.tur === "browser" && tarayiciSekmeler.length > 0;
 
   return (
@@ -2322,6 +2420,7 @@ export function App() {
         sekmeBaslik={sekmeBaslik}
         ustBar={ustBar}
         ustBarGizle={aktifSekme.tur === "group"}
+        ray={<AppRail ust={rayUst} alt={rayAlt} etiket={t("rail.apps")} />}
         icerik={icerik}
         durum={durumKontrol ? <div id="sakai-durum-cubugu" className="flex min-w-0 flex-1 items-center" /> : undefined}
         durumKontrol={durumKontrol}
