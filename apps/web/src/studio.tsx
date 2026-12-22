@@ -1147,7 +1147,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
       {d.ikon}
     </IconButton>
   ))}
-  <Separator orientation="vertical" className="mx-0.5 h-4" />
+  <Separator orientation="vertical" className="mx-0.5 h-4 self-center" />
   <Input
     value={doc.name}
     onChange={(e) => studioYaz({ ...doc, name: e.target.value })}
@@ -1167,14 +1167,14 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     <SaveIcon size="sm" />
   </IconButton>
   {dosyaHata && <span className="shrink-0 max-w-40 truncate text-[10px] text-red-3" title={dosyaHata}>{dosyaHata}</span>}
-  <Separator orientation="vertical" className="mx-0.5 h-4" />
+  <Separator orientation="vertical" className="mx-0.5 h-4 self-center" />
   <IconButton label={t("studio.undo")} size="sm" variant="ghost" disabled={!gecmisRef.current.length} onClick={geriAl}>
     <UndoIcon size="sm" />
   </IconButton>
   <IconButton label={t("studio.redo")} size="sm" variant="ghost" disabled={!ileriRef.current.length} onClick={yinele}>
     <RedoIcon size="sm" />
   </IconButton>
-  <Separator orientation="vertical" className="mx-0.5 h-4" />
+  <Separator orientation="vertical" className="mx-0.5 h-4 self-center" />
   {secili ? (
     <>
       <IconButton label={t("studio.duplicate")} size="sm" variant="ghost" onClick={cogalt}>
@@ -1195,7 +1195,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
       >
         <TrashIcon size="sm" />
       </IconButton>
-      <Separator orientation="vertical" className="mx-0.5 h-4" />
+      <Separator orientation="vertical" className="mx-0.5 h-4 self-center" />
     </>
   ) : null}
   <span className="flex-1" />
@@ -1231,7 +1231,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
       <path d="M6 3v8a6 6 0 0 0 12 0V3h-4v8a2 2 0 0 1-4 0V3H6z" />
     </svg>
   </IconButton>
-  <Separator orientation="vertical" className="mx-0.5 h-4" />
+  <Separator orientation="vertical" className="mx-0.5 h-4 self-center" />
   <IconButton
     label={t("studio.layers")}
     size="sm"
@@ -1252,7 +1252,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
   >
     <PanelRightIcon size="sm" />
   </IconButton>
-  <Separator orientation="vertical" className="mx-0.5 h-4" />
+  <Separator orientation="vertical" className="mx-0.5 h-4 self-center" />
   <Button variant="ghost" size="sm" className="h-6 shrink-0 gap-1 px-2 text-[11px] text-muted hover:text-text" onClick={exportSvg}>
     <DownloadIcon size="sm" />
     <span>SVG</span>

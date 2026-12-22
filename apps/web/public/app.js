@@ -56549,7 +56549,7 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
       }, d.a)),
       /* @__PURE__ */ jsx_runtime22.jsx(Separator, {
         orientation: "vertical",
-        className: "mx-0.5 h-4"
+        className: "mx-0.5 h-4 self-center"
       }),
       /* @__PURE__ */ jsx_runtime22.jsx(Input, {
         value: doc.name,
@@ -56584,7 +56584,7 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
       }),
       /* @__PURE__ */ jsx_runtime22.jsx(Separator, {
         orientation: "vertical",
-        className: "mx-0.5 h-4"
+        className: "mx-0.5 h-4 self-center"
       }),
       /* @__PURE__ */ jsx_runtime22.jsx(IconButton, {
         label: t("studio.undo"),
@@ -56608,7 +56608,7 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
       }),
       /* @__PURE__ */ jsx_runtime22.jsx(Separator, {
         orientation: "vertical",
-        className: "mx-0.5 h-4"
+        className: "mx-0.5 h-4 self-center"
       }),
       secili ? /* @__PURE__ */ jsx_runtime22.jsxs(jsx_runtime22.Fragment, {
         children: [
@@ -56651,7 +56651,7 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
           }),
           /* @__PURE__ */ jsx_runtime22.jsx(Separator, {
             orientation: "vertical",
-            className: "mx-0.5 h-4"
+            className: "mx-0.5 h-4 self-center"
           })
         ]
       }) : null,
@@ -56703,7 +56703,7 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
       }),
       /* @__PURE__ */ jsx_runtime22.jsx(Separator, {
         orientation: "vertical",
-        className: "mx-0.5 h-4"
+        className: "mx-0.5 h-4 self-center"
       }),
       /* @__PURE__ */ jsx_runtime22.jsx(IconButton, {
         label: t("studio.layers"),
@@ -56729,7 +56729,7 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }) {
       }),
       /* @__PURE__ */ jsx_runtime22.jsx(Separator, {
         orientation: "vertical",
-        className: "mx-0.5 h-4"
+        className: "mx-0.5 h-4 self-center"
       }),
       /* @__PURE__ */ jsx_runtime22.jsxs(Button, {
         variant: "ghost",
