@@ -31647,7 +31647,7 @@ var en = {
   "browser.history": "Recent",
   "browser.clearHistory": "Clear",
   "browser.noHistory": "No history yet.",
-  "browser.split": "Split (max 4)",
+  "browser.split": "Split (up to 16)",
   "browser.closePane": "Close pane",
   "browser.tabMenu.closeTab": "Close tab",
   "browser.tabMenu.closeOthers": "Close other tabs",
@@ -32325,7 +32325,7 @@ var tr = {
   "browser.history": "Son gezilenler",
   "browser.clearHistory": "Temizle",
   "browser.noHistory": "Henüz geçmiş yok.",
-  "browser.split": "Böl (en fazla 4)",
+  "browser.split": "Böl (en fazla 16)",
   "browser.closePane": "Bölmeyi kapat",
   "browser.tabMenu.closeTab": "Sekmeyi kapat",
   "browser.tabMenu.closeOthers": "Diğer sekmeleri kapat",
@@ -71317,7 +71317,7 @@ function DocsTab(props) {
                   /* @__PURE__ */ jsx_runtime39.jsx("b", {
                     children: "çalışma şablonlarıyla"
                   }),
-                  " (Kod, Araştırma, Sohbet + Dosyalar) tek sekmede 1-4 uygulamayı pane olarak yan yana kullan; paneleri ekle, sürükleyip sırala veya kapat."
+                  " (Kod, Araştırma, Sohbet + Dosyalar) tek sekmede 1-16 uygulamayı (aynı uygulamadan birden fazla pane dahil) yan yana kullan; paneleri ekle, sürükleyip sırala veya kapat."
                 ]
               }),
               /* @__PURE__ */ jsx_runtime39.jsx("li", {
@@ -71570,7 +71570,7 @@ function DocsTab(props) {
                   /* @__PURE__ */ jsx_runtime39.jsx("b", {
                     children: "workspace templates"
                   }),
-                  " on the new tab screen (Code, Research, Chat + Files) to place 1-4 apps side by side as panes in one tab; add, drag to reorder, or close panes."
+                  " on the new tab screen (Code, Research, Chat + Files) to place 1-16 apps side by side as panes in one tab (including multiple panes of the same app); add, drag to reorder, or close panes."
                 ]
               }),
               /* @__PURE__ */ jsx_runtime39.jsx("li", {
@@ -72659,6 +72659,52 @@ logs_read, sakai_info`
 // apps/web/src/tabs/GrupTab.tsx
 var import_react56 = __toESM(require_react(), 1);
 var import_react_dom5 = __toESM(require_react_dom(), 1);
+
+// apps/web/src/pane-grid.ts
+var MAKS_PANE = 16;
+var IZGARA2 = {
+  1: [1, 1],
+  2: [2, 1],
+  3: [2, 2],
+  4: [2, 2],
+  5: [3, 2],
+  6: [3, 2],
+  7: [4, 2],
+  8: [4, 2],
+  9: [3, 3],
+  10: [5, 2],
+  11: [4, 3],
+  12: [4, 3],
+  13: [5, 3],
+  14: [5, 3],
+  15: [5, 3],
+  16: [4, 4]
+};
+function paneGrid(n) {
+  const bulunan = IZGARA2[n];
+  if (bulunan)
+    return { cols: bulunan[0], rows: bulunan[1] };
+  const cols = 4;
+  return { cols, rows: Math.max(1, Math.ceil(n / cols)) };
+}
+function paneGridStil(n) {
+  const { cols, rows } = paneGrid(n);
+  return {
+    gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+    gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`
+  };
+}
+function paneOzelSinif(idx, say) {
+  if (say === 3 && idx === 0)
+    return "col-start-1 row-start-1 row-span-2";
+  if (say === 3 && idx === 1)
+    return "col-start-2 row-start-1";
+  if (say === 3 && idx === 2)
+    return "col-start-2 row-start-2";
+  return "";
+}
+
+// apps/web/src/tabs/GrupTab.tsx
 var jsx_runtime40 = __toESM(require_jsx_runtime(), 1);
 var PANE_TURLERI = ["files", "editor", "terminal", "chat", "browser", "docs"];
 function grupPaneGecerliMi(tur) {
@@ -72909,7 +72955,7 @@ function GrupTab(props) {
     };
   }, [menuAcik]);
   function paneAc(tur) {
-    if (paneler.length >= 4 || paneler.some((p) => p.tur === tur)) {
+    if (paneler.length >= MAKS_PANE) {
       setMenuAcik(false);
       return;
     }
@@ -72922,9 +72968,9 @@ function GrupTab(props) {
     setPaneler((l) => l.filter((p) => p.id !== id));
   }
   function dosyaAc(path) {
-    let hedef = paneler.find((p) => p.tur === "editor");
+    let hedef = paneler.find((p) => p.id === odak && p.tur === "editor") ?? paneler.find((p) => p.tur === "editor");
     if (!hedef) {
-      if (paneler.length >= 4)
+      if (paneler.length >= MAKS_PANE)
         return;
       hedef = { id: yeniGrupPaneId(), tur: "editor" };
       setPaneler((l) => [...l, hedef]);
@@ -72948,21 +72994,12 @@ function GrupTab(props) {
       return kopya;
     });
   }
-  function paneSinif(idx, say) {
-    if (say === 3 && idx === 0)
-      return "col-start-1 row-start-1 row-span-2";
-    if (say === 3 && idx === 1)
-      return "col-start-2 row-start-1";
-    if (say === 3 && idx === 2)
-      return "col-start-2 row-start-2";
-    return "";
-  }
   const say = paneler.length;
   const grupAraclari = /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
     children: [
       /* @__PURE__ */ jsx_runtime40.jsx("span", {
         className: "min-w-0 truncate text-[10.5px] font-medium text-faint",
-        children: say === 1 ? paneEtiket(paneler[0].tur, t) : `${say}/4 ${t("grup.panes")}`
+        children: say === 1 ? paneEtiket(paneler[0].tur, t) : `${say}/${MAKS_PANE} ${t("grup.panes")}`
       }),
       /* @__PURE__ */ jsx_runtime40.jsxs("div", {
         ref: menuRef,
@@ -72971,7 +73008,7 @@ function GrupTab(props) {
           /* @__PURE__ */ jsx_runtime40.jsxs("button", {
             type: "button",
             onClick: () => setMenuAcik((v) => !v),
-            disabled: say >= 4,
+            disabled: say >= MAKS_PANE,
             title: t("grup.addPane"),
             className: "flex h-6 items-center gap-1 rounded-md px-1.5 text-[10.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40",
             children: [
@@ -72990,11 +73027,11 @@ function GrupTab(props) {
           menuAcik && /* @__PURE__ */ jsx_runtime40.jsx("div", {
             className: "absolute right-0 top-full z-50 mt-1 flex w-52 flex-col rounded-lg border border-border bg-surface p-1 text-text",
             children: PANE_TURLERI.map((tur) => {
-              const varMi = paneler.some((p) => p.tur === tur);
-              const dolu = say >= 4;
+              const adet = paneler.filter((p) => p.tur === tur).length;
+              const dolu = say >= MAKS_PANE;
               return /* @__PURE__ */ jsx_runtime40.jsxs("button", {
                 type: "button",
-                disabled: varMi || dolu,
+                disabled: dolu,
                 onClick: () => paneAc(tur),
                 className: "flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40",
                 children: [
@@ -73006,9 +73043,12 @@ function GrupTab(props) {
                     className: "min-w-0 flex-1 truncate",
                     children: paneEtiket(tur, t)
                   }),
-                  varMi && /* @__PURE__ */ jsx_runtime40.jsx(CheckIcon, {
-                    size: "xs",
-                    className: "shrink-0 text-accent"
+                  adet > 0 && /* @__PURE__ */ jsx_runtime40.jsxs("span", {
+                    className: "shrink-0 font-mono text-[10px] tabular-nums text-faint",
+                    children: [
+                      "×",
+                      adet
+                    ]
                   })
                 ]
               }, tur);
@@ -73038,7 +73078,8 @@ function GrupTab(props) {
           })
         ]
       }) : /* @__PURE__ */ jsx_runtime40.jsx("div", {
-        className: `grid min-h-0 min-w-0 flex-1 gap-px bg-border ${say >= 3 ? "grid-cols-2 grid-rows-2" : say === 2 ? "grid-cols-2 grid-rows-1" : "grid-cols-1 grid-rows-1"}`,
+        className: "grid min-h-0 min-w-0 flex-1 gap-px bg-border",
+        style: paneGridStil(say),
         children: paneler.map((pane, idx) => {
           const odakta = pane.id === odak;
           return /* @__PURE__ */ jsx_runtime40.jsxs("div", {
@@ -73054,7 +73095,7 @@ function GrupTab(props) {
                 tasi(kaynak, pane.id);
               setSurukId(null);
             },
-            className: `group/pane relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneSinif(idx, say)}`,
+            className: `group/pane relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneOzelSinif(idx, say)}`,
             children: [
               say > 1 && /* @__PURE__ */ jsx_runtime40.jsxs("div", {
                 className: "group/hot absolute right-0 top-0 z-20 size-3.5",
@@ -74293,7 +74334,7 @@ function App() {
   function tarayiciBol(tabId) {
     const guncel = tarayiciRef.current;
     const t = guncel.find((x) => x.id === tabId);
-    if (!t || t.panes.length >= 4)
+    if (!t || t.panes.length >= MAKS_PANE)
       return;
     const pane = { id: yeniTarayiciPaneId(), url: "", ad: "" };
     tarayiciYaz(guncel.map((x) => x.id === tabId ? { ...x, panes: [...x.panes, pane], aktifPaneId: pane.id } : x));
@@ -74322,7 +74363,7 @@ function App() {
     const hedef = liste.find((t) => t.id === hedefId);
     if (!kaynak || !hedef)
       return;
-    const bos = 4 - hedef.panes.length;
+    const bos = MAKS_PANE - hedef.panes.length;
     if (bos <= 0)
       return;
     const tasinacak = kaynak.panes.slice(0, bos);
@@ -74354,7 +74395,7 @@ function App() {
     const liste = tarayiciRef.current;
     const kaynak = liste.find((t) => t.id === kaynakTabId);
     const hedef = liste.find((t) => t.id === hedefTabId);
-    if (!kaynak || !hedef || hedef.panes.length >= 4)
+    if (!kaynak || !hedef || hedef.panes.length >= MAKS_PANE)
       return;
     const idx = kaynak.panes.findIndex((p) => p.id === paneId);
     if (idx < 0)
@@ -75170,7 +75211,7 @@ function App() {
         label: t("browser.split"),
         size: "sm",
         variant: "ghost",
-        disabled: !aktifBrowserTab || aktifBrowserTab.panes.length >= 4,
+        disabled: !aktifBrowserTab || aktifBrowserTab.panes.length >= MAKS_PANE,
         className: "size-7 shrink-0",
         onClick: () => tarayiciBol(aktifTarayiciId),
         children: /* @__PURE__ */ jsx_runtime43.jsx(Grid2x2Icon, {
@@ -75812,15 +75853,6 @@ function App() {
         }, s.id);
       }
       if (s.tur === "browser") {
-        const paneSinif = (idx, say) => {
-          if (say === 3 && idx === 0)
-            return "col-start-1 row-start-1 row-span-2";
-          if (say === 3 && idx === 1)
-            return "col-start-2 row-start-1";
-          if (say === 3 && idx === 2)
-            return "col-start-2 row-start-2";
-          return "";
-        };
         return /* @__PURE__ */ jsx_runtime43.jsx("div", {
           className: sinif,
           children: tarayiciSekmeler.length === 0 ? /* @__PURE__ */ jsx_runtime43.jsxs("div", {
@@ -75855,12 +75887,13 @@ function App() {
             return /* @__PURE__ */ jsx_runtime43.jsx("div", {
               className: `min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${tb.id === aktifTarayiciId ? "flex" : "hidden"}`,
               children: /* @__PURE__ */ jsx_runtime43.jsx("div", {
-                className: `grid min-h-0 min-w-0 flex-1 gap-px bg-border ${say >= 3 ? "grid-cols-2 grid-rows-2" : say === 2 ? "grid-cols-2 grid-rows-1" : "grid-cols-1 grid-rows-1"}`,
+                className: "grid min-h-0 min-w-0 flex-1 gap-px bg-border",
+                style: paneGridStil(say),
                 children: tb.panes.map((pane, idx) => {
                   const odak = tb.id === aktifTarayiciId && pane.id === (tb.aktifPaneId ?? tb.panes[0]?.id);
                   const paneAd = pane.ad || (pane.url ? hostOf(pane.url) : t("tab.newBrowser"));
                   return /* @__PURE__ */ jsx_runtime43.jsxs("div", {
-                    className: `flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneSinif(idx, say)}`,
+                    className: `flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneOzelSinif(idx, say)}`,
                     children: [
                       say > 1 && /* @__PURE__ */ jsx_runtime43.jsxs("div", {
                         draggable: true,
@@ -76134,7 +76167,7 @@ function App() {
           style: { left: sol, top: ust },
           children: m.tip === "tab" ? /* @__PURE__ */ jsx_runtime43.jsxs(jsx_runtime43.Fragment, {
             children: [
-              oge(t("browser.split"), () => tarayiciBol(tb.id), tb.panes.length >= 4),
+              oge(t("browser.split"), () => tarayiciBol(tb.id), tb.panes.length >= MAKS_PANE),
               oge(t("browser.tabMenu.closeTab"), () => tarayiciKapat(tb.id)),
               oge(t("browser.tabMenu.closeOthers"), () => tarayiciDigerSekmeleriKapat(tb.id), tarayiciSekmeler.length <= 1)
             ]

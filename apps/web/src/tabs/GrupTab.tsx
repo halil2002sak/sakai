@@ -1,9 +1,8 @@
-// tabs/GrupTab.tsx - calisma grubu: bir dis sekme icinde 1-4 uygulama panesi (lego mantigi).
+// tabs/GrupTab.tsx - calisma grubu: bir dis sekme icinde 1-16 uygulama panesi (lego mantigi).
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   BookOpenIcon,
-  CheckIcon,
   ChevronDownIcon,
   FileIcon,
   FolderIcon,
@@ -24,6 +23,7 @@ import { TerminalTab } from "./TerminalTab";
 import { DocsTab } from "./DocsTab";
 import { BrowserView } from "../browser";
 import { IcSekmeCubugu } from "../shell/IcSekmeCubugu";
+import { MAKS_PANE, paneGridStil, paneOzelSinif } from "../pane-grid";
 
 export type GrupPaneTuru = "files" | "editor" | "terminal" | "chat" | "browser" | "docs";
 export type GrupPane = { id: string; tur: GrupPaneTuru };
@@ -304,7 +304,7 @@ export function GrupTab(props: {
   }, [menuAcik]);
 
   function paneAc(tur: GrupPaneTuru) {
-    if (paneler.length >= 4 || paneler.some((p) => p.tur === tur)) {
+    if (paneler.length >= MAKS_PANE) {
       setMenuAcik(false);
       return;
     }
@@ -319,9 +319,10 @@ export function GrupTab(props: {
   }
 
   function dosyaAc(path: string) {
-    let hedef = paneler.find((p) => p.tur === "editor");
+    let hedef =
+      paneler.find((p) => p.id === odak && p.tur === "editor") ?? paneler.find((p) => p.tur === "editor");
     if (!hedef) {
-      if (paneler.length >= 4) return;
+      if (paneler.length >= MAKS_PANE) return;
       hedef = { id: yeniGrupPaneId(), tur: "editor" };
       setPaneler((l) => [...l, hedef!]);
     }
@@ -343,25 +344,18 @@ export function GrupTab(props: {
     });
   }
 
-  function paneSinif(idx: number, say: number) {
-    if (say === 3 && idx === 0) return "col-start-1 row-start-1 row-span-2";
-    if (say === 3 && idx === 1) return "col-start-2 row-start-1";
-    if (say === 3 && idx === 2) return "col-start-2 row-start-2";
-    return "";
-  }
-
   const say = paneler.length;
 
   const grupAraclari = (
     <>
       <span className="min-w-0 truncate text-[10.5px] font-medium text-faint">
-        {say === 1 ? paneEtiket(paneler[0]!.tur, t) : `${say}/4 ${t("grup.panes")}`}
+        {say === 1 ? paneEtiket(paneler[0]!.tur, t) : `${say}/${MAKS_PANE} ${t("grup.panes")}`}
       </span>
       <div ref={menuRef} className="relative">
         <button
           type="button"
           onClick={() => setMenuAcik((v) => !v)}
-          disabled={say >= 4}
+          disabled={say >= MAKS_PANE}
           title={t("grup.addPane")}
           className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[10.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
         >
@@ -372,19 +366,19 @@ export function GrupTab(props: {
         {menuAcik && (
           <div className="absolute right-0 top-full z-50 mt-1 flex w-52 flex-col rounded-lg border border-border bg-surface p-1 text-text">
             {PANE_TURLERI.map((tur) => {
-              const varMi = paneler.some((p) => p.tur === tur);
-              const dolu = say >= 4;
+              const adet = paneler.filter((p) => p.tur === tur).length;
+              const dolu = say >= MAKS_PANE;
               return (
                 <button
                   key={tur}
                   type="button"
-                  disabled={varMi || dolu}
+                  disabled={dolu}
                   onClick={() => paneAc(tur)}
                   className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
                 >
                   <span className="shrink-0 text-faint">{paneIkon(tur)}</span>
                   <span className="min-w-0 flex-1 truncate">{paneEtiket(tur, t)}</span>
-                  {varMi && <CheckIcon size="xs" className="shrink-0 text-accent" />}
+                  {adet > 0 && <span className="shrink-0 font-mono text-[10px] tabular-nums text-faint">×{adet}</span>}
                 </button>
               );
             })}
@@ -408,11 +402,7 @@ export function GrupTab(props: {
           <p className="max-w-[320px] text-[12px] leading-relaxed text-muted">{t("grup.empty")}</p>
         </div>
       ) : (
-        <div
-          className={`grid min-h-0 min-w-0 flex-1 gap-px bg-border ${
-            say >= 3 ? "grid-cols-2 grid-rows-2" : say === 2 ? "grid-cols-2 grid-rows-1" : "grid-cols-1 grid-rows-1"
-          }`}
-        >
+        <div className="grid min-h-0 min-w-0 flex-1 gap-px bg-border" style={paneGridStil(say)}>
           {paneler.map((pane, idx) => {
             const odakta = pane.id === odak;
             return (
@@ -428,7 +418,7 @@ export function GrupTab(props: {
                   if (kaynak) tasi(kaynak, pane.id);
                   setSurukId(null);
                 }}
-                className={`group/pane relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneSinif(idx, say)}`}
+                className={`group/pane relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneOzelSinif(idx, say)}`}
               >
                 {say > 1 && (
                   <div className="group/hot absolute right-0 top-0 z-20 size-3.5">

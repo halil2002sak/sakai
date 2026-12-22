@@ -36,7 +36,7 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
                   </p>
                   <ul className="list-disc space-y-1 pl-5 text-muted">
                     <li>Üstteki <b>+</b> ile yeni sekme aç; sekmeleri sürükleyip sırala, orta tık veya sağ tık ile kapat.</li>
-                    <li>Yeni sekme ekranındaki <b>çalışma şablonlarıyla</b> (Kod, Araştırma, Sohbet + Dosyalar) tek sekmede 1-4 uygulamayı pane olarak yan yana kullan; paneleri ekle, sürükleyip sırala veya kapat.</li>
+                    <li>Yeni sekme ekranındaki <b>çalışma şablonlarıyla</b> (Kod, Araştırma, Sohbet + Dosyalar) tek sekmede 1-16 uygulamayı (aynı uygulamadan birden fazla pane dahil) yan yana kullan; paneleri ekle, sürükleyip sırala veya kapat.</li>
                     <li>Aynı tür sekmeler otomatik olarak bir arada durur.</li>
                     <li>Tüm veriler uygulamanın yanındaki <code>.sakai</code> klasöründe tutulur.</li>
                     <li>Dil, Ayarlar → Genel'den değiştirilir (Türkçe / English).</li>
@@ -162,7 +162,7 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
                   </p>
                   <ul className="list-disc space-y-1 pl-5 text-muted">
                     <li>Use the top <b>+</b> to open a new tab; drag tabs to reorder, middle-click or right-click to close.</li>
-                    <li>Use the <b>workspace templates</b> on the new tab screen (Code, Research, Chat + Files) to place 1-4 apps side by side as panes in one tab; add, drag to reorder, or close panes.</li>
+                    <li>Use the <b>workspace templates</b> on the new tab screen (Code, Research, Chat + Files) to place 1-16 apps side by side as panes in one tab (including multiple panes of the same app); add, drag to reorder, or close panes.</li>
                     <li>Tabs of the same kind are grouped automatically.</li>
                     <li>All data lives in the <code>.sakai</code> folder next to the app.</li>
                     <li>Language is changed in Settings → General (Türkçe / English).</li>

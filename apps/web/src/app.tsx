@@ -84,6 +84,7 @@ import { GrupTab, yeniGrupPaneId } from "./tabs/GrupTab";
 import { WelcomeScreen } from "./welcome";
 import { PreviewTab } from "./tabs/PreviewTab";
 import type { Panel, PanelKind } from "./canvas-state";
+import { MAKS_PANE, paneGridStil, paneOzelSinif } from "./pane-grid";
 
 const SURUM = "v1.0";
 
@@ -771,7 +772,7 @@ export function App() {
   function tarayiciBol(tabId: string) {
     const guncel = tarayiciRef.current;
     const t = guncel.find((x) => x.id === tabId);
-    if (!t || t.panes.length >= 4) return;
+    if (!t || t.panes.length >= MAKS_PANE) return;
     const pane: TarayiciPane = { id: yeniTarayiciPaneId(), url: "", ad: "" };
     tarayiciYaz(guncel.map((x) => (x.id === tabId ? { ...x, panes: [...x.panes, pane], aktifPaneId: pane.id } : x)));
   }
@@ -798,7 +799,7 @@ export function App() {
     const kaynak = liste.find((t) => t.id === kaynakId);
     const hedef = liste.find((t) => t.id === hedefId);
     if (!kaynak || !hedef) return;
-    const bos = 4 - hedef.panes.length;
+    const bos = MAKS_PANE - hedef.panes.length;
     if (bos <= 0) return;
     const tasinacak = kaynak.panes.slice(0, bos);
     const kalan = kaynak.panes.slice(bos);
@@ -830,7 +831,7 @@ export function App() {
     const liste = tarayiciRef.current;
     const kaynak = liste.find((t) => t.id === kaynakTabId);
     const hedef = liste.find((t) => t.id === hedefTabId);
-    if (!kaynak || !hedef || hedef.panes.length >= 4) return;
+    if (!kaynak || !hedef || hedef.panes.length >= MAKS_PANE) return;
     const idx = kaynak.panes.findIndex((p) => p.id === paneId);
     if (idx < 0) return;
     const pane = kaynak.panes[idx]!;
@@ -1559,7 +1560,7 @@ export function App() {
             label={t("browser.split")}
             size="sm"
             variant="ghost"
-            disabled={!aktifBrowserTab || aktifBrowserTab.panes.length >= 4}
+            disabled={!aktifBrowserTab || aktifBrowserTab.panes.length >= MAKS_PANE}
             className="size-7 shrink-0"
             onClick={() => tarayiciBol(aktifTarayiciId)}
           >
@@ -2047,12 +2048,6 @@ export function App() {
           );
         }
         if (s.tur === "browser") {
-          const paneSinif = (idx: number, say: number) => {
-            if (say === 3 && idx === 0) return "col-start-1 row-start-1 row-span-2";
-            if (say === 3 && idx === 1) return "col-start-2 row-start-1";
-            if (say === 3 && idx === 2) return "col-start-2 row-start-2";
-            return "";
-          };
           return (
             <div key={s.id} className={sinif}>
               {tarayiciSekmeler.length === 0 ? (
@@ -2073,18 +2068,14 @@ export function App() {
                       key={tb.id}
                       className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${tb.id === aktifTarayiciId ? "flex" : "hidden"}`}
                     >
-                      <div
-                        className={`grid min-h-0 min-w-0 flex-1 gap-px bg-border ${
-                          say >= 3 ? "grid-cols-2 grid-rows-2" : say === 2 ? "grid-cols-2 grid-rows-1" : "grid-cols-1 grid-rows-1"
-                        }`}
-                      >
+                      <div className="grid min-h-0 min-w-0 flex-1 gap-px bg-border" style={paneGridStil(say)}>
                         {tb.panes.map((pane, idx) => {
                           const odak = tb.id === aktifTarayiciId && pane.id === (tb.aktifPaneId ?? tb.panes[0]?.id);
                           const paneAd = pane.ad || (pane.url ? hostOf(pane.url) : t("tab.newBrowser"));
                           return (
                             <div
                               key={pane.id}
-                              className={`flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneSinif(idx, say)}`}
+                              className={`flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneOzelSinif(idx, say)}`}
                             >
                               {say > 1 && (
                                 <div
@@ -2367,7 +2358,7 @@ export function App() {
             {m.tip === "tab"
               ? (
                   <>
-                    {oge(t("browser.split"), () => tarayiciBol(tb.id), tb.panes.length >= 4)}
+                    {oge(t("browser.split"), () => tarayiciBol(tb.id), tb.panes.length >= MAKS_PANE)}
                     {oge(t("browser.tabMenu.closeTab"), () => tarayiciKapat(tb.id))}
                     {oge(t("browser.tabMenu.closeOthers"), () => tarayiciDigerSekmeleriKapat(tb.id), tarayiciSekmeler.length <= 1)}
                   </>
