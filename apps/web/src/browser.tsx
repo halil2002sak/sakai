@@ -1,5 +1,5 @@
 // browser.tsx - gomulu tarayici: Electron'da WebContentsView (native view), tarayicida iframe yedegi.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowLeftIcon,
@@ -238,8 +238,9 @@ export function BrowserView(props: {
   }, [wc, id, props.url]);
 
   // native view konumu + gorunurluk (ResizeObserver ile pencere/duzen degisimlerini izler)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!wc) return;
+    if (props.aktif === false || !props.url) wc.visible(id, false);
     const gonder = () => {
       if (props.aktif === false || !props.url) {
         wc.visible(id, false);

@@ -1,5 +1,5 @@
 // tabs/GrupTab.tsx - calisma grubu: bir dis sekme icinde 1-16 uygulama panesi (lego mantigi).
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   BookOpenIcon,
@@ -418,7 +418,7 @@ export function GrupTab(props: {
   const [browserIstek, setBrowserIstek] = useState<{ paneId: string; url: string; n: number } | null>(null);
   const [ustHedef, setUstHedef] = useState<HTMLElement | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setUstHedef(props.aktif ? document.getElementById("sakai-sekme-ekstra") : null);
   }, [props.aktif]);
 

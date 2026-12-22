@@ -48417,9 +48417,11 @@ function BrowserView(props) {
       iptal = true;
     };
   }, [wc, id, props.url]);
-  import_react17.useEffect(() => {
+  import_react17.useLayoutEffect(() => {
     if (!wc)
       return;
+    if (props.aktif === false || !props.url)
+      wc.visible(id, false);
     const gonder = () => {
       if (props.aktif === false || !props.url) {
         wc.visible(id, false);
@@ -73964,7 +73966,7 @@ function GrupTab(props) {
   const [surukId, setSurukId] = import_react57.useState(null);
   const [browserIstek, setBrowserIstek] = import_react57.useState(null);
   const [ustHedef, setUstHedef] = import_react57.useState(null);
-  import_react57.useEffect(() => {
+  import_react57.useLayoutEffect(() => {
     setUstHedef(props.aktif ? document.getElementById("sakai-sekme-ekstra") : null);
   }, [props.aktif]);
   import_react57.useEffect(() => {
