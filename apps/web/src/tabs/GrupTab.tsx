@@ -1,5 +1,6 @@
 // tabs/GrupTab.tsx - calisma grubu: bir dis sekme icinde 1-4 uygulama panesi (lego mantigi).
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   BookOpenIcon,
   CheckIcon,
@@ -265,7 +266,12 @@ export function GrupTab(props: {
   const [menuAcik, setMenuAcik] = useState(false);
   const [editorIstek, setEditorIstek] = useState<{ path: string; n: number } | null>(null);
   const [surukId, setSurukId] = useState<string | null>(null);
+  const [ustHedef, setUstHedef] = useState<HTMLElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setUstHedef(props.aktif ? document.getElementById("sakai-grup-ust") : null);
+  }, [props.aktif]);
 
   useEffect(() => {
     props.paneleriKaydet(paneler.map((p) => ({ id: p.id, tur: p.tur })));
@@ -346,48 +352,56 @@ export function GrupTab(props: {
 
   const say = paneler.length;
 
+  const grupAraclari = (
+    <>
+      <LayoutGridIcon size="xs" className="shrink-0 text-faint" />
+      <span className="min-w-0 truncate text-[11.5px] font-medium text-muted">
+        {say === 1 ? paneEtiket(paneler[0]!.tur, t) : `${say}/4 ${t("grup.panes")}`}
+      </span>
+      <span className="flex-1" />
+      <div ref={menuRef} className="relative">
+        <button
+          type="button"
+          onClick={() => setMenuAcik((v) => !v)}
+          disabled={say >= 4}
+          className="flex h-6 items-center gap-1.5 rounded-md border border-border bg-bg-2 px-2 text-[11px] text-muted transition-colors hover:border-border-strong hover:text-text disabled:pointer-events-none disabled:opacity-40"
+        >
+          <PlusIcon size="xs" />
+          <span>{t("grup.addPane")}</span>
+          <ChevronDownIcon size="xs" className="text-faint" />
+        </button>
+        {menuAcik && (
+          <div className="absolute right-0 top-full z-50 mt-1 flex w-52 flex-col rounded-lg border border-border bg-surface p-1 text-text">
+            {PANE_TURLERI.map((tur) => {
+              const varMi = paneler.some((p) => p.tur === tur);
+              const dolu = say >= 4;
+              return (
+                <button
+                  key={tur}
+                  type="button"
+                  disabled={varMi || dolu}
+                  onClick={() => paneAc(tur)}
+                  className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
+                >
+                  <span className="shrink-0 text-faint">{paneIkon(tur)}</span>
+                  <span className="min-w-0 flex-1 truncate">{paneEtiket(tur, t)}</span>
+                  {varMi && <CheckIcon size="xs" className="shrink-0 text-accent" />}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </>
+  );
+
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
-      <div className="relative flex h-9 shrink-0 items-center gap-2 border-b border-border bg-surface px-2">
-        <LayoutGridIcon size="xs" className="shrink-0 text-faint" />
-        <span className="shrink-0 text-[11px] font-medium text-muted">
-          {say}/4 {t("grup.panes")}
-        </span>
-        <span className="flex-1" />
-        <div ref={menuRef} className="relative">
-          <button
-            type="button"
-            onClick={() => setMenuAcik((v) => !v)}
-            disabled={say >= 4}
-            className="flex h-7 items-center gap-1.5 rounded-md border border-border bg-bg-2 px-2 text-[11px] text-muted transition-colors hover:border-border-strong hover:text-text disabled:pointer-events-none disabled:opacity-40"
-          >
-            <PlusIcon size="xs" />
-            <span>{t("grup.addPane")}</span>
-            <ChevronDownIcon size="xs" className="text-faint" />
-          </button>
-          {menuAcik && (
-            <div className="absolute right-0 top-full z-50 mt-1 flex w-52 flex-col rounded-lg border border-border bg-surface p-1 text-text">
-              {PANE_TURLERI.map((tur) => {
-                const varMi = paneler.some((p) => p.tur === tur);
-                const dolu = say >= 4;
-                return (
-                  <button
-                    key={tur}
-                    type="button"
-                    disabled={varMi || dolu}
-                    onClick={() => paneAc(tur)}
-                    className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
-                  >
-                    <span className="shrink-0 text-faint">{paneIkon(tur)}</span>
-                    <span className="min-w-0 flex-1 truncate">{paneEtiket(tur, t)}</span>
-                    {varMi && <CheckIcon size="xs" className="shrink-0 text-accent" />}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
+      {ustHedef ? (
+        createPortal(grupAraclari, ustHedef)
+      ) : (
+        <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border bg-surface px-2">{grupAraclari}</div>
+      )}
 
       {say === 0 ? (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
@@ -417,35 +431,37 @@ export function GrupTab(props: {
                 }}
                 className={`flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneSinif(idx, say)}`}
               >
-                <div
-                  draggable
-                  onDragStart={(e) => {
-                    e.dataTransfer.setData("text/sakai-grup-pane", pane.id);
-                    e.dataTransfer.effectAllowed = "move";
-                    setSurukId(pane.id);
-                  }}
-                  onDragEnd={() => setSurukId(null)}
-                  onClick={() => setOdak(pane.id)}
-                  className={`flex h-7 shrink-0 cursor-grab items-center gap-1.5 border-b border-border px-2 active:cursor-grabbing ${
-                    odakta ? "bg-surface-2 text-text" : "bg-surface text-muted"
-                  }`}
-                >
-                  <span className="shrink-0 text-faint">{paneIkon(pane.tur)}</span>
-                  <span className="min-w-0 flex-1 truncate text-[11px]">{paneEtiket(pane.tur, t)}</span>
-                  {odakta && <span className="size-1.5 shrink-0 rounded-full bg-accent" />}
-                  <button
-                    type="button"
-                    title={t("grup.closePane")}
-                    aria-label={t("grup.closePane")}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      paneKapat(pane.id);
+                {say > 1 && (
+                  <div
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("text/sakai-grup-pane", pane.id);
+                      e.dataTransfer.effectAllowed = "move";
+                      setSurukId(pane.id);
                     }}
-                    className="grid size-5 shrink-0 place-items-center rounded text-faint transition-colors hover:bg-bg-2 hover:text-text"
+                    onDragEnd={() => setSurukId(null)}
+                    onClick={() => setOdak(pane.id)}
+                    className={`flex h-6 shrink-0 cursor-grab items-center gap-1 border-b border-border px-1.5 active:cursor-grabbing ${
+                      odakta ? "bg-surface-2 text-text" : "bg-surface text-muted"
+                    }`}
                   >
-                    <XIcon size={11} />
-                  </button>
-                </div>
+                    <span className="shrink-0 text-faint">{paneIkon(pane.tur)}</span>
+                    <span className="min-w-0 flex-1 truncate text-[10.5px]">{paneEtiket(pane.tur, t)}</span>
+                    {odakta && <span className="size-1.5 shrink-0 rounded-full bg-accent" />}
+                    <button
+                      type="button"
+                      title={t("grup.closePane")}
+                      aria-label={t("grup.closePane")}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        paneKapat(pane.id);
+                      }}
+                      className="grid size-4 shrink-0 place-items-center rounded text-faint transition-colors hover:bg-bg-2 hover:text-text"
+                    >
+                      <XIcon size={10} />
+                    </button>
+                  </div>
+                )}
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                   {pane.tur === "files" && (
                     <FilesTab

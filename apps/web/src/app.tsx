@@ -1427,12 +1427,7 @@ export function App() {
       </>
     );
   } else if (aktifSekme.tur === "group") {
-    ustBar = (
-      <>
-        <Grid2x2Icon size="xs" className="shrink-0 text-faint" />
-        <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-text">{t("tab.group")}</span>
-      </>
-    );
+    ustBar = <div id="sakai-grup-ust" className="flex min-w-0 flex-1 items-center gap-2" />;
   } else if (aktifSekme.tur === "files") {
     ustBar = (
       <>
@@ -1782,9 +1777,9 @@ export function App() {
                             key={sablon.anahtar}
                             type="button"
                             onClick={() => openGroup(sablon.anahtar)}
-                            className="flex flex-col gap-1 rounded-xl border border-border bg-surface px-3 py-2.5 text-left transition-colors hover:border-border-strong hover:bg-surface-2"
+                            className="flex flex-col gap-0.5 rounded-xl border border-border bg-surface px-2.5 py-2 text-left transition-colors hover:border-border-strong hover:bg-surface-2"
                           >
-                            <span className="text-[12px] font-medium text-text">{t(`grup.tpl.${sablon.anahtar}`)}</span>
+                            <span className="text-[11.5px] font-medium text-text">{t(`grup.tpl.${sablon.anahtar}`)}</span>
                             <span className="text-[10.5px] leading-snug text-faint">
                               {t(`grup.tpl.${sablon.anahtar}Desc`)}
                             </span>

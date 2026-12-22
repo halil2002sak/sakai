@@ -72654,6 +72654,7 @@ logs_read, sakai_info`
 
 // apps/web/src/tabs/GrupTab.tsx
 var import_react56 = __toESM(require_react(), 1);
+var import_react_dom5 = __toESM(require_react_dom(), 1);
 var jsx_runtime40 = __toESM(require_jsx_runtime(), 1);
 var PANE_TURLERI = ["files", "editor", "terminal", "chat", "browser", "docs"];
 function grupPaneGecerliMi(tur) {
@@ -72867,7 +72868,11 @@ function GrupTab(props) {
   const [menuAcik, setMenuAcik] = import_react56.useState(false);
   const [editorIstek, setEditorIstek] = import_react56.useState(null);
   const [surukId, setSurukId] = import_react56.useState(null);
+  const [ustHedef, setUstHedef] = import_react56.useState(null);
   const menuRef = import_react56.useRef(null);
+  import_react56.useEffect(() => {
+    setUstHedef(props.aktif ? document.getElementById("sakai-grup-ust") : null);
+  }, [props.aktif]);
   import_react56.useEffect(() => {
     props.paneleriKaydet(paneler.map((p) => ({ id: p.id, tur: p.tur })));
   }, [paneler]);
@@ -72949,79 +72954,78 @@ function GrupTab(props) {
     return "";
   }
   const say = paneler.length;
+  const grupAraclari = /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
+    children: [
+      /* @__PURE__ */ jsx_runtime40.jsx(LayoutGridIcon, {
+        size: "xs",
+        className: "shrink-0 text-faint"
+      }),
+      /* @__PURE__ */ jsx_runtime40.jsx("span", {
+        className: "min-w-0 truncate text-[11.5px] font-medium text-muted",
+        children: say === 1 ? paneEtiket(paneler[0].tur, t) : `${say}/4 ${t("grup.panes")}`
+      }),
+      /* @__PURE__ */ jsx_runtime40.jsx("span", {
+        className: "flex-1"
+      }),
+      /* @__PURE__ */ jsx_runtime40.jsxs("div", {
+        ref: menuRef,
+        className: "relative",
+        children: [
+          /* @__PURE__ */ jsx_runtime40.jsxs("button", {
+            type: "button",
+            onClick: () => setMenuAcik((v) => !v),
+            disabled: say >= 4,
+            className: "flex h-6 items-center gap-1.5 rounded-md border border-border bg-bg-2 px-2 text-[11px] text-muted transition-colors hover:border-border-strong hover:text-text disabled:pointer-events-none disabled:opacity-40",
+            children: [
+              /* @__PURE__ */ jsx_runtime40.jsx(PlusIcon, {
+                size: "xs"
+              }),
+              /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                children: t("grup.addPane")
+              }),
+              /* @__PURE__ */ jsx_runtime40.jsx(ChevronDownIcon, {
+                size: "xs",
+                className: "text-faint"
+              })
+            ]
+          }),
+          menuAcik && /* @__PURE__ */ jsx_runtime40.jsx("div", {
+            className: "absolute right-0 top-full z-50 mt-1 flex w-52 flex-col rounded-lg border border-border bg-surface p-1 text-text",
+            children: PANE_TURLERI.map((tur) => {
+              const varMi = paneler.some((p) => p.tur === tur);
+              const dolu = say >= 4;
+              return /* @__PURE__ */ jsx_runtime40.jsxs("button", {
+                type: "button",
+                disabled: varMi || dolu,
+                onClick: () => paneAc(tur),
+                className: "flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40",
+                children: [
+                  /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                    className: "shrink-0 text-faint",
+                    children: paneIkon(tur)
+                  }),
+                  /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                    className: "min-w-0 flex-1 truncate",
+                    children: paneEtiket(tur, t)
+                  }),
+                  varMi && /* @__PURE__ */ jsx_runtime40.jsx(CheckIcon, {
+                    size: "xs",
+                    className: "shrink-0 text-accent"
+                  })
+                ]
+              }, tur);
+            })
+          })
+        ]
+      })
+    ]
+  });
   return /* @__PURE__ */ jsx_runtime40.jsxs("div", {
     className: "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg",
     children: [
-      /* @__PURE__ */ jsx_runtime40.jsxs("div", {
-        className: "relative flex h-9 shrink-0 items-center gap-2 border-b border-border bg-surface px-2",
-        children: [
-          /* @__PURE__ */ jsx_runtime40.jsx(LayoutGridIcon, {
-            size: "xs",
-            className: "shrink-0 text-faint"
-          }),
-          /* @__PURE__ */ jsx_runtime40.jsxs("span", {
-            className: "shrink-0 text-[11px] font-medium text-muted",
-            children: [
-              say,
-              "/4 ",
-              t("grup.panes")
-            ]
-          }),
-          /* @__PURE__ */ jsx_runtime40.jsx("span", {
-            className: "flex-1"
-          }),
-          /* @__PURE__ */ jsx_runtime40.jsxs("div", {
-            ref: menuRef,
-            className: "relative",
-            children: [
-              /* @__PURE__ */ jsx_runtime40.jsxs("button", {
-                type: "button",
-                onClick: () => setMenuAcik((v) => !v),
-                disabled: say >= 4,
-                className: "flex h-7 items-center gap-1.5 rounded-md border border-border bg-bg-2 px-2 text-[11px] text-muted transition-colors hover:border-border-strong hover:text-text disabled:pointer-events-none disabled:opacity-40",
-                children: [
-                  /* @__PURE__ */ jsx_runtime40.jsx(PlusIcon, {
-                    size: "xs"
-                  }),
-                  /* @__PURE__ */ jsx_runtime40.jsx("span", {
-                    children: t("grup.addPane")
-                  }),
-                  /* @__PURE__ */ jsx_runtime40.jsx(ChevronDownIcon, {
-                    size: "xs",
-                    className: "text-faint"
-                  })
-                ]
-              }),
-              menuAcik && /* @__PURE__ */ jsx_runtime40.jsx("div", {
-                className: "absolute right-0 top-full z-50 mt-1 flex w-52 flex-col rounded-lg border border-border bg-surface p-1 text-text",
-                children: PANE_TURLERI.map((tur) => {
-                  const varMi = paneler.some((p) => p.tur === tur);
-                  const dolu = say >= 4;
-                  return /* @__PURE__ */ jsx_runtime40.jsxs("button", {
-                    type: "button",
-                    disabled: varMi || dolu,
-                    onClick: () => paneAc(tur),
-                    className: "flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40",
-                    children: [
-                      /* @__PURE__ */ jsx_runtime40.jsx("span", {
-                        className: "shrink-0 text-faint",
-                        children: paneIkon(tur)
-                      }),
-                      /* @__PURE__ */ jsx_runtime40.jsx("span", {
-                        className: "min-w-0 flex-1 truncate",
-                        children: paneEtiket(tur, t)
-                      }),
-                      varMi && /* @__PURE__ */ jsx_runtime40.jsx(CheckIcon, {
-                        size: "xs",
-                        className: "shrink-0 text-accent"
-                      })
-                    ]
-                  }, tur);
-                })
-              })
-            ]
-          })
-        ]
+      ustHedef ? import_react_dom5.createPortal(grupAraclari, ustHedef) : /* @__PURE__ */ jsx_runtime40.jsx("div", {
+        className: "flex h-8 shrink-0 items-center gap-2 border-b border-border bg-surface px-2",
+        children: grupAraclari
       }),
       say === 0 ? /* @__PURE__ */ jsx_runtime40.jsxs("div", {
         className: "flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center",
@@ -73054,7 +73058,7 @@ function GrupTab(props) {
             },
             className: `flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneSinif(idx, say)}`,
             children: [
-              /* @__PURE__ */ jsx_runtime40.jsxs("div", {
+              say > 1 && /* @__PURE__ */ jsx_runtime40.jsxs("div", {
                 draggable: true,
                 onDragStart: (e) => {
                   e.dataTransfer.setData("text/sakai-grup-pane", pane.id);
@@ -73063,14 +73067,14 @@ function GrupTab(props) {
                 },
                 onDragEnd: () => setSurukId(null),
                 onClick: () => setOdak(pane.id),
-                className: `flex h-7 shrink-0 cursor-grab items-center gap-1.5 border-b border-border px-2 active:cursor-grabbing ${odakta ? "bg-surface-2 text-text" : "bg-surface text-muted"}`,
+                className: `flex h-6 shrink-0 cursor-grab items-center gap-1 border-b border-border px-1.5 active:cursor-grabbing ${odakta ? "bg-surface-2 text-text" : "bg-surface text-muted"}`,
                 children: [
                   /* @__PURE__ */ jsx_runtime40.jsx("span", {
                     className: "shrink-0 text-faint",
                     children: paneIkon(pane.tur)
                   }),
                   /* @__PURE__ */ jsx_runtime40.jsx("span", {
-                    className: "min-w-0 flex-1 truncate text-[11px]",
+                    className: "min-w-0 flex-1 truncate text-[10.5px]",
                     children: paneEtiket(pane.tur, t)
                   }),
                   odakta && /* @__PURE__ */ jsx_runtime40.jsx("span", {
@@ -73084,9 +73088,9 @@ function GrupTab(props) {
                       e.stopPropagation();
                       paneKapat(pane.id);
                     },
-                    className: "grid size-5 shrink-0 place-items-center rounded text-faint transition-colors hover:bg-bg-2 hover:text-text",
+                    className: "grid size-4 shrink-0 place-items-center rounded text-faint transition-colors hover:bg-bg-2 hover:text-text",
                     children: /* @__PURE__ */ jsx_runtime40.jsx(XIcon, {
-                      size: 11
+                      size: 10
                     })
                   })
                 ]
@@ -74994,17 +74998,9 @@ function App() {
       ]
     });
   } else if (aktifSekme.tur === "group") {
-    ustBar = /* @__PURE__ */ jsx_runtime43.jsxs(jsx_runtime43.Fragment, {
-      children: [
-        /* @__PURE__ */ jsx_runtime43.jsx(Grid2x2Icon, {
-          size: "xs",
-          className: "shrink-0 text-faint"
-        }),
-        /* @__PURE__ */ jsx_runtime43.jsx("span", {
-          className: "min-w-0 flex-1 truncate text-[12px] font-medium text-text",
-          children: t("tab.group")
-        })
-      ]
+    ustBar = /* @__PURE__ */ jsx_runtime43.jsx("div", {
+      id: "sakai-grup-ust",
+      className: "flex min-w-0 flex-1 items-center gap-2"
     });
   } else if (aktifSekme.tur === "files") {
     ustBar = /* @__PURE__ */ jsx_runtime43.jsxs(jsx_runtime43.Fragment, {
@@ -75479,10 +75475,10 @@ function App() {
                           children: GRUP_SABLONLARI.map((sablon) => /* @__PURE__ */ jsx_runtime43.jsxs("button", {
                             type: "button",
                             onClick: () => openGroup(sablon.anahtar),
-                            className: "flex flex-col gap-1 rounded-xl border border-border bg-surface px-3 py-2.5 text-left transition-colors hover:border-border-strong hover:bg-surface-2",
+                            className: "flex flex-col gap-0.5 rounded-xl border border-border bg-surface px-2.5 py-2 text-left transition-colors hover:border-border-strong hover:bg-surface-2",
                             children: [
                               /* @__PURE__ */ jsx_runtime43.jsx("span", {
-                                className: "text-[12px] font-medium text-text",
+                                className: "text-[11.5px] font-medium text-text",
                                 children: t(`grup.tpl.${sablon.anahtar}`)
                               }),
                               /* @__PURE__ */ jsx_runtime43.jsx("span", {
