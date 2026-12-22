@@ -4,6 +4,8 @@ import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { winApi } from "./win";
 
+let termSayac = 0;
+
 function renk(ad: string, yedek: string): string {
   const v = getComputedStyle(document.documentElement).getPropertyValue(ad).trim();
   return v || yedek;
@@ -22,7 +24,6 @@ export function TerminalView(props: {
   const kapRef = useRef<HTMLDivElement | null>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
-  const sayacRef = useRef(0);
   const [cikti, setCikti] = useState<number | null>(null);
 
   useEffect(() => {
@@ -34,8 +35,8 @@ export function TerminalView(props: {
       return;
     }
 
-    sayacRef.current += 1;
-    const oturum = `${props.id}#${sayacRef.current}`;
+    termSayac += 1;
+    const oturum = `${props.id}#${termSayac}`;
 
     setCikti(null);
     const term = new Terminal({

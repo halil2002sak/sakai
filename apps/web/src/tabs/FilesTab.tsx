@@ -29,6 +29,7 @@ export function FilesTab(props: {
   onKok: (kok: string) => void;
   yerelArac?: boolean;
   baslik?: ReactNode;
+  kapat?: ReactNode;
 }) {
   const { t } = props;
   const [kok, setKok] = useState(() => localStorage.getItem("sakai_klasor") ?? "");
@@ -400,7 +401,7 @@ export function FilesTab(props: {
   );
 
   if (props.yerelArac) {
-    return <PaneKabuk baslik={props.baslik} arac={arac} icerik={govde} />;
+    return <PaneKabuk baslik={props.baslik} arac={arac} kapat={props.kapat} icerik={govde} />;
   }
   return govde;
 }

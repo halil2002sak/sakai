@@ -8,6 +8,7 @@ import {
   FileIcon,
   FolderIcon,
   GlobeIcon,
+  GripVerticalIcon,
   HistoryIcon,
   ImageIcon,
   KeyIcon,
@@ -33,6 +34,7 @@ import { StudioView } from "../studio";
 import { BrowserView } from "../browser";
 import { IcSekmeCubugu } from "../shell/IcSekmeCubugu";
 import { MAKS_PANE, paneGridStil, paneOzelSinif } from "../pane-grid";
+import { terminalTasi } from "../terminal-sessions";
 import { PaneKabuk } from "./pane-kabuk";
 
 export type GrupPaneTuru =
@@ -137,6 +139,7 @@ function EditorPane(props: {
   aktif: boolean;
   istek: { path: string; n: number } | null;
   baslik?: ReactNode;
+  kapat?: ReactNode;
 }) {
   const { t } = props;
   const [dosyalar, setDosyalar] = useState<{ path: string; ad: string }[]>(() => {
@@ -186,6 +189,7 @@ function EditorPane(props: {
   return (
     <PaneKabuk
       baslik={props.baslik}
+      kapat={props.kapat}
       arac={
         dosyalar.length > 0 ? (
           <IcSekmeCubugu
@@ -306,11 +310,13 @@ function BrowserGrupPane(props: {
   aktif: boolean;
   onOdak: () => void;
   baslik?: ReactNode;
+  kapat?: ReactNode;
 }) {
   const [url, setUrl] = useState("");
   return (
     <PaneKabuk
       baslik={props.baslik}
+      kapat={props.kapat}
       icerik={
         <BrowserView
           id={`gp-${props.paneId}`}
@@ -476,10 +482,12 @@ export function GrupTab(props: {
 
   const say = paneler.length;
 
-  function paneBasligi(pane: GrupPane, odakta: boolean): ReactNode {
+  function paneTutac(pane: GrupPane, odakta: boolean): ReactNode {
     return (
       <div
         draggable
+        title={paneEtiket(pane.tur, t)}
+        aria-label={paneEtiket(pane.tur, t)}
         onDragStart={(e) => {
           e.dataTransfer.setData("text/sakai-grup-pane", pane.id);
           e.dataTransfer.effectAllowed = "move";
@@ -493,28 +501,26 @@ export function GrupTab(props: {
           setOdak(pane.id);
           setPaneMenu({ x: e.clientX, y: e.clientY, id: pane.id });
         }}
-        className={`flex h-full shrink-0 cursor-grab items-center gap-1.5 border-r border-border px-2 active:cursor-grabbing ${
-          odakta ? "bg-surface-2 text-text" : "bg-surface text-muted"
-        }`}
+        className={`flex w-7 shrink-0 cursor-grab items-center justify-center border-r border-border active:cursor-grabbing ${
+          odakta ? "text-accent" : "text-faint"
+        } transition-colors hover:bg-surface-2 hover:text-text`}
       >
-        <span className="shrink-0 text-faint">{paneIkon(pane.tur)}</span>
-        <span className="max-w-[140px] truncate whitespace-nowrap text-[10.5px] font-medium">
-          {paneEtiket(pane.tur, t)}
-        </span>
-        {odakta && <span className="size-1.5 shrink-0 rounded-full bg-accent" />}
-        <button
-          type="button"
-          title={t("browser.closePane")}
-          aria-label={t("browser.closePane")}
-          onClick={(e) => {
-            e.stopPropagation();
-            paneKapat(pane.id);
-          }}
-          className="grid size-4 shrink-0 place-items-center rounded text-faint transition-colors hover:bg-bg-2 hover:text-text"
-        >
-          <XIcon size={10} />
-        </button>
+        <GripVerticalIcon size={12} />
       </div>
+    );
+  }
+
+  function paneKapatDugmesi(pane: GrupPane): ReactNode {
+    return (
+      <button
+        type="button"
+        title={t("browser.closePane")}
+        aria-label={t("browser.closePane")}
+        onClick={() => paneKapat(pane.id)}
+        className="grid w-7 shrink-0 place-items-center border-l border-border text-faint transition-colors hover:bg-bg-2 hover:text-text"
+      >
+        <XIcon size={11} />
+      </button>
     );
   }
 
@@ -594,24 +600,45 @@ export function GrupTab(props: {
           </div>
         </div>
       ) : (
-        <div className="grid min-h-0 min-w-0 flex-1 gap-px bg-border" style={paneGridStil(say)}>
+        <div className="grid min-h-0 min-w-0 flex-1 gap-1.5 bg-bg p-1.5" style={paneGridStil(say)}>
           {paneler.map((pane, idx) => {
             const odakta = pane.id === odak;
-            const paneBaslik = paneBasligi(pane, odakta);
+            const tutac = paneTutac(pane, odakta);
+            const kapatDugmesi = paneKapatDugmesi(pane);
             return (
               <div
                 key={pane.id}
                 onPointerDownCapture={() => setOdak(pane.id)}
                 onDragOver={(e) => {
+                  if (e.dataTransfer.types.includes("text/sakai-term-tab") && pane.tur === "terminal") {
+                    e.preventDefault();
+                    return;
+                  }
                   if (surukId) e.preventDefault();
                 }}
                 onDrop={(e) => {
+                  const termVeri = e.dataTransfer.getData("text/sakai-term-tab");
+                  if (termVeri && pane.tur === "terminal") {
+                    e.preventDefault();
+                    try {
+                      const d = JSON.parse(termVeri) as { paneKey?: string; id?: string };
+                      if (d.paneKey && d.id) {
+                        terminalTasi(d.paneKey, pane.id, d.id);
+                        setOdak(pane.id);
+                      }
+                    } catch {
+                      /* gecersiz birakma */
+                    }
+                    return;
+                  }
                   e.preventDefault();
                   const kaynak = e.dataTransfer.getData("text/sakai-grup-pane") || surukId;
                   if (kaynak) tasi(kaynak, pane.id);
                   setSurukId(null);
                 }}
-                className={`relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneOzelSinif(idx, say)}`}
+                className={`relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-bg ${
+                  odakta ? "border-border-strong" : "border-border"
+                } ${paneOzelSinif(idx, say)} ${say > 1 ? "" : "border-transparent"}`}
               >
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                   {pane.tur === "files" && (
@@ -621,11 +648,12 @@ export function GrupTab(props: {
                       onOpenFile={dosyaAc}
                       onKok={(k) => props.onKok?.(k)}
                       yerelArac
-                      baslik={paneBaslik}
+                      baslik={tutac}
+                      kapat={kapatDugmesi}
                     />
                   )}
                   {pane.tur === "editor" && (
-                    <EditorPane t={t} aktif={props.aktif && odakta} istek={editorIstek} baslik={paneBaslik} />
+                    <EditorPane t={t} aktif={props.aktif && odakta} istek={editorIstek} baslik={tutac} kapat={kapatDugmesi} />
                   )}
                   {pane.tur === "terminal" && (
                     <TerminalTab
@@ -635,12 +663,15 @@ export function GrupTab(props: {
                       onShell={props.onShell}
                       aktif={props.aktif && odakta}
                       gomulu
-                      baslik={paneBaslik}
+                      baslik={tutac}
+                      kapat={kapatDugmesi}
+                      paneKey={pane.id}
                     />
                   )}
                   {pane.tur === "chat" && (
                     <PaneKabuk
-                      baslik={paneBaslik}
+                      baslik={tutac}
+                      kapat={kapatDugmesi}
                       icerik={
                         <ChatGrupPane
                       t={t}
@@ -671,12 +702,14 @@ export function GrupTab(props: {
                       t={t}
                       aktif={props.aktif}
                       onOdak={() => setOdak(pane.id)}
-                      baslik={paneBaslik}
+                      baslik={tutac}
+                      kapat={kapatDugmesi}
                     />
                   )}
                   {pane.tur === "studio" && (
                     <PaneKabuk
-                      baslik={paneBaslik}
+                      baslik={tutac}
+                      kapat={kapatDugmesi}
                       arac={
                         <div
                           id={`gp-studio-${pane.id}`}
@@ -696,12 +729,13 @@ export function GrupTab(props: {
                   )}
                   {pane.tur === "docs" && (
                     <PaneKabuk
-                      baslik={paneBaslik}
+                      baslik={tutac}
+                      kapat={kapatDugmesi}
                       icerik={<DocsTab dil={props.dil} aktif={props.aktif} />}
                     />
                   )}
                   {DIGER_PANE_TURLERI.includes(pane.tur) && (
-                    <PaneKabuk baslik={paneBaslik} icerik={props.digerPane?.(pane.tur)} />
+                    <PaneKabuk baslik={tutac} kapat={kapatDugmesi} icerik={props.digerPane?.(pane.tur)} />
                   )}
                 </div>
               </div>

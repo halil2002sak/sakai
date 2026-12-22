@@ -59386,7 +59386,8 @@ function PaneKabuk(props) {
           /* @__PURE__ */ jsx_runtime28.jsx("div", {
             className: "flex min-w-0 flex-1 items-center gap-2 overflow-hidden px-2",
             children: props.arac
-          })
+          }),
+          props.kapat
         ]
       }),
       /* @__PURE__ */ jsx_runtime28.jsx("div", {
@@ -59864,6 +59865,7 @@ function FilesTab(props) {
     return /* @__PURE__ */ jsx_runtime29.jsx(PaneKabuk, {
       baslik: props.baslik,
       arac,
+      kapat: props.kapat,
       icerik: govde
     });
   }
@@ -70026,6 +70028,7 @@ var o = class {
 
 // apps/web/src/terminal.tsx
 var jsx_runtime32 = __toESM(require_jsx_runtime(), 1);
+var termSayac = 0;
 function renk(ad, yedek) {
   const v = getComputedStyle(document.documentElement).getPropertyValue(ad).trim();
   return v || yedek;
@@ -70034,7 +70037,6 @@ function TerminalView(props) {
   const kapRef = import_react45.useRef(null);
   const termRef = import_react45.useRef(null);
   const fitRef = import_react45.useRef(null);
-  const sayacRef = import_react45.useRef(0);
   const [cikti, setCikti] = import_react45.useState(null);
   import_react45.useEffect(() => {
     const kap = kapRef.current;
@@ -70045,8 +70047,8 @@ function TerminalView(props) {
       kap.textContent = props.t("terminal.desktopOnly");
       return;
     }
-    sayacRef.current += 1;
-    const oturum = `${props.id}#${sayacRef.current}`;
+    termSayac += 1;
+    const oturum = `${props.id}#${termSayac}`;
     setCikti(null);
     const term = new Dl({
       fontFamily: 'Cascadia Code, Consolas, "Courier New", monospace',
@@ -70147,17 +70149,77 @@ ${code >= 0 ? `[exit ${code}]` : "[closed]"}\r
   });
 }
 
-// apps/web/src/tabs/TerminalTab.tsx
-var jsx_runtime33 = __toESM(require_jsx_runtime(), 1);
+// apps/web/src/terminal-sessions.ts
+var store = new Map;
+var dinleyiciler2 = new Set;
 var sayac = 0;
-function yeniId() {
+function yeniTermOturumId() {
   sayac += 1;
   return `term-${Date.now().toString(36)}-${sayac}`;
 }
+function bildir() {
+  for (const d of dinleyiciler2)
+    d();
+}
+function terminalAbone(dinle) {
+  dinleyiciler2.add(dinle);
+  return () => {
+    dinleyiciler2.delete(dinle);
+  };
+}
+function terminalDurumAl(key, shell) {
+  const varOlan = store.get(key);
+  if (varOlan)
+    return varOlan;
+  const ilk = { id: yeniTermOturumId(), shell, nesil: 0 };
+  const durum = { oturumlar: [ilk], aktifId: ilk.id };
+  store.set(key, durum);
+  return durum;
+}
+function terminalDurumYaz(key, durum) {
+  store.set(key, durum);
+  bildir();
+}
+function terminalTasi(kaynakKey, hedefKey, oturumId) {
+  if (kaynakKey === hedefKey)
+    return false;
+  const kaynak = store.get(kaynakKey);
+  const hedef = store.get(hedefKey);
+  if (!kaynak || !hedef)
+    return false;
+  const idx = kaynak.oturumlar.findIndex((o) => o.id === oturumId);
+  if (idx < 0 || hedef.oturumlar.some((o) => o.id === oturumId))
+    return false;
+  const oturum = kaynak.oturumlar[idx];
+  let kalan = kaynak.oturumlar.filter((o) => o.id !== oturumId);
+  let kaynakAktif = kaynak.aktifId;
+  if (!kalan.length) {
+    const yeni = { id: yeniTermOturumId(), shell: oturum.shell, nesil: 0 };
+    kalan = [yeni];
+    kaynakAktif = yeni.id;
+  } else if (kaynakAktif === oturumId) {
+    kaynakAktif = kalan[Math.min(idx, kalan.length - 1)].id;
+  }
+  store.set(kaynakKey, { oturumlar: kalan, aktifId: kaynakAktif });
+  store.set(hedefKey, { oturumlar: [...hedef.oturumlar, oturum], aktifId: oturum.id });
+  bildir();
+  return true;
+}
+
+// apps/web/src/tabs/TerminalTab.tsx
+var jsx_runtime33 = __toESM(require_jsx_runtime(), 1);
 function TerminalTab(props) {
-  const ilk = import_react47.useRef({ id: yeniId(), shell: props.shell, nesil: 0 });
-  const [oturumlar, setOturumlar] = import_react47.useState([ilk.current]);
-  const [aktifId, setAktifId] = import_react47.useState(ilk.current.id);
+  const storeKey = props.paneKey ?? "legacy-terminal";
+  const durum = import_react47.useSyncExternalStore(terminalAbone, () => terminalDurumAl(storeKey, props.shell), () => terminalDurumAl(storeKey, props.shell));
+  const { oturumlar, aktifId } = durum;
+  const setOturumlar = (f) => {
+    const guncel = terminalDurumAl(storeKey, props.shell);
+    terminalDurumYaz(storeKey, { ...guncel, oturumlar: f(guncel.oturumlar) });
+  };
+  const setAktifId = (id) => {
+    const guncel = terminalDurumAl(storeKey, props.shell);
+    terminalDurumYaz(storeKey, { ...guncel, aktifId: id });
+  };
   const [ustHedef, setUstHedef] = import_react47.useState(null);
   const gonderlerRef = import_react47.useRef(new Map);
   const bekleyen = import_react47.useRef([]);
@@ -70201,26 +70263,28 @@ function TerminalTab(props) {
     };
   }, []);
   function yeniAc() {
-    const yeni = { id: yeniId(), shell: props.shell, nesil: 0 };
+    const yeni = { id: yeniTermOturumId(), shell: props.shell, nesil: 0 };
     setOturumlar((l) => [...l, yeni]);
     setAktifId(yeni.id);
   }
   function kapat(id) {
-    setOturumlar((l) => {
-      if (l.length <= 1) {
-        const yeni = { id: yeniId(), shell: props.shell, nesil: 0 };
-        setAktifId(yeni.id);
-        return [yeni];
-      }
-      const idx = l.findIndex((x) => x.id === id);
-      const kalan = l.filter((x) => x.id !== id);
+    const guncel = terminalDurumAl(storeKey, props.shell);
+    let oturumlarYeni;
+    let aktifYeni = guncel.aktifId;
+    if (guncel.oturumlar.length <= 1) {
+      const yeni = { id: yeniTermOturumId(), shell: props.shell, nesil: 0 };
+      oturumlarYeni = [yeni];
+      aktifYeni = yeni.id;
+    } else {
+      const idx = guncel.oturumlar.findIndex((x) => x.id === id);
+      oturumlarYeni = guncel.oturumlar.filter((x) => x.id !== id);
       if (id === aktifIdRef.current) {
-        const yeniAktif = kalan[Math.min(idx, kalan.length - 1)] ?? kalan[0];
-        setAktifId(yeniAktif.id);
+        const yeniAktif = oturumlarYeni[Math.min(idx, oturumlarYeni.length - 1)] ?? oturumlarYeni[0];
+        aktifYeni = yeniAktif.id;
       }
-      return kalan;
-    });
+    }
     gonderlerRef.current.delete(id);
+    terminalDurumYaz(storeKey, { oturumlar: oturumlarYeni, aktifId: aktifYeni });
   }
   const etiketler = import_react47.useMemo(() => {
     const sayim = {};
@@ -70247,6 +70311,13 @@ function TerminalTab(props) {
           oturumlar.map((o, i) => {
             const secili = o.id === aktifId;
             return /* @__PURE__ */ jsx_runtime33.jsxs("div", {
+              draggable: Boolean(props.paneKey),
+              onDragStart: (e) => {
+                if (!props.paneKey)
+                  return;
+                e.dataTransfer.setData("text/sakai-term-tab", JSON.stringify({ paneKey: props.paneKey, id: o.id }));
+                e.dataTransfer.effectAllowed = "move";
+              },
               className: `group flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-[11.5px] transition-colors ${secili ? "border-border bg-bg-2 text-text" : "border-transparent text-muted hover:bg-surface-2 hover:text-text"}`,
               children: [
                 /* @__PURE__ */ jsx_runtime33.jsx("button", {
@@ -70295,6 +70366,7 @@ function TerminalTab(props) {
     return /* @__PURE__ */ jsx_runtime33.jsx(PaneKabuk, {
       baslik: props.baslik,
       arac: cubuk,
+      kapat: props.kapat,
       icerik: /* @__PURE__ */ jsx_runtime33.jsx(jsx_runtime33.Fragment, {
         children: oturumlar.map((o) => /* @__PURE__ */ jsx_runtime33.jsx("div", {
           className: `min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${o.id === aktifId ? "flex" : "hidden"}`,
@@ -73514,6 +73586,7 @@ function EditorPane(props) {
   }
   return /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
     baslik: props.baslik,
+    kapat: props.kapat,
     arac: dosyalar.length > 0 ? /* @__PURE__ */ jsx_runtime42.jsx(IcSekmeCubugu, {
       sekmeler: dosyalar.map((f) => ({ id: f.path, etiket: f.ad, kirli: Boolean(kirli[f.path]), title: f.path })),
       aktifId: aktifPath,
@@ -73615,6 +73688,7 @@ function BrowserGrupPane(props) {
   const [url, setUrl] = import_react58.useState("");
   return /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
     baslik: props.baslik,
+    kapat: props.kapat,
     icerik: /* @__PURE__ */ jsx_runtime42.jsx(BrowserView, {
       id: `gp-${props.paneId}`,
       url,
@@ -73745,9 +73819,11 @@ function GrupTab(props) {
     });
   }
   const say = paneler.length;
-  function paneBasligi(pane, odakta) {
-    return /* @__PURE__ */ jsx_runtime42.jsxs("div", {
+  function paneTutac(pane, odakta) {
+    return /* @__PURE__ */ jsx_runtime42.jsx("div", {
       draggable: true,
+      title: paneEtiket(pane.tur, t),
+      "aria-label": paneEtiket(pane.tur, t),
       onDragStart: (e) => {
         e.dataTransfer.setData("text/sakai-grup-pane", pane.id);
         e.dataTransfer.effectAllowed = "move";
@@ -73761,33 +73837,22 @@ function GrupTab(props) {
         setOdak(pane.id);
         setPaneMenu({ x: e.clientX, y: e.clientY, id: pane.id });
       },
-      className: `flex h-full shrink-0 cursor-grab items-center gap-1.5 border-r border-border px-2 active:cursor-grabbing ${odakta ? "bg-surface-2 text-text" : "bg-surface text-muted"}`,
-      children: [
-        /* @__PURE__ */ jsx_runtime42.jsx("span", {
-          className: "shrink-0 text-faint",
-          children: paneIkon(pane.tur)
-        }),
-        /* @__PURE__ */ jsx_runtime42.jsx("span", {
-          className: "max-w-[140px] truncate whitespace-nowrap text-[10.5px] font-medium",
-          children: paneEtiket(pane.tur, t)
-        }),
-        odakta && /* @__PURE__ */ jsx_runtime42.jsx("span", {
-          className: "size-1.5 shrink-0 rounded-full bg-accent"
-        }),
-        /* @__PURE__ */ jsx_runtime42.jsx("button", {
-          type: "button",
-          title: t("browser.closePane"),
-          "aria-label": t("browser.closePane"),
-          onClick: (e) => {
-            e.stopPropagation();
-            paneKapat(pane.id);
-          },
-          className: "grid size-4 shrink-0 place-items-center rounded text-faint transition-colors hover:bg-bg-2 hover:text-text",
-          children: /* @__PURE__ */ jsx_runtime42.jsx(XIcon, {
-            size: 10
-          })
-        })
-      ]
+      className: `flex w-7 shrink-0 cursor-grab items-center justify-center border-r border-border active:cursor-grabbing ${odakta ? "text-accent" : "text-faint"} transition-colors hover:bg-surface-2 hover:text-text`,
+      children: /* @__PURE__ */ jsx_runtime42.jsx(GripVerticalIcon, {
+        size: 12
+      })
+    });
+  }
+  function paneKapatDugmesi(pane) {
+    return /* @__PURE__ */ jsx_runtime42.jsx("button", {
+      type: "button",
+      title: t("browser.closePane"),
+      "aria-label": t("browser.closePane"),
+      onClick: () => paneKapat(pane.id),
+      className: "grid w-7 shrink-0 place-items-center border-l border-border text-faint transition-colors hover:bg-bg-2 hover:text-text",
+      children: /* @__PURE__ */ jsx_runtime42.jsx(XIcon, {
+        size: 11
+      })
     });
   }
   const grupAraclari = /* @__PURE__ */ jsx_runtime42.jsxs(jsx_runtime42.Fragment, {
@@ -73911,25 +73976,42 @@ function GrupTab(props) {
           })
         ]
       }) : /* @__PURE__ */ jsx_runtime42.jsx("div", {
-        className: "grid min-h-0 min-w-0 flex-1 gap-px bg-border",
+        className: "grid min-h-0 min-w-0 flex-1 gap-1.5 bg-bg p-1.5",
         style: paneGridStil(say),
         children: paneler.map((pane, idx) => {
           const odakta = pane.id === odak;
-          const paneBaslik = paneBasligi(pane, odakta);
+          const tutac = paneTutac(pane, odakta);
+          const kapatDugmesi = paneKapatDugmesi(pane);
           return /* @__PURE__ */ jsx_runtime42.jsx("div", {
             onPointerDownCapture: () => setOdak(pane.id),
             onDragOver: (e) => {
+              if (e.dataTransfer.types.includes("text/sakai-term-tab") && pane.tur === "terminal") {
+                e.preventDefault();
+                return;
+              }
               if (surukId)
                 e.preventDefault();
             },
             onDrop: (e) => {
+              const termVeri = e.dataTransfer.getData("text/sakai-term-tab");
+              if (termVeri && pane.tur === "terminal") {
+                e.preventDefault();
+                try {
+                  const d = JSON.parse(termVeri);
+                  if (d.paneKey && d.id) {
+                    terminalTasi(d.paneKey, pane.id, d.id);
+                    setOdak(pane.id);
+                  }
+                } catch {}
+                return;
+              }
               e.preventDefault();
               const kaynak = e.dataTransfer.getData("text/sakai-grup-pane") || surukId;
               if (kaynak)
                 tasi(kaynak, pane.id);
               setSurukId(null);
             },
-            className: `relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneOzelSinif(idx, say)}`,
+            className: `relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-bg ${odakta ? "border-border-strong" : "border-border"} ${paneOzelSinif(idx, say)} ${say > 1 ? "" : "border-transparent"}`,
             children: /* @__PURE__ */ jsx_runtime42.jsxs("div", {
               className: "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
               children: [
@@ -73939,13 +74021,15 @@ function GrupTab(props) {
                   onOpenFile: dosyaAc,
                   onKok: (k) => props.onKok?.(k),
                   yerelArac: true,
-                  baslik: paneBaslik
+                  baslik: tutac,
+                  kapat: kapatDugmesi
                 }),
                 pane.tur === "editor" && /* @__PURE__ */ jsx_runtime42.jsx(EditorPane, {
                   t,
                   aktif: props.aktif && odakta,
                   istek: editorIstek,
-                  baslik: paneBaslik
+                  baslik: tutac,
+                  kapat: kapatDugmesi
                 }),
                 pane.tur === "terminal" && /* @__PURE__ */ jsx_runtime42.jsx(TerminalTab, {
                   t,
@@ -73954,10 +74038,13 @@ function GrupTab(props) {
                   onShell: props.onShell,
                   aktif: props.aktif && odakta,
                   gomulu: true,
-                  baslik: paneBaslik
+                  baslik: tutac,
+                  kapat: kapatDugmesi,
+                  paneKey: pane.id
                 }),
                 pane.tur === "chat" && /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
-                  baslik: paneBaslik,
+                  baslik: tutac,
+                  kapat: kapatDugmesi,
                   icerik: /* @__PURE__ */ jsx_runtime42.jsx(ChatGrupPane, {
                     t,
                     gateway: props.gateway,
@@ -73982,10 +74069,12 @@ function GrupTab(props) {
                   t,
                   aktif: props.aktif,
                   onOdak: () => setOdak(pane.id),
-                  baslik: paneBaslik
+                  baslik: tutac,
+                  kapat: kapatDugmesi
                 }),
                 pane.tur === "studio" && /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
-                  baslik: paneBaslik,
+                  baslik: tutac,
+                  kapat: kapatDugmesi,
                   arac: /* @__PURE__ */ jsx_runtime42.jsx("div", {
                     id: `gp-studio-${pane.id}`,
                     className: "flex min-w-0 flex-1 items-center overflow-x-auto"
@@ -73999,14 +74088,16 @@ function GrupTab(props) {
                   })
                 }),
                 pane.tur === "docs" && /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
-                  baslik: paneBaslik,
+                  baslik: tutac,
+                  kapat: kapatDugmesi,
                   icerik: /* @__PURE__ */ jsx_runtime42.jsx(DocsTab, {
                     dil: props.dil,
                     aktif: props.aktif
                   })
                 }),
                 DIGER_PANE_TURLERI.includes(pane.tur) && /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
-                  baslik: paneBaslik,
+                  baslik: tutac,
+                  kapat: kapatDugmesi,
                   icerik: props.digerPane?.(pane.tur)
                 })
               ]

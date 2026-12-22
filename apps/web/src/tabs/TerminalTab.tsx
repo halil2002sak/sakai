@@ -1,19 +1,18 @@
 // tabs/TerminalTab.tsx - bagimsiz Terminal sekmesi (ConPTY): kendi ic sekmeleri (oturumlar) ile.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { PaneKabuk } from "./pane-kabuk";
 import { createPortal } from "react-dom";
 import { PlusIcon, TerminalIcon, XIcon } from "monocolor/react";
 import { ideIslendi, ideIslendiMi, ideKuyrukAl, type IdeOlay } from "../ide-bus";
 import { TerminalView } from "../terminal";
 import { Secim } from "../ui";
-
-type TermOturum = { id: string; shell: string; nesil: number };
-
-let sayac = 0;
-function yeniId(): string {
-  sayac += 1;
-  return `term-${Date.now().toString(36)}-${sayac}`;
-}
+import {
+  terminalAbone,
+  terminalDurumAl,
+  terminalDurumYaz,
+  yeniTermOturumId,
+  type TermOturum,
+} from "../terminal-sessions";
 
 export function TerminalTab(props: {
   t: (k: string) => string;
@@ -23,10 +22,24 @@ export function TerminalTab(props: {
   aktif: boolean;
   gomulu?: boolean;
   baslik?: ReactNode;
+  kapat?: ReactNode;
+  paneKey?: string;
 }) {
-  const ilk = useRef<TermOturum>({ id: yeniId(), shell: props.shell, nesil: 0 });
-  const [oturumlar, setOturumlar] = useState<TermOturum[]>([ilk.current]);
-  const [aktifId, setAktifId] = useState(ilk.current.id);
+  const storeKey = props.paneKey ?? "legacy-terminal";
+  const durum = useSyncExternalStore(
+    terminalAbone,
+    () => terminalDurumAl(storeKey, props.shell),
+    () => terminalDurumAl(storeKey, props.shell),
+  );
+  const { oturumlar, aktifId } = durum;
+  const setOturumlar = (f: (l: TermOturum[]) => TermOturum[]) => {
+    const guncel = terminalDurumAl(storeKey, props.shell);
+    terminalDurumYaz(storeKey, { ...guncel, oturumlar: f(guncel.oturumlar) });
+  };
+  const setAktifId = (id: string) => {
+    const guncel = terminalDurumAl(storeKey, props.shell);
+    terminalDurumYaz(storeKey, { ...guncel, aktifId: id });
+  };
   const [ustHedef, setUstHedef] = useState<HTMLElement | null>(null);
   const gonderlerRef = useRef<Map<string, (data: string) => void>>(new Map());
   const bekleyen = useRef<string[]>([]);
@@ -70,27 +83,29 @@ export function TerminalTab(props: {
   }, []);
 
   function yeniAc() {
-    const yeni: TermOturum = { id: yeniId(), shell: props.shell, nesil: 0 };
+    const yeni: TermOturum = { id: yeniTermOturumId(), shell: props.shell, nesil: 0 };
     setOturumlar((l) => [...l, yeni]);
     setAktifId(yeni.id);
   }
 
   function kapat(id: string) {
-    setOturumlar((l) => {
-      if (l.length <= 1) {
-        const yeni: TermOturum = { id: yeniId(), shell: props.shell, nesil: 0 };
-        setAktifId(yeni.id);
-        return [yeni];
-      }
-      const idx = l.findIndex((x) => x.id === id);
-      const kalan = l.filter((x) => x.id !== id);
+    const guncel = terminalDurumAl(storeKey, props.shell);
+    let oturumlarYeni: TermOturum[];
+    let aktifYeni = guncel.aktifId;
+    if (guncel.oturumlar.length <= 1) {
+      const yeni: TermOturum = { id: yeniTermOturumId(), shell: props.shell, nesil: 0 };
+      oturumlarYeni = [yeni];
+      aktifYeni = yeni.id;
+    } else {
+      const idx = guncel.oturumlar.findIndex((x) => x.id === id);
+      oturumlarYeni = guncel.oturumlar.filter((x) => x.id !== id);
       if (id === aktifIdRef.current) {
-        const yeniAktif = kalan[Math.min(idx, kalan.length - 1)] ?? kalan[0]!;
-        setAktifId(yeniAktif.id);
+        const yeniAktif = oturumlarYeni[Math.min(idx, oturumlarYeni.length - 1)] ?? oturumlarYeni[0]!;
+        aktifYeni = yeniAktif.id;
       }
-      return kalan;
-    });
+    }
     gonderlerRef.current.delete(id);
+    terminalDurumYaz(storeKey, { oturumlar: oturumlarYeni, aktifId: aktifYeni });
   }
 
   const etiketler = useMemo(() => {
@@ -115,6 +130,12 @@ export function TerminalTab(props: {
           return (
             <div
               key={o.id}
+              draggable={Boolean(props.paneKey)}
+              onDragStart={(e) => {
+                if (!props.paneKey) return;
+                e.dataTransfer.setData("text/sakai-term-tab", JSON.stringify({ paneKey: props.paneKey, id: o.id }));
+                e.dataTransfer.effectAllowed = "move";
+              }}
               className={`group flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-[11.5px] transition-colors ${
                 secili
                   ? "border-border bg-bg-2 text-text"
@@ -171,6 +192,7 @@ export function TerminalTab(props: {
       <PaneKabuk
         baslik={props.baslik}
         arac={cubuk}
+        kapat={props.kapat}
         icerik={
           <>
           {oturumlar.map((o) => (
