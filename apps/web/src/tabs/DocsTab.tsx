@@ -30,10 +30,9 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
               icerik: (
                 <>
                   <p>
-                    Sakai tek pencereli, sekmeli bir çalışma tezgahıdır. Her sekme bir uygulamadır: AI Chat
-                    (her sohbet ayrı sekme), Oturumlar, Dosyalar, Önizleme, Editör, Terminal, Studio, Palet,
-                    Şekil Oluşturucu, Dışa Aktar, Tarayıcı, Model Yönetimi, API, Profil, Dokümantasyon, Kayıtlar
-                    ve Ayarlar.
+                    Sakai tek pencereli, sekmeli bir çalışma tezgahıdır. Her sekme bir uygulamadır: AI Chat,
+                    Dosyalar, Önizleme, Editör, Terminal, Studio, Tarayıcı, Model Yönetimi, API, Profil,
+                    Dokümantasyon, Kayıtlar ve Ayarlar.
                   </p>
                   <ul className="list-disc space-y-1 pl-5 text-muted">
                     <li>Üstteki <b>+</b> ile yeni sekme aç; sekmeleri sürükleyip sırala, orta tık veya sağ tık ile kapat.</li>
@@ -86,7 +85,7 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
                     <li>Izgara ve Yapıştır düğmeleri üst araç çubuğundadır; taşımada mavi akıllı kılavuz çizgileri çıkar.</li>
                     <li>Shift+tık veya sürüklemeli seçimle çoklu seçim; birleştir, çıkar, kesişim, dışla işlemleri.</li>
                     <li>SVG ve PNG dışa aktarımı şeffaf arka planla yapılır.</li>
-                    <li>Yardımcı uygulamacıklar: <b>Palet</b> (renk tonları), <b>Şekil Oluşturucu</b> (boolean işlemleri), <b>Dışa Aktar</b> (SVG/JSON aç-kaydet, SVG/PNG indir).</li>
+                    <li>Sağ panelde <b>Palet</b>: baz renkten ton üret; ton seçili şekle dolgu olur ya da hex kopyalanır.</li>
                   </ul>
                 </>
               ),
@@ -96,7 +95,7 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
               baslik: "Tarayıcı",
               icerik: (
                 <>
-                  <p>Tarayıcı sekmesi Chromium tabanlıdır (Electron WebContentsView). Adres çubuğunda Ctrl+L, sayfada bulmada Ctrl+F çalışır; favoriler ve geçmiş boş sayfada görünür.</p>
+                  <p>Tarayıcı sekmesi Chromium tabanlıdır. Adres çubuğunda Ctrl+L odaklanır.</p>
                   <p className="text-muted">
                     Güvenlik için kamera, mikrofon ve konum gibi izinler varsayılan olarak reddedilir. Bağlantılar
                     sistem tarayıcısında açılır.
@@ -156,9 +155,8 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
               icerik: (
                 <>
                   <p>
-                    Sakai is a single-window, tabbed workbench. Every tab is an app: AI Chat (one tab per
-                    conversation), Sessions, Files, Preview, Editor, Terminal, Studio, Palette, Shape Builder,
-                    Export, Browser, Model Manager, API, Profile, Docs, Logs and Settings.
+                    Sakai is a single-window, tabbed workbench. Every tab is an app: AI Chat, Files, Preview,
+                    Editor, Terminal, Studio, Browser, Model Manager, API, Profile, Docs, Logs and Settings.
                   </p>
                   <ul className="list-disc space-y-1 pl-5 text-muted">
                     <li>Use the top <b>+</b> to open a new tab; drag tabs to reorder, middle-click or right-click to close.</li>
@@ -211,7 +209,7 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
                     <li>Grid and Snap buttons live in the toolbar; moving shows blue smart guide lines.</li>
                     <li>Shift+click or marquee selects multiple shapes; union, subtract, intersect, exclude.</li>
                     <li>SVG and PNG export are transparent.</li>
-                    <li>Mini apps: <b>Palette</b> (color tones), <b>Shape Builder</b> (boolean operations), <b>Export</b> (open/save SVG/JSON, download SVG/PNG).</li>
+                    <li><b>Palette</b> in the right panel: generate tones from a base color; click a tone to fill the selected shape or copy its hex.</li>
                   </ul>
                 </>
               ),
@@ -221,7 +219,7 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
               baslik: "Browser",
               icerik: (
                 <>
-                  <p>The Browser tab is Chromium based (Electron WebContentsView). Ctrl+L focuses the address bar, Ctrl+F finds on page; favorites and history appear on the empty page.</p>
+                  <p>The Browser tab is Chromium based. Ctrl+L focuses the address bar.</p>
                   <p className="text-muted">
                     For safety, camera, microphone and location permissions are denied by default. External links open
                     in your system browser.

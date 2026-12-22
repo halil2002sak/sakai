@@ -11,6 +11,7 @@ import {
   cn,
   CopyIcon,
   DownloadIcon,
+  FolderOpenIcon,
   Grid3x3Icon,
   IconButton,
   Input,
@@ -21,6 +22,7 @@ import {
   PanelRightIcon,
   PenToolIcon,
   RedoIcon,
+  SaveIcon,
   ScanIcon,
   Separator,
   SquareIcon,
@@ -47,8 +49,8 @@ import {
   type StudioOge,
 } from "./studio-state";
 import { svgDenDoc } from "./studio-svg";
-import { studioSvgMetni } from "./studio-export";
 import { winApi } from "./win";
+import { tonPaleti } from "./theme";
 import { booleanHesapla, type BooleanIslem } from "./studio-boolean";
 
 type Arac = "select" | "rect" | "ellipse" | "line" | "text" | "pen";
@@ -60,6 +62,11 @@ const FONT_CSS: Record<StudioFont, string> = {
   mono: "var(--font-mono)",
 };
 
+const FONT_EXPORT: Record<StudioFont, string> = {
+  sans: "Inter, Segoe UI, sans-serif",
+  serif: "Source Serif 4, Georgia, serif",
+  mono: "JetBrains Mono, Consolas, monospace",
+};
 
 const RENK_SINIF: Record<string, string> = {
   "var(--color-black-2)": "bg-black-2",
@@ -273,6 +280,9 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
   const [ozellikAcik, setOzellikAcik] = useState(true);
   const [dosya, setDosya] = useState(() => studioDosyaAl());
   const [dosyaHata, setDosyaHata] = useState("");
+  const [paletTaban, setPaletTaban] = useState("#4a91f8");
+  const [paletKopya, setPaletKopya] = useState("");
+  const paletTon = useMemo(() => tonPaleti(paletTaban, 8), [paletTaban]);
 
   useEffect(() => {
     const yenile = () => setDosya(studioDosyaAl());
@@ -902,11 +912,6 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
         void dosyaKaydet();
         return;
       }
-      if (mod && k === "o") {
-        e.preventDefault();
-        void dosyaAc();
-        return;
-      }
       if (mod && k === "z") {
         e.preventDefault();
         if (e.shiftKey) yinele();
@@ -999,7 +1004,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     if (!a?.graphic) return;
     const su = studioAl();
     const jsonMu = Boolean(dosya?.path.toLowerCase().endsWith(".json"));
-    const icerik = jsonMu ? JSON.stringify(su, null, 2) : studioSvgMetni(su);
+    const icerik = jsonMu ? JSON.stringify(su, null, 2) : svgMetni(su);
     const onAd = `${(su.name || "tasarim").trim().replace(/[^\w.-]+/g, "-")}${jsonMu ? ".json" : ".svg"}`;
     const r = await a.graphic.save(dosya?.path, icerik, onAd);
     if (!r) return;
@@ -1009,6 +1014,111 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     }
     studioDosyaYaz({ path: r.path, ad: r.ad });
     setDosyaHata("");
+  }
+
+  function svgMetni(d: StudioDoc): string {
+    const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const sar = (e: StudioOge, cx: number, cy: number, ic: string) =>
+      e.rotation ? `<g transform="rotate(${e.rotation} ${cx} ${cy})">${ic}</g>` : ic;
+    const govde = d.elements
+      .filter((e) => !e.hidden)
+      .map((e) => {
+        const op = e.opacity ?? 1;
+        const sw = e.strokeWidth ?? 0;
+        const dolgu = cozRenk(e.fill);
+        const cizgi = cozRenk(e.stroke);
+        if (e.type === "rect") {
+          const cx = (e.x ?? 0) + (e.w ?? 0) / 2;
+          const cy = (e.y ?? 0) + (e.h ?? 0) / 2;
+          return sar(
+            e,
+            cx,
+            cy,
+            `<rect x="${e.x ?? 0}" y="${e.y ?? 0}" width="${Math.max(0, e.w ?? 0)}" height="${Math.max(0, e.h ?? 0)}" rx="${e.radius ?? 0}" fill="${dolgu}" stroke="${sw > 0 ? cizgi : "none"}" stroke-width="${sw}" opacity="${op}"/>`,
+          );
+        }
+        if (e.type === "ellipse") {
+          const cx = (e.x ?? 0) + (e.w ?? 0) / 2;
+          const cy = (e.y ?? 0) + (e.h ?? 0) / 2;
+          return sar(
+            e,
+            cx,
+            cy,
+            `<ellipse cx="${cx}" cy="${cy}" rx="${Math.max(0, (e.w ?? 0) / 2)}" ry="${Math.max(0, (e.h ?? 0) / 2)}" fill="${dolgu}" stroke="${sw > 0 ? cizgi : "none"}" stroke-width="${sw}" opacity="${op}"/>`,
+          );
+        }
+        if (e.type === "line") {
+          const cx = ((e.x1 ?? 0) + (e.x2 ?? 0)) / 2;
+          const cy = ((e.y1 ?? 0) + (e.y2 ?? 0)) / 2;
+          return sar(
+            e,
+            cx,
+            cy,
+            `<line x1="${e.x1 ?? 0}" y1="${e.y1 ?? 0}" x2="${e.x2 ?? 0}" y2="${e.y2 ?? 0}" stroke="${cozRenk(e.stroke) === "transparent" ? "#000" : cizgi}" stroke-width="${sw || 3}" stroke-linecap="round" opacity="${op}"/>`,
+          );
+        }
+        if (e.type === "text") {
+          const k = ogeKutu(e);
+          const cx = k ? k.x + k.w / 2 : 0;
+          const cy = k ? k.y + k.h / 2 : 0;
+          return sar(
+            e,
+            cx,
+            cy,
+            `<text x="${e.x ?? 0}" y="${e.y ?? 0}" fill="${dolgu}" opacity="${op}" dominant-baseline="hanging" style="font-family:${FONT_EXPORT[e.font ?? "sans"]};font-size:${e.size ?? 32}px;font-weight:${e.weight ?? 500};white-space:pre">${esc(e.text ?? "")}</text>`,
+          );
+        }
+        const bw = e.bw ?? e.w ?? 1;
+        const bh = e.bh ?? e.h ?? 1;
+        const sx = (e.w ?? bw) / Math.max(0.0001, bw);
+        const sy = (e.h ?? bh) / Math.max(0.0001, bh);
+        const cx = (e.x ?? 0) + (e.w ?? 0) / 2;
+        const cy = (e.y ?? 0) + (e.h ?? 0) / 2;
+        return sar(
+          e,
+          cx,
+          cy,
+          `<path transform="translate(${e.x ?? 0} ${e.y ?? 0}) scale(${sx} ${sy})" d="${esc(e.d ?? "")}" fill="${dolgu}" stroke="${cizgi}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`,
+        );
+      })
+      .join("");
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${d.width}" height="${d.height}" viewBox="0 0 ${d.width} ${d.height}">${govde}</svg>`;
+  }
+
+  function indir(veri: Blob, ad: string) {
+    const url = URL.createObjectURL(veri);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = ad;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportSvg() {
+    indir(new Blob([svgMetni(doc)], { type: "image/svg+xml" }), `${(doc.name || "studio").trim().replace(/[^\w.-]+/g, "-")}.svg`);
+  }
+
+  function exportPng() {
+    const svg = svgMetni(doc);
+    const img = new Image();
+    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = doc.width;
+      c.height = doc.height;
+      const ctx = c.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob((b) => {
+          if (b) indir(b, `${(doc.name || "studio").trim().replace(/[^\w.-]+/g, "-")}.png`);
+        }, "image/png");
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => URL.revokeObjectURL(url);
+    img.src = url;
   }
 
   const aracDugmeleri: { a: Arac; ikon: ReactNode; etiket: string; kisa: string }[] = [
@@ -1044,7 +1154,20 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     aria-label={t("studio.name")}
     className="h-7 w-36 shrink-0 border-transparent bg-transparent px-1.5 text-[11.5px] font-medium text-text hover:bg-surface-2 focus:border-border focus:bg-bg-2"
   />
-
+  <IconButton label={t("studio.openFile")} size="sm" variant="ghost" className="size-8 shrink-0" onClick={() => void dosyaAc()}>
+    <FolderOpenIcon size="sm" />
+  </IconButton>
+  <IconButton
+    label={t("studio.saveFile")}
+    size="sm"
+    variant="ghost"
+    className="size-8 shrink-0"
+    onClick={() => void dosyaKaydet()}
+  >
+    <SaveIcon size="sm" />
+  </IconButton>
+  {dosyaHata && <span className="shrink-0 max-w-40 truncate text-[10px] text-red-3" title={dosyaHata}>{dosyaHata}</span>}
+  <Separator orientation="vertical" className="mx-0.5 h-4" />
   <IconButton label={t("studio.undo")} size="sm" variant="ghost" disabled={!gecmisRef.current.length} onClick={geriAl}>
     <UndoIcon size="sm" />
   </IconButton>
@@ -1130,24 +1253,14 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     <PanelRightIcon size="sm" />
   </IconButton>
   <Separator orientation="vertical" className="mx-0.5 h-4" />
-  <IconButton
-    label={t("studio.exportTools")}
-    size="sm"
-    variant="ghost"
-    className="size-7 shrink-0"
-    onClick={() => window.dispatchEvent(new CustomEvent("sakai:open-tab", { detail: { tur: "export" } }))}
-  >
+  <Button variant="ghost" size="sm" className="h-6 shrink-0 gap-1 px-2 text-[11px] text-muted hover:text-text" onClick={exportSvg}>
     <DownloadIcon size="sm" />
-  </IconButton>
-  <IconButton
-    label={t("studio.openBuilder")}
-    size="sm"
-    variant="ghost"
-    className="size-7 shrink-0"
-    onClick={() => window.dispatchEvent(new CustomEvent("sakai:open-tab", { detail: { tur: "builder" } }))}
-  >
-    <LayersIcon size="sm" />
-  </IconButton>
+    <span>SVG</span>
+  </Button>
+  <Button variant="ghost" size="sm" className="h-6 shrink-0 gap-1 px-2 text-[11px] text-muted hover:text-text" onClick={exportPng}>
+    <DownloadIcon size="sm" />
+    <span>PNG</span>
+  </Button>
 </div>
   );
 
@@ -1209,6 +1322,16 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
     </div>
   );
 
+  function paletUygula(renk: string) {
+    if (secili) {
+      guncelleOge(secili.id, { fill: renk });
+      return;
+    }
+    void navigator.clipboard?.writeText(renk).catch(() => {});
+    setPaletKopya(renk);
+    window.setTimeout(() => setPaletKopya((x) => (x === renk ? "" : x)), 1200);
+  }
+
   const studioSag = (
   <aside className="flex h-full min-h-0 w-full flex-col gap-3 overflow-y-auto bg-surface p-3">
     <div className="flex items-center gap-1.5">
@@ -1233,14 +1356,21 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
           <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
             {t("studio.boolean")}
           </Text>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => window.dispatchEvent(new CustomEvent("sakai:open-tab", { detail: { tur: "builder" } }))}
-          >
-            {t("studio.openBuilder")}
-          </Button>
-          <p className="text-[10.5px] leading-relaxed text-faint">{t("studio.builderHint")}</p>
+          <div className="grid grid-cols-2 gap-1.5">
+            <Button variant="outline" size="sm" onClick={() => void booleanUygula("birlestir")}>
+              {t("studio.union")}
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => void booleanUygula("cikar")}>
+              {t("studio.subtract")}
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => void booleanUygula("kesisim")}>
+              {t("studio.intersect")}
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => void booleanUygula("disla")}>
+              {t("studio.exclude")}
+            </Button>
+          </div>
+          <p className="text-[10.5px] leading-relaxed text-faint">{t("studio.subtractHint")}</p>
         </div>
         <Separator />
         <div className="grid grid-cols-2 gap-1.5">
@@ -1418,6 +1548,37 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
         </Button>
       </div>
     )}
+
+    <div className="mt-1 flex flex-col gap-2 border-t border-border pt-3">
+      <div className="flex items-center gap-2">
+        <Text as="span" size="2xs" weight="semibold" tracking="eyebrow" tone="faint" className="uppercase">
+          {t("studio.palette")}
+        </Text>
+        <input
+          type="color"
+          value={paletTaban}
+          onChange={(e) => setPaletTaban(e.target.value)}
+          title={t("studio.palette")}
+          aria-label={t("studio.palette")}
+          className="ml-auto h-6 w-8 cursor-pointer rounded border border-border bg-transparent"
+        />
+      </div>
+      <div className="grid grid-cols-8 gap-1">
+        {paletTon.map((c) => (
+          <button
+            key={c}
+            type="button"
+            title={paletKopya === c ? t("studio.paletteCopied") : c}
+            onClick={() => paletUygula(c)}
+            className="h-6 rounded border border-border transition-transform hover:scale-110"
+            style={{ background: c }}
+          />
+        ))}
+      </div>
+      <p className="text-[10px] leading-relaxed text-faint">
+        {paletKopya ? `${t("studio.paletteCopied")}: ${paletKopya}` : t("studio.paletteHint")}
+      </p>
+    </div>
   </aside>
   );
 

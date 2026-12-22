@@ -9,9 +9,6 @@ export type SekmeTuru =
   | "preview"
   | "terminal"
   | "studio"
-  | "colors"
-  | "builder"
-  | "export"
   | "browser"
   | "models"
   | "api"
@@ -34,9 +31,6 @@ export const TEKIL_TURLER: SekmeTuru[] = [
   "files",
   "terminal",
   "studio",
-  "colors",
-  "builder",
-  "export",
   "models",
   "api",
   "profile",
@@ -55,16 +49,13 @@ export const SEKME_SIRA: Record<SekmeTuru, number> = {
   preview: 5,
   terminal: 6,
   studio: 7,
-  colors: 8,
-  builder: 9,
-  export: 10,
-  browser: 11,
-  models: 12,
-  api: 13,
-  profile: 14,
-  docs: 15,
-  logs: 16,
-  settings: 17,
+  browser: 8,
+  models: 9,
+  api: 10,
+  profile: 11,
+  docs: 12,
+  logs: 13,
+  settings: 14,
 };
 
 /** Turk bazli otomatik gruplama/siralama (kararli). */
@@ -91,9 +82,6 @@ function gecerli(t: unknown): t is SekmeTuru {
     t === "preview" ||
     t === "terminal" ||
     t === "studio" ||
-    t === "colors" ||
-    t === "builder" ||
-    t === "export" ||
     t === "browser" ||
     t === "models" ||
     t === "api" ||
