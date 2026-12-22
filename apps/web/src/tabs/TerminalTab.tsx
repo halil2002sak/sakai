@@ -1,12 +1,40 @@
-// tabs/TerminalTab.tsx - bagimsiz Terminal sekmesi (ConPTY), AI komutlarini da isler.
-import { useEffect, useRef, useState } from "react";
+// tabs/TerminalTab.tsx - bagimsiz Terminal sekmesi (ConPTY): kendi ic sekmeleri (oturumlar) ile.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { PlusIcon, TerminalIcon, XIcon } from "monocolor/react";
 import { ideIslendi, ideIslendiMi, ideKuyrukAl, type IdeOlay } from "../ide-bus";
 import { TerminalView } from "../terminal";
 
-export function TerminalTab(props: { t: (k: string) => string; shell: string; aktif: boolean }) {
-  const [nesil, setNesil] = useState(0);
-  const gonderRef = useRef<((data: string) => void) | null>(null);
+type TermOturum = { id: string; shell: string; nesil: number };
+
+let sayac = 0;
+function yeniId(): string {
+  sayac += 1;
+  return `term-${Date.now().toString(36)}-${sayac}`;
+}
+
+export function TerminalTab(props: {
+  t: (k: string) => string;
+  shell: string;
+  shells: { id: string; ad: string }[];
+  onShell: (v: string) => void;
+  aktif: boolean;
+}) {
+  const ilk = useRef<TermOturum>({ id: yeniId(), shell: props.shell, nesil: 0 });
+  const [oturumlar, setOturumlar] = useState<TermOturum[]>([ilk.current]);
+  const [aktifId, setAktifId] = useState(ilk.current.id);
+  const [ustHedef, setUstHedef] = useState<HTMLElement | null>(null);
+  const gonderlerRef = useRef<Map<string, (data: string) => void>>(new Map());
   const bekleyen = useRef<string[]>([]);
+  const aktifIdRef = useRef(aktifId);
+  aktifIdRef.current = aktifId;
+
+  const kabukAdi = (id: string) => props.shells.find((s) => s.id === id)?.ad ?? props.t("tab.terminal");
+
+  useEffect(() => {
+    const goster = props.aktif !== false;
+    setUstHedef(goster ? document.getElementById("sakai-terminal-ust") : null);
+  }, [props.aktif]);
 
   useEffect(() => {
     const isle = (o: IdeOlay) => {
@@ -14,12 +42,16 @@ export function TerminalTab(props: { t: (k: string) => string; shell: string; ak
       ideIslendi(o.id);
       if (o.tip === "command" && o.command) {
         const d = `${o.command}\r`;
-        if (gonderRef.current) gonderRef.current(d);
+        const gonder = gonderlerRef.current.get(aktifIdRef.current) ?? gonderlerRef.current.values().next().value;
+        if (gonder) gonder(d);
         else bekleyen.current.push(d);
       }
     };
     const dinle = (e: Event) => isle((e as CustomEvent<IdeOlay>).detail);
-    const yeniden = () => setNesil((n) => n + 1);
+    const yeniden = () => {
+      const hedef = aktifIdRef.current;
+      setOturumlar((l) => l.map((x) => (x.id === hedef ? { ...x, nesil: x.nesil + 1 } : x)));
+    };
     window.addEventListener("sakai:ide-event", dinle);
     window.addEventListener("sakai:terminal-restart", yeniden);
     for (const o of ideKuyrukAl()) isle(o);
@@ -29,24 +61,136 @@ export function TerminalTab(props: { t: (k: string) => string; shell: string; ak
     };
   }, []);
 
+  function yeniAc() {
+    const yeni: TermOturum = { id: yeniId(), shell: props.shell, nesil: 0 };
+    setOturumlar((l) => [...l, yeni]);
+    setAktifId(yeni.id);
+  }
+
+  function kapat(id: string) {
+    setOturumlar((l) => {
+      if (l.length <= 1) {
+        const yeni: TermOturum = { id: yeniId(), shell: props.shell, nesil: 0 };
+        setAktifId(yeni.id);
+        return [yeni];
+      }
+      const idx = l.findIndex((x) => x.id === id);
+      const kalan = l.filter((x) => x.id !== id);
+      if (id === aktifIdRef.current) {
+        const yeniAktif = kalan[Math.min(idx, kalan.length - 1)] ?? kalan[0]!;
+        setAktifId(yeniAktif.id);
+      }
+      return kalan;
+    });
+    gonderlerRef.current.delete(id);
+  }
+
+  const etiketler = useMemo(() => {
+    const sayim: Record<string, number> = {};
+    const toplam: Record<string, number> = {};
+    for (const o of oturumlar) toplam[o.shell] = (toplam[o.shell] ?? 0) + 1;
+    return oturumlar.map((o) => {
+      sayim[o.shell] = (sayim[o.shell] ?? 0) + 1;
+      const ad = kabukAdi(o.shell);
+      return (toplam[o.shell] ?? 0) > 1 ? `${ad} ${sayim[o.shell]}` : ad;
+    });
+  }, [oturumlar, props.shells, props.t]);
+
   const kok = localStorage.getItem("sakai_klasor") ?? "";
+
+  const cubuk = (
+    <div className="flex min-w-0 flex-1 items-center gap-1">
+      <TerminalIcon size="xs" className="mr-1 shrink-0 text-faint" />
+      <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+        {oturumlar.map((o, i) => {
+          const secili = o.id === aktifId;
+          return (
+            <div
+              key={o.id}
+              className={`group flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-[11.5px] transition-colors ${
+                secili
+                  ? "border-border bg-bg-2 text-text"
+                  : "border-transparent text-muted hover:bg-surface-2 hover:text-text"
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => setAktifId(o.id)}
+                className="min-w-0 max-w-[160px] truncate text-left"
+                title={etiketler[i]}
+              >
+                {etiketler[i]}
+              </button>
+              <button
+                type="button"
+                title={props.t("terminal.close")}
+                aria-label={props.t("terminal.close")}
+                onClick={() => kapat(o.id)}
+                className={`grid size-4 shrink-0 place-items-center rounded transition-colors hover:bg-surface-2 hover:text-text ${
+                  secili ? "opacity-70" : "opacity-0 group-hover:opacity-70"
+                }`}
+              >
+                <XIcon size={10} />
+              </button>
+            </div>
+          );
+        })}
+        <button
+          type="button"
+          title={props.t("terminal.new")}
+          aria-label={props.t("terminal.new")}
+          onClick={yeniAc}
+          className="grid size-7 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-text"
+        >
+          <PlusIcon size="sm" />
+        </button>
+      </div>
+      {props.shells.length > 0 && (
+        <select
+          value={props.shell}
+          title={props.t("terminal.shell")}
+          aria-label={props.t("terminal.shell")}
+          onChange={(e) => props.onShell(e.target.value)}
+          className="h-7 shrink-0 rounded-md border border-border bg-bg-2 px-2 text-[11px] text-muted outline-none"
+        >
+          {props.shells.map((sh) => (
+            <option key={sh.id} value={sh.id}>
+              {sh.ad}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
+  );
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
-      <TerminalView
-        id="sakai-sekme-term"
-        shell={props.shell}
-        nesil={nesil}
-        cwd={kok || undefined}
-        aktif={props.aktif}
-        onReady={(gonder) => {
-          gonderRef.current = gonder;
-          const b = bekleyen.current.splice(0);
-          for (const d of b) gonder(d);
-        }}
-        onRestart={() => setNesil((n) => n + 1)}
-        t={props.t}
-      />
+      {ustHedef && createPortal(cubuk, ustHedef)}
+      {oturumlar.map((o) => (
+        <div
+          key={o.id}
+          className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${o.id === aktifId ? "flex" : "hidden"}`}
+        >
+          <TerminalView
+            id={`sakai-term-${o.id}`}
+            shell={o.shell}
+            nesil={o.nesil}
+            cwd={kok || undefined}
+            aktif={props.aktif && o.id === aktifId}
+            onReady={(gonder) => {
+              gonderlerRef.current.set(o.id, gonder);
+              if (o.id === aktifIdRef.current) {
+                const b = bekleyen.current.splice(0);
+                for (const d of b) gonder(d);
+              }
+            }}
+            onRestart={() =>
+              setOturumlar((l) => l.map((x) => (x.id === o.id ? { ...x, nesil: x.nesil + 1 } : x)))
+            }
+            t={props.t}
+          />
+        </div>
+      ))}
     </div>
   );
 }

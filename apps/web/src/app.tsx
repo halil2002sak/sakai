@@ -994,48 +994,7 @@ export function App() {
       </>
     );
   } else if (aktifSekme.tur === "terminal") {
-    ustBar = (
-      <>
-        <TerminalIcon size="xs" className="shrink-0 text-faint" />
-        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.terminal")}</span>
-        <span className="flex-1" />
-        {shells.length > 0 && (
-          <Select
-            boyut="sm"
-            value={shell}
-            title={t("terminal.shell")}
-            aria-label={t("terminal.shell")}
-            onChange={(e) => {
-              setShell(e.target.value);
-              localStorage.setItem("sakai_shell", e.target.value);
-            }}
-            className="h-7 w-auto px-2 text-[11px]"
-          >
-            {shells.map((sh) => (
-              <option key={sh.id} value={sh.id}>
-                {sh.ad}
-              </option>
-            ))}
-          </Select>
-        )}
-        <IconButton
-          label={t("terminal.restart")}
-          size="sm"
-          variant="ghost"
-          className="size-7 shrink-0"
-          onClick={() => window.dispatchEvent(new Event("sakai:terminal-restart"))}
-        >
-          <RotateCwIcon size="sm" />
-        </IconButton>
-      </>
-    );
-  } else if (aktifSekme.tur === "preview") {
-    ustBar = (
-      <>
-        <ImageIcon size="xs" className="shrink-0 text-faint" />
-        <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted">{aktifSekme.path ?? ""}</span>
-      </>
-    );
+    ustBar = <div id="sakai-terminal-ust" className="flex min-w-0 flex-1 items-center" />;
   } else if (aktifSekme.tur === "studio") {
     ustBar = <div id="sakai-studio-ust" className="flex min-w-0 flex-1 items-center" />;
   } else if (aktifSekme.tur === "browser") {
@@ -1395,7 +1354,16 @@ export function App() {
         if (s.tur === "terminal") {
           return (
             <div key={s.id} className={sinif}>
-              <TerminalTab t={t} shell={shell} aktif={gorunur} />
+              <TerminalTab
+                t={t}
+                shell={shell}
+                shells={shells}
+                onShell={(v) => {
+                  setShell(v);
+                  localStorage.setItem("sakai_shell", v);
+                }}
+                aktif={gorunur}
+              />
             </div>
           );
         }
