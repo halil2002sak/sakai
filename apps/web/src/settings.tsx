@@ -1,7 +1,7 @@
 // settings.tsx - sade ayarlar: genel, gorunum, gelismis. Model/API/profil ayri sekmelerde.
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { DILLER, type Dil } from "./i18n";
-import { Btn, Input, Segmented, Switch } from "./ui";
+import { Btn, Input, Secim, Segmented, Switch } from "./ui";
 import { Bolum, Kart, Not, Satir, Sayfa } from "./layout";
 import { winApi, type Prefs } from "./win";
 
@@ -93,17 +93,13 @@ export function SettingsView(props: {
                 <Not>{t("settings.aiHint")}</Not>
                 <Satir etiket={t("settings.terminalShell")}>
                   {props.shells.length > 0 && (
-                    <select
-                      className="h-7 rounded-lg border border-border bg-bg-2 px-2 text-[11.5px] text-text outline-none"
+                    <Secim
                       value={props.shell}
-                      onChange={(e) => props.onShell(e.target.value)}
-                    >
-                      {props.shells.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.ad}
-                        </option>
-                      ))}
-                    </select>
+                      options={props.shells.map((sh) => ({ value: sh.id, label: sh.ad }))}
+                      onChange={props.onShell}
+                      title={t("settings.terminalShell")}
+                      label={t("settings.terminalShell")}
+                    />
                   )}
                 </Satir>
                 {prefs && (

@@ -69,6 +69,7 @@ import { useThreads } from "./shell/useThreads";
 import { useAyarlar } from "./shell/useAyarlar";
 import { Segmented } from "./ui";
 import { TabWorkbench } from "./shell/TabWorkbench";
+import { IcSekmeCubugu } from "./shell/IcSekmeCubugu";
 import { okuSekmeler, sekmeleriGrupla, yazSekmeler, yeniSekmeId, TEKIL_TURLER, type Sekme, type SekmeTuru } from "./tabs";
 import { FilesTab } from "./tabs/FilesTab";
 import { EditorTab } from "./tabs/EditorTab";
@@ -95,6 +96,18 @@ function MasaustuEkrani() {
       </div>
     </div>
   );
+}
+
+function dosyaListesiOku(anahtar: string): { path: string; ad: string }[] {
+  try {
+    const j = JSON.parse(localStorage.getItem(anahtar) || "[]") as unknown;
+    if (!Array.isArray(j)) return [];
+    return j
+      .filter((f): f is { path: string; ad?: string } => Boolean(f) && typeof (f as { path?: unknown }).path === "string")
+      .map((f) => ({ path: f.path, ad: typeof f.ad === "string" && f.ad ? f.ad : (f.path.split("/").pop() ?? f.path) }));
+  } catch {
+    return [];
+  }
 }
 
 export function App() {
@@ -165,12 +178,46 @@ export function App() {
   const [welcome, setWelcome] = useState(() => !localStorage.getItem("sakai_welcome_done"));
   const [anaSoru, setAnaSoru] = useState("");
   const [chatTaslak, setChatTaslak] = useState("");
+  const [editorDosyalar, setEditorDosyalar] = useState(() => dosyaListesiOku("sakai_editor_dosyalar"));
+  const [aktifEditorPath, setAktifEditorPath] = useState(() => localStorage.getItem("sakai_editor_aktif") ?? "");
+  const [onizlemeDosyalar, setOnizlemeDosyalar] = useState(() => dosyaListesiOku("sakai_onizleme_dosyalar"));
+  const [aktifOnizlemePath, setAktifOnizlemePath] = useState(() => localStorage.getItem("sakai_onizleme_aktif") ?? "");
 
   const t = useMemo(() => ceviri(dil), [dil]);
 
   useEffect(() => {
     yazSekmeler(sekmeler, aktifId);
   }, [sekmeler, aktifId]);
+
+  useEffect(() => {
+    yaz("sakai_editor_dosyalar", editorDosyalar);
+    localStorage.setItem("sakai_editor_aktif", aktifEditorPath);
+  }, [editorDosyalar, aktifEditorPath]);
+
+  useEffect(() => {
+    if (!editorDosyalar.length) {
+      if (aktifEditorPath) setAktifEditorPath("");
+      return;
+    }
+    if (!editorDosyalar.some((f) => f.path === aktifEditorPath)) {
+      setAktifEditorPath(editorDosyalar[editorDosyalar.length - 1]!.path);
+    }
+  }, [editorDosyalar, aktifEditorPath]);
+
+  useEffect(() => {
+    yaz("sakai_onizleme_dosyalar", onizlemeDosyalar);
+    localStorage.setItem("sakai_onizleme_aktif", aktifOnizlemePath);
+  }, [onizlemeDosyalar, aktifOnizlemePath]);
+
+  useEffect(() => {
+    if (!onizlemeDosyalar.length) {
+      if (aktifOnizlemePath) setAktifOnizlemePath("");
+      return;
+    }
+    if (!onizlemeDosyalar.some((f) => f.path === aktifOnizlemePath)) {
+      setAktifOnizlemePath(onizlemeDosyalar[onizlemeDosyalar.length - 1]!.path);
+    }
+  }, [onizlemeDosyalar, aktifOnizlemePath]);
 
   useEffect(() => {
     let iptal = false;
@@ -269,14 +316,29 @@ export function App() {
       }
       yazTab({ sekmeler: kalan, aktifId: aktif });
     };
-    if (kapanan.tur === "editor" && kapanan.path && kirliDosyalar[kapanan.path]) {
+    const editorKirli = kapanan.tur === "editor" && editorDosyalar.some((f) => kirliDosyalar[f.path]);
+    if (editorKirli) {
       setOnay({
         baslik: t("ide.unsaved"),
         onay: t("action.close"),
         tehlike: true,
-        onYes: kapat,
+        onYes: () => {
+          setKirliDosyalar((eski) => {
+            const yeni = { ...eski };
+            for (const f of editorDosyalar) delete yeni[f.path];
+            return yeni;
+          });
+          kapat();
+        },
       });
     } else {
+      if (kapanan.tur === "editor") {
+        setKirliDosyalar((eski) => {
+          const yeni = { ...eski };
+          for (const f of editorDosyalar) delete yeni[f.path];
+          return yeni;
+        });
+      }
       kapat();
     }
   }
@@ -302,7 +364,7 @@ export function App() {
       }
       yazTab({ sekmeler: kalan, aktifId: aktif });
     };
-    if (kapananlar.some((s) => s.tur === "editor" && s.path && kirliDosyalar[s.path])) {
+    if (kapananlar.some((s) => s.tur === "editor") && editorDosyalar.some((f) => kirliDosyalar[f.path])) {
       setOnay({ baslik: t("ide.unsaved"), onay: t("action.close"), tehlike: true, onYes: uygula });
     } else {
       uygula();
@@ -387,13 +449,40 @@ export function App() {
   function openPreview(path: string) {
     if (!path) return;
     setKokDizin(localStorage.getItem("sakai_klasor") ?? kokDizin);
-    sekmeAc("preview", { path, ad: path.split("/").pop() ?? path });
+    const ad = path.split("/").pop() ?? path;
+    setOnizlemeDosyalar((l) => (l.some((f) => f.path === path) ? l : [...l, { path, ad }]));
+    setAktifOnizlemePath(path);
+    sekmeAc("preview");
+  }
+
+  function onizlemeDosyaKapat(path: string) {
+    setOnizlemeDosyalar((l) => l.filter((f) => f.path !== path));
+  }
+
+  function editorDosyaKapat(path: string) {
+    const kapat = () => {
+      setEditorDosyalar((l) => l.filter((f) => f.path !== path));
+      setKirliDosyalar((eski) => {
+        if (!eski[path]) return eski;
+        const yeni = { ...eski };
+        delete yeni[path];
+        return yeni;
+      });
+    };
+    if (kirliDosyalar[path]) {
+      setOnay({ baslik: t("ide.unsaved"), onay: t("action.close"), tehlike: true, onYes: kapat });
+    } else {
+      kapat();
+    }
   }
 
   function openEditor(path: string) {
     if (!path) return;
     setKokDizin(localStorage.getItem("sakai_klasor") ?? kokDizin);
-    sekmeAc("editor", { path, ad: path.split(/[\\/]/).pop() ?? path });
+    const ad = path.split("/").pop() ?? path;
+    setEditorDosyalar((l) => (l.some((f) => f.path === path) ? l : [...l, { path, ad }]));
+    setAktifEditorPath(path);
+    sekmeAc("editor");
   }
 
   function openTerminal(command?: string) {
@@ -647,18 +736,26 @@ export function App() {
   }, [gateway]);
 
   useEffect(() => {
+    const eslesir = (p: string | undefined, path: string) =>
+      Boolean(p) && (p === path || p!.startsWith(path + "/"));
     const silindi = (e: Event) => {
       const path = (e as CustomEvent<{ path: string }>).detail?.path;
       if (!path) return;
+      setEditorDosyalar((l) => l.filter((f) => !eslesir(f.path, path)));
+      setOnizlemeDosyalar((l) => l.filter((f) => !eslesir(f.path, path)));
+      setKirliDosyalar((eski) => {
+        let degisti = false;
+        const yeni = { ...eski };
+        for (const k of Object.keys(yeni)) {
+          if (eslesir(k, path)) {
+            delete yeni[k];
+            degisti = true;
+          }
+        }
+        return degisti ? yeni : eski;
+      });
       const cur = tabsRef.current;
-      const kalan = cur.sekmeler.filter(
-        (s) =>
-          !(
-            (s.tur === "editor" || s.tur === "preview") &&
-            s.path &&
-            (s.path === path || s.path.startsWith(path + "/"))
-          ),
-      );
+      const kalan = cur.sekmeler.filter((s) => !((s.tur === "editor" || s.tur === "preview") && eslesir(s.path, path)));
       if (kalan.length === cur.sekmeler.length) return;
       if (!kalan.length) {
         const yeni: Sekme = { id: yeniSekmeId("home"), tur: "home" };
@@ -671,6 +768,21 @@ export function App() {
     const yenidenAd = (e: Event) => {
       const d = (e as CustomEvent<{ from: string; to: string }>).detail;
       if (!d) return;
+      const cevir = (p: string) => (p === d.from ? d.to : p.startsWith(d.from + "/") ? d.to + p.slice(d.from.length) : p);
+      setEditorDosyalar((l) =>
+        l.map((f) => {
+          const yeniPath = cevir(f.path);
+          return yeniPath === f.path ? f : { ...f, path: yeniPath, ad: yeniPath.split("/").pop() ?? f.ad };
+        }),
+      );
+      setOnizlemeDosyalar((l) =>
+        l.map((f) => {
+          const yeniPath = cevir(f.path);
+          return yeniPath === f.path ? f : { ...f, path: yeniPath, ad: yeniPath.split("/").pop() ?? f.ad };
+        }),
+      );
+      setAktifEditorPath((p) => (p ? cevir(p) : p));
+      setAktifOnizlemePath((p) => (p ? cevir(p) : p));
       const cur = tabsRef.current;
       let degisti = false;
       const sekmeler = cur.sekmeler.map((s) => {
@@ -853,8 +965,14 @@ export function App() {
     if (s.tur === "chat") return threads.find((x) => x.id === s.threadId)?.title || t("tab.chat");
     if (s.tur === "sessions") return t("tab.sessions");
     if (s.tur === "files") return t("tab.files");
-    if (s.tur === "editor") return `${kirliDosyalar[s.path ?? ""] ? "• " : ""}${s.ad || s.path || t("tab.editor")}`;
-    if (s.tur === "preview") return s.ad || s.path || t("tab.preview");
+    if (s.tur === "editor") {
+      const f = editorDosyalar.find((x) => x.path === aktifEditorPath);
+      return f?.ad || t("tab.editor");
+    }
+    if (s.tur === "preview") {
+      const f = onizlemeDosyalar.find((x) => x.path === aktifOnizlemePath);
+      return f?.ad || t("tab.preview");
+    }
     if (s.tur === "terminal") return t("tab.terminal");
     if (s.tur === "studio") return t("tab.studio");
     if (s.tur === "browser") return s.ad || (s.url ? hostOf(s.url) : "") || t("tab.browser");
@@ -975,26 +1093,49 @@ export function App() {
       </>
     );
   } else if (aktifSekme.tur === "editor") {
-    const path = aktifSekme.path ?? "";
-    const kirli = Boolean(kirliDosyalar[path]);
+    const kirli = Boolean(aktifEditorPath && kirliDosyalar[aktifEditorPath]);
     ustBar = (
       <>
-        <FileIcon size="xs" className="shrink-0 text-faint" />
-        <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted">{path}</span>
-        <Button
-          variant={kirli ? "secondary" : "ghost"}
-          size="sm"
-          className="h-7 shrink-0 gap-1.5 text-[11px]"
-          disabled={!kirli}
-          onClick={() => window.dispatchEvent(new CustomEvent("sakai:editor-save", { detail: path }))}
-        >
-          <SaveIcon size="xs" />
-          <span>{t("action.save")}</span>
-        </Button>
+        <IcSekmeCubugu
+          ikon={<FileIcon size="xs" />}
+          sekmeler={editorDosyalar.map((f) => ({
+            id: f.path,
+            etiket: f.ad,
+            kirli: Boolean(kirliDosyalar[f.path]),
+            title: f.path,
+          }))}
+          aktifId={aktifEditorPath}
+          onSec={setAktifEditorPath}
+          onKapat={editorDosyaKapat}
+          kapatEtiket={t("action.close")}
+        />
+        {aktifEditorPath && (
+          <Button
+            variant={kirli ? "secondary" : "ghost"}
+            size="sm"
+            className="h-7 shrink-0 gap-1.5 text-[11px]"
+            disabled={!kirli}
+            onClick={() => window.dispatchEvent(new CustomEvent("sakai:editor-save", { detail: aktifEditorPath }))}
+          >
+            <SaveIcon size="xs" />
+            <span>{t("action.save")}</span>
+          </Button>
+        )}
       </>
     );
   } else if (aktifSekme.tur === "terminal") {
     ustBar = <div id="sakai-terminal-ust" className="flex min-w-0 flex-1 items-center" />;
+  } else if (aktifSekme.tur === "preview") {
+    ustBar = (
+      <IcSekmeCubugu
+        ikon={<ImageIcon size="xs" />}
+        sekmeler={onizlemeDosyalar.map((f) => ({ id: f.path, etiket: f.ad, title: f.path }))}
+        aktifId={aktifOnizlemePath}
+        onSec={setAktifOnizlemePath}
+        onKapat={onizlemeDosyaKapat}
+        kapatEtiket={t("action.close")}
+      />
+    );
   } else if (aktifSekme.tur === "studio") {
     ustBar = <div id="sakai-studio-ust" className="flex min-w-0 flex-1 items-center" />;
   } else if (aktifSekme.tur === "browser") {
@@ -1327,27 +1468,68 @@ export function App() {
         if (s.tur === "preview") {
           return (
             <div key={s.id} className={sinif}>
-              <PreviewTab t={t} path={s.path ?? ""} onEdit={openEditor} onStudio={(p) => void openStudioFile(p)} />
+              {onizlemeDosyalar.length === 0 ? (
+                <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+                  <ImageIcon size="lg" className="text-faint" />
+                  <p className="max-w-[340px] text-[12px] leading-relaxed text-muted">{t("preview.noFiles")}</p>
+                  <Button variant="primary" size="sm" className="gap-1.5" onClick={openFiles}>
+                    <FolderOpenIcon size="sm" />
+                    <span>{t("preview.openFiles")}</span>
+                  </Button>
+                </div>
+              ) : (
+                onizlemeDosyalar.map((f) => (
+                  <div
+                    key={f.path}
+                    className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${f.path === aktifOnizlemePath ? "flex" : "hidden"}`}
+                  >
+                    <PreviewTab
+                      t={t}
+                      path={f.path}
+                      onEdit={openEditor}
+                      onStudio={(p) => void openStudioFile(p)}
+                    />
+                  </div>
+                ))
+              )}
             </div>
           );
         }
         if (s.tur === "editor") {
           return (
             <div key={s.id} className={sinif}>
-              <EditorTab
-                t={t}
-                path={s.path ?? ""}
-                aktif={gorunur}
-                onDirty={(p, d) =>
-                  setKirliDosyalar((eski) => {
-                    if (Boolean(eski[p]) === d) return eski;
-                    const yeni = { ...eski };
-                    if (d) yeni[p] = true;
-                    else delete yeni[p];
-                    return yeni;
-                  })
-                }
-              />
+              {editorDosyalar.length === 0 ? (
+                <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+                  <FileIcon size="lg" className="text-faint" />
+                  <p className="max-w-[340px] text-[12px] leading-relaxed text-muted">{t("editor.empty")}</p>
+                  <Button variant="primary" size="sm" className="gap-1.5" onClick={openFiles}>
+                    <FolderOpenIcon size="sm" />
+                    <span>{t("editor.openFiles")}</span>
+                  </Button>
+                </div>
+              ) : (
+                editorDosyalar.map((f) => (
+                  <div
+                    key={f.path}
+                    className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${f.path === aktifEditorPath ? "flex" : "hidden"}`}
+                  >
+                    <EditorTab
+                      t={t}
+                      path={f.path}
+                      aktif={gorunur && f.path === aktifEditorPath}
+                      onDirty={(p, d) =>
+                        setKirliDosyalar((eski) => {
+                          if (Boolean(eski[p]) === d) return eski;
+                          const yeni = { ...eski };
+                          if (d) yeni[p] = true;
+                          else delete yeni[p];
+                          return yeni;
+                        })
+                      }
+                    />
+                  </div>
+                ))
+              )}
             </div>
           );
         }

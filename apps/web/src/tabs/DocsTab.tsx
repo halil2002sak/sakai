@@ -65,6 +65,7 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
                   <p>Dosyalar sekmesinde çalışma klasörünü seçip ağaçta gezebilirsin.</p>
                   <ul className="list-disc space-y-1 pl-5 text-muted">
                     <li>Dosyaya tıkla: metin ve kod önizlemede açılır, "Düzenle" ile Monaco editörüne geçilir.</li>
+                    <li>Önizleme ve Editör tek dış sekmedir; açılan dosyalar uygulama içi sekmelerde tutulur.</li>
                     <li>Görsel, video ve ses dosyaları Önizleme sekmesinde açılır.</li>
                     <li>Dosya ve klasör oluştur, yeniden adlandır, sil.</li>
                     <li>Editörde Ctrl+S ile kaydet; kaydedilmemiş dosya kapatılırken onay istenir.</li>
@@ -189,6 +190,7 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
                   <p>Pick a workspace folder and browse it as a tree in the Files tab.</p>
                   <ul className="list-disc space-y-1 pl-5 text-muted">
                     <li>Clicking a file opens the preview; use "Edit" to switch to the Monaco editor.</li>
+                    <li>Preview and Editor are single outer tabs; opened files live in in-app tabs.</li>
                     <li>Images, video and audio open in the Preview tab.</li>
                     <li>Create, rename and delete files and folders.</li>
                     <li>Save with Ctrl+S; closing a dirty editor asks for confirmation.</li>

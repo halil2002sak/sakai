@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { PlusIcon, TerminalIcon, XIcon } from "monocolor/react";
 import { ideIslendi, ideIslendiMi, ideKuyrukAl, type IdeOlay } from "../ide-bus";
 import { TerminalView } from "../terminal";
+import { Secim } from "../ui";
 
 type TermOturum = { id: string; shell: string; nesil: number };
 
@@ -146,19 +147,14 @@ export function TerminalTab(props: {
         </button>
       </div>
       {props.shells.length > 0 && (
-        <select
+        <Secim
           value={props.shell}
+          options={props.shells.map((sh) => ({ value: sh.id, label: sh.ad }))}
+          onChange={props.onShell}
           title={props.t("terminal.shell")}
-          aria-label={props.t("terminal.shell")}
-          onChange={(e) => props.onShell(e.target.value)}
-          className="h-7 shrink-0 rounded-md border border-border bg-bg-2 px-2 text-[11px] text-muted outline-none"
-        >
-          {props.shells.map((sh) => (
-            <option key={sh.id} value={sh.id}>
-              {sh.ad}
-            </option>
-          ))}
-        </select>
+          label={props.t("terminal.shell")}
+          className="shrink-0 text-muted"
+        />
       )}
     </div>
   );

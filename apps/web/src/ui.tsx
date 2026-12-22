@@ -1,9 +1,11 @@
 // ui.tsx - kucuk arayuz parcalari (monocolor bilesenleri uzerine ince sarmalayicilar).
 // Sakai API'si korunur (Btn variant/size/square, Input size, Switch, Segmented, IconBtn, Kbd);
 // gorunum/renk/tipografi monocolor'dan gelir.
-import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import {
   Button as McButton,
+  CheckIcon,
+  ChevronDownIcon,
   IconButton as McIconButton,
   Input as McInput,
   Kbd as McKbd,
@@ -196,4 +198,84 @@ export function Select(props: Omit<SelectHTMLAttributes<HTMLSelectElement>, "siz
 export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const { className = "", ...rest } = props;
   return <McTextarea className={cn("rounded-md text-[12px] leading-relaxed", className)} {...rest} />;
+}
+
+/** Ozel acilir liste: isletim sisteminin ham select menusu yerine uygulama diliyle menu. */
+export function Secim(props: {
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (v: string) => void;
+  size?: "sm" | "md";
+  disabled?: boolean;
+  title?: string;
+  label?: string;
+  className?: string;
+}) {
+  const [acik, setAcik] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+  const secili = props.options.find((o) => o.value === props.value);
+  const boyut = props.size === "sm" ? "h-6 px-2 text-[10.5px]" : "h-7 px-2 text-[11px]";
+
+  useEffect(() => {
+    if (!acik) return;
+    const kapat = (e: PointerEvent) => {
+      if (ref.current && e.target instanceof Node && ref.current.contains(e.target)) return;
+      setAcik(false);
+    };
+    const tus = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAcik(false);
+    };
+    window.addEventListener("pointerdown", kapat, true);
+    window.addEventListener("keydown", tus);
+    return () => {
+      window.removeEventListener("pointerdown", kapat, true);
+      window.removeEventListener("keydown", tus);
+    };
+  }, [acik]);
+
+  return (
+    <div ref={ref} className={`relative inline-flex min-w-0 ${props.className ?? ""}`}>
+      <button
+        type="button"
+        disabled={props.disabled}
+        title={props.title}
+        aria-label={props.label ?? props.title}
+        aria-haspopup="listbox"
+        aria-expanded={acik}
+        onClick={() => setAcik((v) => !v)}
+        className={`flex w-full min-w-0 items-center gap-1.5 rounded-md border border-border bg-bg-2 text-text outline-none transition-colors hover:border-border-strong disabled:pointer-events-none disabled:opacity-50 ${boyut}`}
+      >
+        <span className="min-w-0 flex-1 truncate text-left">{secili?.label ?? props.value}</span>
+        <ChevronDownIcon size="xs" className="shrink-0 text-faint" />
+      </button>
+      {acik && (
+        <div
+          role="listbox"
+          className="absolute right-0 top-full z-[90] mt-1 flex w-max min-w-full max-w-[260px] flex-col rounded-lg border border-border bg-surface p-1"
+        >
+          {props.options.map((o) => {
+            const aktif = o.value === props.value;
+            return (
+              <button
+                key={o.value}
+                type="button"
+                role="option"
+                aria-selected={aktif}
+                onClick={() => {
+                  props.onChange(o.value);
+                  setAcik(false);
+                }}
+                className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11.5px] transition-colors ${
+                  aktif ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
+                }`}
+              >
+                <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                {aktif && <CheckIcon size="xs" className="shrink-0 text-accent" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 }

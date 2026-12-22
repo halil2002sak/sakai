@@ -50,6 +50,7 @@ import {
 } from "./studio-state";
 import { svgDenDoc } from "./studio-svg";
 import { winApi } from "./win";
+import { Secim } from "./ui";
 import { tonPaleti } from "./theme";
 import { booleanHesapla, type BooleanIslem } from "./studio-boolean";
 
@@ -1437,18 +1438,21 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
             />
             <div className="grid grid-cols-2 gap-1.5">
               <SayiGirdi etiket={t("studio.size")} deger={secili.size ?? 32} onChange={(v) => guncelleOge(secili.id, { size: Math.max(6, v) })} />
-              <label className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1">
                 <span className="text-[10px] uppercase tracking-eyebrow text-faint">{t("studio.font")}</span>
-                <select
+                <Secim
                   value={secili.font ?? "sans"}
-                  onChange={(e) => guncelleOge(secili.id, { font: e.target.value as StudioFont })}
-                  className="h-7 rounded-lg border border-border-strong bg-surface-2 px-1.5 text-[11px] text-text outline-none focus:border-accent"
-                >
-                  <option value="sans">Sans</option>
-                  <option value="serif">Serif</option>
-                  <option value="mono">Mono</option>
-                </select>
-              </label>
+                  options={[
+                    { value: "sans", label: "Sans" },
+                    { value: "serif", label: "Serif" },
+                    { value: "mono", label: "Mono" },
+                  ]}
+                  onChange={(v) => guncelleOge(secili.id, { font: v as StudioFont })}
+                  title={t("studio.font")}
+                  label={t("studio.font")}
+                  className="w-full"
+                />
+              </div>
             </div>
             <SayiGirdi etiket={t("studio.weight")} deger={secili.weight ?? 500} onChange={(v) => guncelleOge(secili.id, { weight: Math.max(100, Math.min(900, v)) })} />
           </div>

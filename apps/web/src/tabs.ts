@@ -29,6 +29,8 @@ export type Sekme = {
 export const TEKIL_TURLER: SekmeTuru[] = [
   "sessions",
   "files",
+  "editor",
+  "preview",
   "terminal",
   "studio",
   "models",
@@ -106,7 +108,15 @@ export function okuSekmeler(): { sekmeler: Sekme[]; aktifId: string } {
     if (!ham) return varsayilan;
     const v = JSON.parse(ham) as unknown;
     if (!Array.isArray(v)) return varsayilan;
+    const aktifHam = localStorage.getItem("sakai_aktif_sekme") ?? "";
     const sekmeler: Sekme[] = [];
+    const eskiEditor: { path: string; ad?: string }[] = [];
+    const eskiOnizleme: { path: string; ad?: string }[] = [];
+    const eslesme = new Map<string, string>();
+    let editorVar = false;
+    let onizlemeVar = false;
+    let eskiEditorAktif = "";
+    let eskiOnizlemeAktif = "";
     for (const x of v) {
       if (!x || typeof x !== "object") continue;
       const p = x as Record<string, unknown>;
@@ -117,12 +127,64 @@ export function okuSekmeler(): { sekmeler: Sekme[]; aktifId: string } {
       if (typeof p.path === "string") s.path = p.path;
       if (typeof p.url === "string") s.url = p.url;
       if (typeof p.ad === "string") s.ad = p.ad;
+
+      // Eski surumde her dosya ayri dis sekmeydi; ic sekmelere tek dis sekmeye tasi.
+      if (s.tur === "editor") {
+        if (!editorVar) {
+          sekmeler.push({ id: "editor", tur: "editor" });
+          editorVar = true;
+        }
+        eslesme.set(s.id, "editor");
+        if (s.path) {
+          eskiEditor.push({ path: s.path, ad: s.ad });
+          if (s.id === aktifHam) eskiEditorAktif = s.path;
+        }
+        continue;
+      }
+      if (s.tur === "preview") {
+        if (!onizlemeVar) {
+          sekmeler.push({ id: "preview", tur: "preview" });
+          onizlemeVar = true;
+        }
+        eslesme.set(s.id, "preview");
+        if (s.path) {
+          eskiOnizleme.push({ path: s.path, ad: s.ad });
+          if (s.id === aktifHam) eskiOnizlemeAktif = s.path;
+        }
+        continue;
+      }
       sekmeler.push(s);
     }
     if (!sekmeler.length) return varsayilan;
+
+    function tasi(anahtar: string, aktifAnahtar: string, eklenen: { path: string; ad?: string }[], aktifPath: string) {
+      if (!eklenen.length) return;
+      try {
+        const mevcutRaw = localStorage.getItem(anahtar);
+        const mevcut = mevcutRaw ? (JSON.parse(mevcutRaw) as unknown) : [];
+        const liste: { path: string; ad: string }[] = Array.isArray(mevcut)
+          ? mevcut
+              .filter((f): f is { path: string; ad?: string } => Boolean(f) && typeof (f as { path?: unknown }).path === "string")
+              .map((f) => ({ path: f.path, ad: typeof f.ad === "string" && f.ad ? f.ad : (f.path.split("/").pop() ?? f.path) }))
+          : [];
+        for (const f of eklenen) {
+          if (f.path && !liste.some((x) => x.path === f.path)) {
+            liste.push({ path: f.path, ad: f.ad || f.path.split("/").pop() || f.path });
+          }
+        }
+        localStorage.setItem(anahtar, JSON.stringify(liste));
+        if (aktifPath) localStorage.setItem(aktifAnahtar, aktifPath);
+      } catch {
+        /* kota */
+      }
+    }
+    tasi("sakai_editor_dosyalar", "sakai_editor_aktif", eskiEditor, eskiEditorAktif);
+    tasi("sakai_onizleme_dosyalar", "sakai_onizleme_aktif", eskiOnizleme, eskiOnizlemeAktif);
+
     const sirali = sekmeleriGrupla(sekmeler);
-    const aktif = localStorage.getItem("sakai_aktif_sekme") ?? "";
-    return { sekmeler: sirali, aktifId: sirali.some((s) => s.id === aktif) ? aktif : sirali[0]!.id };
+    const eslenen = eslesme.get(aktifHam);
+    const aktif = sirali.some((s) => s.id === (eslenen ?? aktifHam)) ? (eslenen ?? aktifHam) : sirali[0]!.id;
+    return { sekmeler: sirali, aktifId: aktif };
   } catch {
     return varsayilan;
   }
