@@ -37,7 +37,6 @@ import {
   PlusIcon,
   RotateCwIcon,
   SaveIcon,
-  SearchIcon,
   Select,
   SettingsIcon,
   TerminalIcon,
@@ -71,7 +70,6 @@ import { useThreads } from "./shell/useThreads";
 import { useAyarlar } from "./shell/useAyarlar";
 import { Segmented } from "./ui";
 import { TabWorkbench } from "./shell/TabWorkbench";
-import { AppRail, type RayOge } from "./shell/AppRail";
 import { IcSekmeCubugu } from "./shell/IcSekmeCubugu";
 import { okuSekmeler, sekmeleriGrupla, yazSekmeler, yeniSekmeId, TEKIL_TURLER, type Sekme, type SekmeTuru } from "./tabs";
 import { FilesTab } from "./tabs/FilesTab";
@@ -569,6 +567,12 @@ export function App() {
 
   function openFiles() {
     sekmeAc("files");
+  }
+
+  function gitHome() {
+    const mevcut = tabsRef.current.sekmeler.find((s) => s.tur === "home");
+    if (mevcut) sekmeyeGit(mevcut.id);
+    else sekmeAc("home");
   }
 
   function openGroup(anahtar: string) {
@@ -1384,18 +1388,6 @@ export function App() {
     return <SettingsIcon size="xs" />;
   }
 
-  const ekleOgeleri: { tur: SekmeTuru; ad: string; aciklama: string; ikon: ReactNode }[] = [
-    { tur: "chat", ad: t("tab.chat"), aciklama: t("home.hint.chat"), ikon: <MessageSquareIcon size="sm" /> },
-    { tur: "files", ad: t("tab.files"), aciklama: t("home.hint.files"), ikon: <FolderIcon size="sm" /> },
-    { tur: "terminal", ad: t("tab.terminal"), aciklama: t("home.hint.terminal"), ikon: <TerminalIcon size="sm" /> },
-    { tur: "studio", ad: t("tab.studio"), aciklama: t("home.hint.studio"), ikon: <PaletteIcon size="sm" /> },
-    { tur: "browser", ad: t("tab.browser"), aciklama: t("home.hint.browser"), ikon: <GlobeIcon size="sm" /> },
-    { tur: "models", ad: t("tab.models"), aciklama: t("home.hint.models"), ikon: <CpuIcon size="sm" /> },
-    { tur: "docs", ad: t("tab.docs"), aciklama: t("home.hint.docs"), ikon: <BookOpenIcon size="sm" /> },
-    { tur: "logs", ad: t("tab.logs"), aciklama: t("home.hint.logs"), ikon: <HistoryIcon size="sm" /> },
-    { tur: "settings", ad: t("tab.settings"), aciklama: t("home.hint.settings"), ikon: <SettingsIcon size="sm" /> },
-  ];
-
   // --- aktif sekmeye ozel arac cubugu ---
   let ustBar: ReactNode = null;
   if (aktifSekme.tur === "chat") {
@@ -1641,19 +1633,7 @@ export function App() {
       </>
     );
   } else {
-    ustBar = (
-      <button
-        type="button"
-        onClick={() => setPaletAcik(true)}
-        className="mx-auto flex h-8 w-full max-w-[640px] items-center gap-2.5 rounded-lg border border-border bg-bg-2 px-3 text-[12px] text-faint transition-colors hover:border-border-strong hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-      >
-        <SearchIcon size="sm" className="shrink-0" />
-        <span className="min-w-0 flex-1 truncate text-left">{t("home.search")}</span>
-        <span className="shrink-0 rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-faint">
-          Ctrl K
-        </span>
-      </button>
-    );
+    ustBar = null;
   }
 
   // --- sekme icerikleri (hepsi mount kalir, yalniz aktif gorunur) ---
@@ -1673,7 +1653,6 @@ export function App() {
           const anahtar =
             saat < 5 ? "night" : saat < 12 ? "morning" : saat < 18 ? "afternoon" : saat < 23 ? "evening" : "night";
           const selam = `${t(`home.${anahtar}`)}${isim ? `, ${isim}` : ""}`;
-          const hizli = ekleOgeleri.filter((o) => o.tur !== "logs");
           const gonder = () => {
             const m = anaSoru.trim();
             if (!m) return;
@@ -1705,23 +1684,6 @@ export function App() {
                         {model}
                       </span>
                     </div>
-                    <nav className="flex flex-col gap-0.5">
-                      <span className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
-                        {t("home.apps")}
-                      </span>
-                      {hizli.map((o) => (
-                        <button
-                          key={o.tur}
-                          type="button"
-                          onClick={() => (o.tur === "browser" ? openBrowser() : sekmeAc(o.tur))}
-                          title={o.aciklama}
-                          className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-text"
-                        >
-                          <span className="shrink-0 text-faint">{o.ikon}</span>
-                          <span className="truncate">{o.ad}</span>
-                        </button>
-                      ))}
-                    </nav>
                   </aside>
 
                   <main className="flex min-h-[420px] min-w-0 flex-1 flex-col items-center justify-center gap-6">
@@ -2304,103 +2266,6 @@ export function App() {
     );
   }
 
-  const rayUst: RayOge[] = [
-    {
-      id: "home",
-      etiket: t("tab.home"),
-      ikon: <HomeIcon size="sm" />,
-      aktif: aktifSekme.tur === "home",
-      onClick: () => sekmeAc("home"),
-    },
-    {
-      id: "chat",
-      etiket: t("tab.chat"),
-      ikon: <MessageSquareIcon size="sm" />,
-      aktif: aktifSekme.tur === "chat",
-      onClick: () => openChat(),
-    },
-    {
-      id: "files",
-      etiket: t("tab.files"),
-      ikon: <FolderIcon size="sm" />,
-      aktif: aktifSekme.tur === "files",
-      onClick: () => openFiles(),
-    },
-    {
-      id: "editor",
-      etiket: t("tab.editor"),
-      ikon: <FileIcon size="sm" />,
-      aktif: aktifSekme.tur === "editor",
-      onClick: () => sekmeAc("editor"),
-    },
-    {
-      id: "preview",
-      etiket: t("tab.preview"),
-      ikon: <ImageIcon size="sm" />,
-      aktif: aktifSekme.tur === "preview",
-      onClick: () => sekmeAc("preview"),
-    },
-    {
-      id: "terminal",
-      etiket: t("tab.terminal"),
-      ikon: <TerminalIcon size="sm" />,
-      aktif: aktifSekme.tur === "terminal",
-      onClick: () => openTerminal(),
-    },
-    {
-      id: "studio",
-      etiket: t("tab.studio"),
-      ikon: <PaletteIcon size="sm" />,
-      aktif: aktifSekme.tur === "studio",
-      onClick: () => openStudio(),
-    },
-    {
-      id: "browser",
-      etiket: t("tab.browser"),
-      ikon: <GlobeIcon size="sm" />,
-      aktif: aktifSekme.tur === "browser",
-      onClick: () => openBrowser(),
-    },
-    {
-      id: "docs",
-      etiket: t("tab.docs"),
-      ikon: <BookOpenIcon size="sm" />,
-      aktif: aktifSekme.tur === "docs",
-      onClick: () => sekmeAc("docs"),
-    },
-    {
-      id: "models",
-      etiket: t("tab.models"),
-      ikon: <CpuIcon size="sm" />,
-      aktif: aktifSekme.tur === "models",
-      onClick: () => openModels(),
-    },
-    {
-      id: "logs",
-      etiket: t("tab.logs"),
-      ikon: <HistoryIcon size="sm" />,
-      aktif: aktifSekme.tur === "logs",
-      onClick: () => openLogs(),
-    },
-  ];
-
-  const rayAlt: RayOge[] = [
-    {
-      id: "profile",
-      etiket: t("tab.profile"),
-      ikon: <UserIcon size="sm" />,
-      aktif: aktifSekme.tur === "profile",
-      onClick: () => sekmeAc("profile"),
-    },
-    {
-      id: "settings",
-      etiket: t("tab.settings"),
-      ikon: <SettingsIcon size="sm" />,
-      aktif: aktifSekme.tur === "settings",
-      onClick: () => openSettings("general"),
-    },
-  ];
-
   const durumKontrol = aktifSekme.tur === "browser" && tarayiciSekmeler.length > 0;
 
   return (
@@ -2415,29 +2280,12 @@ export function App() {
         onKapatSag={sekmeKapatSag}
         onTasi={sekmeTasi}
         onYeniSekme={() => sekmeAc("home")}
+        onHome={gitHome}
         onPalette={() => setPaletAcik(true)}
         sekmeIkon={sekmeIkon}
         sekmeBaslik={sekmeBaslik}
         ustBar={ustBar}
-        ustBarGizle={aktifSekme.tur === "group"}
-        ray={
-          <AppRail
-            ust={rayUst}
-            alt={rayAlt}
-            etiket={t("rail.apps")}
-            baslik={
-              <button
-                type="button"
-                onClick={() => setPaletAcik(true)}
-                title={t("shell.commands")}
-                aria-label={t("shell.commands")}
-                className="grid size-9 place-items-center rounded-xl border border-transparent text-text transition-colors hover:border-border hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                <LogoMark size={26} />
-              </button>
-            }
-          />
-        }
+        ustBarGizle={!ustBar || aktifSekme.tur === "group"}
         icerik={icerik}
         durum={durumKontrol ? <div id="sakai-durum-cubugu" className="flex min-w-0 flex-1 items-center" /> : undefined}
         durumKontrol={durumKontrol}
