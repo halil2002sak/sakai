@@ -233,6 +233,7 @@ export function App() {
   const sekmeler = tabState.sekmeler;
   const aktifId = tabState.aktifId;
   const aktifSekme = sekmeler.find((s) => s.id === aktifId) ?? sekmeler[0]!;
+  const aktifCalismaAlani = calismaAlanlari.find((a) => a.id === aktifCalismaId);
 
   useEffect(() => {
     const alan = calismaAlanlari.find((a) => a.id === aktifCalismaId);
@@ -2639,6 +2640,31 @@ export function App() {
   }
 
   const durumKontrol = false;
+  const durumCubugu = (
+    <>
+      <span className="inline-flex min-w-0 shrink-0 items-center gap-1.5">
+        <span className={`size-1.5 shrink-0 rounded-full ${acik ? "bg-accent" : "bg-faint"}`} />
+        <span className="max-w-[160px] truncate font-medium text-muted">
+          {aktifCalismaAlani?.ad ?? t("workspace.defaultName")}
+        </span>
+      </span>
+      <span className="h-3 w-px shrink-0 bg-border" />
+      <span className="min-w-0 flex-1 truncate">{sekmeBaslik(aktifSekme)}</span>
+      {aktifSekme.tur === "group" && (
+        <>
+          <span className="shrink-0 font-mono tabular-nums text-faint">
+            {(aktifSekme.panes ?? []).length} {t("grup.panes")}
+          </span>
+          <span className="h-3 w-px shrink-0 bg-border" />
+        </>
+      )}
+      <span className="inline-flex shrink-0 items-center gap-1.5">
+        <span className="max-w-[220px] truncate font-mono" title={model}>
+          {model}
+        </span>
+      </span>
+    </>
+  );
 
   return (
     <>
@@ -2687,7 +2713,7 @@ export function App() {
           />
         }
         icerik={icerik}
-        durum={durumKontrol ? <div id="sakai-durum-cubugu" className="flex min-w-0 flex-1 items-center" /> : undefined}
+        durum={durumCubugu}
         durumKontrol={durumKontrol}
       />
       {tarayiciMenu && (() => {

@@ -75329,6 +75329,7 @@ function App() {
   const sekmeler = tabState.sekmeler;
   const aktifId = tabState.aktifId;
   const aktifSekme = sekmeler.find((s) => s.id === aktifId) ?? sekmeler[0];
+  const aktifCalismaAlani = calismaAlanlari.find((a) => a.id === aktifCalismaId);
   import_react64.useEffect(() => {
     const alan = calismaAlanlari.find((a) => a.id === aktifCalismaId);
     const ad = alan?.ad ?? "";
@@ -77941,6 +77942,52 @@ function App() {
     });
   }
   const durumKontrol = false;
+  const durumCubugu = /* @__PURE__ */ jsx_runtime45.jsxs(jsx_runtime45.Fragment, {
+    children: [
+      /* @__PURE__ */ jsx_runtime45.jsxs("span", {
+        className: "inline-flex min-w-0 shrink-0 items-center gap-1.5",
+        children: [
+          /* @__PURE__ */ jsx_runtime45.jsx("span", {
+            className: `size-1.5 shrink-0 rounded-full ${acik ? "bg-accent" : "bg-faint"}`
+          }),
+          /* @__PURE__ */ jsx_runtime45.jsx("span", {
+            className: "max-w-[160px] truncate font-medium text-muted",
+            children: aktifCalismaAlani?.ad ?? t("workspace.defaultName")
+          })
+        ]
+      }),
+      /* @__PURE__ */ jsx_runtime45.jsx("span", {
+        className: "h-3 w-px shrink-0 bg-border"
+      }),
+      /* @__PURE__ */ jsx_runtime45.jsx("span", {
+        className: "min-w-0 flex-1 truncate",
+        children: sekmeBaslik(aktifSekme)
+      }),
+      aktifSekme.tur === "group" && /* @__PURE__ */ jsx_runtime45.jsxs(jsx_runtime45.Fragment, {
+        children: [
+          /* @__PURE__ */ jsx_runtime45.jsxs("span", {
+            className: "shrink-0 font-mono tabular-nums text-faint",
+            children: [
+              (aktifSekme.panes ?? []).length,
+              " ",
+              t("grup.panes")
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime45.jsx("span", {
+            className: "h-3 w-px shrink-0 bg-border"
+          })
+        ]
+      }),
+      /* @__PURE__ */ jsx_runtime45.jsx("span", {
+        className: "inline-flex shrink-0 items-center gap-1.5",
+        children: /* @__PURE__ */ jsx_runtime45.jsx("span", {
+          className: "max-w-[220px] truncate font-mono",
+          title: model,
+          children: model
+        })
+      })
+    ]
+  });
   return /* @__PURE__ */ jsx_runtime45.jsxs(jsx_runtime45.Fragment, {
     children: [
       /* @__PURE__ */ jsx_runtime45.jsx(TabWorkbench, {
@@ -77985,10 +78032,7 @@ function App() {
           onProfil: () => uygulamaAc("profile")
         }),
         icerik,
-        durum: durumKontrol ? /* @__PURE__ */ jsx_runtime45.jsx("div", {
-          id: "sakai-durum-cubugu",
-          className: "flex min-w-0 flex-1 items-center"
-        }) : undefined,
+        durum: durumCubugu,
         durumKontrol
       }),
       tarayiciMenu && (() => {
