@@ -31649,6 +31649,10 @@ var en = {
   "browser.noHistory": "No history yet.",
   "browser.split": "Split (max 4)",
   "browser.closePane": "Close pane",
+  "browser.tabMenu.closeTab": "Close tab",
+  "browser.tabMenu.closeOthers": "Close other tabs",
+  "browser.paneMenu.detach": "Move pane to new tab",
+  "browser.paneMenu.closeOthers": "Close other panes",
   "home.morning": "Good morning",
   "home.afternoon": "Good afternoon",
   "home.evening": "Good evening",
@@ -32310,6 +32314,10 @@ var tr = {
   "browser.noHistory": "Henüz geçmiş yok.",
   "browser.split": "Böl (en fazla 4)",
   "browser.closePane": "Bölmeyi kapat",
+  "browser.tabMenu.closeTab": "Sekmeyi kapat",
+  "browser.tabMenu.closeOthers": "Diğer sekmeleri kapat",
+  "browser.paneMenu.detach": "Paneyi yeni sekmeye taşı",
+  "browser.paneMenu.closeOthers": "Diğer paneleri kapat",
   "home.morning": "Günaydın",
   "home.afternoon": "İyi günler",
   "home.evening": "İyi akşamlar",
@@ -58513,6 +58521,30 @@ function IcSekmeCubugu(props) {
             const secili = s.id === props.aktifId;
             return /* @__PURE__ */ jsx_runtime26.jsxs("div", {
               title: s.title,
+              draggable: Boolean(props.onTasi),
+              onContextMenu: (e) => {
+                if (!props.onSagTik)
+                  return;
+                e.preventDefault();
+                e.stopPropagation();
+                props.onSagTik(s.id, e.clientX, e.clientY);
+              },
+              onDragStart: (e) => {
+                if (!props.onTasi)
+                  return;
+                e.dataTransfer.setData("text/sakai-inner-tab", s.id);
+                e.dataTransfer.effectAllowed = "move";
+              },
+              onDragOver: (e) => {
+                if (props.onBirak || props.onTasi)
+                  e.preventDefault();
+              },
+              onDrop: (e) => {
+                if (!props.onBirak)
+                  return;
+                e.preventDefault();
+                props.onBirak(s.id, e);
+              },
               className: `group flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-[11.5px] transition-colors ${secili ? "border-border bg-bg-2 text-text" : "border-transparent text-muted hover:bg-surface-2 hover:text-text"}`,
               children: [
                 /* @__PURE__ */ jsx_runtime26.jsxs("button", {
@@ -73149,6 +73181,7 @@ function App() {
   const [tarayiciIlk] = import_react60.useState(() => tarayiciVerisiOku());
   const [tarayiciSekmeler, setTarayiciSekmeler] = import_react60.useState(tarayiciIlk.tabs);
   const [aktifTarayiciId, setAktifTarayiciId] = import_react60.useState(tarayiciIlk.aktifId);
+  const [tarayiciMenu, setTarayiciMenu] = import_react60.useState(null);
   const tarayiciRef = import_react60.useRef(tarayiciSekmeler);
   tarayiciRef.current = tarayiciSekmeler;
   const aktifTarayiciRef = import_react60.useRef(aktifTarayiciId);
@@ -73199,6 +73232,29 @@ function App() {
       setAktifTarayiciId(tarayiciSekmeler[tarayiciSekmeler.length - 1].id);
     }
   }, [tarayiciSekmeler, aktifTarayiciId]);
+  import_react60.useEffect(() => {
+    if (!tarayiciMenu)
+      return;
+    const kapat = (e) => {
+      const el = document.querySelector("[data-tarayici-menu]");
+      if (el && e.target instanceof Node && el.contains(e.target))
+        return;
+      setTarayiciMenu(null);
+    };
+    const tus = (e) => {
+      if (e.key === "Escape")
+        setTarayiciMenu(null);
+    };
+    const blur = () => setTarayiciMenu(null);
+    window.addEventListener("pointerdown", kapat, true);
+    window.addEventListener("keydown", tus);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("pointerdown", kapat, true);
+      window.removeEventListener("keydown", tus);
+      window.removeEventListener("blur", blur);
+    };
+  }, [tarayiciMenu]);
   import_react60.useEffect(() => {
     let iptal = false;
     winApi()?.term.shells().then((l) => {
@@ -73613,6 +73669,109 @@ function App() {
     const kalan = t.panes.filter((p) => p.id !== paneId);
     const aktifPaneId = t.aktifPaneId === paneId ? kalan[Math.min(idx, kalan.length - 1)]?.id ?? kalan[0].id : t.aktifPaneId;
     tarayiciYaz(guncel.map((x) => x.id === tabId ? { ...x, panes: kalan, aktifPaneId } : x));
+  }
+  function tarayiciSekmeBirlestir(kaynakId, hedefId) {
+    if (kaynakId === hedefId)
+      return;
+    const liste = tarayiciRef.current;
+    const kaynak = liste.find((t) => t.id === kaynakId);
+    const hedef = liste.find((t) => t.id === hedefId);
+    if (!kaynak || !hedef)
+      return;
+    const bos = 4 - hedef.panes.length;
+    if (bos <= 0)
+      return;
+    const tasinacak = kaynak.panes.slice(0, bos);
+    const kalan = kaynak.panes.slice(bos);
+    const yeniHedef = {
+      ...hedef,
+      panes: [...hedef.panes, ...tasinacak],
+      aktifPaneId: tasinacak[tasinacak.length - 1]?.id ?? hedef.aktifPaneId
+    };
+    const yeniListe = liste.map((t) => {
+      if (t.id === hedefId)
+        return yeniHedef;
+      if (t.id === kaynakId && kalan.length) {
+        return {
+          ...kaynak,
+          panes: kalan,
+          aktifPaneId: kalan.some((p) => p.id === kaynak.aktifPaneId) ? kaynak.aktifPaneId : kalan[0].id
+        };
+      }
+      return t;
+    }).filter((t) => !(t.id === kaynakId && !kalan.length));
+    tarayiciYaz(yeniListe);
+    aktifTarayiciRef.current = hedefId;
+    setAktifTarayiciId(hedefId);
+  }
+  function tarayiciPaneTasi(kaynakTabId, paneId, hedefTabId) {
+    if (kaynakTabId === hedefTabId)
+      return;
+    const liste = tarayiciRef.current;
+    const kaynak = liste.find((t) => t.id === kaynakTabId);
+    const hedef = liste.find((t) => t.id === hedefTabId);
+    if (!kaynak || !hedef || hedef.panes.length >= 4)
+      return;
+    const idx = kaynak.panes.findIndex((p) => p.id === paneId);
+    if (idx < 0)
+      return;
+    const pane = kaynak.panes[idx];
+    const yeniHedef = { ...hedef, panes: [...hedef.panes, pane], aktifPaneId: pane.id };
+    if (kaynak.panes.length <= 1) {
+      const yeniListe = liste.filter((t) => t.id !== kaynakTabId).map((t) => t.id === hedefTabId ? yeniHedef : t);
+      tarayiciYaz(yeniListe);
+    } else {
+      const kalan = kaynak.panes.filter((p) => p.id !== paneId);
+      const yeniKaynak = {
+        ...kaynak,
+        panes: kalan,
+        aktifPaneId: kaynak.aktifPaneId === paneId ? kalan[Math.min(idx, kalan.length - 1)]?.id ?? kalan[0].id : kaynak.aktifPaneId
+      };
+      tarayiciYaz(liste.map((t) => t.id === kaynakTabId ? yeniKaynak : t.id === hedefTabId ? yeniHedef : t));
+    }
+    aktifTarayiciRef.current = hedefTabId;
+    setAktifTarayiciId(hedefTabId);
+  }
+  function tarayiciPaneAyir(tabId, paneId) {
+    const liste = tarayiciRef.current;
+    const t = liste.find((x) => x.id === tabId);
+    if (!t || t.panes.length <= 1)
+      return;
+    const idx = t.panes.findIndex((p) => p.id === paneId);
+    if (idx < 0)
+      return;
+    const pane = t.panes[idx];
+    const kalan = t.panes.filter((p) => p.id !== paneId);
+    const yeniTab = { id: yeniTarayiciSekmeId(), panes: [pane], aktifPaneId: pane.id };
+    const yeniKaynak = {
+      ...t,
+      panes: kalan,
+      aktifPaneId: t.aktifPaneId === paneId ? kalan[Math.min(idx, kalan.length - 1)]?.id ?? kalan[0].id : t.aktifPaneId
+    };
+    const yeniListe = liste.map((x) => x.id === tabId ? yeniKaynak : x);
+    const sira = yeniListe.findIndex((x) => x.id === tabId);
+    yeniListe.splice(sira + 1, 0, yeniTab);
+    tarayiciYaz(yeniListe);
+    aktifTarayiciRef.current = yeniTab.id;
+    setAktifTarayiciId(yeniTab.id);
+  }
+  function tarayiciDigerPaneleriKapat(tabId, paneId) {
+    const liste = tarayiciRef.current;
+    const t = liste.find((x) => x.id === tabId);
+    if (!t || t.panes.length <= 1)
+      return;
+    const pane = t.panes.find((p) => p.id === paneId);
+    if (!pane)
+      return;
+    tarayiciYaz(liste.map((x) => x.id === tabId ? { ...x, panes: [pane], aktifPaneId: pane.id } : x));
+  }
+  function tarayiciDigerSekmeleriKapat(id) {
+    const hedef = tarayiciRef.current.find((t) => t.id === id);
+    if (!hedef)
+      return;
+    tarayiciYaz([hedef]);
+    aktifTarayiciRef.current = id;
+    setAktifTarayiciId(id);
   }
   function openLogs() {
     sekmeAc("logs");
@@ -74338,6 +74497,22 @@ function App() {
       onEkle: tarayiciYeni,
       kapatEtiket: t("action.close"),
       ekleEtiket: t("tab.newBrowser"),
+      onSagTik: (id, x, y) => setTarayiciMenu({ tip: "tab", x, y, tabId: id }),
+      onTasi: (from, to) => tarayiciSekmeBirlestir(from, to),
+      onBirak: (hedefId, e) => {
+        const paneVeri = e.dataTransfer.getData("text/sakai-pane");
+        if (paneVeri) {
+          try {
+            const d = JSON.parse(paneVeri);
+            if (d.tabId && d.paneId && d.tabId !== hedefId)
+              tarayiciPaneTasi(d.tabId, d.paneId, hedefId);
+          } catch {}
+          return;
+        }
+        const tabKaynak = e.dataTransfer.getData("text/sakai-inner-tab");
+        if (tabKaynak && tabKaynak !== hedefId)
+          tarayiciSekmeBirlestir(tabKaynak, hedefId);
+      },
       ekstra: /* @__PURE__ */ jsx_runtime42.jsx(IconButton, {
         label: t("browser.split"),
         size: "sm",
@@ -74965,7 +75140,32 @@ function App() {
                     className: `flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneSinif(idx, say)}`,
                     children: [
                       say > 1 && /* @__PURE__ */ jsx_runtime42.jsxs("div", {
-                        className: `flex h-7 shrink-0 items-center gap-1.5 border-b border-border px-2 ${odak ? "bg-surface-2 text-text" : "bg-surface text-muted"}`,
+                        draggable: true,
+                        onDragStart: (e) => {
+                          e.dataTransfer.setData("text/sakai-pane", JSON.stringify({ tabId: tb.id, paneId: pane.id }));
+                          e.dataTransfer.effectAllowed = "move";
+                        },
+                        onDragOver: (e) => {
+                          if (e.dataTransfer.types.includes("text/sakai-pane"))
+                            e.preventDefault();
+                        },
+                        onDrop: (e) => {
+                          const veri = e.dataTransfer.getData("text/sakai-pane");
+                          if (!veri)
+                            return;
+                          e.preventDefault();
+                          try {
+                            const d = JSON.parse(veri);
+                            if (d.tabId && d.paneId && d.tabId !== tb.id)
+                              tarayiciPaneTasi(d.tabId, d.paneId, tb.id);
+                          } catch {}
+                        },
+                        onContextMenu: (e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setTarayiciMenu({ tip: "pane", x: e.clientX, y: e.clientY, tabId: tb.id, paneId: pane.id });
+                        },
+                        className: `flex h-7 shrink-0 cursor-grab items-center gap-1.5 border-b border-border px-2 active:cursor-grabbing ${odak ? "bg-surface-2 text-text" : "bg-surface text-muted"}`,
                         children: [
                           /* @__PURE__ */ jsx_runtime42.jsxs("button", {
                             type: "button",
@@ -75186,6 +75386,43 @@ function App() {
         }) : undefined,
         durumKontrol
       }),
+      tarayiciMenu && (() => {
+        const m = tarayiciMenu;
+        const tb = tarayiciSekmeler.find((x) => x.id === m.tabId);
+        if (!tb)
+          return null;
+        const sol = Math.max(8, Math.min(m.x, window.innerWidth - 230));
+        const ust = Math.max(8, Math.min(m.y, window.innerHeight - 190));
+        const kap = () => setTarayiciMenu(null);
+        const oge = (etiket, fn, devreDisi = false, tehlike = false) => /* @__PURE__ */ jsx_runtime42.jsx("button", {
+          type: "button",
+          disabled: devreDisi,
+          onClick: () => {
+            kap();
+            fn();
+          },
+          className: `flex w-full items-center rounded-md px-2 py-2 text-left text-[12px] transition-colors disabled:pointer-events-none disabled:opacity-40 ${tehlike ? "text-red-3 hover:bg-red-1/20" : "text-muted hover:bg-surface-2 hover:text-text"}`,
+          children: etiket
+        });
+        return /* @__PURE__ */ jsx_runtime42.jsx("div", {
+          "data-tarayici-menu": true,
+          className: "fixed z-[80] w-56 rounded-lg border border-border bg-surface p-1 text-text",
+          style: { left: sol, top: ust },
+          children: m.tip === "tab" ? /* @__PURE__ */ jsx_runtime42.jsxs(jsx_runtime42.Fragment, {
+            children: [
+              oge(t("browser.split"), () => tarayiciBol(tb.id), tb.panes.length >= 4),
+              oge(t("browser.tabMenu.closeTab"), () => tarayiciKapat(tb.id)),
+              oge(t("browser.tabMenu.closeOthers"), () => tarayiciDigerSekmeleriKapat(tb.id), tarayiciSekmeler.length <= 1)
+            ]
+          }) : m.paneId ? /* @__PURE__ */ jsx_runtime42.jsxs(jsx_runtime42.Fragment, {
+            children: [
+              oge(t("browser.paneMenu.detach"), () => tarayiciPaneAyir(tb.id, m.paneId), tb.panes.length <= 1),
+              oge(t("browser.paneMenu.closeOthers"), () => tarayiciDigerPaneleriKapat(tb.id, m.paneId), tb.panes.length <= 1),
+              oge(t("browser.closePane"), () => tarayiciPaneKapat(tb.id, m.paneId), false, true)
+            ]
+          }) : null
+        });
+      })(),
       /* @__PURE__ */ jsx_runtime42.jsx(InfoDialog, {
         open: infoAcik,
         onClose: () => setInfoAcik(false),
