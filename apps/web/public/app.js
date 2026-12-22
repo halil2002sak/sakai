@@ -57207,7 +57207,7 @@ var SAKAI_BILGI = `# About ${APP_NAME} v1.0
 
 ${APP_NAME} is a local AI workbench for Windows: an Electron desktop shell, a local Bun gateway, and a built-in local engine (llama.cpp llama-server). GGUF models are downloaded from HuggingFace into .sakai/data/models and loaded in-app (no cloud provider or API key needed for local models). Optional cloud providers can be added in Settings with their own API keys.
 
-Layout: single Chrome-like window with tabs (AI Chat, Files, Editor, Terminal, Studio, Browser, Logs, Settings, New tab). Top bar has the ${APP_NAME} mark (click = Home/New tab), command search (Ctrl+K) and window controls. App toolbar sits under the tab strip. Status bar shows gateway status, active model and info.
+Layout: single Chrome-like window with grouped tabs (New tab, AI Chat per conversation, Sessions, Files, Preview, Editor, Terminal, Studio, Browser, Model Manager, API, Profile, Docs, Logs, Settings). First launch shows a welcome wizard (replay from Settings). Top bar has the ${APP_NAME} mark, command search (Ctrl+K) and window controls; app toolbar sits under the tab strip. Tabs of the same kind group automatically; + opens multiple new tabs.
 
 - AI Chat: streaming answers, markdown, code copy, regenerate, model picker, session drawer. It can call tools and control apps.
 - Files: folder tree for the workspace (folder picker, open file in Editor).
