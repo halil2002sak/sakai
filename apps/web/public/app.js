@@ -75675,15 +75675,6 @@ function App() {
       sekmeyeGit(bos.id);
       return;
     }
-    const aktif = cur.sekmeler.find((s) => s.id === cur.aktifId);
-    if (aktif && aktif.tur === "group" && (!aktif.panes || aktif.panes.length === 0)) {
-      const pane = { id: yeniGrupPaneId(), tur: "chat" };
-      yazTab({
-        sekmeler: cur.sekmeler.map((s) => s.id === aktif.id ? { ...s, panes: [pane] } : s),
-        aktifId: aktif.id
-      });
-      return;
-    }
     const pane = { id: yeniGrupPaneId(), tur: "chat" };
     sekmeAc("group", { panes: [pane] });
   }
@@ -75697,15 +75688,6 @@ function App() {
   }
   function uygulamaAc(tur) {
     const cur = tabsRef.current;
-    const aktif = cur.sekmeler.find((s) => s.id === cur.aktifId);
-    if (aktif && aktif.tur === "group" && (!aktif.panes || aktif.panes.length === 0)) {
-      const pane = { id: yeniGrupPaneId(), tur };
-      yazTab({
-        sekmeler: cur.sekmeler.map((s) => s.id === aktif.id ? { ...s, panes: [pane] } : s),
-        aktifId: aktif.id
-      });
-      return;
-    }
     const mevcut = cur.sekmeler.find((s) => s.tur === "group" && s.panes?.length === 1 && s.panes[0].tur === tur && !s.panes[0].threadId);
     if (mevcut) {
       sekmeyeGit(mevcut.id);
