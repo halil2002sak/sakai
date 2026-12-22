@@ -23,8 +23,6 @@ export function SettingsView(props: {
   hedef: AyarBolum | null;
   hedefAnahtar: number;
   themes: ReactNode;
-  statusBar: boolean;
-  onStatusBar: (v: boolean) => void;
   onReplayWelcome: () => void;
   t: (k: string) => string;
 }) {
@@ -93,10 +91,6 @@ export function SettingsView(props: {
                   <Switch checked={props.ai} onChange={props.onAi} />
                 </Satir>
                 <Not>{t("settings.aiHint")}</Not>
-                <Satir etiket={t("status.show")}>
-                  <Switch checked={props.statusBar} onChange={props.onStatusBar} />
-                </Satir>
-                <Not>{t("status.showHint")}</Not>
                 <Satir etiket={t("settings.terminalShell")}>
                   {props.shells.length > 0 && (
                     <Secim

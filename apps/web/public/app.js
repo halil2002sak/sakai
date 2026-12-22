@@ -31808,8 +31808,6 @@ var en = {
   "status.ready": "Ready",
   "status.loading": "Loading…",
   "status.unsaved": "Unsaved",
-  "status.show": "Bottom bar",
-  "status.showHint": "Show a slim contextual bottom bar. Browser controls move here when needed.",
   "status.offline": "Offline",
   "status.thinking": "Thinking",
   "status.messages": "messages",
@@ -32469,8 +32467,6 @@ var tr = {
   "status.ready": "Hazır",
   "status.loading": "Yükleniyor…",
   "status.unsaved": "Kaydedilmedi",
-  "status.show": "Alt çubuk",
-  "status.showHint": "Altta ince, bağlamsal bir alt çubuk göster. Tarayıcı kontrolleri gerektiğinde buraya taşınır.",
   "status.offline": "Kapalı",
   "status.thinking": "Düşünüyor",
   "status.messages": "mesaj",
@@ -47942,16 +47938,6 @@ function SettingsView(props) {
                       children: t("settings.aiHint")
                     }),
                     /* @__PURE__ */ jsx_runtime14.jsx(Satir, {
-                      etiket: t("status.show"),
-                      children: /* @__PURE__ */ jsx_runtime14.jsx(Switch2, {
-                        checked: props.statusBar,
-                        onChange: props.onStatusBar
-                      })
-                    }),
-                    /* @__PURE__ */ jsx_runtime14.jsx(Not, {
-                      children: t("status.showHint")
-                    }),
-                    /* @__PURE__ */ jsx_runtime14.jsx(Satir, {
                       etiket: t("settings.terminalShell"),
                       children: props.shells.length > 0 && /* @__PURE__ */ jsx_runtime14.jsx(Secim, {
                         value: props.shell,
@@ -48169,8 +48155,6 @@ function BrowserView(props) {
   const sonUrlRef = import_react17.useRef("");
   const onUrlRef = import_react17.useRef(props.onUrl);
   onUrlRef.current = props.onUrl;
-  const onDurumRef = import_react17.useRef(props.onDurum);
-  onDurumRef.current = props.onDurum;
   import_react17.useEffect(() => {
     setUstHedef(props.aktif === false ? null : document.getElementById("sakai-durum-cubugu") ?? document.getElementById("sakai-browser-ust"));
   }, [props.aktif]);
@@ -48206,10 +48190,6 @@ function BrowserView(props) {
     window.addEventListener("keydown", dinle);
     return () => window.removeEventListener("keydown", dinle);
   }, [props.aktif]);
-  import_react17.useEffect(() => {
-    if (props.aktif !== false)
-      onDurumRef.current?.({ yukleniyor, zoom });
-  }, [props.aktif, yukleniyor, zoom]);
   function zoomAyarla(n) {
     const y = Math.max(0.5, Math.min(2, Math.round(n * 10) / 10));
     setZoom(y);
@@ -73091,8 +73071,6 @@ function App() {
   const [onay, setOnay] = import_react60.useState(null);
   const [gezinti, setGezinti] = import_react60.useState(() => oku("sakai_gezinti", []));
   const [paletAcik, setPaletAcik] = import_react60.useState(false);
-  const [statusBarAcik, setStatusBarAcik] = import_react60.useState(() => localStorage.getItem("sakai_statusbar") !== "0");
-  const [tarayiciDurum, setTarayiciDurum] = import_react60.useState(null);
   const [ayarHedef, setAyarHedef] = import_react60.useState(null);
   const [yenile, setYenile] = import_react60.useState(0);
   const [avatar, setAvatar] = import_react60.useState(() => localStorage.getItem("sakai_avatar") ?? "");
@@ -74815,7 +74793,6 @@ function App() {
                   if (u)
                     gezintiEkle(u, ad);
                 },
-                onDurum: (d) => setTarayiciDurum((eski) => eski && eski.id === p.id && eski.yukleniyor === d.yukleniyor && eski.zoom === d.zoom ? eski : { id: p.id, ...d }),
                 t
               })
             }, p.id);
@@ -74927,11 +74904,6 @@ function App() {
                 version: SURUM,
                 hedef: ayarHedef?.bolum ?? null,
                 hedefAnahtar: ayarHedef?.n ?? 0,
-                statusBar: statusBarAcik,
-                onStatusBar: (v) => {
-                  setStatusBarAcik(v);
-                  localStorage.setItem("sakai_statusbar", v ? "1" : "0");
-                },
                 onReplayWelcome: kurulumTekrar,
                 themes: /* @__PURE__ */ jsx_runtime42.jsx(ThemesView, {
                   temalar,
@@ -74969,90 +74941,7 @@ function App() {
       t
     });
   }
-  const durumSol = (() => {
-    const s = aktifSekme;
-    if (s.tur === "files")
-      return kokDizin || t("files.none");
-    if (s.tur === "editor") {
-      const f = editorDosyalar.find((x) => x.path === aktifEditorPath);
-      if (!f)
-        return t("editor.empty");
-      return `${f.path}${kirliDosyalar[f.path] ? ` · ${t("status.unsaved")}` : ""}`;
-    }
-    if (s.tur === "preview") {
-      const f = onizlemeDosyalar.find((x) => x.path === aktifOnizlemePath);
-      return f ? f.path : t("preview.noFiles");
-    }
-    if (s.tur === "browser") {
-      const f = tarayiciSekmeler.find((x) => x.id === aktifTarayiciId);
-      if (!f)
-        return t("tab.browser");
-      const d = tarayiciDurum && tarayiciDurum.id === f.id ? tarayiciDurum : null;
-      return `${f.url ? hostOf(f.url) : t("tab.newBrowser")} · ${d?.yukleniyor ? t("status.loading") : t("status.ready")} · %${Math.round((d?.zoom ?? 1) * 100)}`;
-    }
-    if (s.tur === "terminal") {
-      const ad = shells.find((sh) => sh.id === shell)?.ad;
-      return ad ? `${ad} · ${t("tab.terminal")}` : t("tab.terminal");
-    }
-    if (s.tur === "chat")
-      return etkinModel;
-    if (s.tur === "sessions")
-      return `${threads.length} ${t("session.count")}`;
-    if (s.tur === "studio")
-      return `${t("home.hint.studio")} · ${studioAl().elements.length} ${t("studio.layers").toLowerCase()}`;
-    if (s.tur === "models")
-      return `${modeller.length} ${t("models.total")}`;
-    if (s.tur === "logs")
-      return `${olaylar.length} ${t("tab.logs")}`;
-    if (s.tur === "profile")
-      return isim || t("profile.title");
-    if (s.tur === "docs")
-      return t("tab.docs");
-    if (s.tur === "api")
-      return "/sakai/v1";
-    if (s.tur === "settings")
-      return SURUM;
-    return t("home.sub");
-  })();
-  const durumKontrol = aktifSekme.tur === "browser";
-  const durumCubugu = /* @__PURE__ */ jsx_runtime42.jsxs(jsx_runtime42.Fragment, {
-    children: [
-      durumKontrol ? /* @__PURE__ */ jsx_runtime42.jsx("div", {
-        id: "sakai-durum-cubugu",
-        className: "flex min-w-0 flex-1 items-center"
-      }) : /* @__PURE__ */ jsx_runtime42.jsx("span", {
-        className: "min-w-0 flex-1 truncate font-mono",
-        title: typeof durumSol === "string" ? durumSol : undefined,
-        children: durumSol
-      }),
-      /* @__PURE__ */ jsx_runtime42.jsxs("span", {
-        className: "flex shrink-0 items-center gap-1.5",
-        children: [
-          /* @__PURE__ */ jsx_runtime42.jsx("span", {
-            className: `size-1.5 rounded-full ${acik ? "bg-green-3" : "bg-red-3"}`
-          }),
-          /* @__PURE__ */ jsx_runtime42.jsx("span", {
-            children: acik ? t("status.connected") : t("status.offline")
-          })
-        ]
-      }),
-      /* @__PURE__ */ jsx_runtime42.jsx("span", {
-        className: "h-3 w-px shrink-0 bg-border"
-      }),
-      /* @__PURE__ */ jsx_runtime42.jsx("span", {
-        className: "max-w-[180px] shrink-0 truncate font-mono",
-        title: etkinModel,
-        children: etkinModel
-      }),
-      /* @__PURE__ */ jsx_runtime42.jsx("span", {
-        className: "h-3 w-px shrink-0 bg-border"
-      }),
-      /* @__PURE__ */ jsx_runtime42.jsx("span", {
-        className: "shrink-0 font-mono",
-        children: SURUM
-      })
-    ]
-  });
+  const durumKontrol = aktifSekme.tur === "browser" && tarayiciSekmeler.length > 0;
   return /* @__PURE__ */ jsx_runtime42.jsxs(jsx_runtime42.Fragment, {
     children: [
       /* @__PURE__ */ jsx_runtime42.jsx(TabWorkbench, {
@@ -75070,7 +74959,10 @@ function App() {
         sekmeBaslik,
         ustBar,
         icerik,
-        durum: statusBarAcik || durumKontrol ? durumCubugu : undefined,
+        durum: durumKontrol ? /* @__PURE__ */ jsx_runtime42.jsx("div", {
+          id: "sakai-durum-cubugu",
+          className: "flex min-w-0 flex-1 items-center"
+        }) : undefined,
         durumKontrol
       }),
       /* @__PURE__ */ jsx_runtime42.jsx(InfoDialog, {

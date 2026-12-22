@@ -194,8 +194,6 @@ export function App() {
   const [onay, setOnay] = useState<Onay | null>(null);
   const [gezinti, setGezinti] = useState<Gezinti[]>(() => oku<Gezinti[]>("sakai_gezinti", []));
   const [paletAcik, setPaletAcik] = useState(false);
-  const [statusBarAcik, setStatusBarAcik] = useState(() => localStorage.getItem("sakai_statusbar") !== "0");
-  const [tarayiciDurum, setTarayiciDurum] = useState<{ id: string; yukleniyor: boolean; zoom: number } | null>(null);
   const [ayarHedef, setAyarHedef] = useState<{ bolum: AyarBolum; n: number } | null>(null);
   const [yenile, setYenile] = useState(0);
   const [avatar, setAvatar] = useState(() => localStorage.getItem("sakai_avatar") ?? "");
@@ -1690,13 +1688,6 @@ export function App() {
                           tarayiciGuncelle(p.id, u, ad ?? "");
                           if (u) gezintiEkle(u, ad);
                         }}
-                        onDurum={(d) =>
-                          setTarayiciDurum((eski) =>
-                            eski && eski.id === p.id && eski.yukleniyor === d.yukleniyor && eski.zoom === d.zoom
-                              ? eski
-                              : { id: p.id, ...d },
-                          )
-                        }
                         t={t}
                       />
                     </div>
@@ -1807,11 +1798,6 @@ export function App() {
                   version={SURUM}
                   hedef={ayarHedef?.bolum ?? null}
                   hedefAnahtar={ayarHedef?.n ?? 0}
-                  statusBar={statusBarAcik}
-                  onStatusBar={(v) => {
-                    setStatusBarAcik(v);
-                    localStorage.setItem("sakai_statusbar", v ? "1" : "0");
-                  }}
                   onReplayWelcome={kurulumTekrar}
                   themes={
                     <ThemesView
@@ -1858,62 +1844,7 @@ export function App() {
     );
   }
 
-  const durumSol = (() => {
-    const s = aktifSekme;
-    if (s.tur === "files") return kokDizin || t("files.none");
-    if (s.tur === "editor") {
-      const f = editorDosyalar.find((x) => x.path === aktifEditorPath);
-      if (!f) return t("editor.empty");
-      return `${f.path}${kirliDosyalar[f.path] ? ` · ${t("status.unsaved")}` : ""}`;
-    }
-    if (s.tur === "preview") {
-      const f = onizlemeDosyalar.find((x) => x.path === aktifOnizlemePath);
-      return f ? f.path : t("preview.noFiles");
-    }
-    if (s.tur === "browser") {
-      const f = tarayiciSekmeler.find((x) => x.id === aktifTarayiciId);
-      if (!f) return t("tab.browser");
-      const d = tarayiciDurum && tarayiciDurum.id === f.id ? tarayiciDurum : null;
-      return `${f.url ? hostOf(f.url) : t("tab.newBrowser")} · ${d?.yukleniyor ? t("status.loading") : t("status.ready")} · %${Math.round((d?.zoom ?? 1) * 100)}`;
-    }
-    if (s.tur === "terminal") {
-      const ad = shells.find((sh) => sh.id === shell)?.ad;
-      return ad ? `${ad} · ${t("tab.terminal")}` : t("tab.terminal");
-    }
-    if (s.tur === "chat") return etkinModel;
-    if (s.tur === "sessions") return `${threads.length} ${t("session.count")}`;
-    if (s.tur === "studio") return `${t("home.hint.studio")} · ${studioAl().elements.length} ${t("studio.layers").toLowerCase()}`;
-    if (s.tur === "models") return `${modeller.length} ${t("models.total")}`;
-    if (s.tur === "logs") return `${olaylar.length} ${t("tab.logs")}`;
-    if (s.tur === "profile") return isim || t("profile.title");
-    if (s.tur === "docs") return t("tab.docs");
-    if (s.tur === "api") return "/sakai/v1";
-    if (s.tur === "settings") return SURUM;
-    return t("home.sub");
-  })();
-
-  const durumKontrol = aktifSekme.tur === "browser";
-  const durumCubugu = (
-    <>
-      {durumKontrol ? (
-        <div id="sakai-durum-cubugu" className="flex min-w-0 flex-1 items-center" />
-      ) : (
-        <span className="min-w-0 flex-1 truncate font-mono" title={typeof durumSol === "string" ? durumSol : undefined}>
-          {durumSol}
-        </span>
-      )}
-      <span className="flex shrink-0 items-center gap-1.5">
-        <span className={`size-1.5 rounded-full ${acik ? "bg-green-3" : "bg-red-3"}`} />
-        <span>{acik ? t("status.connected") : t("status.offline")}</span>
-      </span>
-      <span className="h-3 w-px shrink-0 bg-border" />
-      <span className="max-w-[180px] shrink-0 truncate font-mono" title={etkinModel}>
-        {etkinModel}
-      </span>
-      <span className="h-3 w-px shrink-0 bg-border" />
-      <span className="shrink-0 font-mono">{SURUM}</span>
-    </>
-  );
+  const durumKontrol = aktifSekme.tur === "browser" && tarayiciSekmeler.length > 0;
 
   return (
     <>
@@ -1932,7 +1863,7 @@ export function App() {
         sekmeBaslik={sekmeBaslik}
         ustBar={ustBar}
         icerik={icerik}
-        durum={statusBarAcik || durumKontrol ? durumCubugu : undefined}
+        durum={durumKontrol ? <div id="sakai-durum-cubugu" className="flex min-w-0 flex-1 items-center" /> : undefined}
         durumKontrol={durumKontrol}
       />
       <InfoDialog open={infoAcik} onClose={() => setInfoAcik(false)} gateway={gateway} version={SURUM} t={t} />
