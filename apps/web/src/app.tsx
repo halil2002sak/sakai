@@ -2638,7 +2638,7 @@ export function App() {
     );
   }
 
-  const durumKontrol = aktifSekme.tur === "browser" && tarayiciSekmeler.length > 0;
+  const durumKontrol = false;
 
   return (
     <>

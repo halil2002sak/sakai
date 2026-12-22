@@ -335,10 +335,12 @@ function BrowserGrupPane(props: {
   useEffect(() => {
     if (props.istek?.url) setUrl(props.istek.url);
   }, [props.istek?.n, props.istek?.url]);
+  const aracId = `gp-browser-${props.paneId}`;
   return (
     <PaneKabuk
       baslik={props.baslik}
       kapat={props.kapat}
+      arac={<div id={aracId} className="flex min-w-0 flex-1 items-center" />}
       icerik={
         <BrowserView
           id={`gp-${props.paneId}`}
@@ -348,6 +350,7 @@ function BrowserGrupPane(props: {
           onUrl={(u) => setUrl(u)}
           t={props.t}
           gomulu
+          ustHedefId={aracId}
         />
       }
     />

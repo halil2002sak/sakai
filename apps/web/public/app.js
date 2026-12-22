@@ -48210,7 +48210,7 @@ function BrowserView(props) {
   const [ileri, setIleri] = import_react17.useState(false);
   const [yukleniyor, setYukleniyor] = import_react17.useState(false);
   const [anahtar, setAnahtar] = import_react17.useState(0);
-  const [ustHedef, setUstHedef] = import_react17.useState(null);
+  const [gomuluHedef, setGomuluHedef] = import_react17.useState(null);
   const [zoom, setZoom] = import_react17.useState(() => {
     const v = Number(localStorage.getItem("sakai_tarayici_zoom") || "1");
     return Number.isFinite(v) && v >= 0.5 && v <= 2 ? v : 1;
@@ -48245,10 +48245,13 @@ function BrowserView(props) {
   onOdakRef.current = props.onOdak;
   const onYeniSekmeRef = import_react17.useRef(props.onYeniSekme);
   onYeniSekmeRef.current = props.onYeniSekme;
-  const odakta = props.gomulu ? false : props.odak ?? props.aktif !== false;
   import_react17.useEffect(() => {
-    setUstHedef(odakta ? document.getElementById("sakai-durum-cubugu") ?? document.getElementById("sakai-browser-ust") : null);
-  }, [odakta]);
+    if (!props.gomulu) {
+      setGomuluHedef(null);
+      return;
+    }
+    setGomuluHedef(props.ustHedefId ? document.getElementById(props.ustHedefId) : null);
+  }, [props.gomulu, props.ustHedefId]);
   import_react17.useEffect(() => {
     if (!chromium) {
       if (!props.url)
@@ -48641,10 +48644,16 @@ function BrowserView(props) {
       })
     ]
   });
+  const ustBarSatiri = /* @__PURE__ */ jsx_runtime15.jsx("div", {
+    className: "flex h-9 shrink-0 items-center gap-2 border-b border-border bg-surface px-2",
+    children: ustBar
+  });
   return /* @__PURE__ */ jsx_runtime15.jsxs("div", {
     className: "flex min-h-0 min-w-0 flex-1 flex-col bg-bg",
     children: [
-      ustHedef && import_react_dom2.createPortal(ustBar, ustHedef),
+      !props.gomulu && ustBarSatiri,
+      props.gomulu && gomuluHedef && import_react_dom2.createPortal(ustBar, gomuluHedef),
+      props.gomulu && !gomuluHedef && ustBarSatiri,
       yukleniyor && props.url && /* @__PURE__ */ jsx_runtime15.jsx("div", {
         className: "h-0.5 shrink-0 overflow-hidden bg-surface",
         children: /* @__PURE__ */ jsx_runtime15.jsx("div", {
@@ -48835,10 +48844,6 @@ function BrowserView(props) {
             })
           ]
         })
-      }),
-      props.gomulu && /* @__PURE__ */ jsx_runtime15.jsx("div", {
-        className: "flex h-9 shrink-0 items-center gap-2 border-t border-border bg-surface px-2",
-        children: ustBar
       })
     ]
   });
@@ -74126,9 +74131,14 @@ function BrowserGrupPane(props) {
     if (props.istek?.url)
       setUrl(props.istek.url);
   }, [props.istek?.n, props.istek?.url]);
+  const aracId = `gp-browser-${props.paneId}`;
   return /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
     baslik: props.baslik,
     kapat: props.kapat,
+    arac: /* @__PURE__ */ jsx_runtime42.jsx("div", {
+      id: aracId,
+      className: "flex min-w-0 flex-1 items-center"
+    }),
     icerik: /* @__PURE__ */ jsx_runtime42.jsx(BrowserView, {
       id: `gp-${props.paneId}`,
       url,
@@ -74136,7 +74146,8 @@ function BrowserGrupPane(props) {
       onOdak: props.onOdak,
       onUrl: (u) => setUrl(u),
       t: props.t,
-      gomulu: true
+      gomulu: true,
+      ustHedefId: aracId
     })
   });
 }
@@ -77929,7 +77940,7 @@ function App() {
       t
     });
   }
-  const durumKontrol = aktifSekme.tur === "browser" && tarayiciSekmeler.length > 0;
+  const durumKontrol = false;
   return /* @__PURE__ */ jsx_runtime45.jsxs(jsx_runtime45.Fragment, {
     children: [
       /* @__PURE__ */ jsx_runtime45.jsx(TabWorkbench, {

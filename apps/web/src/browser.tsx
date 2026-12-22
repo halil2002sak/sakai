@@ -43,6 +43,7 @@ export function BrowserView(props: {
   onOdak?: () => void;
   onYeniSekme?: (url: string) => void;
   gomulu?: boolean;
+  ustHedefId?: string;
 }) {
   const { t, id } = props;
   const w = winApi();
@@ -54,7 +55,7 @@ export function BrowserView(props: {
   const [ileri, setIleri] = useState(false);
   const [yukleniyor, setYukleniyor] = useState(false);
   const [anahtar, setAnahtar] = useState(0);
-  const [ustHedef, setUstHedef] = useState<HTMLElement | null>(null);
+  const [gomuluHedef, setGomuluHedef] = useState<HTMLElement | null>(null);
   const [zoom, setZoom] = useState(() => {
     const v = Number(localStorage.getItem("sakai_tarayici_zoom") || "1");
     return Number.isFinite(v) && v >= 0.5 && v <= 2 ? v : 1;
@@ -91,12 +92,13 @@ export function BrowserView(props: {
   const onYeniSekmeRef = useRef(props.onYeniSekme);
   onYeniSekmeRef.current = props.onYeniSekme;
 
-  const odakta = props.gomulu ? false : (props.odak ?? props.aktif !== false);
   useEffect(() => {
-    setUstHedef(
-      odakta ? document.getElementById("sakai-durum-cubugu") ?? document.getElementById("sakai-browser-ust") : null,
-    );
-  }, [odakta]);
+    if (!props.gomulu) {
+      setGomuluHedef(null);
+      return;
+    }
+    setGomuluHedef(props.ustHedefId ? document.getElementById(props.ustHedefId) : null);
+  }, [props.gomulu, props.ustHedefId]);
 
   useEffect(() => {
     if (!chromium) {
@@ -460,9 +462,15 @@ export function BrowserView(props: {
     </form>
   );
 
+  const ustBarSatiri = (
+    <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border bg-surface px-2">{ustBar}</div>
+  );
+
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg">
-      {ustHedef && createPortal(ustBar, ustHedef)}
+      {!props.gomulu && ustBarSatiri}
+      {props.gomulu && gomuluHedef && createPortal(ustBar, gomuluHedef)}
+      {props.gomulu && !gomuluHedef && ustBarSatiri}
 
       {yukleniyor && props.url && (
         <div className="h-0.5 shrink-0 overflow-hidden bg-surface">
@@ -616,9 +624,6 @@ export function BrowserView(props: {
             </section>
           </div>
         </div>
-      )}
-      {props.gomulu && (
-        <div className="flex h-9 shrink-0 items-center gap-2 border-t border-border bg-surface px-2">{ustBar}</div>
       )}
     </div>
   );
