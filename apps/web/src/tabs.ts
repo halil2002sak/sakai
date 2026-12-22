@@ -3,6 +3,7 @@
 export type SekmeTuru =
   | "home"
   | "chat"
+  | "sessions"
   | "files"
   | "editor"
   | "preview"
@@ -26,7 +27,7 @@ export type Sekme = {
 };
 
 export const TEKIL_TURLER: SekmeTuru[] = [
-  "chat",
+  "sessions",
   "files",
   "terminal",
   "studio",
@@ -42,18 +43,19 @@ export const TEKIL_TURLER: SekmeTuru[] = [
 export const SEKME_SIRA: Record<SekmeTuru, number> = {
   home: 0,
   chat: 1,
-  files: 2,
-  editor: 3,
-  preview: 4,
-  terminal: 5,
-  studio: 6,
-  browser: 7,
-  models: 8,
-  api: 9,
-  profile: 10,
-  docs: 11,
-  logs: 12,
-  settings: 13,
+  sessions: 2,
+  files: 3,
+  editor: 4,
+  preview: 5,
+  terminal: 6,
+  studio: 7,
+  browser: 8,
+  models: 9,
+  api: 10,
+  profile: 11,
+  docs: 12,
+  logs: 13,
+  settings: 14,
 };
 
 /** Turk bazli otomatik gruplama/siralama (kararli). */
@@ -74,6 +76,7 @@ function gecerli(t: unknown): t is SekmeTuru {
   return (
     t === "home" ||
     t === "chat" ||
+    t === "sessions" ||
     t === "files" ||
     t === "editor" ||
     t === "preview" ||

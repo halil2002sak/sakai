@@ -50,7 +50,7 @@ import { BrowserView } from "./browser";
 import { ThemesView } from "./themes";
 import { HAZIR_TEMALAR, temalariOku, temaUygula, type Tema } from "./theme";
 import { ChatPane } from "./chat";
-import { SessionsPanel } from "./sessions";
+import { SessionsView } from "./sessions";
 import { LogsView } from "./logs";
 import { StudioView } from "./studio";
 import { studioUzakUygula } from "./studio-state";
@@ -109,9 +109,7 @@ export function App() {
   const aktifId = tabState.aktifId;
   const aktifSekme = sekmeler.find((s) => s.id === aktifId) ?? sekmeler[0]!;
   const [kirliDosyalar, setKirliDosyalar] = useState<Record<string, boolean>>({});
-  const [chatSolAcik, setChatSolAcik] = useState(false);
   const [kokDizin, setKokDizin] = useState(() => localStorage.getItem("sakai_klasor") ?? "");
-  const [widgetThreadId, setWidgetThreadId] = useState(() => localStorage.getItem("sakai_widget_thread") ?? "");
   const [logSekme, setLogSekme] = useState<"etkinlik" | "gelistirici">("etkinlik");
 
   useEffect(() => {
@@ -212,6 +210,13 @@ export function App() {
 
   function sekmeAc(tur: SekmeTuru, ek: Partial<Sekme> = {}): string {
     const cur = tabsRef.current;
+    if (tur === "chat" && ek.threadId) {
+      const varOlan = cur.sekmeler.find((s) => s.tur === "chat" && s.threadId === ek.threadId);
+      if (varOlan) {
+        yazTab({ sekmeler: cur.sekmeler, aktifId: varOlan.id });
+        return varOlan.id;
+      }
+    }
     if ((tur === "editor" || tur === "preview") && ek.path) {
       const varOlan = cur.sekmeler.find((s) => s.tur === tur && s.path === ek.path);
       if (varOlan) {
@@ -357,10 +362,19 @@ export function App() {
   }
 
   function openChat(threadId?: string) {
-    if (threadId !== undefined) {
-      setWidgetThreadId(threadId);
-      if (threadId) localStorage.setItem("sakai_widget_thread", threadId);
-      else localStorage.removeItem("sakai_widget_thread");
+    if (threadId) {
+      const varOlan = tabsRef.current.sekmeler.find((s) => s.tur === "chat" && s.threadId === threadId);
+      if (varOlan) {
+        sekmeyeGit(varOlan.id);
+        return;
+      }
+      sekmeAc("chat", { threadId });
+      return;
+    }
+    const bos = tabsRef.current.sekmeler.find((s) => s.tur === "chat" && !s.threadId);
+    if (bos) {
+      sekmeyeGit(bos.id);
+      return;
     }
     sekmeAc("chat");
   }
@@ -466,8 +480,7 @@ export function App() {
       return;
     }
     if (kind === "sessions") {
-      openChat();
-      setChatSolAcik(true);
+      sekmeAc("sessions");
       return;
     }
     if (kind === "browser") {
@@ -491,9 +504,7 @@ export function App() {
 
   function yeniSohbet() {
     if (!ai) return;
-    setWidgetThreadId("");
-    localStorage.removeItem("sakai_widget_thread");
-    sekmeAc("chat");
+    openChat();
   }
 
   function sohbetAc(id: string) {
@@ -516,9 +527,12 @@ export function App() {
   async function silOnay(id: string) {
     const ok = await T.sil(id);
     if (!ok) return;
-    if (widgetThreadId === id) {
-      setWidgetThreadId("");
-      localStorage.removeItem("sakai_widget_thread");
+    const cur = tabsRef.current;
+    if (cur.sekmeler.some((s) => s.tur === "chat" && s.threadId === id)) {
+      yazTab({
+        sekmeler: cur.sekmeler.map((s) => (s.tur === "chat" && s.threadId === id ? { ...s, threadId: undefined } : s)),
+        aktifId: cur.aktifId,
+      });
     }
   }
 
@@ -683,8 +697,7 @@ export function App() {
             } else if (u === "settings") {
               openSettings("general");
             } else if (u === "home") {
-              openChat();
-              setChatSolAcik(true);
+              sekmeAc("home");
             }
             olay(`app: open ${u}${it.path ? ` ${it.path}` : ""}`);
           } else if (it.action === "ide.command" && it.command) {
@@ -714,8 +727,7 @@ export function App() {
     newChat: () => yeniSohbet(),
     closeActiveTab: () => sekmeKapat(tabsRef.current.aktifId),
     openSessions: () => {
-      openChat();
-      setChatSolAcik(true);
+      sekmeAc("sessions");
     },
     openLogs: () => openLogs(),
     openApi: () => openApi(),
@@ -763,7 +775,6 @@ export function App() {
 
   const etkinModel = model === "auto" || modeller.some((m) => m.ref === model) ? model : "auto";
   const ayar = { model: etkinModel, instructions: SAKAI_BILGI, isim };
-  const aktifThread = threads.find((x) => x.id === widgetThreadId) ?? null;
 
   const komutlar: Komut[] = useMemo(() => {
     const liste = buildCommands({
@@ -813,7 +824,8 @@ export function App() {
 
   function sekmeBaslik(s: Sekme): string {
     if (s.tur === "home") return t("shell.newTab");
-    if (s.tur === "chat") return aktifThread?.title || t("tab.chat");
+    if (s.tur === "chat") return threads.find((x) => x.id === s.threadId)?.title || t("tab.chat");
+    if (s.tur === "sessions") return t("tab.sessions");
     if (s.tur === "files") return t("tab.files");
     if (s.tur === "editor") return `${kirliDosyalar[s.path ?? ""] ? "• " : ""}${s.ad || s.path || t("tab.editor")}`;
     if (s.tur === "preview") return s.ad || s.path || t("tab.preview");
@@ -831,6 +843,7 @@ export function App() {
   function sekmeIkon(s: Sekme): ReactNode {
     if (s.tur === "home") return <HomeIcon size="xs" />;
     if (s.tur === "chat") return <MessageSquareIcon size="xs" />;
+    if (s.tur === "sessions") return <MessageSquareIcon size="xs" />;
     if (s.tur === "files") return <FolderIcon size="xs" />;
     if (s.tur === "editor") return <FileIcon size="xs" />;
     if (s.tur === "preview") return <ImageIcon size="xs" />;
@@ -866,19 +879,28 @@ export function App() {
           label={t("tab.sessions")}
           size="sm"
           variant="ghost"
-          aria-pressed={chatSolAcik}
-          className={`size-7 shrink-0 ${chatSolAcik ? "bg-surface-2 text-text" : ""}`}
-          onClick={() => setChatSolAcik((v) => !v)}
+          aria-pressed={sekmeler.some((x) => x.tur === "sessions")}
+          className={`size-7 shrink-0 ${sekmeler.some((x) => x.tur === "sessions") ? "bg-surface-2 text-text" : ""}`}
+          onClick={() => sekmeAc("sessions")}
         >
           <PanelLeftIcon size="sm" />
         </IconButton>
         <span className="h-4 w-px shrink-0 bg-border" />
         <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-text">
-          {aktifThread?.title || t("cmd.newChat")}
+          {threads.find((x) => x.id === aktifSekme.threadId)?.title || t("cmd.newChat")}
         </span>
         <IconButton label={t("cmd.newChat")} size="sm" variant="ghost" className="size-7 shrink-0" onClick={yeniSohbet}>
           <PlusIcon size="sm" />
         </IconButton>
+      </>
+    );
+  } else if (aktifSekme.tur === "sessions") {
+    ustBar = (
+      <>
+        <MessageSquareIcon size="xs" className="shrink-0 text-faint" />
+        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.sessions")}</span>
+        <span className="shrink-0 font-mono text-[10.5px] tabular-nums text-faint">{threads.length}</span>
+        <span className="flex-1" />
       </>
     );
   } else if (aktifSekme.tur === "files") {
@@ -1202,10 +1224,7 @@ export function App() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => {
-                              openChat();
-                              setChatSolAcik(true);
-                            }}
+                            onClick={() => sekmeAc("sessions")}
                             className="text-[10.5px] text-faint transition-colors hover:text-text"
                           >
                             {t("tab.sessions")}
@@ -1256,50 +1275,52 @@ export function App() {
             </div>
           );
         }
+        if (s.tur === "sessions") {
+          return (
+            <div key={s.id} className={sinif}>
+              <SessionsView
+                threads={threads}
+                arsiv={arsiv}
+                onArsiv={setArsiv}
+                onOpen={sohbetAc}
+                onNew={yeniSohbet}
+                onDelete={(id) => void oturumSil(id)}
+                onRestore={(id) => void oturumGeriAl(id)}
+                t={t}
+              />
+            </div>
+          );
+        }
         if (s.tur === "chat") {
           return (
             <div key={s.id} className={sinif}>
-              <div className="flex min-h-0 min-w-0 flex-1">
-                {chatSolAcik && (
-                  <aside className="flex w-[248px] shrink-0 flex-col overflow-hidden border-r border-border bg-surface">
-                    <SessionsPanel
-                      threads={threads}
-                      arsiv={arsiv}
-                      aktifId={widgetThreadId}
-                      onArsiv={setArsiv}
-                      onOpen={sohbetAc}
-                      onNew={yeniSohbet}
-                      onDelete={(id) => void oturumSil(id)}
-                      onRestore={(id) => void oturumGeriAl(id)}
-                      t={t}
-                    />
-                  </aside>
-                )}
-                <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                  <ChatPane
-                    gateway={gateway}
-                    threadId={widgetThreadId}
-                    taslak={chatTaslak}
-                    ayar={ayar}
-                    t={t}
-                    onThread={(id) => {
-                      setWidgetThreadId(id);
-                      localStorage.setItem("sakai_widget_thread", id);
-                      threadlerYukle();
-                    }}
-                    onThreads={threadlerYukle}
-                    onPick={setSecilenModel}
-                    onEvent={olay}
-                    onInfo={setBilgi}
-                    onWhy={(mesajlar, index) => {
-                      setWhy({ mesajlar, index });
-                      openLogs();
-                    }}
-                    onOpenLog={openLogs}
-                    modeller={modeller}
-                    onModel={modelSec}
-                  />
-                </div>
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+                <ChatPane
+                  gateway={gateway}
+                  threadId={s.threadId ?? ""}
+                  taslak={s.id === aktifId ? chatTaslak : undefined}
+                  ayar={ayar}
+                  t={t}
+                  onThread={(id) => {
+                    const cur = tabsRef.current;
+                    yazTab({
+                      sekmeler: cur.sekmeler.map((x) => (x.id === s.id ? { ...x, threadId: id } : x)),
+                      aktifId: cur.aktifId,
+                    });
+                    threadlerYukle();
+                  }}
+                  onThreads={threadlerYukle}
+                  onPick={setSecilenModel}
+                  onEvent={olay}
+                  onInfo={setBilgi}
+                  onWhy={(mesajlar, index) => {
+                    setWhy({ mesajlar, index });
+                    openLogs();
+                  }}
+                  onOpenLog={openLogs}
+                  modeller={modeller}
+                  onModel={modelSec}
+                />
               </div>
             </div>
           );

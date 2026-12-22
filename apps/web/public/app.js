@@ -54407,137 +54407,188 @@ function ChatPane(props) {
 // apps/web/src/sessions.tsx
 var import_react24 = __toESM(require_react(), 1);
 var jsx_runtime19 = __toESM(require_jsx_runtime(), 1);
-function SessionsPanel(props) {
+function SessionsView(props) {
   const { t, arsiv } = props;
   const [q, setQ] = import_react24.useState("");
   const s = q.trim().toLowerCase();
   const liste = s ? props.threads.filter((o) => `${o.title} ${o.summary ?? ""}`.toLowerCase().includes(s)) : props.threads;
-  return /* @__PURE__ */ jsx_runtime19.jsxs("div", {
-    className: "flex h-full min-h-0 flex-col bg-surface",
-    children: [
-      /* @__PURE__ */ jsx_runtime19.jsxs("div", {
-        className: "flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3",
-        children: [
-          /* @__PURE__ */ jsx_runtime19.jsx(Text2, {
-            as: "span",
-            size: "2xs",
-            weight: "semibold",
-            tracking: "eyebrow",
-            tone: "faint",
-            className: "uppercase",
-            children: t("session.list")
-          }),
-          /* @__PURE__ */ jsx_runtime19.jsxs("div", {
-            className: "flex items-center gap-0.5",
-            children: [
-              /* @__PURE__ */ jsx_runtime19.jsx(IconButton, {
-                label: t("session.archive"),
-                size: "sm",
-                variant: arsiv ? "secondary" : "ghost",
-                "aria-pressed": arsiv,
-                onClick: () => props.onArsiv(!arsiv),
-                children: /* @__PURE__ */ jsx_runtime19.jsx(ArchiveIcon, {
-                  size: "xs"
-                })
-              }),
-              /* @__PURE__ */ jsx_runtime19.jsx(IconButton, {
-                label: t("session.new"),
-                size: "sm",
-                variant: "ghost",
-                onClick: props.onNew,
-                children: /* @__PURE__ */ jsx_runtime19.jsx(PlusIcon, {
-                  size: "xs"
-                })
-              })
-            ]
-          })
-        ]
-      }),
-      /* @__PURE__ */ jsx_runtime19.jsxs("div", {
-        className: "relative mx-2.5 my-2.5",
-        children: [
-          /* @__PURE__ */ jsx_runtime19.jsx(SearchIcon, {
-            size: "xs",
-            className: "pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint"
-          }),
-          /* @__PURE__ */ jsx_runtime19.jsx(Input, {
-            value: q,
-            onChange: (e) => setQ(e.target.value),
-            placeholder: t("session.search"),
-            spellCheck: false,
-            className: "h-8 border-border bg-bg-2 pl-8 text-[11.5px]"
-          })
-        ]
-      }),
-      /* @__PURE__ */ jsx_runtime19.jsxs("div", {
-        className: "flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1.5 pb-2",
-        children: [
-          liste.length === 0 && /* @__PURE__ */ jsx_runtime19.jsx(Text2, {
-            as: "div",
-            size: "xs",
-            tone: "faint",
-            className: "px-1.5 py-3.5",
-            children: arsiv ? t("session.archiveEmpty") : t("session.empty")
-          }),
-          liste.map((o) => {
-            const aktif = o.id === props.aktifId;
-            return /* @__PURE__ */ jsx_runtime19.jsxs("div", {
-              className: cn("group relative flex cursor-pointer items-center gap-1 rounded-md py-2 pl-2.5 pr-1.5 transition-colors", aktif ? "bg-surface-2" : "hover:bg-surface-2"),
-              onClick: () => arsiv ? undefined : props.onOpen(o.id),
-              title: o.title || t("session.untitled"),
+  return /* @__PURE__ */ jsx_runtime19.jsx("div", {
+    className: "min-h-0 flex-1 overflow-y-auto px-7 pb-12 pt-6",
+    children: /* @__PURE__ */ jsx_runtime19.jsxs("div", {
+      className: "mx-auto w-full max-w-[1000px] pt-1",
+      children: [
+        /* @__PURE__ */ jsx_runtime19.jsxs("header", {
+          className: "flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4",
+          children: [
+            /* @__PURE__ */ jsx_runtime19.jsxs("div", {
               children: [
-                aktif && /* @__PURE__ */ jsx_runtime19.jsx("span", {
-                  className: "absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-accent"
+                /* @__PURE__ */ jsx_runtime19.jsx(Text2, {
+                  as: "h2",
+                  size: "2xl",
+                  weight: "semibold",
+                  tracking: "tight",
+                  children: t("session.list")
                 }),
-                /* @__PURE__ */ jsx_runtime19.jsxs("div", {
-                  className: "flex min-w-0 flex-1 flex-col gap-0.5",
+                /* @__PURE__ */ jsx_runtime19.jsxs(Text2, {
+                  as: "p",
+                  size: "xs",
+                  tone: "muted",
+                  className: "mt-1",
                   children: [
-                    /* @__PURE__ */ jsx_runtime19.jsx(Text2, {
-                      as: "span",
+                    props.threads.length,
+                    " ",
+                    props.threads.length === 1 ? t("session.one") : t("session.count"),
+                    arsiv ? ` · ${t("session.archive")}` : ""
+                  ]
+                })
+              ]
+            }),
+            /* @__PURE__ */ jsx_runtime19.jsxs("div", {
+              className: "flex flex-wrap items-center gap-2",
+              children: [
+                /* @__PURE__ */ jsx_runtime19.jsxs("div", {
+                  className: "relative",
+                  children: [
+                    /* @__PURE__ */ jsx_runtime19.jsx(SearchIcon, {
                       size: "xs",
-                      className: "truncate",
-                      children: o.title || t("session.untitled")
+                      className: "pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint"
                     }),
-                    /* @__PURE__ */ jsx_runtime19.jsxs(Text2, {
-                      as: "span",
-                      size: "2xs",
-                      font: "mono",
-                      tone: "faint",
-                      className: "truncate",
-                      children: [
-                        o.count,
-                        " ",
-                        t("status.messages"),
-                        " · ",
-                        new Date(o.updatedAt).toLocaleDateString()
-                      ]
+                    /* @__PURE__ */ jsx_runtime19.jsx(Input, {
+                      value: q,
+                      onChange: (e) => setQ(e.target.value),
+                      placeholder: t("session.search"),
+                      spellCheck: false,
+                      className: "h-8 w-44 pl-8 text-xs"
                     })
                   ]
                 }),
-                /* @__PURE__ */ jsx_runtime19.jsx(IconButton, {
-                  label: arsiv ? t("session.restore") : t("session.delete"),
-                  size: "sm",
-                  variant: "ghost",
-                  className: cn("size-6 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100", aktif && "opacity-100", arsiv ? "hover:text-text" : "hover:bg-red-1/30 hover:text-red-3"),
-                  onClick: (e) => {
-                    e.stopPropagation();
-                    if (arsiv)
-                      props.onRestore(o.id);
-                    else
-                      props.onDelete(o.id);
-                  },
-                  children: arsiv ? /* @__PURE__ */ jsx_runtime19.jsx(ArchiveRestoreIcon, {
-                    size: "xs"
-                  }) : /* @__PURE__ */ jsx_runtime19.jsx(TrashIcon, {
-                    size: "xs"
-                  })
+                /* @__PURE__ */ jsx_runtime19.jsxs(Button, {
+                  variant: arsiv ? "secondary" : "outline",
+                  size: "md",
+                  className: "gap-1.5",
+                  onClick: () => props.onArsiv(!arsiv),
+                  title: t("session.archive"),
+                  children: [
+                    /* @__PURE__ */ jsx_runtime19.jsx(ArchiveIcon, {
+                      size: "sm"
+                    }),
+                    /* @__PURE__ */ jsx_runtime19.jsx("span", {
+                      children: t("session.archive")
+                    })
+                  ]
+                }),
+                /* @__PURE__ */ jsx_runtime19.jsxs(Button, {
+                  variant: "primary",
+                  size: "md",
+                  className: "gap-1.5",
+                  onClick: props.onNew,
+                  children: [
+                    /* @__PURE__ */ jsx_runtime19.jsx(PlusIcon, {
+                      size: "sm"
+                    }),
+                    /* @__PURE__ */ jsx_runtime19.jsx("span", {
+                      children: t("session.new")
+                    })
+                  ]
                 })
               ]
-            }, o.id);
-          })
-        ]
-      })
-    ]
+            })
+          ]
+        }),
+        liste.length === 0 && /* @__PURE__ */ jsx_runtime19.jsx(Text2, {
+          as: "div",
+          size: "xs",
+          tone: "faint",
+          className: "mt-5 rounded-xl border border-dashed border-border-strong px-5 py-11 text-center",
+          children: arsiv ? t("session.archiveEmpty") : t("session.empty")
+        }),
+        /* @__PURE__ */ jsx_runtime19.jsx("div", {
+          className: "mt-4 grid grid-cols-[repeat(auto-fill,minmax(255px,1fr))] gap-3",
+          children: liste.map((o) => /* @__PURE__ */ jsx_runtime19.jsxs(Card, {
+            className: cn("flex flex-col gap-1.5 p-3.5 transition-colors", !arsiv && "cursor-pointer hover:border-border-strong hover:bg-surface-2", arsiv && "opacity-70"),
+            onClick: () => arsiv ? undefined : props.onOpen(o.id),
+            children: [
+              /* @__PURE__ */ jsx_runtime19.jsxs("div", {
+                className: "flex items-center gap-2",
+                children: [
+                  /* @__PURE__ */ jsx_runtime19.jsx("span", {
+                    className: "grid size-6 place-items-center rounded-md border border-border bg-surface-2 text-muted",
+                    children: /* @__PURE__ */ jsx_runtime19.jsx(MessageSquareIcon, {
+                      size: "xs"
+                    })
+                  }),
+                  /* @__PURE__ */ jsx_runtime19.jsxs(Text2, {
+                    as: "span",
+                    size: "2xs",
+                    tone: "faint",
+                    className: "tabular-nums",
+                    children: [
+                      o.count,
+                      " ",
+                      t("status.messages")
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime19.jsx(IconButton, {
+                    label: arsiv ? t("session.restore") : t("session.delete"),
+                    size: "sm",
+                    variant: "ghost",
+                    className: cn("ml-auto", arsiv ? "hover:text-text" : "hover:bg-red-1/30 hover:text-red-3"),
+                    onClick: (e) => {
+                      e.stopPropagation();
+                      if (arsiv)
+                        props.onRestore(o.id);
+                      else
+                        props.onDelete(o.id);
+                    },
+                    children: arsiv ? /* @__PURE__ */ jsx_runtime19.jsx(ArchiveRestoreIcon, {
+                      size: "xs"
+                    }) : /* @__PURE__ */ jsx_runtime19.jsx(TrashIcon, {
+                      size: "xs"
+                    })
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime19.jsx(Text2, {
+                as: "h3",
+                size: "sm",
+                weight: "semibold",
+                leading: "snug",
+                className: "line-clamp-2",
+                children: o.title || t("session.untitled")
+              }),
+              o.summary && /* @__PURE__ */ jsx_runtime19.jsx(Text2, {
+                as: "p",
+                size: "xs",
+                tone: "muted",
+                className: "line-clamp-2",
+                children: o.summary
+              }),
+              /* @__PURE__ */ jsx_runtime19.jsxs("div", {
+                className: "mt-auto flex items-center justify-between gap-2 pt-1",
+                children: [
+                  /* @__PURE__ */ jsx_runtime19.jsx(Text2, {
+                    as: "span",
+                    size: "2xs",
+                    tone: "faint",
+                    children: new Date(o.updatedAt).toLocaleDateString()
+                  }),
+                  /* @__PURE__ */ jsx_runtime19.jsxs(Text2, {
+                    as: "span",
+                    size: "2xs",
+                    font: "mono",
+                    tone: "faint",
+                    children: [
+                      "#",
+                      o.id.slice(0, 6)
+                    ]
+                  })
+                ]
+              })
+            ]
+          }, o.id))
+        })
+      ]
+    })
   });
 }
 
@@ -57843,7 +57894,7 @@ function TabWorkbench(props) {
 
 // apps/web/src/tabs.ts
 var TEKIL_TURLER = [
-  "chat",
+  "sessions",
   "files",
   "terminal",
   "studio",
@@ -57857,18 +57908,19 @@ var TEKIL_TURLER = [
 var SEKME_SIRA = {
   home: 0,
   chat: 1,
-  files: 2,
-  editor: 3,
-  preview: 4,
-  terminal: 5,
-  studio: 6,
-  browser: 7,
-  models: 8,
-  api: 9,
-  profile: 10,
-  docs: 11,
-  logs: 12,
-  settings: 13
+  sessions: 2,
+  files: 3,
+  editor: 4,
+  preview: 5,
+  terminal: 6,
+  studio: 7,
+  browser: 8,
+  models: 9,
+  api: 10,
+  profile: 11,
+  docs: 12,
+  logs: 13,
+  settings: 14
 };
 function sekmeleriGrupla(sekmeler) {
   return sekmeler.map((s, i) => ({ s, i })).sort((a, b) => SEKME_SIRA[a.s.tur] - SEKME_SIRA[b.s.tur] || a.i - b.i).map((x) => x.s);
@@ -57878,7 +57930,7 @@ function yeniSekmeId(tur) {
   return `${tur}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 function gecerli(t) {
-  return t === "home" || t === "chat" || t === "files" || t === "editor" || t === "preview" || t === "terminal" || t === "studio" || t === "browser" || t === "models" || t === "api" || t === "profile" || t === "docs" || t === "logs" || t === "settings";
+  return t === "home" || t === "chat" || t === "sessions" || t === "files" || t === "editor" || t === "preview" || t === "terminal" || t === "studio" || t === "browser" || t === "models" || t === "api" || t === "profile" || t === "docs" || t === "logs" || t === "settings";
 }
 function okuSekmeler() {
   const homeId = yeniSekmeId("home");
@@ -72048,9 +72100,7 @@ function App() {
   const aktifId = tabState.aktifId;
   const aktifSekme = sekmeler.find((s) => s.id === aktifId) ?? sekmeler[0];
   const [kirliDosyalar, setKirliDosyalar] = import_react58.useState({});
-  const [chatSolAcik, setChatSolAcik] = import_react58.useState(false);
   const [kokDizin, setKokDizin] = import_react58.useState(() => localStorage.getItem("sakai_klasor") ?? "");
-  const [widgetThreadId, setWidgetThreadId] = import_react58.useState(() => localStorage.getItem("sakai_widget_thread") ?? "");
   const [logSekme, setLogSekme] = import_react58.useState("etkinlik");
   import_react58.useEffect(() => {
     if (!modeller.length)
@@ -72137,6 +72187,13 @@ function App() {
   }
   function sekmeAc(tur, ek = {}) {
     const cur = tabsRef.current;
+    if (tur === "chat" && ek.threadId) {
+      const varOlan = cur.sekmeler.find((s) => s.tur === "chat" && s.threadId === ek.threadId);
+      if (varOlan) {
+        yazTab({ sekmeler: cur.sekmeler, aktifId: varOlan.id });
+        return varOlan.id;
+      }
+    }
     if ((tur === "editor" || tur === "preview") && ek.path) {
       const varOlan = cur.sekmeler.find((s) => s.tur === tur && s.path === ek.path);
       if (varOlan) {
@@ -72280,12 +72337,19 @@ function App() {
     yazTab({ sekmeler: cur.sekmeler, aktifId: id });
   }
   function openChat(threadId) {
-    if (threadId !== undefined) {
-      setWidgetThreadId(threadId);
-      if (threadId)
-        localStorage.setItem("sakai_widget_thread", threadId);
-      else
-        localStorage.removeItem("sakai_widget_thread");
+    if (threadId) {
+      const varOlan = tabsRef.current.sekmeler.find((s) => s.tur === "chat" && s.threadId === threadId);
+      if (varOlan) {
+        sekmeyeGit(varOlan.id);
+        return;
+      }
+      sekmeAc("chat", { threadId });
+      return;
+    }
+    const bos = tabsRef.current.sekmeler.find((s) => s.tur === "chat" && !s.threadId);
+    if (bos) {
+      sekmeyeGit(bos.id);
+      return;
     }
     sekmeAc("chat");
   }
@@ -72387,8 +72451,7 @@ function App() {
       return;
     }
     if (kind === "sessions") {
-      openChat();
-      setChatSolAcik(true);
+      sekmeAc("sessions");
       return;
     }
     if (kind === "browser") {
@@ -72412,9 +72475,7 @@ function App() {
   function yeniSohbet() {
     if (!ai)
       return;
-    setWidgetThreadId("");
-    localStorage.removeItem("sakai_widget_thread");
-    sekmeAc("chat");
+    openChat();
   }
   function sohbetAc(id) {
     if (!ai)
@@ -72436,9 +72497,12 @@ function App() {
     const ok = await T.sil(id);
     if (!ok)
       return;
-    if (widgetThreadId === id) {
-      setWidgetThreadId("");
-      localStorage.removeItem("sakai_widget_thread");
+    const cur = tabsRef.current;
+    if (cur.sekmeler.some((s) => s.tur === "chat" && s.threadId === id)) {
+      yazTab({
+        sekmeler: cur.sekmeler.map((s) => s.tur === "chat" && s.threadId === id ? { ...s, threadId: undefined } : s),
+        aktifId: cur.aktifId
+      });
     }
   }
   async function oturumGeriAl(id) {
@@ -72592,8 +72656,7 @@ function App() {
             } else if (u === "settings") {
               openSettings("general");
             } else if (u === "home") {
-              openChat();
-              setChatSolAcik(true);
+              sekmeAc("home");
             }
             olay(`app: open ${u}${it.path ? ` ${it.path}` : ""}`);
           } else if (it.action === "ide.command" && it.command) {
@@ -72619,8 +72682,7 @@ function App() {
     newChat: () => yeniSohbet(),
     closeActiveTab: () => sekmeKapat(tabsRef.current.aktifId),
     openSessions: () => {
-      openChat();
-      setChatSolAcik(true);
+      sekmeAc("sessions");
     },
     openLogs: () => openLogs(),
     openApi: () => openApi()
@@ -72662,7 +72724,6 @@ function App() {
   }
   const etkinModel = model === "auto" || modeller.some((m) => m.ref === model) ? model : "auto";
   const ayar = { model: etkinModel, instructions: SAKAI_BILGI, isim };
-  const aktifThread = threads.find((x) => x.id === widgetThreadId) ?? null;
   const komutlar = import_react58.useMemo(() => {
     const liste = buildCommands({
       t,
@@ -72710,7 +72771,9 @@ function App() {
     if (s.tur === "home")
       return t("shell.newTab");
     if (s.tur === "chat")
-      return aktifThread?.title || t("tab.chat");
+      return threads.find((x) => x.id === s.threadId)?.title || t("tab.chat");
+    if (s.tur === "sessions")
+      return t("tab.sessions");
     if (s.tur === "files")
       return t("tab.files");
     if (s.tur === "editor")
@@ -72741,6 +72804,10 @@ function App() {
         size: "xs"
       });
     if (s.tur === "chat")
+      return /* @__PURE__ */ jsx_runtime41.jsx(MessageSquareIcon, {
+        size: "xs"
+      });
+    if (s.tur === "sessions")
       return /* @__PURE__ */ jsx_runtime41.jsx(MessageSquareIcon, {
         size: "xs"
       });
@@ -72829,9 +72896,9 @@ function App() {
           label: t("tab.sessions"),
           size: "sm",
           variant: "ghost",
-          "aria-pressed": chatSolAcik,
-          className: `size-7 shrink-0 ${chatSolAcik ? "bg-surface-2 text-text" : ""}`,
-          onClick: () => setChatSolAcik((v) => !v),
+          "aria-pressed": sekmeler.some((x) => x.tur === "sessions"),
+          className: `size-7 shrink-0 ${sekmeler.some((x) => x.tur === "sessions") ? "bg-surface-2 text-text" : ""}`,
+          onClick: () => sekmeAc("sessions"),
           children: /* @__PURE__ */ jsx_runtime41.jsx(PanelLeftIcon, {
             size: "sm"
           })
@@ -72841,7 +72908,7 @@ function App() {
         }),
         /* @__PURE__ */ jsx_runtime41.jsx("span", {
           className: "min-w-0 flex-1 truncate text-[12px] font-medium text-text",
-          children: aktifThread?.title || t("cmd.newChat")
+          children: threads.find((x) => x.id === aktifSekme.threadId)?.title || t("cmd.newChat")
         }),
         /* @__PURE__ */ jsx_runtime41.jsx(IconButton, {
           label: t("cmd.newChat"),
@@ -72852,6 +72919,26 @@ function App() {
           children: /* @__PURE__ */ jsx_runtime41.jsx(PlusIcon, {
             size: "sm"
           })
+        })
+      ]
+    });
+  } else if (aktifSekme.tur === "sessions") {
+    ustBar = /* @__PURE__ */ jsx_runtime41.jsxs(jsx_runtime41.Fragment, {
+      children: [
+        /* @__PURE__ */ jsx_runtime41.jsx(MessageSquareIcon, {
+          size: "xs",
+          className: "shrink-0 text-faint"
+        }),
+        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+          className: "shrink-0 text-[12px] font-medium text-text",
+          children: t("tab.sessions")
+        }),
+        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+          className: "shrink-0 font-mono text-[10.5px] tabular-nums text-faint",
+          children: threads.length
+        }),
+        /* @__PURE__ */ jsx_runtime41.jsx("span", {
+          className: "flex-1"
         })
       ]
     });
@@ -73322,10 +73409,7 @@ function App() {
                             }),
                             /* @__PURE__ */ jsx_runtime41.jsx("button", {
                               type: "button",
-                              onClick: () => {
-                                openChat();
-                                setChatSolAcik(true);
-                              },
+                              onClick: () => sekmeAc("sessions"),
                               className: "text-[10.5px] text-faint transition-colors hover:text-text",
                               children: t("tab.sessions")
                             })
@@ -73391,53 +73475,52 @@ function App() {
           })
         }, s.id);
       }
+      if (s.tur === "sessions") {
+        return /* @__PURE__ */ jsx_runtime41.jsx("div", {
+          className: sinif,
+          children: /* @__PURE__ */ jsx_runtime41.jsx(SessionsView, {
+            threads,
+            arsiv,
+            onArsiv: setArsiv,
+            onOpen: sohbetAc,
+            onNew: yeniSohbet,
+            onDelete: (id) => void oturumSil(id),
+            onRestore: (id) => void oturumGeriAl(id),
+            t
+          })
+        }, s.id);
+      }
       if (s.tur === "chat") {
         return /* @__PURE__ */ jsx_runtime41.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime41.jsxs("div", {
-            className: "flex min-h-0 min-w-0 flex-1",
-            children: [
-              chatSolAcik && /* @__PURE__ */ jsx_runtime41.jsx("aside", {
-                className: "flex w-[248px] shrink-0 flex-col overflow-hidden border-r border-border bg-surface",
-                children: /* @__PURE__ */ jsx_runtime41.jsx(SessionsPanel, {
-                  threads,
-                  arsiv,
-                  aktifId: widgetThreadId,
-                  onArsiv: setArsiv,
-                  onOpen: sohbetAc,
-                  onNew: yeniSohbet,
-                  onDelete: (id) => void oturumSil(id),
-                  onRestore: (id) => void oturumGeriAl(id),
-                  t
-                })
-              }),
-              /* @__PURE__ */ jsx_runtime41.jsx("div", {
-                className: "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
-                children: /* @__PURE__ */ jsx_runtime41.jsx(ChatPane, {
-                  gateway,
-                  threadId: widgetThreadId,
-                  taslak: chatTaslak,
-                  ayar,
-                  t,
-                  onThread: (id) => {
-                    setWidgetThreadId(id);
-                    localStorage.setItem("sakai_widget_thread", id);
-                    threadlerYukle();
-                  },
-                  onThreads: threadlerYukle,
-                  onPick: setSecilenModel,
-                  onEvent: olay,
-                  onInfo: setBilgi,
-                  onWhy: (mesajlar, index) => {
-                    setWhy({ mesajlar, index });
-                    openLogs();
-                  },
-                  onOpenLog: openLogs,
-                  modeller,
-                  onModel: modelSec
-                })
-              })
-            ]
+          children: /* @__PURE__ */ jsx_runtime41.jsx("div", {
+            className: "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
+            children: /* @__PURE__ */ jsx_runtime41.jsx(ChatPane, {
+              gateway,
+              threadId: s.threadId ?? "",
+              taslak: s.id === aktifId ? chatTaslak : undefined,
+              ayar,
+              t,
+              onThread: (id) => {
+                const cur = tabsRef.current;
+                yazTab({
+                  sekmeler: cur.sekmeler.map((x) => x.id === s.id ? { ...x, threadId: id } : x),
+                  aktifId: cur.aktifId
+                });
+                threadlerYukle();
+              },
+              onThreads: threadlerYukle,
+              onPick: setSecilenModel,
+              onEvent: olay,
+              onInfo: setBilgi,
+              onWhy: (mesajlar, index) => {
+                setWhy({ mesajlar, index });
+                openLogs();
+              },
+              onOpenLog: openLogs,
+              modeller,
+              onModel: modelSec
+            })
           })
         }, s.id);
       }
