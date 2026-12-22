@@ -27,6 +27,7 @@ function zamanDamgasi(d) {
 function argumanlariKur(cfg, kayitDir) {
   const kamera = String(cfg?.camera ?? "").trim();
   const mic = String(cfg?.mic ?? "").trim();
+  const aynala = cfg?.mirror === true;
   const mod = cfg?.mode === "stream" ? "stream" : "record";
   const args = ["-hide_banner", "-loglevel", "warning", "-y"];
   let idx = 0;
@@ -48,7 +49,7 @@ function argumanlariKur(cfg, kayitDir) {
   let graph;
   if (camIdx >= 0) {
     graph =
-      `[${camIdx}:v]scale=480:720:force_original_aspect_ratio=increase,crop=480:720,setsar=1,fps=30[cam];` +
+      `[${camIdx}:v]scale=480:720:force_original_aspect_ratio=increase,crop=480:720${aynala ? ",hflip" : ""},setsar=1,fps=30[cam];` +
       `[${scrIdx}:v]split=2[scr0][scr1];` +
       `[scr0]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,boxblur=20:2[scrb];` +
       `[scr1]scale=1280:720:force_original_aspect_ratio=decrease:force_divisible_by=2[scrf];` +

@@ -12,7 +12,7 @@ import {
   VideoIcon,
 } from "monocolor/react";
 import { winApi, type CaptureState } from "../win";
-import { Btn, Input, Secim, Segmented } from "../ui";
+import { Btn, Input, Secim, Segmented, Switch } from "../ui";
 
 const KAM_YOK = "__none__";
 const MIC_YOK = "__none__";
@@ -52,6 +52,7 @@ export function CaptureTab(props: { t: (k: string) => string; aktif: boolean }) 
   );
   const [url, setUrl] = useState(() => localStorage.getItem("sakai_cap_url") ?? "");
   const [key, setKey] = useState(() => localStorage.getItem("sakai_cap_key") ?? "");
+  const [ayna, setAyna] = useState(() => localStorage.getItem("sakai_cap_mirror") !== "0");
   const [durum, setDurum] = useState<CaptureState>(ILK_DURUM);
   const [hata, setHata] = useState("");
   const [ekranlar, setEkranlar] = useState<{ id: string; name: string; thumbnail: string }[]>([]);
@@ -109,6 +110,9 @@ export function CaptureTab(props: { t: (k: string) => string; aktif: boolean }) 
   useEffect(() => {
     localStorage.setItem("sakai_cap_key", key);
   }, [key]);
+  useEffect(() => {
+    localStorage.setItem("sakai_cap_mirror", ayna ? "1" : "0");
+  }, [ayna]);
 
   // ana surec durumu
   useEffect(() => {
@@ -249,6 +253,7 @@ export function CaptureTab(props: { t: (k: string) => string; aktif: boolean }) 
       mic: mic === MIC_YOK ? "" : mic,
       url: url.trim(),
       key: key.trim(),
+      mirror: ayna,
     });
     if (!r.ok) setHata(r.error || t("capture.error"));
   }
@@ -289,7 +294,13 @@ export function CaptureTab(props: { t: (k: string) => string; aktif: boolean }) 
             {kameraVar && (
               <div className="relative h-full min-h-0 overflow-hidden bg-bg-2">
                 {props.aktif && !aktif && !kameraHata ? (
-                  <video ref={videoRef} muted playsInline className="size-full object-cover" />
+                  <video
+                    ref={videoRef}
+                    muted
+                    playsInline
+                    className="size-full object-cover"
+                    style={{ transform: ayna ? "scaleX(-1)" : undefined }}
+                  />
                 ) : (
                   <div className="flex size-full flex-col items-center justify-center gap-2 bg-surface-2 text-faint">
                     {kameraHata ? <CameraOffIcon size="lg" /> : <CameraIcon size="lg" />}
@@ -354,6 +365,10 @@ export function CaptureTab(props: { t: (k: string) => string; aktif: boolean }) 
               />
             </div>
             <div className="flex items-center gap-2">
+              <label className="flex items-center gap-2 text-[11px] text-muted">
+                <Switch checked={ayna} onChange={setAyna} disabled={aktif} label={t("capture.mirror")} />
+                <span>{t("capture.mirror")}</span>
+              </label>
               <span className="rounded-md border border-border bg-bg-2 px-2 py-1 font-mono text-[10.5px] text-muted">
                 {t("capture.quality")}
               </span>

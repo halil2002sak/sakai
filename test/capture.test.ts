@@ -5,7 +5,7 @@ const require = createRequire(import.meta.url);
 const { cihazlariAyristir, argumanlariKur } = require("../apps/desktop/electron/capture.cjs") as {
   cihazlariAyristir: (metin: string) => { cameras: string[]; mics: string[] };
   argumanlariKur: (
-    cfg: { mode?: string; camera?: string; mic?: string; url?: string; key?: string },
+    cfg: { mode?: string; camera?: string; mic?: string; url?: string; key?: string; mirror?: boolean },
     kayitDir: string,
   ) => { args: string[]; file: string; mode: string };
 };
@@ -40,6 +40,13 @@ describe("capture ffmpeg", () => {
     expect(plan.args).toContain("video=Cam");
     expect(plan.args).toContain("audio=Mic");
     expect(plan.args[plan.args.length - 1]).toBe(plan.file);
+  });
+
+  test("mirror option flips the camera horizontally", () => {
+    const mirror = argumanlariKur({ mode: "record", camera: "Cam", mirror: true }, "C:/tmp/rec");
+    expect(mirror.args[mirror.args.indexOf("-filter_complex") + 1]).toContain("crop=480:720,hflip");
+    const normal = argumanlariKur({ mode: "record", camera: "Cam" }, "C:/tmp/rec");
+    expect(normal.args[normal.args.indexOf("-filter_complex") + 1]).not.toContain("hflip");
   });
 
   test("screen-only fallback uses 16:9", () => {

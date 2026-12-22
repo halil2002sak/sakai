@@ -83,7 +83,16 @@ export function BrowserView(props: {
   });
   const [eklentiAcik, setEklentiAcik] = useState(false);
   const [eklentiler, setEklentiler] = useState<
-    { id: string; name: string; version: string; description: string; path: string }[]
+    {
+      id: string;
+      name: string;
+      version: string;
+      description: string;
+      path: string;
+      icon?: string;
+      popup?: string;
+      optionsPage?: string;
+    }[]
   >([]);
   const [eklentiHata, setEklentiHata] = useState("");
   const [eklentiMesgul, setEklentiMesgul] = useState(false);
@@ -261,9 +270,19 @@ export function BrowserView(props: {
   }
 
   useEffect(() => {
-    if (eklentiAcik) void eklentileriYenile();
+    void eklentileriYenile();
+    const off = winApi()?.extensions?.onChanged?.((items) => setEklentiler(items ?? []));
+    return off;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [eklentiAcik]);
+  }, []);
+
+  async function eklentiAc(id: string, x: number, y: number) {
+    const r = await winApi()?.extensions?.openPopup(id, x, y);
+    if (r && !r.ok) {
+      setEklentiHata(`${t("browser.extFail")} ${r.error ?? ""}`.trim());
+      setEklentiAcik(true);
+    }
+  }
 
   // WebContentsView olaylari
   useEffect(() => {
@@ -543,6 +562,25 @@ export function BrowserView(props: {
       >
         <StarIcon size="xs" />
       </IconButton>
+      {eklentiler.filter((e) => e.popup || e.optionsPage).map((e) => (
+        <button
+          key={e.id}
+          type="button"
+          title={e.name}
+          aria-label={e.name}
+          onClick={(ev) => {
+            const r = ev.currentTarget.getBoundingClientRect();
+            void eklentiAc(e.id, r.left, r.bottom);
+          }}
+          className="grid size-6 shrink-0 place-items-center overflow-hidden rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-text"
+        >
+          {e.icon ? (
+            <img src={e.icon} alt="" draggable={false} className="size-4 object-contain" />
+          ) : (
+            <PuzzleIcon size="xs" />
+          )}
+        </button>
+      ))}
       {magazaSayfasi && (
         <button
           type="button"
@@ -720,6 +758,19 @@ export function BrowserView(props: {
                         {e.path}
                       </p>
                     </div>
+                    {(e.popup || e.optionsPage) && (
+                      <button
+                        type="button"
+                        disabled={eklentiMesgul}
+                        onClick={(ev) => {
+                          const r = ev.currentTarget.getBoundingClientRect();
+                          void eklentiAc(e.id, r.left, r.top);
+                        }}
+                        className="h-7 shrink-0 rounded-md border border-border bg-surface-2 px-2.5 text-[11px] text-text transition-colors hover:bg-surface disabled:pointer-events-none disabled:opacity-40"
+                      >
+                        {t("browser.extOpen")}
+                      </button>
+                    )}
                     <button
                       type="button"
                       title={t("browser.extRemove")}

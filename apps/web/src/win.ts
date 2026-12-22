@@ -19,6 +19,9 @@ export type ExtensionInfo = {
   version: string;
   description: string;
   path: string;
+  icon?: string;
+  popup?: string;
+  optionsPage?: string;
 };
 
 export type CaptureCfg = {
@@ -27,6 +30,7 @@ export type CaptureCfg = {
   mic?: string;
   url?: string;
   key?: string;
+  mirror?: boolean;
 };
 
 export type WinApi = {
@@ -57,6 +61,8 @@ export type WinApi = {
     add: () => Promise<{ ok: boolean; canceled?: boolean; error?: string; items: ExtensionInfo[] }>;
     installStore: (girdi: string) => Promise<{ ok: boolean; error?: string; items: ExtensionInfo[] }>;
     remove: (id: string) => Promise<ExtensionInfo[]>;
+    openPopup: (id: string, x: number, y: number) => Promise<{ ok: boolean; error?: string }>;
+    onChanged: (cb: (items: ExtensionInfo[]) => void) => () => void;
   };
   capture?: {
     devices: () => Promise<{ cameras: string[]; mics: string[]; error?: string }>;

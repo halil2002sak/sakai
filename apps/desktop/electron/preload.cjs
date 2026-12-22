@@ -30,6 +30,12 @@ contextBridge.exposeInMainWorld("sakaiWin", {
     add: () => ipcRenderer.invoke("extensions:add"),
     installStore: (girdi) => ipcRenderer.invoke("extensions:install-store", girdi),
     remove: (id) => ipcRenderer.invoke("extensions:remove", id),
+    openPopup: (id, x, y) => ipcRenderer.invoke("extensions:open-popup", id, x, y),
+    onChanged: (cb) => {
+      const h = (_e, items) => cb(items);
+      ipcRenderer.on("extensions:changed", h);
+      return () => ipcRenderer.removeListener("extensions:changed", h);
+    },
   },
   capture: {
     devices: () => ipcRenderer.invoke("capture:devices"),

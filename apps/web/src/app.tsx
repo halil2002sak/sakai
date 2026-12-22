@@ -61,7 +61,7 @@ import { devYakala } from "./devmode";
 import { wasmHazirla } from "./geometri4/core/wasm";
 import { SAKAI_BILGI } from "./knowledge";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
-import { winApi, type ShellDef } from "./win";
+import { winApi, type CaptureState, type ShellDef } from "./win";
 import { type Gezinti } from "./shell/types";
 import { oku, yaz, saat } from "./shell/storage";
 import { buildCommands } from "./shell/komutlar";
@@ -208,7 +208,16 @@ function tarayiciVerisiOku(): { tabs: TarayiciSekme[]; aktifId: string } {
   }
 }
 
-export function App() {
+export function captureSureYaz(saniye: number): string {
+  const s = Math.max(0, Math.floor(saniye));
+  const sa = Math.floor(s / 3600);
+  const dk = Math.floor((s % 3600) / 60);
+  const sn = s % 60;
+  const iki = (n: number) => String(n).padStart(2, "0");
+  return sa > 0 ? `${sa}:${iki(dk)}:${iki(sn)}` : `${iki(dk)}:${iki(sn)}`;
+}
+
+function App() {
   const A = useAyarlar();
   const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, model, setModel } = A;
   const [gateway, setGateway] = useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
@@ -309,7 +318,55 @@ export function App() {
   const [ayarBolum, setAyarBolum] = useState<AyarBolum>("general");
   const [yenile, setYenile] = useState(0);
   const [avatar, setAvatar] = useState(() => localStorage.getItem("sakai_avatar") ?? "");
+  const [yakala, setYakala] = useState<CaptureState | null>(null);
+  const [yakalaSon, setYakalaSon] = useState<{ mode: "record" | "stream" | null; error?: string } | null>(null);
+  const [yakalaSimdi, setYakalaSimdi] = useState(() => Date.now());
+  const yakalaOnceki = useRef(false);
+  const yakalaZaman = useRef<number | null>(null);
   const [welcome, setWelcome] = useState(() => !localStorage.getItem("sakai_welcome_done"));
+
+  useEffect(() => {
+    const cap = winApi()?.capture;
+    if (!cap) return;
+    let iptal = false;
+    const zamanTemizle = () => {
+      if (yakalaZaman.current !== null) {
+        window.clearTimeout(yakalaZaman.current);
+        yakalaZaman.current = null;
+      }
+    };
+    void cap
+      .state()
+      .then((s) => {
+        if (!iptal) {
+          setYakala(s);
+          yakalaOnceki.current = Boolean(s.active);
+        }
+      })
+      .catch(() => {});
+    const off = cap.onState((s) => {
+      setYakala(s);
+      if (yakalaOnceki.current && !s.active) {
+        setYakalaSon({ mode: s.mode, ...(s.error ? { error: s.error } : {}) });
+        zamanTemizle();
+        yakalaZaman.current = window.setTimeout(() => setYakalaSon(null), 4500);
+      }
+      yakalaOnceki.current = Boolean(s.active);
+    });
+    return () => {
+      iptal = true;
+      off();
+      zamanTemizle();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!yakala?.active) return;
+    setYakalaSimdi(Date.now());
+    const id = window.setInterval(() => setYakalaSimdi(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [yakala?.active]);
   const [anaSoru, setAnaSoru] = useState("");
   const [chatTaslak, setChatTaslak] = useState("");
   const [editorDosyalar, setEditorDosyalar] = useState(() => dosyaListesiOku("sakai_editor_dosyalar"));
@@ -2492,6 +2549,35 @@ export function App() {
         <>
           <span className="shrink-0 font-mono tabular-nums text-faint">
             {(aktifSekme.panes ?? []).length} {t("grup.panes")}
+          </span>
+          <span className="h-3 w-px shrink-0 bg-border" />
+        </>
+      )}
+      {yakala?.active && (
+        <>
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[10px] font-medium text-text">
+            <span className={`size-1.5 rounded-full ${yakala.mode === "stream" ? "bg-bad" : "bg-accent"}`} />
+            <span>{yakala.mode === "stream" ? t("capture.live") : t("capture.recording")}</span>
+            <span className="font-mono tabular-nums text-muted">
+              {captureSureYaz(yakala.startedAt ? (yakalaSimdi - yakala.startedAt) / 1000 : 0)}
+            </span>
+          </span>
+          <span className="h-3 w-px shrink-0 bg-border" />
+        </>
+      )}
+      {!yakala?.active && yakalaSon && (
+        <>
+          <span
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-medium ${
+              yakalaSon.error ? "border-bad/30 bg-bad/10 text-bad" : "border-border bg-surface-2 text-muted"
+            }`}
+            title={yakalaSon.error}
+          >
+            {yakalaSon.error
+              ? `${t("capture.error")}: ${yakalaSon.error.split(/\r?\n/).filter(Boolean).pop() ?? yakalaSon.error}`
+              : yakalaSon.mode === "stream"
+                ? t("capture.stoppedStream")
+                : t("capture.saved")}
           </span>
           <span className="h-3 w-px shrink-0 bg-border" />
         </>

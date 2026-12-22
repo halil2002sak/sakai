@@ -370,6 +370,7 @@ function BrowserGrupPane(props: {
           aktif={props.aktif}
           onOdak={props.onOdak}
           onUrl={(u) => setUrl(u)}
+          onYeniSekme={(u) => setUrl(u)}
           t={props.t}
           gomulu
           ustHedefId={aracId}

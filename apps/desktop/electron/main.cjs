@@ -725,6 +725,43 @@ function eklentiYolaEkle(dir) {
   }
 }
 
+function eklentiSayfalari(ext) {
+  const m = ext.manifest || {};
+  return {
+    popup: String(m.action?.default_popup ?? m.browser_action?.default_popup ?? ""),
+    optionsPage: String(m.options_ui?.page ?? m.options_page ?? ""),
+  };
+}
+
+function eklentiIkonu(ext) {
+  try {
+    const m = ext.manifest || {};
+    const aday = m.action?.default_icon ?? m.browser_action?.default_icon ?? m.icons;
+    let rel = "";
+    if (typeof aday === "string") rel = aday;
+    else if (aday && typeof aday === "object") {
+      const liste = Object.entries(aday)
+        .map(([k, v]) => ({ boyut: Number(k) || 0, yol: typeof v === "string" ? v : "" }))
+        .filter((x) => x.yol)
+        .sort((a, b) => a.boyut - b.boyut);
+      const uygun = liste.find((x) => x.boyut >= 32) ?? liste[liste.length - 1];
+      rel = uygun?.yol ?? "";
+    }
+    if (!rel) return "";
+    const kok = path.resolve(ext.path);
+    const tam = path.resolve(kok, rel);
+    if (!tam.startsWith(kok + path.sep)) return "";
+    const veri = fs.readFileSync(tam);
+    if (veri.length > 512 * 1024) return "";
+    const uz = path.extname(tam).toLowerCase();
+    const mime =
+      uz === ".svg" ? "image/svg+xml" : uz === ".jpg" || uz === ".jpeg" ? "image/jpeg" : uz === ".gif" ? "image/gif" : uz === ".webp" ? "image/webp" : "image/png";
+    return `data:${mime};base64,${veri.toString("base64")}`;
+  } catch {
+    return "";
+  }
+}
+
 function eklentiListesi() {
   try {
     return session.defaultSession.extensions.getAllExtensions().map((e) => ({
@@ -733,9 +770,80 @@ function eklentiListesi() {
       version: e.version || "",
       description: typeof e.manifest?.description === "string" ? e.manifest.description : "",
       path: e.path,
+      icon: eklentiIkonu(e),
+      ...eklentiSayfalari(e),
     }));
   } catch {
     return [];
+  }
+}
+
+function eklentiDegistiYayinla() {
+  if (winRef && !winRef.isDestroyed()) {
+    winRef.webContents.send("extensions:changed", eklentiListesi());
+  }
+}
+
+let eklentiPopup = null;
+function eklentiPopupAc(id, x, y) {
+  try {
+    const ext = session.defaultSession.extensions.getExtension(String(id));
+    if (!ext) return { ok: false, error: "Eklenti bulunamadı" };
+    const { popup, optionsPage } = eklentiSayfalari(ext);
+    const sayfa = popup || optionsPage;
+    if (!sayfa) return { ok: false, error: "Bu eklentinin açılır penceresi yok" };
+    try {
+      if (eklentiPopup && !eklentiPopup.isDestroyed()) eklentiPopup.close();
+    } catch {}
+    const genislik = 380;
+    const yukseklik = 560;
+    const ana = winRef && !winRef.isDestroyed() ? winRef.getBounds() : { x: 100, y: 100, width: 1200, height: 800 };
+    const sol = Math.max(ana.x + 8, Math.min(Math.round(ana.x + (Number(x) || 120) - 24), ana.x + ana.width - genislik - 8));
+    const ust = Math.max(ana.y + 8, Math.min(Math.round(ana.y + (Number(y) || 60) + 6), ana.y + ana.height - yukseklik - 8));
+    const pop = new BrowserWindow({
+      width: genislik,
+      height: yukseklik,
+      x: sol,
+      y: ust,
+      parent: winRef || undefined,
+      frame: false,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      show: false,
+      backgroundColor: "#202124",
+      webPreferences: {
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        spellcheck: true,
+      },
+    });
+    pop.once("ready-to-show", () => pop.show());
+    pop.on("blur", () => {
+      if (!pop.isDestroyed()) pop.close();
+    });
+    pop.webContents.on("before-input-event", (_e, input) => {
+      if (input.key === "Escape") pop.close();
+    });
+    pop.webContents.setWindowOpenHandler(({ url }) => {
+      if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+      return { action: "deny" };
+    });
+    pop.webContents.on("did-fail-load", (_e, kod, aciklama, url) =>
+      log(`eklenti popup hata: ${kod} ${aciklama} ${url}`),
+    );
+    eklentiPopup = pop;
+    pop.on("closed", () => {
+      if (eklentiPopup === pop) eklentiPopup = null;
+    });
+    const adres = `${ext.url.replace(/\/+$/, "")}/${String(sayfa).replace(/^\/+/, "")}`;
+    void pop.loadURL(adres).catch((e) => log(`eklenti popup yuklenemedi: ${e && e.message ? e.message : e}`));
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e && e.message ? e.message : String(e) };
   }
 }
 
@@ -778,6 +886,7 @@ ipcMain.handle("extensions:add", async () => {
       await session.defaultSession.extensions.loadExtension(dir, { allowFileAccess: true });
     }
     eklentiYolaEkle(dir);
+    eklentiDegistiYayinla();
     return { ok: true, items: eklentiListesi() };
   } catch (e) {
     return { ok: false, error: e && e.message ? e.message : String(e), items: eklentiListesi() };
@@ -832,6 +941,7 @@ ipcMain.handle("extensions:install-store", async (_e, girdi) => {
     await session.defaultSession.extensions.loadExtension(dir, { allowFileAccess: true });
     eklentiYolaEkle(dir);
     log(`eklenti magazadan kuruldu: ${id}`);
+    eklentiDegistiYayinla();
     return { ok: true, items: eklentiListesi() };
   } catch (e) {
     return { ok: false, error: e && e.message ? e.message : String(e), items: eklentiListesi() };
@@ -850,8 +960,11 @@ ipcMain.handle("extensions:remove", (_e, id) => {
       eklentiYollariYaz(kalan);
     }
   } catch {}
+  eklentiDegistiYayinla();
   return eklentiListesi();
 });
+
+ipcMain.handle("extensions:open-popup", (_e, id, x, y) => eklentiPopupAc(id, x, y));
 
 // --- capture (ekran kaydi + canli yayin, ffmpeg sidecar) ---
 

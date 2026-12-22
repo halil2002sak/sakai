@@ -31664,6 +31664,7 @@ var en = {
   "browser.extInstall": "Install from store",
   "browser.extInstalling": "Installing...",
   "browser.extStorePlaceholder": "Chrome Web Store link or extension ID",
+  "browser.extOpen": "Open",
   "browser.extensions": "Extensions",
   "browser.extensionsHint": "Install Chrome extensions from the Chrome Web Store or a folder. They stay loaded after restart.",
   "browser.extAdd": "Load folder",
@@ -31924,6 +31925,9 @@ var en = {
   "capture.startRecord": "Start recording",
   "capture.startStream": "Go live",
   "capture.stop": "Stop",
+  "capture.mirror": "Mirror",
+  "capture.saved": "Recording saved",
+  "capture.stoppedStream": "Live stopped",
   "capture.recording": "Recording",
   "capture.live": "LIVE",
   "capture.openFolder": "Open folder",
@@ -32434,6 +32438,7 @@ var tr = {
   "browser.extInstall": "Mağazadan kur",
   "browser.extInstalling": "Kuruluyor...",
   "browser.extStorePlaceholder": "Chrome Web Store bağlantısı veya eklenti kimliği",
+  "browser.extOpen": "Aç",
   "browser.extensions": "Eklentiler",
   "browser.extensionsHint": "Chrome Web Store bağlantısıyla veya bir klasörden eklenti yükle. Yeniden başlatınca da açık kalır.",
   "browser.extAdd": "Klasörden yükle",
@@ -32694,6 +32699,9 @@ var tr = {
   "capture.startRecord": "Kaydı başlat",
   "capture.startStream": "Yayını başlat",
   "capture.stop": "Durdur",
+  "capture.mirror": "Aynala",
+  "capture.saved": "Kayıt kaydedildi",
+  "capture.stoppedStream": "Yayın durduruldu",
   "capture.recording": "Kaydediliyor",
   "capture.live": "CANLI",
   "capture.openFolder": "Klasörü aç",
@@ -48526,9 +48534,17 @@ function BrowserView(props) {
     setEklentiMesgul(false);
   }
   import_react17.useEffect(() => {
-    if (eklentiAcik)
-      eklentileriYenile();
-  }, [eklentiAcik]);
+    eklentileriYenile();
+    const off = winApi()?.extensions?.onChanged?.((items) => setEklentiler(items ?? []));
+    return off;
+  }, []);
+  async function eklentiAc(id, x, y) {
+    const r = await winApi()?.extensions?.openPopup(id, x, y);
+    if (r && !r.ok) {
+      setEklentiHata(`${t("browser.extFail")} ${r.error ?? ""}`.trim());
+      setEklentiAcik(true);
+    }
+  }
   import_react17.useEffect(() => {
     if (!wc)
       return;
@@ -48839,6 +48855,24 @@ function BrowserView(props) {
           size: "xs"
         })
       }),
+      eklentiler.filter((e) => e.popup || e.optionsPage).map((e) => /* @__PURE__ */ jsx_runtime15.jsx("button", {
+        type: "button",
+        title: e.name,
+        "aria-label": e.name,
+        onClick: (ev) => {
+          const r = ev.currentTarget.getBoundingClientRect();
+          eklentiAc(e.id, r.left, r.bottom);
+        },
+        className: "grid size-6 shrink-0 place-items-center overflow-hidden rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-text",
+        children: e.icon ? /* @__PURE__ */ jsx_runtime15.jsx("img", {
+          src: e.icon,
+          alt: "",
+          draggable: false,
+          className: "size-4 object-contain"
+        }) : /* @__PURE__ */ jsx_runtime15.jsx(PuzzleIcon, {
+          size: "xs"
+        })
+      }, e.id)),
       magazaSayfasi && /* @__PURE__ */ jsx_runtime15.jsx("button", {
         type: "button",
         title: t("browser.extInstall"),
@@ -49089,6 +49123,16 @@ function BrowserView(props) {
                         children: e.path
                       })
                     ]
+                  }),
+                  (e.popup || e.optionsPage) && /* @__PURE__ */ jsx_runtime15.jsx("button", {
+                    type: "button",
+                    disabled: eklentiMesgul,
+                    onClick: (ev) => {
+                      const r = ev.currentTarget.getBoundingClientRect();
+                      eklentiAc(e.id, r.left, r.top);
+                    },
+                    className: "h-7 shrink-0 rounded-md border border-border bg-surface-2 px-2.5 text-[11px] text-text transition-colors hover:bg-surface disabled:pointer-events-none disabled:opacity-40",
+                    children: t("browser.extOpen")
                   }),
                   /* @__PURE__ */ jsx_runtime15.jsx("button", {
                     type: "button",
@@ -73965,6 +74009,7 @@ function CaptureTab(props) {
   const [mod, setMod] = import_react57.useState(() => localStorage.getItem("sakai_cap_mode") === "stream" ? "stream" : "record");
   const [url, setUrl] = import_react57.useState(() => localStorage.getItem("sakai_cap_url") ?? "");
   const [key, setKey] = import_react57.useState(() => localStorage.getItem("sakai_cap_key") ?? "");
+  const [ayna, setAyna] = import_react57.useState(() => localStorage.getItem("sakai_cap_mirror") !== "0");
   const [durum, setDurum] = import_react57.useState(ILK_DURUM);
   const [hata, setHata] = import_react57.useState("");
   const [ekranlar, setEkranlar] = import_react57.useState([]);
@@ -74023,6 +74068,9 @@ function CaptureTab(props) {
   import_react57.useEffect(() => {
     localStorage.setItem("sakai_cap_key", key);
   }, [key]);
+  import_react57.useEffect(() => {
+    localStorage.setItem("sakai_cap_mirror", ayna ? "1" : "0");
+  }, [ayna]);
   import_react57.useEffect(() => {
     if (!api)
       return;
@@ -74148,7 +74196,8 @@ function CaptureTab(props) {
       camera: kam === KAM_YOK ? "" : kam,
       mic: mic === MIC_YOK ? "" : mic,
       url: url.trim(),
-      key: key.trim()
+      key: key.trim(),
+      mirror: ayna
     });
     if (!r.ok)
       setHata(r.error || t("capture.error"));
@@ -74198,7 +74247,8 @@ function CaptureTab(props) {
                     ref: videoRef,
                     muted: true,
                     playsInline: true,
-                    className: "size-full object-cover"
+                    className: "size-full object-cover",
+                    style: { transform: ayna ? "scaleX(-1)" : undefined }
                   }) : /* @__PURE__ */ jsx_runtime42.jsxs("div", {
                     className: "flex size-full flex-col items-center justify-center gap-2 bg-surface-2 text-faint",
                     children: [
@@ -74298,6 +74348,20 @@ function CaptureTab(props) {
                 /* @__PURE__ */ jsx_runtime42.jsxs("div", {
                   className: "flex items-center gap-2",
                   children: [
+                    /* @__PURE__ */ jsx_runtime42.jsxs("label", {
+                      className: "flex items-center gap-2 text-[11px] text-muted",
+                      children: [
+                        /* @__PURE__ */ jsx_runtime42.jsx(Switch2, {
+                          checked: ayna,
+                          onChange: setAyna,
+                          disabled: aktif,
+                          label: t("capture.mirror")
+                        }),
+                        /* @__PURE__ */ jsx_runtime42.jsx("span", {
+                          children: t("capture.mirror")
+                        })
+                      ]
+                    }),
                     /* @__PURE__ */ jsx_runtime42.jsx("span", {
                       className: "rounded-md border border-border bg-bg-2 px-2 py-1 font-mono text-[10.5px] text-muted",
                       children: t("capture.quality")
@@ -75242,6 +75306,7 @@ function BrowserGrupPane(props) {
       aktif: props.aktif,
       onOdak: props.onOdak,
       onUrl: (u) => setUrl(u),
+      onYeniSekme: (u) => setUrl(u),
       t: props.t,
       gomulu: true,
       ustHedefId: aracId
@@ -76388,6 +76453,14 @@ function tarayiciVerisiOku() {
     return { tabs: [], aktifId: "" };
   }
 }
+function captureSureYaz(saniye) {
+  const s = Math.max(0, Math.floor(saniye));
+  const sa = Math.floor(s / 3600);
+  const dk = Math.floor(s % 3600 / 60);
+  const sn = s % 60;
+  const iki = (n) => String(n).padStart(2, "0");
+  return sa > 0 ? `${sa}:${iki(dk)}:${iki(sn)}` : `${iki(dk)}:${iki(sn)}`;
+}
 function App() {
   const A = useAyarlar();
   const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, model, setModel } = A;
@@ -76484,7 +76557,51 @@ function App() {
   const [ayarBolum, setAyarBolum] = import_react65.useState("general");
   const [yenile, setYenile] = import_react65.useState(0);
   const [avatar, setAvatar] = import_react65.useState(() => localStorage.getItem("sakai_avatar") ?? "");
+  const [yakala, setYakala] = import_react65.useState(null);
+  const [yakalaSon, setYakalaSon] = import_react65.useState(null);
+  const [yakalaSimdi, setYakalaSimdi] = import_react65.useState(() => Date.now());
+  const yakalaOnceki = import_react65.useRef(false);
+  const yakalaZaman = import_react65.useRef(null);
   const [welcome, setWelcome] = import_react65.useState(() => !localStorage.getItem("sakai_welcome_done"));
+  import_react65.useEffect(() => {
+    const cap = winApi()?.capture;
+    if (!cap)
+      return;
+    let iptal = false;
+    const zamanTemizle = () => {
+      if (yakalaZaman.current !== null) {
+        window.clearTimeout(yakalaZaman.current);
+        yakalaZaman.current = null;
+      }
+    };
+    cap.state().then((s) => {
+      if (!iptal) {
+        setYakala(s);
+        yakalaOnceki.current = Boolean(s.active);
+      }
+    }).catch(() => {});
+    const off = cap.onState((s) => {
+      setYakala(s);
+      if (yakalaOnceki.current && !s.active) {
+        setYakalaSon({ mode: s.mode, ...s.error ? { error: s.error } : {} });
+        zamanTemizle();
+        yakalaZaman.current = window.setTimeout(() => setYakalaSon(null), 4500);
+      }
+      yakalaOnceki.current = Boolean(s.active);
+    });
+    return () => {
+      iptal = true;
+      off();
+      zamanTemizle();
+    };
+  }, []);
+  import_react65.useEffect(() => {
+    if (!yakala?.active)
+      return;
+    setYakalaSimdi(Date.now());
+    const id = window.setInterval(() => setYakalaSimdi(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [yakala?.active]);
   const [anaSoru, setAnaSoru] = import_react65.useState("");
   const [chatTaslak, setChatTaslak] = import_react65.useState("");
   const [editorDosyalar, setEditorDosyalar] = import_react65.useState(() => dosyaListesiOku("sakai_editor_dosyalar"));
@@ -78813,6 +78930,40 @@ function App() {
           })
         ]
       }),
+      yakala?.active && /* @__PURE__ */ jsx_runtime46.jsxs(jsx_runtime46.Fragment, {
+        children: [
+          /* @__PURE__ */ jsx_runtime46.jsxs("span", {
+            className: "inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[10px] font-medium text-text",
+            children: [
+              /* @__PURE__ */ jsx_runtime46.jsx("span", {
+                className: `size-1.5 rounded-full ${yakala.mode === "stream" ? "bg-bad" : "bg-accent"}`
+              }),
+              /* @__PURE__ */ jsx_runtime46.jsx("span", {
+                children: yakala.mode === "stream" ? t("capture.live") : t("capture.recording")
+              }),
+              /* @__PURE__ */ jsx_runtime46.jsx("span", {
+                className: "font-mono tabular-nums text-muted",
+                children: captureSureYaz(yakala.startedAt ? (yakalaSimdi - yakala.startedAt) / 1000 : 0)
+              })
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime46.jsx("span", {
+            className: "h-3 w-px shrink-0 bg-border"
+          })
+        ]
+      }),
+      !yakala?.active && yakalaSon && /* @__PURE__ */ jsx_runtime46.jsxs(jsx_runtime46.Fragment, {
+        children: [
+          /* @__PURE__ */ jsx_runtime46.jsx("span", {
+            className: `inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-medium ${yakalaSon.error ? "border-bad/30 bg-bad/10 text-bad" : "border-border bg-surface-2 text-muted"}`,
+            title: yakalaSon.error,
+            children: yakalaSon.error ? `${t("capture.error")}: ${yakalaSon.error.split(/\r?\n/).filter(Boolean).pop() ?? yakalaSon.error}` : yakalaSon.mode === "stream" ? t("capture.stoppedStream") : t("capture.saved")
+          }),
+          /* @__PURE__ */ jsx_runtime46.jsx("span", {
+            className: "h-3 w-px shrink-0 bg-border"
+          })
+        ]
+      }),
       /* @__PURE__ */ jsx_runtime46.jsx("span", {
         className: "inline-flex shrink-0 items-center gap-1.5",
         children: /* @__PURE__ */ jsx_runtime46.jsx("span", {
@@ -78937,5 +79088,5 @@ if (kok) {
   import_client.createRoot(kok).render(winApi() ? /* @__PURE__ */ jsx_runtime46.jsx(App, {}) : /* @__PURE__ */ jsx_runtime46.jsx(MasaustuEkrani, {}));
 }
 export {
-  App
+  captureSureYaz
 };
