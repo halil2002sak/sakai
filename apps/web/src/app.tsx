@@ -1231,25 +1231,20 @@ export function App() {
     ustBar = <div id="sakai-studio-ust" className="flex min-w-0 flex-1 items-center" />;
   } else if (aktifSekme.tur === "browser") {
     ustBar = (
-      <>
-        <div className="flex min-w-0 max-w-[30%] flex-1 items-center">
-          <IcSekmeCubugu
-            ikon={<GlobeIcon size="xs" />}
-            sekmeler={tarayiciSekmeler.map((p) => ({
-              id: p.id,
-              etiket: p.ad || (p.url ? hostOf(p.url) : t("tab.newBrowser")),
-              title: p.url || t("tab.newBrowser"),
-            }))}
-            aktifId={aktifTarayiciId}
-            onSec={setAktifTarayiciId}
-            onKapat={tarayiciKapat}
-            onEkle={tarayiciYeni}
-            kapatEtiket={t("action.close")}
-            ekleEtiket={t("tab.newBrowser")}
-          />
-        </div>
-        <div id="sakai-browser-ust" className="flex min-w-0 flex-1 items-center" />
-      </>
+      <IcSekmeCubugu
+        ikon={<GlobeIcon size="xs" />}
+        sekmeler={tarayiciSekmeler.map((p) => ({
+          id: p.id,
+          etiket: p.ad || (p.url ? hostOf(p.url) : t("tab.newBrowser")),
+          title: p.url || t("tab.newBrowser"),
+        }))}
+        aktifId={aktifTarayiciId}
+        onSec={setAktifTarayiciId}
+        onKapat={tarayiciKapat}
+        onEkle={tarayiciYeni}
+        kapatEtiket={t("action.close")}
+        ekleEtiket={t("tab.newBrowser")}
+      />
     );
   } else if (aktifSekme.tur === "logs") {
     ustBar = (
@@ -1897,11 +1892,16 @@ export function App() {
     return t("home.sub");
   })();
 
+  const durumKontrol = aktifSekme.tur === "browser";
   const durumCubugu = (
     <>
-      <span className="min-w-0 flex-1 truncate font-mono" title={typeof durumSol === "string" ? durumSol : undefined}>
-        {durumSol}
-      </span>
+      {durumKontrol ? (
+        <div id="sakai-durum-cubugu" className="flex min-w-0 flex-1 items-center" />
+      ) : (
+        <span className="min-w-0 flex-1 truncate font-mono" title={typeof durumSol === "string" ? durumSol : undefined}>
+          {durumSol}
+        </span>
+      )}
       <span className="flex shrink-0 items-center gap-1.5">
         <span className={`size-1.5 rounded-full ${acik ? "bg-green-3" : "bg-red-3"}`} />
         <span>{acik ? t("status.connected") : t("status.offline")}</span>
@@ -1932,7 +1932,8 @@ export function App() {
         sekmeBaslik={sekmeBaslik}
         ustBar={ustBar}
         icerik={icerik}
-        durum={statusBarAcik ? durumCubugu : undefined}
+        durum={statusBarAcik || durumKontrol ? durumCubugu : undefined}
+        durumKontrol={durumKontrol}
       />
       <InfoDialog open={infoAcik} onClose={() => setInfoAcik(false)} gateway={gateway} version={SURUM} t={t} />
       <ConfirmDialog onay={onay} onClose={() => setOnay(null)} t={t} />

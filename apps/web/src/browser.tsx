@@ -87,7 +87,9 @@ export function BrowserView(props: {
   onDurumRef.current = props.onDurum;
 
   useEffect(() => {
-    setUstHedef(props.aktif === false ? null : document.getElementById("sakai-browser-ust"));
+    setUstHedef(
+      props.aktif === false ? null : document.getElementById("sakai-durum-cubugu") ?? document.getElementById("sakai-browser-ust"),
+    );
   }, [props.aktif]);
 
   useEffect(() => {

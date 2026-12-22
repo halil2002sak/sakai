@@ -48172,7 +48172,7 @@ function BrowserView(props) {
   const onDurumRef = import_react17.useRef(props.onDurum);
   onDurumRef.current = props.onDurum;
   import_react17.useEffect(() => {
-    setUstHedef(props.aktif === false ? null : document.getElementById("sakai-browser-ust"));
+    setUstHedef(props.aktif === false ? null : document.getElementById("sakai-durum-cubugu") ?? document.getElementById("sakai-browser-ust"));
   }, [props.aktif]);
   import_react17.useEffect(() => {
     if (!chromium) {
@@ -58459,7 +58459,7 @@ function TabWorkbench(props) {
         children: props.icerik
       }),
       props.durum && /* @__PURE__ */ jsx_runtime25.jsx("footer", {
-        className: "flex h-6 shrink-0 items-center gap-3 border-t border-border bg-surface px-3 text-[10.5px] text-faint",
+        className: `flex shrink-0 items-center gap-3 border-t border-border bg-surface px-3 text-[10.5px] text-faint ${props.durumKontrol ? "h-10" : "h-6"}`,
         children: props.durum
       }),
       menu && /* @__PURE__ */ jsx_runtime25.jsxs("div", {
@@ -74194,32 +74194,21 @@ function App() {
       className: "flex min-w-0 flex-1 items-center"
     });
   } else if (aktifSekme.tur === "browser") {
-    ustBar = /* @__PURE__ */ jsx_runtime42.jsxs(jsx_runtime42.Fragment, {
-      children: [
-        /* @__PURE__ */ jsx_runtime42.jsx("div", {
-          className: "flex min-w-0 max-w-[30%] flex-1 items-center",
-          children: /* @__PURE__ */ jsx_runtime42.jsx(IcSekmeCubugu, {
-            ikon: /* @__PURE__ */ jsx_runtime42.jsx(GlobeIcon, {
-              size: "xs"
-            }),
-            sekmeler: tarayiciSekmeler.map((p) => ({
-              id: p.id,
-              etiket: p.ad || (p.url ? hostOf(p.url) : t("tab.newBrowser")),
-              title: p.url || t("tab.newBrowser")
-            })),
-            aktifId: aktifTarayiciId,
-            onSec: setAktifTarayiciId,
-            onKapat: tarayiciKapat,
-            onEkle: tarayiciYeni,
-            kapatEtiket: t("action.close"),
-            ekleEtiket: t("tab.newBrowser")
-          })
-        }),
-        /* @__PURE__ */ jsx_runtime42.jsx("div", {
-          id: "sakai-browser-ust",
-          className: "flex min-w-0 flex-1 items-center"
-        })
-      ]
+    ustBar = /* @__PURE__ */ jsx_runtime42.jsx(IcSekmeCubugu, {
+      ikon: /* @__PURE__ */ jsx_runtime42.jsx(GlobeIcon, {
+        size: "xs"
+      }),
+      sekmeler: tarayiciSekmeler.map((p) => ({
+        id: p.id,
+        etiket: p.ad || (p.url ? hostOf(p.url) : t("tab.newBrowser")),
+        title: p.url || t("tab.newBrowser")
+      })),
+      aktifId: aktifTarayiciId,
+      onSec: setAktifTarayiciId,
+      onKapat: tarayiciKapat,
+      onEkle: tarayiciYeni,
+      kapatEtiket: t("action.close"),
+      ekleEtiket: t("tab.newBrowser")
     });
   } else if (aktifSekme.tur === "logs") {
     ustBar = /* @__PURE__ */ jsx_runtime42.jsxs(jsx_runtime42.Fragment, {
@@ -75025,9 +75014,13 @@ function App() {
       return SURUM;
     return t("home.sub");
   })();
+  const durumKontrol = aktifSekme.tur === "browser";
   const durumCubugu = /* @__PURE__ */ jsx_runtime42.jsxs(jsx_runtime42.Fragment, {
     children: [
-      /* @__PURE__ */ jsx_runtime42.jsx("span", {
+      durumKontrol ? /* @__PURE__ */ jsx_runtime42.jsx("div", {
+        id: "sakai-durum-cubugu",
+        className: "flex min-w-0 flex-1 items-center"
+      }) : /* @__PURE__ */ jsx_runtime42.jsx("span", {
         className: "min-w-0 flex-1 truncate font-mono",
         title: typeof durumSol === "string" ? durumSol : undefined,
         children: durumSol
@@ -75077,7 +75070,8 @@ function App() {
         sekmeBaslik,
         ustBar,
         icerik,
-        durum: statusBarAcik ? durumCubugu : undefined
+        durum: statusBarAcik || durumKontrol ? durumCubugu : undefined,
+        durumKontrol
       }),
       /* @__PURE__ */ jsx_runtime42.jsx(InfoDialog, {
         open: infoAcik,
