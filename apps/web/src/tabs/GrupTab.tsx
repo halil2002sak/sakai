@@ -1201,7 +1201,7 @@ export function GrupTab(props: {
                       onPointerDown={(e) => yenidenBoyutBasla(e, pane.id, "se")}
                       className="absolute bottom-0 right-0 z-40 size-5 cursor-nwse-resize"
                     >
-                      <span className="pointer-events-none absolute bottom-1.5 right-1.5 size-2 rounded-sm border-b border-r border-faint/80" />
+                      <span className="pointer-events-none absolute bottom-1 right-1 size-1.5 border-b border-r border-faint/70" />
                     </div>
                   </>
                 )}

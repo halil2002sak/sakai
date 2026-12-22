@@ -74856,7 +74856,7 @@ function GrupTab(props) {
                       onPointerDown: (e) => yenidenBoyutBasla(e, pane.id, "se"),
                       className: "absolute bottom-0 right-0 z-40 size-5 cursor-nwse-resize",
                       children: /* @__PURE__ */ jsx_runtime42.jsx("span", {
-                        className: "pointer-events-none absolute bottom-1.5 right-1.5 size-2 rounded-sm border-b border-r border-faint/80"
+                        className: "pointer-events-none absolute bottom-1 right-1 size-1.5 border-b border-r border-faint/70"
                       })
                     })
                   ]
