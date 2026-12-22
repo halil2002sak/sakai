@@ -1,4 +1,5 @@
 // tabs.ts - Chrome benzeri sekme modeli: her sekme bir uygulama/arac ornegi.
+import type { Duzen } from "./workbench-duzen";
 
 export type SekmeTuru =
   | "home"
@@ -26,6 +27,7 @@ export type Sekme = {
   url?: string;
   ad?: string;
   panes?: { id: string; tur: string; threadId?: string; slot?: { x: number; y: number; w: number; h: number } }[];
+  layout?: Duzen;
 };
 
 export const TEKIL_TURLER: SekmeTuru[] = [
@@ -135,6 +137,7 @@ export function okuSekmeler(): { sekmeler: Sekme[]; aktifId: string } {
       if (typeof p.path === "string") s.path = p.path;
       if (typeof p.url === "string") s.url = p.url;
       if (typeof p.ad === "string") s.ad = p.ad;
+      if (p.layout && typeof p.layout === "object") s.layout = p.layout as Duzen;
       if (Array.isArray(p.panes)) {
         s.panes = p.panes
           .filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === "object")

@@ -2272,6 +2272,17 @@ export function App() {
                 kokDizin={kokDizin}
                 onKok={(k) => setKokDizin(k)}
                 digerPane={digerPaneIcerik}
+                ilkDuzen={s.layout}
+                duzeniKaydet={(layout) => {
+                  const cur = tabsRef.current;
+                  const mevcut = cur.sekmeler.find((x) => x.id === s.id);
+                  if (!mevcut) return;
+                  if (JSON.stringify(mevcut.layout) === JSON.stringify(layout)) return;
+                  yazTab({
+                    sekmeler: cur.sekmeler.map((x) => (x.id === s.id ? { ...x, layout } : x)),
+                    aktifId: cur.aktifId,
+                  });
+                }}
               />
             </div>
           );

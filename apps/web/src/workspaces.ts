@@ -1,5 +1,6 @@
 // workspaces.ts - Discord tarzi calisma alanlari: her alanin kendi workbench sekmeleri, gruplar (klasorler) ve kalicilik.
 import { gecerliSekmeTuru, okuSekmeler, yazSekmeler, yeniSekmeId, type Sekme } from "./tabs";
+import type { Duzen } from "./workbench-duzen";
 
 export type CalismaAlani = {
   id: string;
@@ -53,6 +54,7 @@ function sekmeTemizle(v: unknown): Sekme[] {
     if (typeof p.path === "string") s.path = p.path;
     if (typeof p.url === "string") s.url = p.url;
     if (typeof p.ad === "string") s.ad = p.ad;
+    if (p.layout && typeof p.layout === "object") s.layout = p.layout as Duzen;
     if (Array.isArray(p.panes)) {
       s.panes = p.panes
         .filter((y): y is Record<string, unknown> => Boolean(y) && typeof y === "object")
