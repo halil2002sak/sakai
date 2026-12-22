@@ -1,4 +1,4 @@
-// tabs/GrupTab.tsx - calisma grubu: bir dis sekme icinde 1-16 uygulama panesi (lego mantigi).
+// tabs/GrupTab.tsx - calisma grubu: bir dis sekme icinde 1-12 uygulama panesi (lego mantigi).
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -7,6 +7,7 @@ import {
   CpuIcon,
   FileIcon,
   FolderIcon,
+  FolderOpenIcon,
   GlobeIcon,
   GripVerticalIcon,
   HistoryIcon,
@@ -50,6 +51,7 @@ import {
 import { terminalTasi } from "../terminal-sessions";
 import { aiKapsamOdakAyarla } from "../ai-scope";
 import { PaneKabuk } from "./pane-kabuk";
+import { Btn } from "../ui";
 
 export type GrupPaneTuru =
   | "files"
@@ -158,6 +160,7 @@ function EditorPane(props: {
   istek: { path: string; n: number } | null;
   baslik?: ReactNode;
   kapat?: ReactNode;
+  onOpenFiles?: () => void;
 }) {
   const { t } = props;
   const [dosyalar, setDosyalar] = useState<{ path: string; ad: string }[]>(() => {
@@ -217,13 +220,24 @@ function EditorPane(props: {
             onKapat={kapat}
             kapatEtiket={t("action.close")}
           />
-        ) : undefined
+        ) : (
+          <span className="text-[10.5px] font-medium text-muted">{t("tab.editor")}</span>
+        )
       }
       icerik={
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {dosyalar.length === 0 ? (
-            <div className="grid min-h-0 flex-1 place-items-center p-5 text-center">
-              <p className="max-w-[260px] text-[12px] leading-relaxed text-muted">{t("grup.editorEmpty")}</p>
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+              <span className="grid size-11 place-items-center rounded-xl border border-border bg-surface text-faint">
+                <FileIcon size="lg" />
+              </span>
+              <p className="max-w-[300px] text-[12px] leading-relaxed text-muted">{t("editor.empty")}</p>
+              {props.onOpenFiles && (
+                <Btn variant="default" size="sm" onClick={props.onOpenFiles}>
+                  <FolderOpenIcon size="sm" />
+                  <span>{t("editor.openFiles")}</span>
+                </Btn>
+              )}
             </div>
           ) : (
             dosyalar.map((f) => (
@@ -377,6 +391,7 @@ export function GrupTab(props: {
   secilenModelAyarla: (v: string) => void;
   threadlerYukle: () => void;
   openLogs: () => void;
+  onOpenFiles?: () => void;
   whyAyarla: (v: { mesajlar: Mesaj[]; index: number } | null) => void;
   kokDizin?: string;
   onKok?: (k: string) => void;
@@ -421,6 +436,32 @@ export function GrupTab(props: {
   useLayoutEffect(() => {
     setUstHedef(props.aktif ? document.getElementById("sakai-sekme-ekstra") : null);
   }, [props.aktif]);
+
+  useEffect(() => {
+    if (!props.aktif) setPaneMenu(null);
+  }, [props.aktif]);
+
+  useEffect(() => {
+    if (!paneMenu) return;
+    const kapat = (e: PointerEvent) => {
+      if (e.button === 2) return;
+      const el = document.querySelector("[data-pane-menu]");
+      if (el && e.target instanceof Node && el.contains(e.target)) return;
+      setPaneMenu(null);
+    };
+    const tus = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPaneMenu(null);
+    };
+    const blur = () => setPaneMenu(null);
+    window.addEventListener("pointerdown", kapat, true);
+    window.addEventListener("keydown", tus);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("pointerdown", kapat, true);
+      window.removeEventListener("keydown", tus);
+      window.removeEventListener("blur", blur);
+    };
+  }, [paneMenu]);
 
   useEffect(() => {
     props.paneleriKaydet(
@@ -684,7 +725,7 @@ export function GrupTab(props: {
                         />
                       )}
                       {pane.tur === "editor" && (
-                        <EditorPane t={t} aktif={props.aktif && odakta} istek={editorIstek} baslik={tutac} kapat={kapatDugmesi} />
+                        <EditorPane t={t} aktif={props.aktif && odakta} istek={editorIstek} baslik={tutac} kapat={kapatDugmesi} onOpenFiles={props.onOpenFiles} />
                       )}
                       {pane.tur === "terminal" && (
                         <TerminalTab
@@ -703,6 +744,7 @@ export function GrupTab(props: {
                         <PaneKabuk
                           baslik={tutac}
                           kapat={kapatDugmesi}
+                          arac={<span className="text-[10.5px] font-medium text-muted">{paneEtiket(pane.tur, t)}</span>}
                           icerik={
                             <ChatGrupPane
                           t={t}
@@ -763,6 +805,7 @@ export function GrupTab(props: {
                         <PaneKabuk
                           baslik={tutac}
                           kapat={kapatDugmesi}
+                          arac={<span className="text-[10.5px] font-medium text-muted">{paneEtiket(pane.tur, t)}</span>}
                           icerik={<DocsTab dil={props.dil} aktif={props.aktif} />}
                         />
                       )}

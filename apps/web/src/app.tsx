@@ -2099,6 +2099,7 @@ export function App() {
                 secilenModelAyarla={setSecilenModel}
                 threadlerYukle={threadlerYukle}
                 openLogs={openLogs}
+                onOpenFiles={openFiles}
                 whyAyarla={setWhy}
                 kokDizin={kokDizin}
                 onKok={(k) => setKokDizin(k)}
@@ -2570,7 +2571,7 @@ export function App() {
             }}
             className={`flex w-full items-center rounded-md px-2 py-2 text-left text-[12px] transition-colors disabled:pointer-events-none disabled:opacity-40 ${
               tehlike
-                ? "text-red-3 hover:bg-red-1/20"
+                ? "text-bad hover:bg-bad/10"
                 : "text-muted hover:bg-surface-2 hover:text-text"
             }`}
           >

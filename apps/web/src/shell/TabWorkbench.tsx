@@ -32,6 +32,7 @@ export function TabWorkbench(props: {
   useEffect(() => {
     if (!menu) return;
     const kapat = (e: PointerEvent) => {
+      if (e.button === 2) return;
       const el = document.querySelector("[data-sekme-sagmenu]");
       if (el && e.target instanceof Node && el.contains(e.target)) return;
       setMenu(null);

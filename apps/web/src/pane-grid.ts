@@ -1,4 +1,4 @@
-// pane-grid.ts - calisma alani ve tarayici bolmeleri icin ortak pane izgarasi (en fazla 16 pane).
+// pane-grid.ts - calisma alani ve tarayici bolmeleri icin ortak pane izgarasi (en fazla 12 pane; eski 13-16 kayitlari okunabilir).
 
 export const MAKS_PANE = 12;
 
@@ -83,7 +83,7 @@ export function slotHucreleri(s: PaneSlot): string[] {
   return out;
 }
 
-/** 1..16 pane icin 4x4 slotlari dolduracak varsayilan yerlesim. */
+/** 1..12 pane icin 4x4 slotlari dolduracak varsayilan yerlesim (eski 13-16 kayitlari icin geriye uyumluluk korunur). */
 export function varsayilanYerlesim(n: number): PaneSlot[] {
   const K = SLOT_COLS / 4;
   const R = (x: number, y: number, w: number, h: number): PaneSlot => ({ x: x * K, y: y * K, w: w * K, h: h * K });
