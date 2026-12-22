@@ -42,6 +42,26 @@ contextBridge.exposeInMainWorld("sakaiWin", {
       return () => ipcRenderer.removeListener("term:exit", handler);
     },
   },
+  browser: {
+    ensure: (id, url) => ipcRenderer.invoke("browser:ensure", id, url),
+    navigate: (id, url) => ipcRenderer.invoke("browser:navigate", id, url),
+    back: (id) => ipcRenderer.invoke("browser:back", id),
+    forward: (id) => ipcRenderer.invoke("browser:forward", id),
+    reload: (id) => ipcRenderer.invoke("browser:reload", id),
+    stop: (id) => ipcRenderer.invoke("browser:stop", id),
+    zoom: (id, n) => ipcRenderer.invoke("browser:zoom", id, n),
+    find: (id, metin, opts) => ipcRenderer.invoke("browser:find", id, metin, opts),
+    stopFind: (id, action) => ipcRenderer.invoke("browser:stopfind", id, action),
+    state: (id) => ipcRenderer.invoke("browser:state", id),
+    bounds: (id, b) => ipcRenderer.send("browser:bounds", id, b),
+    visible: (id, v) => ipcRenderer.send("browser:visible", id, v),
+    destroy: (id) => ipcRenderer.invoke("browser:destroy", id),
+    onEvent: (cb) => {
+      const h = (_e, v) => cb(v);
+      ipcRenderer.on("browser:olay", h);
+      return () => ipcRenderer.removeListener("browser:olay", h);
+    },
+  },
   files: {
     choose: () => ipcRenderer.invoke("files:choose"),
     setRoot: (p) => ipcRenderer.invoke("files:setRoot", p),

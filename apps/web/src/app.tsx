@@ -1384,6 +1384,7 @@ export function App() {
           return (
             <div key={s.id} className={sinif}>
               <BrowserView
+                id={s.id}
                 url={s.url ?? ""}
                 aktif={gorunur}
                 onUrl={(u, ad) => {

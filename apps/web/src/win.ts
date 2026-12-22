@@ -36,6 +36,40 @@ export type WinApi = {
     onData: (cb: (id: string, data: string) => void) => () => void;
     onExit: (cb: (id: string, code: number) => void) => () => void;
   };
+  browser?: {
+    ensure: (id: string, url?: string) => Promise<boolean>;
+    navigate: (id: string, url: string) => Promise<boolean>;
+    back: (id: string) => Promise<boolean>;
+    forward: (id: string) => Promise<boolean>;
+    reload: (id: string) => Promise<boolean>;
+    stop: (id: string) => Promise<boolean>;
+    zoom: (id: string, n: number) => Promise<boolean>;
+    find: (id: string, text: string, opts?: { forward?: boolean; findNext?: boolean }) => Promise<boolean>;
+    stopFind: (id: string, action?: "clearSelection" | "keepSelection") => Promise<boolean>;
+    state: (id: string) => Promise<{
+      url: string;
+      ad: string;
+      canGoBack: boolean;
+      canGoForward: boolean;
+      yukleniyor: boolean;
+    } | null>;
+    bounds: (id: string, b: { x: number; y: number; width: number; height: number }) => void;
+    visible: (id: string, v: boolean) => void;
+    destroy: (id: string) => Promise<boolean>;
+    onEvent: (
+      cb: (v: {
+        id: string;
+        tip: string;
+        url?: string;
+        ad?: string;
+        yukleniyor?: boolean;
+        canGoBack?: boolean;
+        canGoForward?: boolean;
+        aktif?: number;
+        toplam?: number;
+      }) => void,
+    ) => () => void;
+  };
   files: {
     choose: () => Promise<string | null>;
     setRoot: (p: string) => Promise<string>;

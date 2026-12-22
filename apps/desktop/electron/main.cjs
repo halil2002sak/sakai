@@ -15,7 +15,7 @@ function brandOku() {
 // Starts the local gateway and web server if they are not running,
 // then shows the app in a native window.
 
-const { app, BrowserWindow, Menu, Tray, nativeImage, shell, dialog, nativeTheme, ipcMain, protocol, net: eNet, session } = require("electron");
+const { app, BrowserWindow, Menu, Tray, WebContentsView, nativeImage, shell, dialog, nativeTheme, ipcMain, protocol, net: eNet, session } = require("electron");
 const { spawn, spawnSync } = require("node:child_process");
 const net = require("node:net");
 const fs = require("node:fs");
@@ -371,7 +371,6 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: true,
       spellcheck: true,
-      webviewTag: true,
     },
   });
 
@@ -382,12 +381,6 @@ function createWindow() {
   win.on("unmaximize", tell);
 
   if (bounds.maximized) win.maximize();
-
-  win.webContents.on("will-attach-webview", (_event, prefs) => {
-    delete prefs.preload;
-    prefs.nodeIntegration = false;
-    prefs.contextIsolation = true;
-  });
 
   win.once("ready-to-show", () => win.show());
 
@@ -436,6 +429,7 @@ function createWindow() {
   });
   win.on("closed", () => {
     log("window closed");
+    tarayiciTemizle();
     if (winRef === win) winRef = null;
     if (!tray || SMOKE) app.quit();
   });
@@ -719,6 +713,184 @@ ipcMain.handle("api:key", () => {
   } catch { return ""; }
 });
 
+// --- gomulu tarayici (WebContentsView) ---
+// Ayri <webview> etiketi yerine Electron'un onerilen WebContentsView yapisi; her tarayici sekmesi icin bir view.
+
+const tarayicilar = new Map();
+
+function tarayiciYayin(id, veri) {
+  if (winRef && !winRef.isDestroyed()) winRef.webContents.send("browser:olay", { id: String(id), ...veri });
+}
+
+function tarayiciAl(id, url) {
+  const anahtar = String(id);
+  let t = tarayicilar.get(anahtar);
+  if (t) return t;
+  const view = new WebContentsView({
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: true,
+    },
+  });
+  const wc = view.webContents;
+  const durum = () => ({
+    canGoBack: wc.navigationHistory.canGoBack(),
+    canGoForward: wc.navigationHistory.canGoForward(),
+  });
+  wc.setWindowOpenHandler(({ url: u }) => {
+    if (/^https?:\/\//i.test(u)) shell.openExternal(u);
+    return { action: "deny" };
+  });
+  wc.on("will-navigate", (e, u) => {
+    if (!/^https?:\/\//i.test(u)) e.preventDefault();
+  });
+  wc.on("did-start-loading", () => tarayiciYayin(anahtar, { tip: "yukleniyor", yukleniyor: true }));
+  wc.on("did-stop-loading", () => tarayiciYayin(anahtar, { tip: "yukleniyor", yukleniyor: false, ...durum() }));
+  wc.on("did-navigate", (_e, u) => tarayiciYayin(anahtar, { tip: "gitti", url: u, ad: wc.getTitle(), ...durum() }));
+  wc.on("did-navigate-in-page", (_e, u) =>
+    tarayiciYayin(anahtar, { tip: "gitti", url: u, ad: wc.getTitle(), ...durum() }),
+  );
+  wc.on("page-title-updated", (_e, ad) => tarayiciYayin(anahtar, { tip: "baslik", url: wc.getURL(), ad, ...durum() }));
+  wc.on("found-in-page", (_e, sonuc) =>
+    tarayiciYayin(anahtar, { tip: "bulundu", aktif: sonuc.activeMatchOrdinal, toplam: sonuc.matches }),
+  );
+  view.setBackgroundColor("#ffffff");
+  view.setBounds({ x: 0, y: 0, width: 0, height: 0 });
+  t = { view, bagli: false };
+  tarayicilar.set(anahtar, t);
+  if (url && /^https?:\/\//i.test(String(url))) void wc.loadURL(String(url)).catch(() => {});
+  return t;
+}
+
+function tarayiciBagla(t) {
+  if (winRef && !winRef.isDestroyed() && !t.bagli) {
+    winRef.contentView.addChildView(t.view);
+    t.bagli = true;
+  }
+}
+
+function tarayiciAyir(t) {
+  if (winRef && !winRef.isDestroyed() && t.bagli) {
+    try {
+      winRef.contentView.removeChildView(t.view);
+    } catch {
+      /* */
+    }
+    t.bagli = false;
+  }
+}
+
+function tarayiciKaldir(id) {
+  const anahtar = String(id);
+  const t = tarayicilar.get(anahtar);
+  if (!t) return;
+  tarayiciAyir(t);
+  try {
+    t.view.webContents.close();
+  } catch {
+    /* */
+  }
+  tarayicilar.delete(anahtar);
+}
+
+function tarayiciTemizle() {
+  for (const id of [...tarayicilar.keys()]) tarayiciKaldir(id);
+}
+
+ipcMain.handle("browser:ensure", (_e, id, url) => {
+  tarayiciAl(id, url);
+  return true;
+});
+ipcMain.handle("browser:navigate", async (_e, id, url) => {
+  const u = String(url || "");
+  if (!/^https?:\/\//i.test(u)) return false;
+  const t = tarayiciAl(id);
+  try {
+    await t.view.webContents.loadURL(u);
+    return true;
+  } catch {
+    return false;
+  }
+});
+ipcMain.handle("browser:back", (_e, id) => {
+  const t = tarayicilar.get(String(id));
+  if (t && t.view.webContents.navigationHistory.canGoBack()) t.view.webContents.navigationHistory.goBack();
+  return true;
+});
+ipcMain.handle("browser:forward", (_e, id) => {
+  const t = tarayicilar.get(String(id));
+  if (t && t.view.webContents.navigationHistory.canGoForward()) t.view.webContents.navigationHistory.goForward();
+  return true;
+});
+ipcMain.handle("browser:reload", (_e, id) => {
+  const t = tarayicilar.get(String(id));
+  if (t) t.view.webContents.reload();
+  return true;
+});
+ipcMain.handle("browser:stop", (_e, id) => {
+  const t = tarayicilar.get(String(id));
+  if (t) t.view.webContents.stop();
+  return true;
+});
+ipcMain.handle("browser:zoom", (_e, id, n) => {
+  const t = tarayicilar.get(String(id));
+  if (t) t.view.webContents.setZoomFactor(Math.max(0.5, Math.min(2, Number(n) || 1)));
+  return true;
+});
+ipcMain.handle("browser:find", (_e, id, metin, opts) => {
+  const t = tarayicilar.get(String(id));
+  const m = String(metin || "");
+  if (!t || !m.trim()) return false;
+  t.view.webContents.findInPage(m, {
+    forward: opts?.forward !== false,
+    findNext: opts?.findNext === true,
+  });
+  return true;
+});
+ipcMain.handle("browser:stopfind", (_e, id, action) => {
+  const t = tarayicilar.get(String(id));
+  if (t) t.view.webContents.stopFindInPage(action === "keepSelection" ? "keepSelection" : "clearSelection");
+  return true;
+});
+ipcMain.handle("browser:state", (_e, id) => {
+  const t = tarayicilar.get(String(id));
+  if (!t) return null;
+  const wc = t.view.webContents;
+  return {
+    url: wc.getURL(),
+    ad: wc.getTitle(),
+    canGoBack: wc.navigationHistory.canGoBack(),
+    canGoForward: wc.navigationHistory.canGoForward(),
+    yukleniyor: wc.isLoading(),
+  };
+});
+ipcMain.handle("browser:destroy", (_e, id) => {
+  tarayiciKaldir(id);
+  return true;
+});
+ipcMain.on("browser:bounds", (_e, id, b) => {
+  const t = tarayicilar.get(String(id));
+  if (!t || !b) return;
+  const x = Math.round(Number(b.x) || 0);
+  const y = Math.round(Number(b.y) || 0);
+  const width = Math.max(0, Math.round(Number(b.width) || 0));
+  const height = Math.max(0, Math.round(Number(b.height) || 0));
+  if (width < 2 || height < 2) {
+    tarayiciAyir(t);
+    return;
+  }
+  t.view.setBounds({ x, y, width, height });
+  tarayiciBagla(t);
+});
+ipcMain.on("browser:visible", (_e, id, gorunur) => {
+  const t = tarayicilar.get(String(id));
+  if (!t) return;
+  if (gorunur) tarayiciBagla(t);
+  else tarayiciAyir(t);
+});
+
 // --- dosyalar ---
 
 let dosyaKok = null;
@@ -869,6 +1041,7 @@ function terminalleriKapat() {
 }
 
 app.on("before-quit", terminalleriKapat);
+app.on("before-quit", tarayiciTemizle);
 
 app.on("web-contents-created", (_event, contents) => {
   if (contents.getType() !== "webview") return;

@@ -1,5 +1,5 @@
-// browser.tsx - gercek chromium gorunumu (Electron webview), tarayicida iframe yedegi
-import { createElement, useEffect, useRef, useState } from "react";
+// browser.tsx - gomulu tarayici: Electron'da WebContentsView (native view), tarayicida iframe yedegi.
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowLeftIcon,
@@ -19,21 +19,6 @@ import {
 } from "monocolor/react";
 import { winApi } from "./win";
 
-type WebviewEl = HTMLElement & {
-  loadURL: (url: string) => void;
-  goBack: () => void;
-  goForward: () => void;
-  reload: () => void;
-  canGoBack: () => boolean;
-  canGoForward: () => boolean;
-  getURL: () => string;
-  getTitle: () => string;
-  stop?: () => void;
-  setZoomFactor?: (n: number) => void;
-  findInPage?: (metin: string, opts?: { forward?: boolean; findNext?: boolean }) => void;
-  stopFindInPage?: (action: string) => void;
-};
-
 type Kisayol = { url: string; ad: string };
 
 function gez(v: string): string {
@@ -49,13 +34,16 @@ function goster(u: string): string {
 }
 
 export function BrowserView(props: {
+  id: string;
   url: string;
   onUrl: (v: string, ad?: string) => void;
   t: (k: string) => string;
   aktif?: boolean;
 }) {
-  const { t } = props;
-  const chromium = Boolean(winApi());
+  const { t, id } = props;
+  const w = winApi();
+  const wc = w?.browser ?? null;
+  const chromium = Boolean(wc);
 
   const [adres, setAdres] = useState(props.url);
   const [geri, setGeri] = useState(false);
@@ -86,61 +74,31 @@ export function BrowserView(props: {
   const [bulAcik, setBulAcik] = useState(false);
   const [bulMetin, setBulMetin] = useState("");
   const [bulSonuc, setBulSonuc] = useState<{ aktif: number; toplam: number } | null>(null);
+
+  const girdiRef = useRef<HTMLInputElement | null>(null);
   const bulRef = useRef<HTMLInputElement | null>(null);
-
-  function zoomAyarla(n: number) {
-    const y = Math.max(0.5, Math.min(2, Math.round(n * 10) / 10));
-    setZoom(y);
-    localStorage.setItem("sakai_tarayici_zoom", String(y));
-    cerceveRef.current?.setZoomFactor?.(y);
-  }
-
-  function favoriDegistir() {
-    if (!props.url) return;
-    const varMi = favoriler.some((f) => f.url === props.url);
-    const yeni = varMi
-      ? favoriler.filter((f) => f.url !== props.url)
-      : [{ url: props.url, ad: (props.url.replace(/^https?:\/\//, "").replace(/\/$/, "") || props.url).slice(0, 48) }, ...favoriler];
-    setFavoriler(yeni);
-    localStorage.setItem("sakai_favoriler", JSON.stringify(yeni));
-  }
-
-  function gecmiseEkle(u: string, ad?: string) {
-    if (!/^https?:\/\//i.test(u)) return;
-    let host = u;
-    try {
-      host = new URL(u).host.replace(/^www\./, "");
-    } catch {}
-    const etiket = (ad ?? "").trim().slice(0, 48) || host;
-    setGecmis((l) => {
-      const yeni = [{ url: u, ad: etiket }, ...l.filter((x) => x.url !== u)].slice(0, 60);
-      localStorage.setItem("sakai_tarayici_gecmis", JSON.stringify(yeni));
-      return yeni;
-    });
-  }
-
-  function bulCalistir(metin: string, ileri = true, ilk = true) {
-    const el = cerceveRef.current;
-    if (!el || !chromium) return;
-    if (!metin.trim()) {
-      el.stopFindInPage?.("clearSelection");
-      setBulSonuc(null);
-      return;
-    }
-    el.findInPage?.(metin, { forward: ileri, findNext: ilk ? false : true });
-  }
+  const kapRef = useRef<HTMLDivElement | null>(null);
+  const ilkIframe = useRef(props.url);
+  const sonUrlRef = useRef("");
+  const onUrlRef = useRef(props.onUrl);
+  onUrlRef.current = props.onUrl;
 
   useEffect(() => {
     setUstHedef(props.aktif === false ? null : document.getElementById("sakai-browser-ust"));
   }, [props.aktif]);
 
-  const girdiRef = useRef<HTMLInputElement | null>(null);
-  const cerceveRef = useRef<WebviewEl | null>(null);
-  const ilkUrl = useRef(props.url);
+  useEffect(() => {
+    if (!chromium) {
+      if (!props.url) ilkIframe.current = "";
+      else if (!ilkIframe.current) ilkIframe.current = props.url;
+    }
+  }, [props.url, chromium]);
 
-  if (!props.url) ilkUrl.current = "";
-  else if (!ilkUrl.current) ilkUrl.current = props.url;
+  useEffect(() => {
+    setAdres(props.url);
+  }, [props.url]);
 
+  // klavye kisayollari
   useEffect(() => {
     if (props.aktif === false) return;
     const dinle = (e: KeyboardEvent) => {
@@ -162,92 +120,212 @@ export function BrowserView(props: {
     return () => window.removeEventListener("keydown", dinle);
   }, [props.aktif]);
 
+  function zoomAyarla(n: number) {
+    const y = Math.max(0.5, Math.min(2, Math.round(n * 10) / 10));
+    setZoom(y);
+    localStorage.setItem("sakai_tarayici_zoom", String(y));
+    if (wc) void wc.zoom(id, y);
+  }
+
+  function favoriDegistir() {
+    if (!props.url) return;
+    const varMi = favoriler.some((f) => f.url === props.url);
+    const yeni = varMi
+      ? favoriler.filter((f) => f.url !== props.url)
+      : [{ url: props.url, ad: (props.url.replace(/^https?:\/\//, "").replace(/\/$/, "") || props.url).slice(0, 48) }, ...favoriler];
+    setFavoriler(yeni);
+    localStorage.setItem("sakai_favoriler", JSON.stringify(yeni));
+  }
+
+  function gecmiseEkle(u: string, ad?: string) {
+    if (!/^https?:\/\//i.test(u)) return;
+    let host = u;
+    try {
+      host = new URL(u).host.replace(/^www\./, "");
+    } catch {
+      /* */
+    }
+    const etiket = (ad ?? "").trim().slice(0, 48) || host;
+    setGecmis((l) => {
+      const yeni = [{ url: u, ad: etiket }, ...l.filter((x) => x.url !== u)].slice(0, 60);
+      localStorage.setItem("sakai_tarayici_gecmis", JSON.stringify(yeni));
+      return yeni;
+    });
+  }
+
+  function bulCalistir(metin: string, ileri = true, ilk = true) {
+    if (!wc) return;
+    if (!metin.trim()) {
+      void wc.stopFind(id, "clearSelection");
+      setBulSonuc(null);
+      return;
+    }
+    void wc.find(id, metin, { forward: ileri, findNext: !ilk });
+  }
+
+  // WebContentsView olaylari
   useEffect(() => {
-    setAdres(props.url);
-  }, [props.url]);
-
-  useEffect(() => {
-    const el = cerceveRef.current;
-    if (!el || !chromium) return;
-
-    const urlDegisti = (e: Event) => {
-      const u = (e as Event & { url?: string }).url ?? el.getURL();
-      if (!u) return;
-      setAdres(u);
-      gecmiseEkle(u, el.getTitle());
-      props.onUrl(u, el.getTitle());
-    };
-    const bulundu = (e: Event) => {
-      const d = (e as Event & { result?: { activeMatchOrdinal?: number; matches?: number } }).result;
-      if (d) setBulSonuc({ aktif: d.activeMatchOrdinal ?? 0, toplam: d.matches ?? 0 });
-    };
-    const baslik = () => {
-      const u = el.getURL();
-      if (u) props.onUrl(u, el.getTitle());
-    };
-    const basla = () => setYukleniyor(true);
-    const bitir = () => {
-      setYukleniyor(false);
-      setGeri(el.canGoBack());
-      setIleri(el.canGoForward());
-      el.setZoomFactor?.(Number(localStorage.getItem("sakai_tarayici_zoom") || "1"));
-    };
-
-    el.addEventListener("did-start-loading", basla);
-    el.addEventListener("did-stop-loading", bitir);
-    el.addEventListener("did-navigate", urlDegisti);
-    el.addEventListener("did-navigate-in-page", urlDegisti);
-    el.addEventListener("page-title-updated", baslik);
-    el.addEventListener("dom-ready", bitir);
-    el.addEventListener("found-in-page", bulundu);
-
-    return () => {
-      el.removeEventListener("did-start-loading", basla);
-      el.removeEventListener("did-stop-loading", bitir);
-      el.removeEventListener("did-navigate", urlDegisti);
-      el.removeEventListener("did-navigate-in-page", urlDegisti);
-      el.removeEventListener("page-title-updated", baslik);
-      el.removeEventListener("dom-ready", bitir);
-      el.removeEventListener("found-in-page", bulundu);
-    };
-  }, [props.url, chromium, anahtar]);
-
-  useEffect(() => {
-    if (!bulAcik) return;
-    bulCalistir(bulMetin, true, true);
+    if (!wc) return;
+    const off = wc.onEvent((ev) => {
+      if (ev.id !== id) return;
+      if (ev.tip === "yukleniyor") {
+        setYukleniyor(Boolean(ev.yukleniyor));
+        if (ev.canGoBack !== undefined) setGeri(ev.canGoBack);
+        if (ev.canGoForward !== undefined) setIleri(ev.canGoForward);
+      } else if (ev.tip === "gitti") {
+        if (ev.url) {
+          setAdres(ev.url);
+          sonUrlRef.current = ev.url;
+          gecmiseEkle(ev.url, ev.ad);
+          onUrlRef.current(ev.url, ev.ad ?? "");
+        }
+        if (ev.canGoBack !== undefined) setGeri(ev.canGoBack);
+        if (ev.canGoForward !== undefined) setIleri(ev.canGoForward);
+      } else if (ev.tip === "baslik") {
+        if (ev.url) onUrlRef.current(ev.url, ev.ad ?? "");
+      } else if (ev.tip === "bulundu") {
+        setBulSonuc({ aktif: ev.aktif ?? 0, toplam: ev.toplam ?? 0 });
+      }
+    });
+    return off;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bulMetin, bulAcik]);
+  }, [wc, id]);
+
+  // URL degisince native view'i hazirla/navigasyonu uygula
+  useEffect(() => {
+    if (!wc) return;
+    if (!props.url) {
+      wc.visible(id, false);
+      sonUrlRef.current = "";
+      return;
+    }
+    let iptal = false;
+    void (async () => {
+      const bilinen = sonUrlRef.current;
+      await wc.ensure(id, props.url);
+      if (iptal) return;
+      void wc.zoom(id, Number(localStorage.getItem("sakai_tarayici_zoom") || "1"));
+      if (bilinen && bilinen !== props.url) {
+        sonUrlRef.current = props.url;
+        await wc.navigate(id, props.url);
+      } else if (!bilinen) {
+        sonUrlRef.current = props.url;
+        const st = await wc.state(id).catch(() => null);
+        if (!iptal && st?.url && st.url !== props.url) await wc.navigate(id, props.url);
+      }
+    })();
+    return () => {
+      iptal = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wc, id, props.url]);
+
+  // native view konumu + gorunurluk (ResizeObserver ile pencere/duzen degisimlerini izler)
+  useEffect(() => {
+    if (!wc) return;
+    const gonder = () => {
+      if (props.aktif === false || !props.url) {
+        wc.visible(id, false);
+        return;
+      }
+      const el = kapRef.current;
+      if (!el) {
+        wc.visible(id, false);
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) {
+        wc.visible(id, false);
+        return;
+      }
+      wc.bounds(id, {
+        x: Math.round(r.left),
+        y: Math.round(r.top),
+        width: Math.round(r.width),
+        height: Math.round(r.height),
+      });
+    };
+    let raf1 = requestAnimationFrame(() => {
+      gonder();
+      raf1 = requestAnimationFrame(gonder);
+    });
+    const z = window.setTimeout(gonder, 90);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => gonder()) : null;
+    if (kapRef.current && ro) ro.observe(kapRef.current);
+    window.addEventListener("resize", gonder);
+    return () => {
+      cancelAnimationFrame(raf1);
+      window.clearTimeout(z);
+      ro?.disconnect();
+      window.removeEventListener("resize", gonder);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wc, id, props.aktif, props.url, bulAcik]);
+
+  // sayfada bulma
+  useEffect(() => {
+    if (!bulAcik || !wc) return;
+    if (!bulMetin.trim()) {
+      void wc.stopFind(id, "clearSelection");
+      setBulSonuc(null);
+      return;
+    }
+    void wc.find(id, bulMetin, { forward: true, findNext: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bulAcik, bulMetin, wc, id]);
+
+  // sekme kapaninca native view'i yok et
+  useEffect(
+    () => () => {
+      if (wc) void wc.destroy(id);
+    },
+    [wc, id],
+  );
 
   function git(ham: string) {
     const u = gez(ham);
     if (!u) return;
     setAdres(u);
-    props.onUrl(u);
     setYukleniyor(true);
-
-    if (chromium && cerceveRef.current) {
-      cerceveRef.current.loadURL(u);
+    props.onUrl(u);
+    if (wc) {
+      sonUrlRef.current = u;
+      void wc.navigate(id, u);
     } else {
       setAnahtar((k) => k + 1);
     }
   }
 
   function geriGit() {
-    if (chromium) cerceveRef.current?.goBack();
+    if (wc) void wc.back(id);
   }
 
   function ileriGit() {
-    if (chromium) cerceveRef.current?.goForward();
+    if (wc) void wc.forward(id);
   }
 
   function yenile() {
     if (!props.url) return;
     setYukleniyor(true);
-    if (chromium) cerceveRef.current?.reload();
+    if (wc) void wc.reload(id);
     else setAnahtar((k) => k + 1);
   }
 
+  function durdur() {
+    if (wc) void wc.stop(id);
+    setYukleniyor(false);
+  }
+
+  function anaGit() {
+    props.onUrl("", "");
+    setAdres("");
+    setYukleniyor(false);
+    sonUrlRef.current = "";
+    if (wc) wc.visible(id, false);
+  }
+
   const guvenli = props.url.startsWith("https://");
+  const favoriMi = Boolean(props.url) && favoriler.some((f) => f.url === props.url);
 
   const ustBar = (
     <form
@@ -257,16 +335,7 @@ export function BrowserView(props: {
         git(adres);
       }}
     >
-      <IconButton
-        label={t("browser.home")}
-        size="sm"
-        variant="ghost"
-        className="size-6 shrink-0"
-        onClick={() => {
-          props.onUrl("", "");
-          setAdres("");
-        }}
-      >
+      <IconButton label={t("browser.home")} size="sm" variant="ghost" className="size-6 shrink-0" onClick={anaGit}>
         <HomeIcon size="xs" />
       </IconButton>
       <IconButton
@@ -274,7 +343,7 @@ export function BrowserView(props: {
         size="sm"
         variant="ghost"
         className="size-6 shrink-0"
-        disabled={!chromium || !geri}
+        disabled={!wc || !geri}
         onClick={geriGit}
       >
         <ArrowLeftIcon size="xs" />
@@ -284,19 +353,13 @@ export function BrowserView(props: {
         size="sm"
         variant="ghost"
         className="size-6 shrink-0"
-        disabled={!chromium || !ileri}
+        disabled={!wc || !ileri}
         onClick={ileriGit}
       >
         <ArrowRightIcon size="xs" />
       </IconButton>
       {yukleniyor ? (
-        <IconButton
-          label={t("browser.stop")}
-          size="sm"
-          variant="ghost"
-          className="size-6 shrink-0"
-          onClick={() => cerceveRef.current?.stop?.()}
-        >
+        <IconButton label={t("browser.stop")} size="sm" variant="ghost" className="size-6 shrink-0" onClick={durdur}>
           <XIcon size="xs" />
         </IconButton>
       ) : (
@@ -326,13 +389,7 @@ export function BrowserView(props: {
         />
       </div>
 
-      <IconButton
-        label={t("browser.zoomOut")}
-        size="sm"
-        variant="ghost"
-        className="size-6 shrink-0"
-        onClick={() => zoomAyarla(zoom - 0.1)}
-      >
+      <IconButton label={t("browser.zoomOut")} size="sm" variant="ghost" className="size-6 shrink-0" onClick={() => zoomAyarla(zoom - 0.1)}>
         <ZoomOutIcon size="xs" />
       </IconButton>
       <button
@@ -343,13 +400,7 @@ export function BrowserView(props: {
       >
         {Math.round(zoom * 100)}%
       </button>
-      <IconButton
-        label={t("browser.zoomIn")}
-        size="sm"
-        variant="ghost"
-        className="size-6 shrink-0"
-        onClick={() => zoomAyarla(zoom + 0.1)}
-      >
+      <IconButton label={t("browser.zoomIn")} size="sm" variant="ghost" className="size-6 shrink-0" onClick={() => zoomAyarla(zoom + 0.1)}>
         <ZoomInIcon size="xs" />
       </IconButton>
       <IconButton
@@ -369,10 +420,10 @@ export function BrowserView(props: {
         <SearchIcon size="xs" />
       </IconButton>
       <IconButton
-        label={props.url && favoriler.some((f) => f.url === props.url) ? t("browser.unfavorite") : t("browser.favorite")}
+        label={favoriMi ? t("browser.unfavorite") : t("browser.favorite")}
         size="sm"
         variant="ghost"
-        className={`size-6 shrink-0 ${props.url && favoriler.some((f) => f.url === props.url) ? "text-accent" : ""}`}
+        className={`size-6 shrink-0 ${favoriMi ? "text-accent" : ""}`}
         disabled={!props.url}
         onClick={favoriDegistir}
       >
@@ -395,11 +446,17 @@ export function BrowserView(props: {
   );
 
   return (
-    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-bg">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg">
       {ustHedef && createPortal(ustBar, ustHedef)}
 
+      {yukleniyor && props.url && (
+        <div className="h-0.5 shrink-0 overflow-hidden bg-surface">
+          <div className="h-full w-1/3 animate-pulse rounded-full bg-accent" />
+        </div>
+      )}
+
       {bulAcik && (
-        <div className="absolute right-3 top-2 z-20 flex items-center gap-1 rounded-lg border border-border bg-surface p-1">
+        <div className="flex h-9 shrink-0 items-center justify-end gap-1 border-b border-border bg-surface px-2">
           <input
             ref={bulRef}
             value={bulMetin}
@@ -415,7 +472,7 @@ export function BrowserView(props: {
                 bulCalistir(bulMetin, !e.shiftKey, false);
               }
             }}
-            className="h-6 w-44 border-0 bg-transparent px-1.5 text-[11.5px] text-text outline-none placeholder:text-faint"
+            className="h-6 w-48 rounded-md border border-border bg-bg-2 px-2 text-[11.5px] text-text outline-none placeholder:text-faint focus:border-border-strong"
           />
           <span className="min-w-8 text-center font-mono text-[10px] text-faint tabular-nums">
             {bulSonuc ? `${bulSonuc.aktif}/${bulSonuc.toplam}` : "0/0"}
@@ -450,28 +507,14 @@ export function BrowserView(props: {
         </div>
       )}
 
-      {yukleniyor && props.url && (
-        <div className="h-0.5 shrink-0 overflow-hidden bg-surface">
-          <div className="h-full w-1/3 animate-pulse rounded-full bg-accent" />
-        </div>
-      )}
-
       {props.url ? (
         chromium ? (
-          createElement("webview", {
-            key: `${anahtar}-${ilkUrl.current}`,
-            ref: (el: unknown) => {
-              cerceveRef.current = el as WebviewEl | null;
-            },
-            src: ilkUrl.current,
-            allowpopups: "true",
-            className: "w-full flex-1 border-0 bg-white-6",
-          })
+          <div ref={kapRef} className="min-h-0 min-w-0 flex-1 bg-white-6" />
         ) : (
           <iframe
             key={anahtar}
-            className="w-full flex-1 border-0 bg-white-6"
-            src={props.url}
+            className="min-h-0 w-full flex-1 border-0 bg-white-6"
+            src={ilkIframe.current || props.url}
             title={goster(props.url)}
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
             referrerPolicy="no-referrer"
@@ -485,8 +528,12 @@ export function BrowserView(props: {
               <span className="mb-2 grid size-10 place-items-center rounded-xl border border-border bg-surface text-muted">
                 <GlobeIcon size="lg" />
               </span>
-              <Text as="h3" size="sm" weight="semibold">{t("browser.emptyTitle")}</Text>
-              <Text as="p" size="xs" tone="faint" className="leading-relaxed">{t("browser.hint")}</Text>
+              <Text as="h3" size="sm" weight="semibold">
+                {t("browser.emptyTitle")}
+              </Text>
+              <Text as="p" size="xs" tone="faint" className="leading-relaxed">
+                {t("browser.hint")}
+              </Text>
             </div>
 
             <section className="flex flex-col gap-2">

@@ -48007,8 +48007,10 @@ function goster(u) {
   return u.replace(/^https?:\/\//i, "").replace(/\/$/, "");
 }
 function BrowserView(props) {
-  const { t } = props;
-  const chromium = Boolean(winApi());
+  const { t, id } = props;
+  const w = winApi();
+  const wc = w?.browser ?? null;
+  const chromium = Boolean(wc);
   const [adres, setAdres] = import_react17.useState(props.url);
   const [geri, setGeri] = import_react17.useState(false);
   const [ileri, setIleri] = import_react17.useState(false);
@@ -48038,12 +48040,54 @@ function BrowserView(props) {
   const [bulAcik, setBulAcik] = import_react17.useState(false);
   const [bulMetin, setBulMetin] = import_react17.useState("");
   const [bulSonuc, setBulSonuc] = import_react17.useState(null);
+  const girdiRef = import_react17.useRef(null);
   const bulRef = import_react17.useRef(null);
+  const kapRef = import_react17.useRef(null);
+  const ilkIframe = import_react17.useRef(props.url);
+  const sonUrlRef = import_react17.useRef("");
+  const onUrlRef = import_react17.useRef(props.onUrl);
+  onUrlRef.current = props.onUrl;
+  import_react17.useEffect(() => {
+    setUstHedef(props.aktif === false ? null : document.getElementById("sakai-browser-ust"));
+  }, [props.aktif]);
+  import_react17.useEffect(() => {
+    if (!chromium) {
+      if (!props.url)
+        ilkIframe.current = "";
+      else if (!ilkIframe.current)
+        ilkIframe.current = props.url;
+    }
+  }, [props.url, chromium]);
+  import_react17.useEffect(() => {
+    setAdres(props.url);
+  }, [props.url]);
+  import_react17.useEffect(() => {
+    if (props.aktif === false)
+      return;
+    const dinle = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        girdiRef.current?.focus();
+        girdiRef.current?.select();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        setBulAcik(true);
+        window.setTimeout(() => {
+          bulRef.current?.focus();
+          bulRef.current?.select();
+        }, 40);
+      }
+    };
+    window.addEventListener("keydown", dinle);
+    return () => window.removeEventListener("keydown", dinle);
+  }, [props.aktif]);
   function zoomAyarla(n) {
     const y = Math.max(0.5, Math.min(2, Math.round(n * 10) / 10));
     setZoom(y);
     localStorage.setItem("sakai_tarayici_zoom", String(y));
-    cerceveRef.current?.setZoomFactor?.(y);
+    if (wc)
+      wc.zoom(id, y);
   }
   function favoriDegistir() {
     if (!props.url)
@@ -48068,132 +48112,177 @@ function BrowserView(props) {
     });
   }
   function bulCalistir(metin, ileri = true, ilk = true) {
-    const el = cerceveRef.current;
-    if (!el || !chromium)
+    if (!wc)
       return;
     if (!metin.trim()) {
-      el.stopFindInPage?.("clearSelection");
+      wc.stopFind(id, "clearSelection");
       setBulSonuc(null);
       return;
     }
-    el.findInPage?.(metin, { forward: ileri, findNext: ilk ? false : true });
+    wc.find(id, metin, { forward: ileri, findNext: !ilk });
   }
   import_react17.useEffect(() => {
-    setUstHedef(props.aktif === false ? null : document.getElementById("sakai-browser-ust"));
-  }, [props.aktif]);
-  const girdiRef = import_react17.useRef(null);
-  const cerceveRef = import_react17.useRef(null);
-  const ilkUrl = import_react17.useRef(props.url);
-  if (!props.url)
-    ilkUrl.current = "";
-  else if (!ilkUrl.current)
-    ilkUrl.current = props.url;
-  import_react17.useEffect(() => {
-    if (props.aktif === false)
+    if (!wc)
       return;
-    const dinle = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {
-        e.preventDefault();
-        girdiRef.current?.focus();
-        girdiRef.current?.select();
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
-        e.preventDefault();
-        setBulAcik(true);
-        window.setTimeout(() => {
-          bulRef.current?.focus();
-          bulRef.current?.select();
-        }, 40);
-      }
-    };
-    window.addEventListener("keydown", dinle);
-    return () => window.removeEventListener("keydown", dinle);
-  }, [props.aktif]);
-  import_react17.useEffect(() => {
-    setAdres(props.url);
-  }, [props.url]);
-  import_react17.useEffect(() => {
-    const el = cerceveRef.current;
-    if (!el || !chromium)
-      return;
-    const urlDegisti = (e) => {
-      const u = e.url ?? el.getURL();
-      if (!u)
+    const off = wc.onEvent((ev) => {
+      if (ev.id !== id)
         return;
-      setAdres(u);
-      gecmiseEkle(u, el.getTitle());
-      props.onUrl(u, el.getTitle());
-    };
-    const bulundu = (e) => {
-      const d = e.result;
-      if (d)
-        setBulSonuc({ aktif: d.activeMatchOrdinal ?? 0, toplam: d.matches ?? 0 });
-    };
-    const baslik = () => {
-      const u = el.getURL();
-      if (u)
-        props.onUrl(u, el.getTitle());
-    };
-    const basla = () => setYukleniyor(true);
-    const bitir = () => {
-      setYukleniyor(false);
-      setGeri(el.canGoBack());
-      setIleri(el.canGoForward());
-      el.setZoomFactor?.(Number(localStorage.getItem("sakai_tarayici_zoom") || "1"));
-    };
-    el.addEventListener("did-start-loading", basla);
-    el.addEventListener("did-stop-loading", bitir);
-    el.addEventListener("did-navigate", urlDegisti);
-    el.addEventListener("did-navigate-in-page", urlDegisti);
-    el.addEventListener("page-title-updated", baslik);
-    el.addEventListener("dom-ready", bitir);
-    el.addEventListener("found-in-page", bulundu);
-    return () => {
-      el.removeEventListener("did-start-loading", basla);
-      el.removeEventListener("did-stop-loading", bitir);
-      el.removeEventListener("did-navigate", urlDegisti);
-      el.removeEventListener("did-navigate-in-page", urlDegisti);
-      el.removeEventListener("page-title-updated", baslik);
-      el.removeEventListener("dom-ready", bitir);
-      el.removeEventListener("found-in-page", bulundu);
-    };
-  }, [props.url, chromium, anahtar]);
+      if (ev.tip === "yukleniyor") {
+        setYukleniyor(Boolean(ev.yukleniyor));
+        if (ev.canGoBack !== undefined)
+          setGeri(ev.canGoBack);
+        if (ev.canGoForward !== undefined)
+          setIleri(ev.canGoForward);
+      } else if (ev.tip === "gitti") {
+        if (ev.url) {
+          setAdres(ev.url);
+          sonUrlRef.current = ev.url;
+          gecmiseEkle(ev.url, ev.ad);
+          onUrlRef.current(ev.url, ev.ad ?? "");
+        }
+        if (ev.canGoBack !== undefined)
+          setGeri(ev.canGoBack);
+        if (ev.canGoForward !== undefined)
+          setIleri(ev.canGoForward);
+      } else if (ev.tip === "baslik") {
+        if (ev.url)
+          onUrlRef.current(ev.url, ev.ad ?? "");
+      } else if (ev.tip === "bulundu") {
+        setBulSonuc({ aktif: ev.aktif ?? 0, toplam: ev.toplam ?? 0 });
+      }
+    });
+    return off;
+  }, [wc, id]);
   import_react17.useEffect(() => {
-    if (!bulAcik)
+    if (!wc)
       return;
-    bulCalistir(bulMetin, true, true);
-  }, [bulMetin, bulAcik]);
+    if (!props.url) {
+      wc.visible(id, false);
+      sonUrlRef.current = "";
+      return;
+    }
+    let iptal = false;
+    (async () => {
+      const bilinen = sonUrlRef.current;
+      await wc.ensure(id, props.url);
+      if (iptal)
+        return;
+      wc.zoom(id, Number(localStorage.getItem("sakai_tarayici_zoom") || "1"));
+      if (bilinen && bilinen !== props.url) {
+        sonUrlRef.current = props.url;
+        await wc.navigate(id, props.url);
+      } else if (!bilinen) {
+        sonUrlRef.current = props.url;
+        const st = await wc.state(id).catch(() => null);
+        if (!iptal && st?.url && st.url !== props.url)
+          await wc.navigate(id, props.url);
+      }
+    })();
+    return () => {
+      iptal = true;
+    };
+  }, [wc, id, props.url]);
+  import_react17.useEffect(() => {
+    if (!wc)
+      return;
+    const gonder = () => {
+      if (props.aktif === false || !props.url) {
+        wc.visible(id, false);
+        return;
+      }
+      const el = kapRef.current;
+      if (!el) {
+        wc.visible(id, false);
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) {
+        wc.visible(id, false);
+        return;
+      }
+      wc.bounds(id, {
+        x: Math.round(r.left),
+        y: Math.round(r.top),
+        width: Math.round(r.width),
+        height: Math.round(r.height)
+      });
+    };
+    let raf1 = requestAnimationFrame(() => {
+      gonder();
+      raf1 = requestAnimationFrame(gonder);
+    });
+    const z = window.setTimeout(gonder, 90);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => gonder()) : null;
+    if (kapRef.current && ro)
+      ro.observe(kapRef.current);
+    window.addEventListener("resize", gonder);
+    return () => {
+      cancelAnimationFrame(raf1);
+      window.clearTimeout(z);
+      ro?.disconnect();
+      window.removeEventListener("resize", gonder);
+    };
+  }, [wc, id, props.aktif, props.url, bulAcik]);
+  import_react17.useEffect(() => {
+    if (!bulAcik || !wc)
+      return;
+    if (!bulMetin.trim()) {
+      wc.stopFind(id, "clearSelection");
+      setBulSonuc(null);
+      return;
+    }
+    wc.find(id, bulMetin, { forward: true, findNext: false });
+  }, [bulAcik, bulMetin, wc, id]);
+  import_react17.useEffect(() => () => {
+    if (wc)
+      wc.destroy(id);
+  }, [wc, id]);
   function git(ham) {
     const u = gez(ham);
     if (!u)
       return;
     setAdres(u);
-    props.onUrl(u);
     setYukleniyor(true);
-    if (chromium && cerceveRef.current) {
-      cerceveRef.current.loadURL(u);
+    props.onUrl(u);
+    if (wc) {
+      sonUrlRef.current = u;
+      wc.navigate(id, u);
     } else {
       setAnahtar((k) => k + 1);
     }
   }
   function geriGit() {
-    if (chromium)
-      cerceveRef.current?.goBack();
+    if (wc)
+      wc.back(id);
   }
   function ileriGit() {
-    if (chromium)
-      cerceveRef.current?.goForward();
+    if (wc)
+      wc.forward(id);
   }
   function yenile() {
     if (!props.url)
       return;
     setYukleniyor(true);
-    if (chromium)
-      cerceveRef.current?.reload();
+    if (wc)
+      wc.reload(id);
     else
       setAnahtar((k) => k + 1);
   }
+  function durdur() {
+    if (wc)
+      wc.stop(id);
+    setYukleniyor(false);
+  }
+  function anaGit() {
+    props.onUrl("", "");
+    setAdres("");
+    setYukleniyor(false);
+    sonUrlRef.current = "";
+    if (wc)
+      wc.visible(id, false);
+  }
   const guvenli = props.url.startsWith("https://");
+  const favoriMi = Boolean(props.url) && favoriler.some((f) => f.url === props.url);
   const ustBar = /* @__PURE__ */ jsx_runtime15.jsxs("form", {
     className: "flex w-full min-w-0 items-center gap-0.5",
     onSubmit: (e) => {
@@ -48206,10 +48295,7 @@ function BrowserView(props) {
         size: "sm",
         variant: "ghost",
         className: "size-6 shrink-0",
-        onClick: () => {
-          props.onUrl("", "");
-          setAdres("");
-        },
+        onClick: anaGit,
         children: /* @__PURE__ */ jsx_runtime15.jsx(HomeIcon, {
           size: "xs"
         })
@@ -48219,7 +48305,7 @@ function BrowserView(props) {
         size: "sm",
         variant: "ghost",
         className: "size-6 shrink-0",
-        disabled: !chromium || !geri,
+        disabled: !wc || !geri,
         onClick: geriGit,
         children: /* @__PURE__ */ jsx_runtime15.jsx(ArrowLeftIcon, {
           size: "xs"
@@ -48230,7 +48316,7 @@ function BrowserView(props) {
         size: "sm",
         variant: "ghost",
         className: "size-6 shrink-0",
-        disabled: !chromium || !ileri,
+        disabled: !wc || !ileri,
         onClick: ileriGit,
         children: /* @__PURE__ */ jsx_runtime15.jsx(ArrowRightIcon, {
           size: "xs"
@@ -48241,7 +48327,7 @@ function BrowserView(props) {
         size: "sm",
         variant: "ghost",
         className: "size-6 shrink-0",
-        onClick: () => cerceveRef.current?.stop?.(),
+        onClick: durdur,
         children: /* @__PURE__ */ jsx_runtime15.jsx(XIcon, {
           size: "xs"
         })
@@ -48324,10 +48410,10 @@ function BrowserView(props) {
         })
       }),
       /* @__PURE__ */ jsx_runtime15.jsx(IconButton, {
-        label: props.url && favoriler.some((f) => f.url === props.url) ? t("browser.unfavorite") : t("browser.favorite"),
+        label: favoriMi ? t("browser.unfavorite") : t("browser.favorite"),
         size: "sm",
         variant: "ghost",
-        className: `size-6 shrink-0 ${props.url && favoriler.some((f) => f.url === props.url) ? "text-accent" : ""}`,
+        className: `size-6 shrink-0 ${favoriMi ? "text-accent" : ""}`,
         disabled: !props.url,
         onClick: favoriDegistir,
         children: /* @__PURE__ */ jsx_runtime15.jsx(StarIcon, {
@@ -48352,11 +48438,17 @@ function BrowserView(props) {
     ]
   });
   return /* @__PURE__ */ jsx_runtime15.jsxs("div", {
-    className: "relative flex min-h-0 min-w-0 flex-1 flex-col bg-bg",
+    className: "flex min-h-0 min-w-0 flex-1 flex-col bg-bg",
     children: [
       ustHedef && import_react_dom2.createPortal(ustBar, ustHedef),
+      yukleniyor && props.url && /* @__PURE__ */ jsx_runtime15.jsx("div", {
+        className: "h-0.5 shrink-0 overflow-hidden bg-surface",
+        children: /* @__PURE__ */ jsx_runtime15.jsx("div", {
+          className: "h-full w-1/3 animate-pulse rounded-full bg-accent"
+        })
+      }),
       bulAcik && /* @__PURE__ */ jsx_runtime15.jsxs("div", {
-        className: "absolute right-3 top-2 z-20 flex items-center gap-1 rounded-lg border border-border bg-surface p-1",
+        className: "flex h-9 shrink-0 items-center justify-end gap-1 border-b border-border bg-surface px-2",
         children: [
           /* @__PURE__ */ jsx_runtime15.jsx("input", {
             ref: bulRef,
@@ -48373,7 +48465,7 @@ function BrowserView(props) {
                 bulCalistir(bulMetin, !e.shiftKey, false);
               }
             },
-            className: "h-6 w-44 border-0 bg-transparent px-1.5 text-[11.5px] text-text outline-none placeholder:text-faint"
+            className: "h-6 w-48 rounded-md border border-border bg-bg-2 px-2 text-[11.5px] text-text outline-none placeholder:text-faint focus:border-border-strong"
           }),
           /* @__PURE__ */ jsx_runtime15.jsx("span", {
             className: "min-w-8 text-center font-mono text-[10px] text-faint tabular-nums",
@@ -48411,23 +48503,12 @@ function BrowserView(props) {
           })
         ]
       }),
-      yukleniyor && props.url && /* @__PURE__ */ jsx_runtime15.jsx("div", {
-        className: "h-0.5 shrink-0 overflow-hidden bg-surface",
-        children: /* @__PURE__ */ jsx_runtime15.jsx("div", {
-          className: "h-full w-1/3 animate-pulse rounded-full bg-accent"
-        })
-      }),
-      props.url ? chromium ? import_react17.createElement("webview", {
-        key: `${anahtar}-${ilkUrl.current}`,
-        ref: (el) => {
-          cerceveRef.current = el;
-        },
-        src: ilkUrl.current,
-        allowpopups: "true",
-        className: "w-full flex-1 border-0 bg-white-6"
+      props.url ? chromium ? /* @__PURE__ */ jsx_runtime15.jsx("div", {
+        ref: kapRef,
+        className: "min-h-0 min-w-0 flex-1 bg-white-6"
       }) : /* @__PURE__ */ jsx_runtime15.jsx("iframe", {
-        className: "w-full flex-1 border-0 bg-white-6",
-        src: props.url,
+        className: "min-h-0 w-full flex-1 border-0 bg-white-6",
+        src: ilkIframe.current || props.url,
         title: goster(props.url),
         sandbox: "allow-scripts allow-same-origin allow-forms allow-popups",
         referrerPolicy: "no-referrer",
@@ -73592,6 +73673,7 @@ function App() {
         return /* @__PURE__ */ jsx_runtime41.jsx("div", {
           className: sinif,
           children: /* @__PURE__ */ jsx_runtime41.jsx(BrowserView, {
+            id: s.id,
             url: s.url ?? "",
             aktif: gorunur,
             onUrl: (u, ad) => {
