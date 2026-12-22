@@ -58,6 +58,20 @@ export function TerminalTab(props: {
   }, [props.aktif, props.gomulu]);
 
   useEffect(() => {
+    const dinle = (e: Event) => {
+      const d = (e as CustomEvent<{ paneKey?: string; command?: string }>).detail;
+      if (!d?.command) return;
+      if ((props.paneKey ?? "legacy-terminal") !== d.paneKey) return;
+      const veri = `${d.command}\r`;
+      const gonder = gonderlerRef.current.get(aktifIdRef.current) ?? gonderlerRef.current.values().next().value;
+      if (gonder) gonder(veri);
+      else bekleyen.current.push(veri);
+    };
+    window.addEventListener("sakai:term-komut", dinle);
+    return () => window.removeEventListener("sakai:term-komut", dinle);
+  }, [props.paneKey]);
+
+  useEffect(() => {
     const isle = (o: IdeOlay) => {
       if (ideIslendiMi(o.id)) return;
       ideIslendi(o.id);

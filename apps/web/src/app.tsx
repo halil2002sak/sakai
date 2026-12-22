@@ -90,6 +90,7 @@ import { ApiTab } from "./tabs/ApiTab";
 import { ProfileTab } from "./tabs/ProfileTab";
 import { DocsTab } from "./tabs/DocsTab";
 import { GrupTab, grupPaneGecerliMi, paneEtiket, paneIkon, yeniGrupPaneId, type GrupPaneTuru } from "./tabs/GrupTab";
+import { aiKapsamAyarla, aiKapsamAl } from "./ai-scope";
 import { WelcomeScreen } from "./welcome";
 import { PreviewTab } from "./tabs/PreviewTab";
 import type { Panel, PanelKind } from "./canvas-state";
@@ -232,6 +233,28 @@ export function App() {
   const sekmeler = tabState.sekmeler;
   const aktifId = tabState.aktifId;
   const aktifSekme = sekmeler.find((s) => s.id === aktifId) ?? sekmeler[0]!;
+
+  useEffect(() => {
+    const alan = calismaAlanlari.find((a) => a.id === aktifCalismaId);
+    const ad = alan?.ad ?? "";
+    if (aktifSekme.tur === "group") {
+      aiKapsamAyarla({
+        workspaceId: aktifCalismaId,
+        workspaceAd: ad,
+        workbenchId: aktifSekme.id,
+        panes: (aktifSekme.panes ?? []).map((p) => ({ id: p.id, tur: p.tur })),
+      });
+    } else if (grupPaneGecerliMi(aktifSekme.tur)) {
+      aiKapsamAyarla({
+        workspaceId: aktifCalismaId,
+        workspaceAd: ad,
+        workbenchId: aktifSekme.id,
+        panes: [{ id: aktifSekme.id, tur: aktifSekme.tur }],
+      });
+    } else {
+      aiKapsamAyarla({ workspaceId: aktifCalismaId, workspaceAd: ad, workbenchId: aktifSekme.id, panes: [] });
+    }
+  }, [aktifCalismaId, calismaAlanlari, aktifSekme.id, aktifSekme.tur, aktifSekme.panes]);
   const [kirliDosyalar, setKirliDosyalar] = useState<Record<string, boolean>>({});
   const [kokDizin, setKokDizin] = useState(() => localStorage.getItem("sakai_klasor") ?? "");
   const [logSekme, setLogSekme] = useState<"etkinlik" | "gelistirici">("etkinlik");
@@ -1352,7 +1375,7 @@ export function App() {
     };
   }, []);
 
-  // AI Chat'in uygulama mudahaleleri (sekme acar, komut gonderir, belge gunceller)
+  // AI Chat'in uygulama mudahaleleri: yalniz odakli workbench paneleri kapsaminda
   useEffect(() => {
     if (!ai) return;
     let iptal = false;
@@ -1361,31 +1384,50 @@ export function App() {
         const r = await appsApi.inbox(gateway);
         if (iptal) return;
         for (const it of r.items) {
+          const aktif = tabsRef.current.sekmeler.find((s) => s.id === tabsRef.current.aktifId);
+          const paneler = aktif?.tur === "group" ? (aktif.panes ?? []) : [];
+          const kapsam = aiKapsamAl();
+          const terminalHedef =
+            paneler.find((p) => p.tur === "terminal" && p.id === kapsam.focusedPaneId) ??
+            paneler.find((p) => p.tur === "terminal");
           if (it.action === "browser.open" && it.url) {
-            openBrowser(it.url);
-            olay(`app: browser ${it.url}`);
-          } else if (it.action === "app.open" && it.app) {
-            const u = it.app;
-            if (u === "chat") {
-              openChat();
-            } else if (u === "ide") {
-              if (it.path) openEditor(it.path);
-              else openFiles();
-              if (it.command) openTerminal(it.command);
-            } else if (u === "studio") {
-              openStudio();
-            } else if (u === "browser") {
-              if (it.url && /^https?:\/\//i.test(it.url)) openBrowser(it.url);
-              else openBrowser();
-            } else if (u === "settings") {
-              openSettings("general");
-            } else if (u === "home") {
-              sekmeAc("home");
+            if (aktif?.tur === "group") {
+              if (paneler.some((p) => p.tur === "browser")) {
+                window.dispatchEvent(new CustomEvent("sakai:grup-browser-git", { detail: { url: it.url } }));
+                olay(`app: browser ${it.url}`);
+              }
+            } else if (aktif?.tur === "browser") {
+              openBrowser(it.url);
+              olay(`app: browser ${it.url}`);
             }
-            olay(`app: open ${u}${it.path ? ` ${it.path}` : ""}`);
+          } else if (it.action === "app.open" && it.app === "ide") {
+            if (it.path) {
+              if (aktif?.tur === "group" && paneler.some((p) => p.tur === "editor")) {
+                window.dispatchEvent(new CustomEvent("sakai:grup-dosya-ac", { detail: { path: it.path } }));
+                olay(`app: editor ${it.path}`);
+              } else if (aktif?.tur === "editor" || aktif?.tur === "files") {
+                openEditor(it.path);
+                olay(`app: editor ${it.path}`);
+              }
+            }
+            if (it.command && terminalHedef) {
+              window.dispatchEvent(
+                new CustomEvent("sakai:term-komut", { detail: { paneKey: terminalHedef.id, command: it.command } }),
+              );
+              olay(`app: terminal ${it.command}`);
+            }
           } else if (it.action === "ide.command" && it.command) {
-            openTerminal(it.command);
-            olay(`app: terminal ${it.command}`);
+            if (aktif?.tur === "group" && terminalHedef) {
+              window.dispatchEvent(
+                new CustomEvent("sakai:term-komut", { detail: { paneKey: terminalHedef.id, command: it.command } }),
+              );
+              olay(`app: terminal ${it.command}`);
+            } else if (aktif?.tur === "terminal") {
+              window.dispatchEvent(
+                new CustomEvent("sakai:term-komut", { detail: { paneKey: "legacy-terminal", command: it.command } }),
+              );
+              olay(`app: terminal ${it.command}`);
+            }
           } else if (it.action === "studio.apply" && it.data) {
             studioUzakUygula(it.data);
             olay("app: studio guncellendi");

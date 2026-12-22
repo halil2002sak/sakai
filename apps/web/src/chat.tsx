@@ -28,6 +28,7 @@ import {
 import { akis, threadApi, type AracIzi, type CevapMeta, type Mesaj, type ModelSatir } from "./api";
 import { Markdown } from "./markdown";
 import { LogoMark } from "./icons";
+import { aiKapsamAl } from "./ai-scope";
 
 export type ChatAyar = {
   model: string;
@@ -584,6 +585,11 @@ export function ChatPane(props: {
     const contexts: unknown[] = [];
     const sistem = propsRef.current.ayar.instructions;
     if (sistem && sistem.trim()) contexts.push({ type: "text", role: "system", text: sistem });
+    const kapsam = aiKapsamAl();
+    const kapsamNotu = `Active workspace: ${kapsam.workspaceAd || "?"}. Workbench panes: ${
+      kapsam.panes.map((p) => p.tur).join(", ") || "none"
+    }. Only interact with these visible panes and tools; never open workspaces, tabs or apps outside them.`;
+    contexts.push({ type: "text", role: "system", text: kapsamNotu });
     for (const m of [...gecmis, kullanici]) {
       for (const b of m.content) {
         if (b.type === "text") contexts.push({ type: "text", role: m.role, text: b.text });
@@ -609,6 +615,7 @@ export function ChatPane(props: {
           tasks: {
             answer: { kind: "text", instruction: "Reply to the user's last message." },
           },
+          scope: kapsam,
         },
       })) {
         const a = akisRef.current;

@@ -53706,6 +53706,28 @@ var Markdown = import_react20.memo(function Markdown({ text, t }) {
   });
 });
 
+// apps/web/src/ai-scope.ts
+var kapsam = { workspaceId: "", workspaceAd: "", workbenchId: "", panes: [] };
+function aiKapsamAyarla(k) {
+  const ayniWorkbench = kapsam.workbenchId === k.workbenchId;
+  const oncekiOdak = ayniWorkbench && kapsam.focusedPaneId && k.panes.some((p) => p.id === kapsam.focusedPaneId) ? kapsam.focusedPaneId : k.focusedPaneId;
+  kapsam = {
+    workspaceId: k.workspaceId,
+    workspaceAd: k.workspaceAd,
+    workbenchId: k.workbenchId,
+    panes: k.panes.map((p) => ({ id: p.id, tur: p.tur })),
+    ...oncekiOdak ? { focusedPaneId: oncekiOdak } : {}
+  };
+}
+function aiKapsamOdakAyarla(focusedPaneId) {
+  if (kapsam.focusedPaneId === focusedPaneId)
+    return;
+  kapsam = { ...kapsam, focusedPaneId };
+}
+function aiKapsamAl() {
+  return kapsam;
+}
+
 // apps/web/src/chat.tsx
 var jsx_runtime18 = __toESM(require_jsx_runtime(), 1);
 function metinOf(m) {
@@ -54277,6 +54299,9 @@ function ChatPane(props) {
     const sistem = propsRef.current.ayar.instructions;
     if (sistem && sistem.trim())
       contexts.push({ type: "text", role: "system", text: sistem });
+    const kapsam = aiKapsamAl();
+    const kapsamNotu = `Active workspace: ${kapsam.workspaceAd || "?"}. Workbench panes: ${kapsam.panes.map((p) => p.tur).join(", ") || "none"}. Only interact with these visible panes and tools; never open workspaces, tabs or apps outside them.`;
+    contexts.push({ type: "text", role: "system", text: kapsamNotu });
     for (const m of [...gecmis, kullanici]) {
       for (const b of m.content) {
         if (b.type === "text")
@@ -54302,7 +54327,8 @@ function ChatPane(props) {
           contexts,
           tasks: {
             answer: { kind: "text", instruction: "Reply to the user's last message." }
-          }
+          },
+          scope: kapsam
         }
       })) {
         const a = akisRef.current;
@@ -70235,6 +70261,23 @@ function TerminalTab(props) {
     setUstHedef(goster ? document.getElementById("sakai-terminal-ust") : null);
   }, [props.aktif, props.gomulu]);
   import_react47.useEffect(() => {
+    const dinle = (e) => {
+      const d = e.detail;
+      if (!d?.command)
+        return;
+      if ((props.paneKey ?? "legacy-terminal") !== d.paneKey)
+        return;
+      const veri = `${d.command}\r`;
+      const gonder = gonderlerRef.current.get(aktifIdRef.current) ?? gonderlerRef.current.values().next().value;
+      if (gonder)
+        gonder(veri);
+      else
+        bekleyen.current.push(veri);
+    };
+    window.addEventListener("sakai:term-komut", dinle);
+    return () => window.removeEventListener("sakai:term-komut", dinle);
+  }, [props.paneKey]);
+  import_react47.useEffect(() => {
     const isle = (o) => {
       if (ideIslendiMi(o.id))
         return;
@@ -73686,6 +73729,10 @@ function ChatGrupPane(props) {
 }
 function BrowserGrupPane(props) {
   const [url, setUrl] = import_react58.useState("");
+  import_react58.useEffect(() => {
+    if (props.istek?.url)
+      setUrl(props.istek.url);
+  }, [props.istek?.n, props.istek?.url]);
   return /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
     baslik: props.baslik,
     kapat: props.kapat,
@@ -73713,6 +73760,7 @@ function GrupTab(props) {
   const [paneMenu, setPaneMenu] = import_react58.useState(null);
   const [editorIstek, setEditorIstek] = import_react58.useState(null);
   const [surukId, setSurukId] = import_react58.useState(null);
+  const [browserIstek, setBrowserIstek] = import_react58.useState(null);
   const [ustHedef, setUstHedef] = import_react58.useState(null);
   const menuRef = import_react58.useRef(null);
   import_react58.useEffect(() => {
@@ -73771,6 +73819,36 @@ function GrupTab(props) {
       window.removeEventListener("blur", kapat);
     };
   }, [paneMenu]);
+  import_react58.useEffect(() => {
+    if (!props.aktif || !odak)
+      return;
+    aiKapsamOdakAyarla(odak);
+  }, [props.aktif, odak]);
+  import_react58.useEffect(() => {
+    if (!props.aktif)
+      return;
+    const dosyaDinle = (e) => {
+      const path = e.detail?.path;
+      if (path)
+        dosyaAc(path);
+    };
+    const tarayiciDinle = (e) => {
+      const url = e.detail?.url;
+      if (!url)
+        return;
+      const hedef = paneler.find((p) => p.tur === "browser" && p.id === odak) ?? paneler.find((p) => p.tur === "browser");
+      if (!hedef)
+        return;
+      setBrowserIstek({ paneId: hedef.id, url, n: Date.now() });
+      setOdak(hedef.id);
+    };
+    window.addEventListener("sakai:grup-dosya-ac", dosyaDinle);
+    window.addEventListener("sakai:grup-browser-git", tarayiciDinle);
+    return () => {
+      window.removeEventListener("sakai:grup-dosya-ac", dosyaDinle);
+      window.removeEventListener("sakai:grup-browser-git", tarayiciDinle);
+    };
+  }, [props.aktif, paneler, odak]);
   function paneAc(tur) {
     if (paneler.length >= MAKS_PANE) {
       setMenuAcik(false);
@@ -74070,7 +74148,8 @@ function GrupTab(props) {
                   aktif: props.aktif,
                   onOdak: () => setOdak(pane.id),
                   baslik: tutac,
-                  kapat: kapatDugmesi
+                  kapat: kapatDugmesi,
+                  istek: browserIstek?.paneId === pane.id ? browserIstek : undefined
                 }),
                 pane.tur === "studio" && /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
                   baslik: tutac,
@@ -74742,6 +74821,27 @@ function App() {
   const sekmeler = tabState.sekmeler;
   const aktifId = tabState.aktifId;
   const aktifSekme = sekmeler.find((s) => s.id === aktifId) ?? sekmeler[0];
+  import_react64.useEffect(() => {
+    const alan = calismaAlanlari.find((a) => a.id === aktifCalismaId);
+    const ad = alan?.ad ?? "";
+    if (aktifSekme.tur === "group") {
+      aiKapsamAyarla({
+        workspaceId: aktifCalismaId,
+        workspaceAd: ad,
+        workbenchId: aktifSekme.id,
+        panes: (aktifSekme.panes ?? []).map((p) => ({ id: p.id, tur: p.tur }))
+      });
+    } else if (grupPaneGecerliMi(aktifSekme.tur)) {
+      aiKapsamAyarla({
+        workspaceId: aktifCalismaId,
+        workspaceAd: ad,
+        workbenchId: aktifSekme.id,
+        panes: [{ id: aktifSekme.id, tur: aktifSekme.tur }]
+      });
+    } else {
+      aiKapsamAyarla({ workspaceId: aktifCalismaId, workspaceAd: ad, workbenchId: aktifSekme.id, panes: [] });
+    }
+  }, [aktifCalismaId, calismaAlanlari, aktifSekme.id, aktifSekme.tur, aktifSekme.panes]);
   const [kirliDosyalar, setKirliDosyalar] = import_react64.useState({});
   const [kokDizin, setKokDizin] = import_react64.useState(() => localStorage.getItem("sakai_klasor") ?? "");
   const [logSekme, setLogSekme] = import_react64.useState("etkinlik");
@@ -75810,36 +75910,42 @@ function App() {
         if (iptal)
           return;
         for (const it of r.items) {
+          const aktif = tabsRef.current.sekmeler.find((s) => s.id === tabsRef.current.aktifId);
+          const paneler = aktif?.tur === "group" ? aktif.panes ?? [] : [];
+          const kapsam = aiKapsamAl();
+          const terminalHedef = paneler.find((p) => p.tur === "terminal" && p.id === kapsam.focusedPaneId) ?? paneler.find((p) => p.tur === "terminal");
           if (it.action === "browser.open" && it.url) {
-            openBrowser(it.url);
-            olay(`app: browser ${it.url}`);
-          } else if (it.action === "app.open" && it.app) {
-            const u = it.app;
-            if (u === "chat") {
-              openChat();
-            } else if (u === "ide") {
-              if (it.path)
-                openEditor(it.path);
-              else
-                openFiles();
-              if (it.command)
-                openTerminal(it.command);
-            } else if (u === "studio") {
-              openStudio();
-            } else if (u === "browser") {
-              if (it.url && /^https?:\/\//i.test(it.url))
-                openBrowser(it.url);
-              else
-                openBrowser();
-            } else if (u === "settings") {
-              openSettings("general");
-            } else if (u === "home") {
-              sekmeAc("home");
+            if (aktif?.tur === "group") {
+              if (paneler.some((p) => p.tur === "browser")) {
+                window.dispatchEvent(new CustomEvent("sakai:grup-browser-git", { detail: { url: it.url } }));
+                olay(`app: browser ${it.url}`);
+              }
+            } else if (aktif?.tur === "browser") {
+              openBrowser(it.url);
+              olay(`app: browser ${it.url}`);
             }
-            olay(`app: open ${u}${it.path ? ` ${it.path}` : ""}`);
+          } else if (it.action === "app.open" && it.app === "ide") {
+            if (it.path) {
+              if (aktif?.tur === "group" && paneler.some((p) => p.tur === "editor")) {
+                window.dispatchEvent(new CustomEvent("sakai:grup-dosya-ac", { detail: { path: it.path } }));
+                olay(`app: editor ${it.path}`);
+              } else if (aktif?.tur === "editor" || aktif?.tur === "files") {
+                openEditor(it.path);
+                olay(`app: editor ${it.path}`);
+              }
+            }
+            if (it.command && terminalHedef) {
+              window.dispatchEvent(new CustomEvent("sakai:term-komut", { detail: { paneKey: terminalHedef.id, command: it.command } }));
+              olay(`app: terminal ${it.command}`);
+            }
           } else if (it.action === "ide.command" && it.command) {
-            openTerminal(it.command);
-            olay(`app: terminal ${it.command}`);
+            if (aktif?.tur === "group" && terminalHedef) {
+              window.dispatchEvent(new CustomEvent("sakai:term-komut", { detail: { paneKey: terminalHedef.id, command: it.command } }));
+              olay(`app: terminal ${it.command}`);
+            } else if (aktif?.tur === "terminal") {
+              window.dispatchEvent(new CustomEvent("sakai:term-komut", { detail: { paneKey: "legacy-terminal", command: it.command } }));
+              olay(`app: terminal ${it.command}`);
+            }
           } else if (it.action === "studio.apply" && it.data) {
             studioUzakUygula(it.data);
             olay("app: studio guncellendi");

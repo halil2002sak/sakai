@@ -3,7 +3,7 @@
 // Port 8520, yalniz 127.0.0.1.
 
 import { Sakai } from "@sakai/sdk";
-import type { Block, ModelDef, ProviderDef, SakaiRequest } from "@sakai/protocol";
+import type { Block, ModelDef, ProviderDef, SakaiRequest, Tool } from "@sakai/protocol";
 import { POOLS_DIR, loadPools } from "@sakai/pools";
 import { tara } from "@sakai/connect";
 import { existsSync, mkdirSync, statSync } from "node:fs";
@@ -70,6 +70,57 @@ const appCtx: AppCtx = {
 const appAraclari = appTools(appCtx);
 const aracTanimlari = toolDefinitions(appAraclari);
 const aracHarita = new Map(appAraclari.map((t) => [t.name, t]));
+
+function kapsamAracIzinli(ad: string, paneler: Set<string>): boolean {
+  switch (ad) {
+    case "app_open":
+      return false;
+    case "terminal_run":
+    case "ide_terminal":
+      return paneler.has("terminal");
+    case "files_list":
+    case "files_read":
+    case "files_write":
+    case "files_search":
+      return paneler.has("files") || paneler.has("editor");
+    case "ide_open":
+      return paneler.has("editor");
+    case "studio_get":
+    case "studio_set":
+    case "studio_add":
+    case "studio_update":
+    case "studio_remove":
+    case "studio_clear":
+      return paneler.has("studio");
+    case "browser_open":
+    case "browser_read":
+      return paneler.has("browser");
+    case "threads_list":
+    case "thread_read":
+    case "thread_search":
+      return paneler.has("sessions");
+    case "logs_read":
+      return paneler.has("logs");
+    case "sakai_info":
+      return true;
+    default:
+      return false;
+  }
+}
+
+function kapsamAraclari(kapsamHam: unknown): Tool[] | undefined {
+  if (!kapsamHam || typeof kapsamHam !== "object") return undefined;
+  const kapsam = kapsamHam as { panes?: unknown };
+  const paneler = new Set<string>();
+  if (Array.isArray(kapsam.panes)) {
+    for (const p of kapsam.panes) {
+      if (p && typeof p === "object" && typeof (p as { tur?: unknown }).tur === "string") {
+        paneler.add((p as { tur: string }).tur);
+      }
+    }
+  }
+  return aracTanimlari.filter((t) => kapsamAracIzinli(t.name, paneler));
+}
 
 async function aracCalistir(ad: string, args: unknown): Promise<string> {
   const t = aracHarita.get(ad);
@@ -564,6 +615,11 @@ async function cagri(req: Request): Promise<Response> {
     if (yeniAyar?.stream === true) {
       try {
         const cozum = callsSohbetCoz(body, sakai);
+        const govde = (body as { body?: unknown }).body;
+        const kapsamHam =
+          govde && typeof govde === "object" ? (govde as { scope?: unknown }).scope : undefined;
+        const izinli = kapsamAraclari(kapsamHam);
+        if (izinli && cozum.istek.tools?.length !== 0) cozum.istek.tools = izinli;
         const threadId = cozum.threadId && store.var(cozum.threadId) ? cozum.threadId : null;
         if (threadId && cozum.kullaniciMetni.trim() && !cozum.regenerate) {
           store.olayEkle(threadId, "user", "message", [{ type: "text", text: cozum.kullaniciMetni }]);

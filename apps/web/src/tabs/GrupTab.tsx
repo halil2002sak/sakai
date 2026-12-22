@@ -35,6 +35,7 @@ import { BrowserView } from "../browser";
 import { IcSekmeCubugu } from "../shell/IcSekmeCubugu";
 import { MAKS_PANE, paneGridStil, paneOzelSinif } from "../pane-grid";
 import { terminalTasi } from "../terminal-sessions";
+import { aiKapsamOdakAyarla } from "../ai-scope";
 import { PaneKabuk } from "./pane-kabuk";
 
 export type GrupPaneTuru =
@@ -311,8 +312,12 @@ function BrowserGrupPane(props: {
   onOdak: () => void;
   baslik?: ReactNode;
   kapat?: ReactNode;
+  istek?: { url: string; n: number } | null;
 }) {
   const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (props.istek?.url) setUrl(props.istek.url);
+  }, [props.istek?.n, props.istek?.url]);
   return (
     <PaneKabuk
       baslik={props.baslik}
@@ -372,6 +377,7 @@ export function GrupTab(props: {
   const [paneMenu, setPaneMenu] = useState<{ x: number; y: number; id: string } | null>(null);
   const [editorIstek, setEditorIstek] = useState<{ path: string; n: number } | null>(null);
   const [surukId, setSurukId] = useState<string | null>(null);
+  const [browserIstek, setBrowserIstek] = useState<{ paneId: string; url: string; n: number } | null>(null);
   const [ustHedef, setUstHedef] = useState<HTMLElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -430,6 +436,35 @@ export function GrupTab(props: {
       window.removeEventListener("blur", kapat);
     };
   }, [paneMenu]);
+
+  useEffect(() => {
+    if (!props.aktif || !odak) return;
+    aiKapsamOdakAyarla(odak);
+  }, [props.aktif, odak]);
+
+  useEffect(() => {
+    if (!props.aktif) return;
+    const dosyaDinle = (e: Event) => {
+      const path = (e as CustomEvent<{ path?: string }>).detail?.path;
+      if (path) dosyaAc(path);
+    };
+    const tarayiciDinle = (e: Event) => {
+      const url = (e as CustomEvent<{ url?: string }>).detail?.url;
+      if (!url) return;
+      const hedef =
+        paneler.find((p) => p.tur === "browser" && p.id === odak) ?? paneler.find((p) => p.tur === "browser");
+      if (!hedef) return;
+      setBrowserIstek({ paneId: hedef.id, url, n: Date.now() });
+      setOdak(hedef.id);
+    };
+    window.addEventListener("sakai:grup-dosya-ac", dosyaDinle);
+    window.addEventListener("sakai:grup-browser-git", tarayiciDinle);
+    return () => {
+      window.removeEventListener("sakai:grup-dosya-ac", dosyaDinle);
+      window.removeEventListener("sakai:grup-browser-git", tarayiciDinle);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.aktif, paneler, odak]);
 
   function paneAc(tur: GrupPaneTuru) {
     if (paneler.length >= MAKS_PANE) {
@@ -704,6 +739,7 @@ export function GrupTab(props: {
                       onOdak={() => setOdak(pane.id)}
                       baslik={tutac}
                       kapat={kapatDugmesi}
+                      istek={browserIstek?.paneId === pane.id ? browserIstek : undefined}
                     />
                   )}
                   {pane.tur === "studio" && (

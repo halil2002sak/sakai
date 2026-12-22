@@ -25,6 +25,7 @@ export type CallsRequest = {
     config?: { provider?: string; model?: string; temperature?: number; maxOutput?: number };
     contexts?: CallsContext[];
     tasks: Record<string, CallsTask>;
+    scope?: unknown;
   };
 };
 
