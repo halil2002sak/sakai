@@ -31647,6 +31647,8 @@ var en = {
   "browser.history": "Recent",
   "browser.clearHistory": "Clear",
   "browser.noHistory": "No history yet.",
+  "browser.split": "Split (max 4)",
+  "browser.closePane": "Close pane",
   "home.morning": "Good morning",
   "home.afternoon": "Good afternoon",
   "home.evening": "Good evening",
@@ -32306,6 +32308,8 @@ var tr = {
   "browser.history": "Son gezilenler",
   "browser.clearHistory": "Temizle",
   "browser.noHistory": "Henüz geçmiş yok.",
+  "browser.split": "Böl (en fazla 4)",
+  "browser.closePane": "Bölmeyi kapat",
   "home.morning": "Günaydın",
   "home.afternoon": "İyi günler",
   "home.evening": "İyi akşamlar",
@@ -48155,9 +48159,12 @@ function BrowserView(props) {
   const sonUrlRef = import_react17.useRef("");
   const onUrlRef = import_react17.useRef(props.onUrl);
   onUrlRef.current = props.onUrl;
+  const onOdakRef = import_react17.useRef(props.onOdak);
+  onOdakRef.current = props.onOdak;
+  const odakta = props.odak ?? props.aktif !== false;
   import_react17.useEffect(() => {
-    setUstHedef(props.aktif === false ? null : document.getElementById("sakai-durum-cubugu") ?? document.getElementById("sakai-browser-ust"));
-  }, [props.aktif]);
+    setUstHedef(odakta ? document.getElementById("sakai-durum-cubugu") ?? document.getElementById("sakai-browser-ust") : null);
+  }, [odakta]);
   import_react17.useEffect(() => {
     if (!chromium) {
       if (!props.url)
@@ -48257,6 +48264,8 @@ function BrowserView(props) {
           onUrlRef.current(ev.url, ev.ad ?? "");
       } else if (ev.tip === "bulundu") {
         setBulSonuc({ aktif: ev.aktif ?? 0, toplam: ev.toplam ?? 0 });
+      } else if (ev.tip === "odak") {
+        onOdakRef.current?.();
       }
     });
     return off;
@@ -72990,28 +72999,79 @@ function dosyaListesiOku(anahtar) {
     return [];
   }
 }
-function tarayiciListesiOku() {
+function yeniTarayiciPaneId() {
+  return `br-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+function yeniTarayiciSekmeId() {
+  return `bt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+function yeniTarayiciSekme() {
+  const pane = { id: yeniTarayiciPaneId(), url: "", ad: "" };
+  return { id: yeniTarayiciSekmeId(), panes: [pane], aktifPaneId: pane.id };
+}
+function tarayiciVerisiOku() {
   try {
-    const j = JSON.parse(localStorage.getItem("sakai_tarayici_sekmeler") || "[]");
+    const ham = localStorage.getItem("sakai_tarayici_sekmeler");
+    if (!ham)
+      return { tabs: [], aktifId: "" };
+    const j = JSON.parse(ham);
     if (!Array.isArray(j))
-      return [];
-    const out = [];
+      return { tabs: [], aktifId: "" };
+    const tabs = [];
+    const paneEsleme = new Map;
+    const kullanilanPane = new Set;
+    const tekilPane = (id) => {
+      let p = id || yeniTarayiciPaneId();
+      while (kullanilanPane.has(p))
+        p = yeniTarayiciPaneId();
+      kullanilanPane.add(p);
+      return p;
+    };
     for (let i = 0;i < j.length; i++) {
       const x = j[i];
       if (!x || typeof x !== "object")
         continue;
-      let id = typeof x.id === "string" && x.id ? x.id : `br-${Date.now().toString(36)}-${i}`;
-      while (out.some((o) => o.id === id))
-        id = `${id}-${i}`;
-      out.push({ id, url: typeof x.url === "string" ? x.url : "", ad: typeof x.ad === "string" ? x.ad : "" });
+      if (Array.isArray(x.panes)) {
+        const panes = [];
+        for (const hamPane of x.panes) {
+          const p = hamPane;
+          if (!p || typeof p !== "object")
+            continue;
+          panes.push({
+            id: tekilPane(typeof p.id === "string" ? p.id : ""),
+            url: typeof p.url === "string" ? p.url : "",
+            ad: typeof p.ad === "string" ? p.ad : ""
+          });
+        }
+        if (!panes.length)
+          continue;
+        let tid = typeof x.id === "string" && x.id ? x.id : yeniTarayiciSekmeId();
+        while (tabs.some((t) => t.id === tid))
+          tid = yeniTarayiciSekmeId();
+        const aktifPaneId = typeof x.aktifPaneId === "string" && panes.some((p) => p.id === x.aktifPaneId) ? x.aktifPaneId : panes[0].id;
+        tabs.push({ id: tid, panes, aktifPaneId });
+      } else if (typeof x.url === "string" || typeof x.id === "string") {
+        const paneId = tekilPane(typeof x.id === "string" ? x.id : "");
+        const pane = {
+          id: paneId,
+          url: typeof x.url === "string" ? x.url : "",
+          ad: typeof x.ad === "string" ? x.ad : ""
+        };
+        let tabId = `bt-${paneId}`;
+        while (tabs.some((t) => t.id === tabId))
+          tabId = yeniTarayiciSekmeId();
+        tabs.push({ id: tabId, panes: [pane], aktifPaneId: paneId });
+        paneEsleme.set(paneId, tabId);
+      }
     }
-    return out;
+    const hamAktif = localStorage.getItem("sakai_tarayici_aktif") ?? "";
+    const eslenen = paneEsleme.get(hamAktif);
+    const hedef = eslenen ?? hamAktif;
+    const aktifId = tabs.some((t) => t.id === hedef) ? hedef : tabs[tabs.length - 1]?.id ?? "";
+    return { tabs, aktifId };
   } catch {
-    return [];
+    return { tabs: [], aktifId: "" };
   }
-}
-function yeniTarayiciId() {
-  return `br-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 function App() {
   const A = useAyarlar();
@@ -73081,8 +73141,9 @@ function App() {
   const [aktifEditorPath, setAktifEditorPath] = import_react60.useState(() => localStorage.getItem("sakai_editor_aktif") ?? "");
   const [onizlemeDosyalar, setOnizlemeDosyalar] = import_react60.useState(() => dosyaListesiOku("sakai_onizleme_dosyalar"));
   const [aktifOnizlemePath, setAktifOnizlemePath] = import_react60.useState(() => localStorage.getItem("sakai_onizleme_aktif") ?? "");
-  const [tarayiciSekmeler, setTarayiciSekmeler] = import_react60.useState(() => tarayiciListesiOku());
-  const [aktifTarayiciId, setAktifTarayiciId] = import_react60.useState(() => localStorage.getItem("sakai_tarayici_aktif") ?? "");
+  const [tarayiciIlk] = import_react60.useState(() => tarayiciVerisiOku());
+  const [tarayiciSekmeler, setTarayiciSekmeler] = import_react60.useState(tarayiciIlk.tabs);
+  const [aktifTarayiciId, setAktifTarayiciId] = import_react60.useState(tarayiciIlk.aktifId);
   const tarayiciRef = import_react60.useRef(tarayiciSekmeler);
   tarayiciRef.current = tarayiciSekmeler;
   const aktifTarayiciRef = import_react60.useRef(aktifTarayiciId);
@@ -73408,65 +73469,135 @@ function App() {
       sekmeAc("studio");
     } catch {}
   }
+  function tarayiciYaz(liste) {
+    tarayiciRef.current = liste;
+    setTarayiciSekmeler(liste);
+  }
   function openBrowser(url) {
     const temiz = (url ?? "").trim();
     const prev = tarayiciRef.current;
     let liste = prev;
-    let hedef = null;
+    let hedefSekme = null;
+    let hedefPaneId = "";
     if (temiz) {
-      hedef = prev.find((p) => p.url === temiz) ?? null;
-      if (!hedef) {
-        const bos = prev.find((p) => p.id === aktifTarayiciRef.current && !p.url);
-        if (bos) {
-          hedef = { ...bos, url: temiz, ad: "" };
-          liste = prev.map((p) => p.id === bos.id ? hedef : p);
+      const aktifSekme = prev.find((t) => t.id === aktifTarayiciRef.current);
+      const bosPane = aktifSekme?.panes.find((p) => p.id === aktifSekme.aktifPaneId && !p.url);
+      if (aktifSekme && bosPane) {
+        hedefSekme = {
+          ...aktifSekme,
+          panes: aktifSekme.panes.map((p) => p.id === bosPane.id ? { ...p, url: temiz, ad: "" } : p)
+        };
+        liste = prev.map((t) => t.id === aktifSekme.id ? hedefSekme : t);
+        hedefPaneId = bosPane.id;
+      } else {
+        const varOlan = prev.flatMap((t) => t.panes.map((p) => ({ t, p }))).find(({ p }) => p.url === temiz);
+        if (varOlan) {
+          hedefPaneId = varOlan.p.id;
+          if (varOlan.t.aktifPaneId !== varOlan.p.id) {
+            hedefSekme = { ...varOlan.t, aktifPaneId: varOlan.p.id };
+            liste = prev.map((t) => t.id === varOlan.t.id ? hedefSekme : t);
+          } else {
+            hedefSekme = varOlan.t;
+          }
         }
       }
     } else if (tabsRef.current.sekmeler.some((s) => s.tur === "browser") && prev.length > 0) {
       sekmeAc("browser");
       return;
     }
-    if (!hedef) {
-      hedef = { id: yeniTarayiciId(), url: temiz, ad: "" };
-      liste = [...prev, hedef];
+    if (!hedefSekme) {
+      const pane = { id: yeniTarayiciPaneId(), url: temiz, ad: "" };
+      hedefSekme = { id: yeniTarayiciSekmeId(), panes: [pane], aktifPaneId: pane.id };
+      hedefPaneId = pane.id;
+      liste = [...prev, hedefSekme];
     }
+    tarayiciYaz(liste);
     tarayiciRef.current = liste;
-    setTarayiciSekmeler(liste);
-    setAktifTarayiciId(hedef.id);
-    aktifTarayiciRef.current = hedef.id;
+    aktifTarayiciRef.current = hedefSekme.id;
+    setAktifTarayiciId(hedefSekme.id);
     sekmeAc("browser");
+    if (hedefPaneId) {
+      const t = tarayiciRef.current.find((x) => x.id === hedefSekme.id);
+      if (t && t.aktifPaneId !== hedefPaneId) {
+        tarayiciYaz(tarayiciRef.current.map((x) => x.id === t.id ? { ...x, aktifPaneId: hedefPaneId } : x));
+      }
+    }
   }
   function tarayiciYeni() {
-    const yeni = { id: yeniTarayiciId(), url: "", ad: "" };
-    const liste = [...tarayiciRef.current, yeni];
-    tarayiciRef.current = liste;
-    setTarayiciSekmeler(liste);
+    const yeni = yeniTarayiciSekme();
+    tarayiciYaz([...tarayiciRef.current, yeni]);
+    tarayiciRef.current = [...tarayiciRef.current];
     setAktifTarayiciId(yeni.id);
     aktifTarayiciRef.current = yeni.id;
   }
   function tarayiciKapat(id) {
     const prev = tarayiciRef.current;
-    const idx = prev.findIndex((p) => p.id === id);
+    const idx = prev.findIndex((t) => t.id === id);
     if (idx < 0)
       return;
-    const kalan = prev.filter((p) => p.id !== id);
-    tarayiciRef.current = kalan;
-    setTarayiciSekmeler(kalan);
+    const kalan = prev.filter((t) => t.id !== id);
+    tarayiciYaz(kalan);
     if (aktifTarayiciRef.current === id) {
       const yeniAktif = kalan[Math.min(idx, kalan.length - 1)]?.id ?? "";
       aktifTarayiciRef.current = yeniAktif;
       setAktifTarayiciId(yeniAktif);
     }
   }
-  function tarayiciGuncelle(id, url, ad) {
-    setTarayiciSekmeler((l) => {
-      const hedef = l.find((p) => p.id === id);
-      if (!hedef || hedef.url === url && hedef.ad === ad)
-        return l;
-      const yeni = l.map((p) => p.id === id ? { ...p, url, ad } : p);
-      tarayiciRef.current = yeni;
-      return yeni;
+  function tarayiciGuncelle(paneId, url, ad) {
+    let degisti = false;
+    const guncel = tarayiciRef.current;
+    const yeni = guncel.map((t) => {
+      const idx = t.panes.findIndex((p) => p.id === paneId);
+      if (idx < 0)
+        return t;
+      const p = t.panes[idx];
+      if (p.url === url && p.ad === ad)
+        return t;
+      degisti = true;
+      return { ...t, panes: t.panes.map((x) => x.id === paneId ? { ...x, url, ad } : x) };
     });
+    if (!degisti)
+      return;
+    tarayiciRef.current = yeni;
+    setTarayiciSekmeler(yeni);
+  }
+  function tarayiciPaneOdakla(tabId, paneId) {
+    const guncel = tarayiciRef.current;
+    let yeni = guncel;
+    const t = guncel.find((x) => x.id === tabId);
+    if (t && t.aktifPaneId !== paneId) {
+      yeni = guncel.map((x) => x.id === tabId ? { ...x, aktifPaneId: paneId } : x);
+      tarayiciRef.current = yeni;
+      setTarayiciSekmeler(yeni);
+    }
+    if (aktifTarayiciRef.current !== tabId) {
+      aktifTarayiciRef.current = tabId;
+      setAktifTarayiciId(tabId);
+    }
+  }
+  function tarayiciBol(tabId) {
+    const guncel = tarayiciRef.current;
+    const t = guncel.find((x) => x.id === tabId);
+    if (!t || t.panes.length >= 4)
+      return;
+    const pane = { id: yeniTarayiciPaneId(), url: "", ad: "" };
+    tarayiciYaz(guncel.map((x) => x.id === tabId ? { ...x, panes: [...x.panes, pane], aktifPaneId: pane.id } : x));
+  }
+  function tarayiciPaneKapat(tabId, paneId) {
+    const guncel = tarayiciRef.current;
+    const t = guncel.find((x) => x.id === tabId);
+    if (!t)
+      return;
+    if (t.panes.length <= 1) {
+      tarayiciKapat(tabId);
+      return;
+    }
+    const idx = t.panes.findIndex((p) => p.id === paneId);
+    if (idx < 0)
+      return;
+    const kalan = t.panes.filter((p) => p.id !== paneId);
+    const aktifPaneId = t.aktifPaneId === paneId ? kalan[Math.min(idx, kalan.length - 1)]?.id ?? kalan[0].id : t.aktifPaneId;
+    tarayiciYaz(guncel.map((x) => x.id === tabId ? { ...x, panes: kalan, aktifPaneId } : x));
   }
   function openLogs() {
     sekmeAc("logs");
@@ -73902,8 +74033,9 @@ function App() {
     if (s.tur === "studio")
       return t("tab.studio");
     if (s.tur === "browser") {
-      const f = tarayiciSekmeler.find((x) => x.id === aktifTarayiciId);
-      return f?.ad || (f?.url ? hostOf(f.url) : "") || t("tab.browser");
+      const tb = tarayiciSekmeler.find((x) => x.id === aktifTarayiciId);
+      const p = tb?.panes.find((x) => x.id === tb.aktifPaneId) ?? tb?.panes[0];
+      return p?.ad || (p?.url ? hostOf(p.url) : "") || t("tab.browser");
     }
     if (s.tur === "models")
       return t("tab.models");
@@ -74172,21 +74304,36 @@ function App() {
       className: "flex min-w-0 flex-1 items-center"
     });
   } else if (aktifSekme.tur === "browser") {
+    const aktifBrowserTab = tarayiciSekmeler.find((x) => x.id === aktifTarayiciId);
     ustBar = /* @__PURE__ */ jsx_runtime42.jsx(IcSekmeCubugu, {
       ikon: /* @__PURE__ */ jsx_runtime42.jsx(GlobeIcon, {
         size: "xs"
       }),
-      sekmeler: tarayiciSekmeler.map((p) => ({
-        id: p.id,
-        etiket: p.ad || (p.url ? hostOf(p.url) : t("tab.newBrowser")),
-        title: p.url || t("tab.newBrowser")
-      })),
+      sekmeler: tarayiciSekmeler.map((tb) => {
+        const p = tb.panes.find((x) => x.id === tb.aktifPaneId) ?? tb.panes[0];
+        return {
+          id: tb.id,
+          etiket: p?.ad || (p?.url ? hostOf(p.url) : t("tab.newBrowser")),
+          title: p?.url || t("tab.newBrowser")
+        };
+      }),
       aktifId: aktifTarayiciId,
       onSec: setAktifTarayiciId,
       onKapat: tarayiciKapat,
       onEkle: tarayiciYeni,
       kapatEtiket: t("action.close"),
-      ekleEtiket: t("tab.newBrowser")
+      ekleEtiket: t("tab.newBrowser"),
+      ekstra: /* @__PURE__ */ jsx_runtime42.jsx(IconButton, {
+        label: t("browser.split"),
+        size: "sm",
+        variant: "ghost",
+        disabled: !aktifBrowserTab || aktifBrowserTab.panes.length >= 4,
+        className: "size-7 shrink-0",
+        onClick: () => tarayiciBol(aktifTarayiciId),
+        children: /* @__PURE__ */ jsx_runtime42.jsx(Grid2x2Icon, {
+          size: "sm"
+        })
+      })
     });
   } else if (aktifSekme.tur === "logs") {
     ustBar = /* @__PURE__ */ jsx_runtime42.jsxs(jsx_runtime42.Fragment, {
@@ -74752,6 +74899,15 @@ function App() {
         }, s.id);
       }
       if (s.tur === "browser") {
+        const paneSinif = (idx, say) => {
+          if (say === 3 && idx === 0)
+            return "col-start-1 row-start-1 row-span-2";
+          if (say === 3 && idx === 1)
+            return "col-start-2 row-start-1";
+          if (say === 3 && idx === 2)
+            return "col-start-2 row-start-2";
+          return "";
+        };
         return /* @__PURE__ */ jsx_runtime42.jsx("div", {
           className: sinif,
           children: tarayiciSekmeler.length === 0 ? /* @__PURE__ */ jsx_runtime42.jsxs("div", {
@@ -74780,22 +74936,71 @@ function App() {
                 ]
               })
             ]
-          }) : tarayiciSekmeler.map((p) => {
-            const gorunurSayfa = gorunur && p.id === aktifTarayiciId;
+          }) : tarayiciSekmeler.map((tb) => {
+            const tabGorunur = gorunur && tb.id === aktifTarayiciId;
+            const say = tb.panes.length;
             return /* @__PURE__ */ jsx_runtime42.jsx("div", {
-              className: `min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${p.id === aktifTarayiciId ? "flex" : "hidden"}`,
-              children: /* @__PURE__ */ jsx_runtime42.jsx(BrowserView, {
-                id: p.id,
-                url: p.url,
-                aktif: gorunurSayfa,
-                onUrl: (u, ad) => {
-                  tarayiciGuncelle(p.id, u, ad ?? "");
-                  if (u)
-                    gezintiEkle(u, ad);
-                },
-                t
+              className: `min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${tb.id === aktifTarayiciId ? "flex" : "hidden"}`,
+              children: /* @__PURE__ */ jsx_runtime42.jsx("div", {
+                className: `grid min-h-0 min-w-0 flex-1 gap-px bg-border ${say >= 3 ? "grid-cols-2 grid-rows-2" : say === 2 ? "grid-cols-2 grid-rows-1" : "grid-cols-1 grid-rows-1"}`,
+                children: tb.panes.map((pane, idx) => {
+                  const odak = tb.id === aktifTarayiciId && pane.id === (tb.aktifPaneId ?? tb.panes[0]?.id);
+                  const paneAd = pane.ad || (pane.url ? hostOf(pane.url) : t("tab.newBrowser"));
+                  return /* @__PURE__ */ jsx_runtime42.jsxs("div", {
+                    className: `flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneSinif(idx, say)}`,
+                    children: [
+                      say > 1 && /* @__PURE__ */ jsx_runtime42.jsxs("div", {
+                        className: `flex h-7 shrink-0 items-center gap-1.5 border-b border-border px-2 ${odak ? "bg-surface-2 text-text" : "bg-surface text-muted"}`,
+                        children: [
+                          /* @__PURE__ */ jsx_runtime42.jsxs("button", {
+                            type: "button",
+                            onClick: () => tarayiciPaneOdakla(tb.id, pane.id),
+                            className: "flex min-w-0 flex-1 items-center gap-1.5 text-left text-[11px]",
+                            title: pane.url || paneAd,
+                            children: [
+                              /* @__PURE__ */ jsx_runtime42.jsx(GlobeIcon, {
+                                size: "xs",
+                                className: "shrink-0 text-faint"
+                              }),
+                              /* @__PURE__ */ jsx_runtime42.jsx("span", {
+                                className: "min-w-0 truncate",
+                                children: paneAd
+                              }),
+                              odak && /* @__PURE__ */ jsx_runtime42.jsx("span", {
+                                className: "size-1.5 shrink-0 rounded-full bg-accent"
+                              })
+                            ]
+                          }),
+                          /* @__PURE__ */ jsx_runtime42.jsx("button", {
+                            type: "button",
+                            title: t("browser.closePane"),
+                            "aria-label": t("browser.closePane"),
+                            onClick: () => tarayiciPaneKapat(tb.id, pane.id),
+                            className: "grid size-5 shrink-0 place-items-center rounded text-faint transition-colors hover:bg-bg-2 hover:text-text",
+                            children: /* @__PURE__ */ jsx_runtime42.jsx(XIcon, {
+                              size: 11
+                            })
+                          })
+                        ]
+                      }),
+                      /* @__PURE__ */ jsx_runtime42.jsx(BrowserView, {
+                        id: pane.id,
+                        url: pane.url,
+                        aktif: tabGorunur,
+                        odak,
+                        onOdak: () => tarayiciPaneOdakla(tb.id, pane.id),
+                        onUrl: (u, ad) => {
+                          tarayiciGuncelle(pane.id, u, ad ?? "");
+                          if (u)
+                            gezintiEkle(u, ad);
+                        },
+                        t
+                      })
+                    ]
+                  }, pane.id);
+                })
               })
-            }, p.id);
+            }, tb.id);
           })
         }, s.id);
       }

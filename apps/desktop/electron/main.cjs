@@ -756,6 +756,7 @@ function tarayiciAl(id, url) {
   wc.on("found-in-page", (_e, sonuc) =>
     tarayiciYayin(anahtar, { tip: "bulundu", aktif: sonuc.activeMatchOrdinal, toplam: sonuc.matches }),
   );
+  wc.on("focus", () => tarayiciYayin(anahtar, { tip: "odak" }));
   view.setBackgroundColor("#ffffff");
   view.setBounds({ x: 0, y: 0, width: 0, height: 0 });
   t = { view, bagli: false };

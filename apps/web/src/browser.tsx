@@ -39,6 +39,8 @@ export function BrowserView(props: {
   onUrl: (v: string, ad?: string) => void;
   t: (k: string) => string;
   aktif?: boolean;
+  odak?: boolean;
+  onOdak?: () => void;
 }) {
   const { t, id } = props;
   const w = winApi();
@@ -82,12 +84,15 @@ export function BrowserView(props: {
   const sonUrlRef = useRef("");
   const onUrlRef = useRef(props.onUrl);
   onUrlRef.current = props.onUrl;
+  const onOdakRef = useRef(props.onOdak);
+  onOdakRef.current = props.onOdak;
 
+  const odakta = props.odak ?? props.aktif !== false;
   useEffect(() => {
     setUstHedef(
-      props.aktif === false ? null : document.getElementById("sakai-durum-cubugu") ?? document.getElementById("sakai-browser-ust"),
+      odakta ? document.getElementById("sakai-durum-cubugu") ?? document.getElementById("sakai-browser-ust") : null,
     );
-  }, [props.aktif]);
+  }, [odakta]);
 
   useEffect(() => {
     if (!chromium) {
@@ -187,6 +192,8 @@ export function BrowserView(props: {
         if (ev.url) onUrlRef.current(ev.url, ev.ad ?? "");
       } else if (ev.tip === "bulundu") {
         setBulSonuc({ aktif: ev.aktif ?? 0, toplam: ev.toplam ?? 0 });
+      } else if (ev.tip === "odak") {
+        onOdakRef.current?.();
       }
     });
     return off;
