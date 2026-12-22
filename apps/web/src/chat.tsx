@@ -445,6 +445,12 @@ export function ChatPane(props: {
   const girdiRef = useRef<HTMLTextAreaElement | null>(null);
   const atlaRef = useRef<string | null>(null);
   const gonderiliyorRef = useRef(false);
+  useEffect(() => {
+    if (!props.taslak) return;
+    setGirdi(props.taslak);
+    const el = girdiRef.current;
+    if (el) el.focus();
+  }, [props.taslak]);
 
   // akis tamponu (state'i her token'da degil, kare basina bir kez guncelle)
   const akisRef = useRef<{

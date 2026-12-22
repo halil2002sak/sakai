@@ -31304,7 +31304,7 @@ var APP_DESCRIPTION = `${APP_NAME} - local model gateway`;
 var APP_DATA_FILE = brand_default.dbFile;
 
 // apps/web/src/app.tsx
-var import_react54 = __toESM(require_react(), 1);
+var import_react56 = __toESM(require_react(), 1);
 var import_client = __toESM(require_client(), 1);
 
 // apps/web/src/win.ts
@@ -32112,6 +32112,26 @@ var en = {
   "home.hint.models": "Providers, models, local engine",
   "home.hint.docs": "User guide and API docs",
   "home.hint.settings": "Models, engine, themes",
+  "welcome.title": "Welcome to Sakai",
+  "welcome.sub": "A quick setup before you start. You can replay it from Settings later.",
+  "welcome.step.language": "Language and name",
+  "welcome.step.theme": "Appearance",
+  "welcome.step.model": "Model",
+  "welcome.language": "Language",
+  "welcome.name": "Your name",
+  "welcome.nameHint": "Used in the greeting.",
+  "welcome.themeHint": "Pick a theme. You can edit colors later in Settings → Appearance.",
+  "welcome.modelHint": "Sakai needs a model to chat. Use the built-in local engine (llama.cpp) or connect an external provider.",
+  "welcome.localTitle": "Local engine",
+  "welcome.localDesc": "Download a GGUF model and run it on this PC.",
+  "welcome.externalTitle": "External provider",
+  "welcome.externalDesc": "Connect OpenAI-compatible, Anthropic or Google Gemini.",
+  "welcome.openModels": "Open Model Manager",
+  "welcome.skip": "Skip for now",
+  "welcome.next": "Continue",
+  "welcome.back": "Back",
+  "welcome.finish": "Start",
+  "welcome.doneHint": "You can change everything later from the tabs and Settings.",
   "welcome.replayTitle": "Setup",
   "welcome.replayHint": "Run the welcome wizard again (language, theme, model setup).",
   "welcome.replay": "Replay setup"
@@ -32706,6 +32726,26 @@ var tr = {
   "home.hint.models": "Sağlayıcılar, modeller, yerel motor",
   "home.hint.docs": "Kullanıcı rehberi ve API dokümanı",
   "home.hint.settings": "Modeller, motor, temalar",
+  "welcome.title": "Sakai'ye hoş geldin",
+  "welcome.sub": "Başlamadan önce kısa bir kurulum. Sonra Ayarlar'dan tekrar açabilirsin.",
+  "welcome.step.language": "Dil ve isim",
+  "welcome.step.theme": "Görünüm",
+  "welcome.step.model": "Model",
+  "welcome.language": "Dil",
+  "welcome.name": "İsmin",
+  "welcome.nameHint": "Karşılamada kullanılır.",
+  "welcome.themeHint": "Bir tema seç. Renkleri sonra Ayarlar → Görünüm'den düzenleyebilirsin.",
+  "welcome.modelHint": "Sohbet için bir model gerekli. Yerleşik yerel motoru (llama.cpp) kullan ya da dış sağlayıcı bağla.",
+  "welcome.localTitle": "Yerel motor",
+  "welcome.localDesc": "Bir GGUF modeli indir ve bu bilgisayarda çalıştır.",
+  "welcome.externalTitle": "Dış sağlayıcı",
+  "welcome.externalDesc": "OpenAI uyumlu, Anthropic veya Google Gemini bağla.",
+  "welcome.openModels": "Model Yönetimini aç",
+  "welcome.skip": "Şimdilik atla",
+  "welcome.next": "Devam",
+  "welcome.back": "Geri",
+  "welcome.finish": "Başla",
+  "welcome.doneHint": "Her şeyi sonra sekmelerden ve Ayarlar'dan değiştirebilirsin.",
   "welcome.replayTitle": "Kurulum",
   "welcome.replayHint": "Karşılama sihirbazını yeniden çalıştır (dil, tema, model kurulumu).",
   "welcome.replay": "Kurulumu tekrarla"
@@ -53478,6 +53518,14 @@ function ChatPane(props) {
   const girdiRef = import_react22.useRef(null);
   const atlaRef = import_react22.useRef(null);
   const gonderiliyorRef = import_react22.useRef(false);
+  import_react22.useEffect(() => {
+    if (!props.taslak)
+      return;
+    setGirdi(props.taslak);
+    const el = girdiRef.current;
+    if (el)
+      el.focus();
+  }, [props.taslak]);
   const akisRef = import_react22.useRef(null);
   const rafRef = import_react22.useRef(0);
   const yapistiRef = import_react22.useRef(true);
@@ -57461,7 +57509,14 @@ function gecerli(t) {
   return t === "home" || t === "chat" || t === "files" || t === "editor" || t === "terminal" || t === "studio" || t === "browser" || t === "models" || t === "api" || t === "profile" || t === "docs" || t === "logs" || t === "settings";
 }
 function okuSekmeler() {
-  const varsayilan = { sekmeler: [{ id: "chat", tur: "chat" }], aktifId: "chat" };
+  const homeId = yeniSekmeId("home");
+  const varsayilan = {
+    sekmeler: [
+      { id: homeId, tur: "home" },
+      { id: "chat", tur: "chat" }
+    ],
+    aktifId: homeId
+  };
   try {
     const ham = localStorage.getItem(ANAHTAR2);
     if (!ham)
@@ -71003,25 +71058,313 @@ logs_read, sakai_info`
   });
 }
 
-// apps/web/src/app.tsx
+// apps/web/src/welcome.tsx
+var import_react54 = __toESM(require_react(), 1);
 var jsx_runtime39 = __toESM(require_jsx_runtime(), 1);
+var ADIMLAR = ["language", "theme", "model"];
+function WelcomeScreen(props) {
+  const { t } = props;
+  const [adim, setAdim] = import_react54.useState(0);
+  const son = adim === ADIMLAR.length - 1;
+  return /* @__PURE__ */ jsx_runtime39.jsx("div", {
+    className: "flex h-screen w-screen items-center justify-center overflow-y-auto bg-bg p-6 text-text",
+    children: /* @__PURE__ */ jsx_runtime39.jsxs("div", {
+      className: "flex w-full max-w-[760px] flex-col overflow-hidden rounded-2xl border border-border bg-surface",
+      children: [
+        /* @__PURE__ */ jsx_runtime39.jsxs("header", {
+          className: "flex items-center gap-3 border-b border-border px-6 py-4 [-webkit-app-region:drag]",
+          children: [
+            /* @__PURE__ */ jsx_runtime39.jsx("span", {
+              className: "grid size-8 place-items-center rounded-lg border border-border bg-bg-2 text-text",
+              children: /* @__PURE__ */ jsx_runtime39.jsx(LogoMark, {
+                size: 20
+              })
+            }),
+            /* @__PURE__ */ jsx_runtime39.jsxs("div", {
+              className: "min-w-0 flex-1",
+              children: [
+                /* @__PURE__ */ jsx_runtime39.jsx("div", {
+                  className: "text-[13px] font-semibold tracking-tight",
+                  children: t("welcome.title")
+                }),
+                /* @__PURE__ */ jsx_runtime39.jsx("div", {
+                  className: "text-[11px] text-faint",
+                  children: t("welcome.sub")
+                })
+              ]
+            }),
+            /* @__PURE__ */ jsx_runtime39.jsx("div", {
+              className: "flex items-center gap-1.5",
+              children: ADIMLAR.map((_, i) => /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                className: `h-1.5 rounded-full transition-all ${i === adim ? "w-5 bg-accent" : "w-1.5 bg-border"}`
+              }, i))
+            })
+          ]
+        }),
+        /* @__PURE__ */ jsx_runtime39.jsxs("div", {
+          className: "flex min-h-[330px] flex-col gap-5 px-6 py-6",
+          children: [
+            adim === 0 && /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+              children: [
+                /* @__PURE__ */ jsx_runtime39.jsx("div", {
+                  children: /* @__PURE__ */ jsx_runtime39.jsx("h2", {
+                    className: "text-[15px] font-semibold tracking-tight",
+                    children: t("welcome.step.language")
+                  })
+                }),
+                /* @__PURE__ */ jsx_runtime39.jsxs("div", {
+                  className: "flex flex-col gap-2",
+                  children: [
+                    /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                      className: "text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
+                      children: t("welcome.language")
+                    }),
+                    /* @__PURE__ */ jsx_runtime39.jsx("div", {
+                      children: /* @__PURE__ */ jsx_runtime39.jsx(Segmented2, {
+                        value: props.dil,
+                        options: DILLER.map((d) => ({ value: d.value, label: d.label })),
+                        onChange: props.onDil,
+                        size: "sm"
+                      })
+                    })
+                  ]
+                }),
+                /* @__PURE__ */ jsx_runtime39.jsxs("div", {
+                  className: "flex flex-col gap-2",
+                  children: [
+                    /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                      className: "text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
+                      children: t("welcome.name")
+                    }),
+                    /* @__PURE__ */ jsx_runtime39.jsx(Input2, {
+                      value: props.isim,
+                      spellCheck: false,
+                      placeholder: t("profile.unknown"),
+                      onChange: (e) => props.onIsim(e.target.value)
+                    }),
+                    /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                      className: "text-[11px] text-faint",
+                      children: t("welcome.nameHint")
+                    })
+                  ]
+                }),
+                /* @__PURE__ */ jsx_runtime39.jsxs("p", {
+                  className: "mt-auto rounded-lg border border-border bg-bg-2 px-3 py-2.5 font-mono text-[11px] text-muted",
+                  children: [
+                    t("settings.dataHint"),
+                    " .sakai/"
+                  ]
+                })
+              ]
+            }),
+            adim === 1 && /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+              children: [
+                /* @__PURE__ */ jsx_runtime39.jsxs("div", {
+                  children: [
+                    /* @__PURE__ */ jsx_runtime39.jsx("h2", {
+                      className: "text-[15px] font-semibold tracking-tight",
+                      children: t("welcome.step.theme")
+                    }),
+                    /* @__PURE__ */ jsx_runtime39.jsx("p", {
+                      className: "mt-1 text-[12px] text-muted",
+                      children: t("welcome.themeHint")
+                    })
+                  ]
+                }),
+                /* @__PURE__ */ jsx_runtime39.jsx("div", {
+                  className: "grid gap-3 sm:grid-cols-2",
+                  children: props.temalar.filter((x) => !x.id.startsWith("t-")).map((tema) => {
+                    const aktif = tema.id === props.aktifTemaId;
+                    return /* @__PURE__ */ jsx_runtime39.jsxs("button", {
+                      type: "button",
+                      onClick: () => props.onTema(tema.id),
+                      className: `flex flex-col gap-2 rounded-xl border p-3 text-left transition-colors ${aktif ? "border-accent" : "border-border hover:border-border-strong"}`,
+                      children: [
+                        /* @__PURE__ */ jsx_runtime39.jsxs("span", {
+                          className: "flex h-20 w-full flex-col justify-between rounded-lg border p-2.5",
+                          style: { background: tema.colors.bg, borderColor: tema.colors.line },
+                          children: [
+                            /* @__PURE__ */ jsx_runtime39.jsxs("span", {
+                              className: "flex items-center gap-1.5",
+                              children: [
+                                /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                                  className: "size-2.5 rounded-full",
+                                  style: { background: tema.colors.accent }
+                                }),
+                                /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                                  className: "h-1.5 w-12 rounded-full",
+                                  style: { background: tema.colors.text }
+                                }),
+                                /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                                  className: "ml-auto h-1.5 w-6 rounded-full",
+                                  style: { background: tema.colors.muted }
+                                })
+                              ]
+                            }),
+                            /* @__PURE__ */ jsx_runtime39.jsxs("span", {
+                              className: "flex items-center gap-1.5",
+                              children: [
+                                /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                                  className: "h-8 flex-1 rounded-md border",
+                                  style: { background: tema.colors.panel, borderColor: tema.colors.line }
+                                }),
+                                /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                                  className: "h-8 w-10 rounded-md",
+                                  style: { background: tema.colors.accent }
+                                })
+                              ]
+                            })
+                          ]
+                        }),
+                        /* @__PURE__ */ jsx_runtime39.jsxs("span", {
+                          className: "flex items-center gap-2",
+                          children: [
+                            /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                              className: "flex-1 text-[12px] font-medium",
+                              children: tema.ad
+                            }),
+                            /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                              className: "text-[10px] uppercase tracking-[0.08em] text-faint",
+                              children: tema.dark ? t("theme.dark") : t("theme.light")
+                            })
+                          ]
+                        })
+                      ]
+                    }, tema.id);
+                  })
+                })
+              ]
+            }),
+            adim === 2 && /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+              children: [
+                /* @__PURE__ */ jsx_runtime39.jsxs("div", {
+                  children: [
+                    /* @__PURE__ */ jsx_runtime39.jsx("h2", {
+                      className: "text-[15px] font-semibold tracking-tight",
+                      children: t("welcome.step.model")
+                    }),
+                    /* @__PURE__ */ jsx_runtime39.jsx("p", {
+                      className: "mt-1 text-[12px] leading-relaxed text-muted",
+                      children: t("welcome.modelHint")
+                    })
+                  ]
+                }),
+                /* @__PURE__ */ jsx_runtime39.jsxs("div", {
+                  className: "grid gap-3 sm:grid-cols-2",
+                  children: [
+                    /* @__PURE__ */ jsx_runtime39.jsxs("div", {
+                      className: "flex flex-col gap-1.5 rounded-xl border border-border bg-bg-2 p-4",
+                      children: [
+                        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                          className: "text-[12px] font-medium text-text",
+                          children: t("welcome.localTitle")
+                        }),
+                        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                          className: "text-[11px] leading-relaxed text-muted",
+                          children: t("welcome.localDesc")
+                        })
+                      ]
+                    }),
+                    /* @__PURE__ */ jsx_runtime39.jsxs("div", {
+                      className: "flex flex-col gap-1.5 rounded-xl border border-border bg-bg-2 p-4",
+                      children: [
+                        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                          className: "text-[12px] font-medium text-text",
+                          children: t("welcome.externalTitle")
+                        }),
+                        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                          className: "text-[11px] leading-relaxed text-muted",
+                          children: t("welcome.externalDesc")
+                        })
+                      ]
+                    })
+                  ]
+                }),
+                /* @__PURE__ */ jsx_runtime39.jsxs("div", {
+                  className: "flex flex-wrap items-center gap-2",
+                  children: [
+                    /* @__PURE__ */ jsx_runtime39.jsx(Btn, {
+                      variant: "primary",
+                      size: "sm",
+                      onClick: () => props.onOpenModels(),
+                      children: t("welcome.openModels")
+                    }),
+                    /* @__PURE__ */ jsx_runtime39.jsx(Btn, {
+                      variant: "ghost",
+                      size: "sm",
+                      onClick: props.onDone,
+                      children: t("welcome.skip")
+                    })
+                  ]
+                }),
+                /* @__PURE__ */ jsx_runtime39.jsx("p", {
+                  className: "mt-auto text-[11px] text-faint",
+                  children: t("welcome.doneHint")
+                })
+              ]
+            })
+          ]
+        }),
+        /* @__PURE__ */ jsx_runtime39.jsxs("footer", {
+          className: "flex items-center gap-2 border-t border-border px-6 py-3",
+          children: [
+            adim > 0 && /* @__PURE__ */ jsx_runtime39.jsxs(Btn, {
+              variant: "ghost",
+              size: "sm",
+              onClick: () => setAdim((a) => Math.max(0, a - 1)),
+              children: [
+                /* @__PURE__ */ jsx_runtime39.jsx(ArrowLeftIcon, {
+                  size: "xs"
+                }),
+                t("welcome.back")
+              ]
+            }),
+            /* @__PURE__ */ jsx_runtime39.jsx("span", {
+              className: "flex-1"
+            }),
+            !son && /* @__PURE__ */ jsx_runtime39.jsxs(Btn, {
+              variant: "primary",
+              size: "sm",
+              onClick: () => setAdim((a) => Math.min(ADIMLAR.length - 1, a + 1)),
+              children: [
+                t("welcome.next"),
+                /* @__PURE__ */ jsx_runtime39.jsx(ArrowRightIcon, {
+                  size: "xs"
+                })
+              ]
+            }),
+            son && /* @__PURE__ */ jsx_runtime39.jsx(Btn, {
+              variant: "default",
+              size: "sm",
+              onClick: props.onDone,
+              children: t("welcome.finish")
+            })
+          ]
+        })
+      ]
+    })
+  });
+}
+
+// apps/web/src/app.tsx
+var jsx_runtime40 = __toESM(require_jsx_runtime(), 1);
 var SURUM = "v1.0";
 function MasaustuEkrani() {
   const dil = oku("sakai_lang", "tr");
   const t = ceviri(dil);
-  return /* @__PURE__ */ jsx_runtime39.jsx("div", {
+  return /* @__PURE__ */ jsx_runtime40.jsx("div", {
     className: "masaustu-ekran",
-    children: /* @__PURE__ */ jsx_runtime39.jsxs("div", {
+    children: /* @__PURE__ */ jsx_runtime40.jsxs("div", {
       className: "masaustu-kutu",
       children: [
-        /* @__PURE__ */ jsx_runtime39.jsx("div", {
+        /* @__PURE__ */ jsx_runtime40.jsx("div", {
           className: "masaustu-ad",
           children: APP_NAME
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("p", {
+        /* @__PURE__ */ jsx_runtime40.jsx("p", {
           children: t("app.desktopOnly")
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("p", {
+        /* @__PURE__ */ jsx_runtime40.jsx("p", {
           className: "masaustu-not",
           children: t("app.desktopOnlyHint")
         })
@@ -71032,21 +71375,21 @@ function MasaustuEkrani() {
 function App() {
   const A = useAyarlar();
   const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, model, setModel } = A;
-  const [gateway, setGateway] = import_react54.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
-  const [acik, setAcik] = import_react54.useState(false);
-  const [modeller, setModeller] = import_react54.useState([]);
-  const [tabState, setTabState] = import_react54.useState(() => okuSekmeler());
-  const tabsRef = import_react54.useRef(tabState);
+  const [gateway, setGateway] = import_react56.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
+  const [acik, setAcik] = import_react56.useState(false);
+  const [modeller, setModeller] = import_react56.useState([]);
+  const [tabState, setTabState] = import_react56.useState(() => okuSekmeler());
+  const tabsRef = import_react56.useRef(tabState);
   tabsRef.current = tabState;
   const sekmeler = tabState.sekmeler;
   const aktifId = tabState.aktifId;
   const aktifSekme = sekmeler.find((s) => s.id === aktifId) ?? sekmeler[0];
-  const [kirliDosyalar, setKirliDosyalar] = import_react54.useState({});
-  const [chatSolAcik, setChatSolAcik] = import_react54.useState(false);
-  const [kokDizin, setKokDizin] = import_react54.useState(() => localStorage.getItem("sakai_klasor") ?? "");
-  const [widgetThreadId, setWidgetThreadId] = import_react54.useState(() => localStorage.getItem("sakai_widget_thread") ?? "");
-  const [logSekme, setLogSekme] = import_react54.useState("etkinlik");
-  import_react54.useEffect(() => {
+  const [kirliDosyalar, setKirliDosyalar] = import_react56.useState({});
+  const [chatSolAcik, setChatSolAcik] = import_react56.useState(false);
+  const [kokDizin, setKokDizin] = import_react56.useState(() => localStorage.getItem("sakai_klasor") ?? "");
+  const [widgetThreadId, setWidgetThreadId] = import_react56.useState(() => localStorage.getItem("sakai_widget_thread") ?? "");
+  const [logSekme, setLogSekme] = import_react56.useState("etkinlik");
+  import_react56.useEffect(() => {
     if (!modeller.length)
       return;
     if (model !== "auto" && !modeller.some((m) => m.ref === model)) {
@@ -71054,7 +71397,7 @@ function App() {
       localStorage.setItem("sakai_model", "auto");
     }
   }, [modeller, model, setModel]);
-  import_react54.useEffect(() => {
+  import_react56.useEffect(() => {
     document.title = APP_NAME;
     devYakala();
     wasmHazirla();
@@ -71063,7 +71406,7 @@ function App() {
         anahtarAyarla(k);
     }).catch(() => {});
   }, []);
-  const [isim, setIsim] = import_react54.useState(() => localStorage.getItem("sakai_isim") ?? "");
+  const [isim, setIsim] = import_react56.useState(() => localStorage.getItem("sakai_isim") ?? "");
   function isimAyarla(v) {
     setIsim(v);
     localStorage.setItem("sakai_isim", v);
@@ -71075,28 +71418,31 @@ function App() {
     else
       localStorage.removeItem("sakai_avatar");
   }
-  const [olaylar, setOlaylar] = import_react54.useState(() => {
+  const [olaylar, setOlaylar] = import_react56.useState(() => {
     const kayit = oku("sakai_olaylar", []);
     return Array.isArray(kayit) ? kayit.filter((x) => typeof x === "string").slice(0, 200) : [];
   });
-  const [bilgi, setBilgi] = import_react54.useState("");
-  const [secilenModel, setSecilenModel] = import_react54.useState("");
-  const [why, setWhy] = import_react54.useState(null);
-  const [shell, setShell] = import_react54.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
-  const [shells, setShells] = import_react54.useState([]);
-  const [arsiv, setArsiv] = import_react54.useState(false);
-  const [infoAcik, setInfoAcik] = import_react54.useState(false);
-  const [onay, setOnay] = import_react54.useState(null);
-  const [gezinti, setGezinti] = import_react54.useState(() => oku("sakai_gezinti", []));
-  const [paletAcik, setPaletAcik] = import_react54.useState(false);
-  const [ayarHedef, setAyarHedef] = import_react54.useState(null);
-  const [yenile, setYenile] = import_react54.useState(0);
-  const [avatar, setAvatar] = import_react54.useState(() => localStorage.getItem("sakai_avatar") ?? "");
-  const t = import_react54.useMemo(() => ceviri(dil), [dil]);
-  import_react54.useEffect(() => {
+  const [bilgi, setBilgi] = import_react56.useState("");
+  const [secilenModel, setSecilenModel] = import_react56.useState("");
+  const [why, setWhy] = import_react56.useState(null);
+  const [shell, setShell] = import_react56.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
+  const [shells, setShells] = import_react56.useState([]);
+  const [arsiv, setArsiv] = import_react56.useState(false);
+  const [infoAcik, setInfoAcik] = import_react56.useState(false);
+  const [onay, setOnay] = import_react56.useState(null);
+  const [gezinti, setGezinti] = import_react56.useState(() => oku("sakai_gezinti", []));
+  const [paletAcik, setPaletAcik] = import_react56.useState(false);
+  const [ayarHedef, setAyarHedef] = import_react56.useState(null);
+  const [yenile, setYenile] = import_react56.useState(0);
+  const [avatar, setAvatar] = import_react56.useState(() => localStorage.getItem("sakai_avatar") ?? "");
+  const [welcome, setWelcome] = import_react56.useState(() => !localStorage.getItem("sakai_welcome_done"));
+  const [anaSoru, setAnaSoru] = import_react56.useState("");
+  const [chatTaslak, setChatTaslak] = import_react56.useState("");
+  const t = import_react56.useMemo(() => ceviri(dil), [dil]);
+  import_react56.useEffect(() => {
     yazSekmeler(sekmeler, aktifId);
   }, [sekmeler, aktifId]);
-  import_react54.useEffect(() => {
+  import_react56.useEffect(() => {
     let iptal = false;
     winApi()?.term.shells().then((l) => {
       if (!iptal)
@@ -71106,7 +71452,7 @@ function App() {
       iptal = true;
     };
   }, []);
-  import_react54.useEffect(() => {
+  import_react56.useEffect(() => {
     if (!shells.length)
       return;
     if (!shells.some((s) => s.id === shell)) {
@@ -71115,7 +71461,7 @@ function App() {
       localStorage.setItem("sakai_shell", ilk);
     }
   }, [shells, shell]);
-  import_react54.useEffect(() => {
+  import_react56.useEffect(() => {
     yaz2("sakai_olaylar", olaylar);
   }, [olaylar]);
   function olay(yazi) {
@@ -71321,9 +71667,34 @@ function App() {
   function openDocs() {
     sekmeAc("docs");
   }
+  function welcomeBitir(modelsAc = false) {
+    localStorage.setItem("sakai_welcome_done", "1");
+    setWelcome(false);
+    const cur = tabsRef.current;
+    const mevcutHome = cur.sekmeler.find((x) => x.tur === "home");
+    const home = mevcutHome ?? { id: yeniSekmeId("home"), tur: "home" };
+    let liste = [home, ...cur.sekmeler.filter((x) => x.id !== home.id)];
+    let aktifId = home.id;
+    if (modelsAc) {
+      const mevcutModels = liste.find((x) => x.tur === "models");
+      const m = mevcutModels ?? { id: "models", tur: "models" };
+      if (!mevcutModels)
+        liste = [...liste, m];
+      aktifId = m.id;
+    }
+    yazTab({ sekmeler: liste, aktifId });
+  }
   function kurulumTekrar() {
     localStorage.removeItem("sakai_welcome_done");
-    window.location.reload();
+    setWelcome(true);
+  }
+  function chatTaslakla(metin) {
+    const m = metin.trim();
+    if (!m || !ai)
+      return;
+    openChat();
+    setChatTaslak(m);
+    window.setTimeout(() => setChatTaslak(""), 700);
   }
   function uygulamaSec(u) {
     if (u === "chat")
@@ -71434,7 +71805,7 @@ function App() {
   const T = useThreads(gateway, arsiv, olay);
   const threads = T.threads;
   const threadlerYukle = T.yukle;
-  import_react54.useEffect(() => {
+  import_react56.useEffect(() => {
     let iptal = false;
     async function dene() {
       const ok = await saglik(gateway);
@@ -71448,7 +71819,7 @@ function App() {
       clearInterval(z);
     };
   }, [gateway]);
-  import_react54.useEffect(() => {
+  import_react56.useEffect(() => {
     let iptal = false;
     async function yukle() {
       try {
@@ -71467,12 +71838,12 @@ function App() {
       iptal = true;
     };
   }, [gateway, yenile]);
-  import_react54.useEffect(() => {
+  import_react56.useEffect(() => {
     const root = localStorage.getItem("sakai_klasor");
     if (root)
       appsApi.workspace(gateway, root).catch(() => {});
   }, [gateway]);
-  import_react54.useEffect(() => {
+  import_react56.useEffect(() => {
     if (!ai)
       return;
     let iptal = false;
@@ -71577,7 +71948,7 @@ function App() {
   const etkinModel = model === "auto" || modeller.some((m) => m.ref === model) ? model : "auto";
   const ayar = { model: etkinModel, instructions: SAKAI_BILGI, isim };
   const aktifThread = threads.find((x) => x.id === widgetThreadId) ?? null;
-  const komutlar = import_react54.useMemo(() => {
+  const komutlar = import_react56.useMemo(() => {
     const liste = buildCommands({
       t,
       dil,
@@ -71649,158 +72020,158 @@ function App() {
   }
   function sekmeIkon(s) {
     if (s.tur === "home")
-      return /* @__PURE__ */ jsx_runtime39.jsx(HomeIcon, {
+      return /* @__PURE__ */ jsx_runtime40.jsx(HomeIcon, {
         size: "xs"
       });
     if (s.tur === "chat")
-      return /* @__PURE__ */ jsx_runtime39.jsx(MessageSquareIcon, {
+      return /* @__PURE__ */ jsx_runtime40.jsx(MessageSquareIcon, {
         size: "xs"
       });
     if (s.tur === "files")
-      return /* @__PURE__ */ jsx_runtime39.jsx(FolderIcon, {
+      return /* @__PURE__ */ jsx_runtime40.jsx(FolderIcon, {
         size: "xs"
       });
     if (s.tur === "editor")
-      return /* @__PURE__ */ jsx_runtime39.jsx(FileIcon, {
+      return /* @__PURE__ */ jsx_runtime40.jsx(FileIcon, {
         size: "xs"
       });
     if (s.tur === "terminal")
-      return /* @__PURE__ */ jsx_runtime39.jsx(TerminalIcon, {
+      return /* @__PURE__ */ jsx_runtime40.jsx(TerminalIcon, {
         size: "xs"
       });
     if (s.tur === "studio")
-      return /* @__PURE__ */ jsx_runtime39.jsx(PaletteIcon, {
+      return /* @__PURE__ */ jsx_runtime40.jsx(PaletteIcon, {
         size: "xs"
       });
     if (s.tur === "browser")
-      return /* @__PURE__ */ jsx_runtime39.jsx(GlobeIcon, {
+      return /* @__PURE__ */ jsx_runtime40.jsx(GlobeIcon, {
         size: "xs"
       });
     if (s.tur === "models")
-      return /* @__PURE__ */ jsx_runtime39.jsx(CpuIcon, {
+      return /* @__PURE__ */ jsx_runtime40.jsx(CpuIcon, {
         size: "xs"
       });
     if (s.tur === "api")
-      return /* @__PURE__ */ jsx_runtime39.jsx(KeyIcon, {
+      return /* @__PURE__ */ jsx_runtime40.jsx(KeyIcon, {
         size: "xs"
       });
     if (s.tur === "profile")
-      return /* @__PURE__ */ jsx_runtime39.jsx(UserIcon, {
+      return /* @__PURE__ */ jsx_runtime40.jsx(UserIcon, {
         size: "xs"
       });
     if (s.tur === "docs")
-      return /* @__PURE__ */ jsx_runtime39.jsx(BookOpenIcon, {
+      return /* @__PURE__ */ jsx_runtime40.jsx(BookOpenIcon, {
         size: "xs"
       });
     if (s.tur === "logs")
-      return /* @__PURE__ */ jsx_runtime39.jsx(HistoryIcon, {
+      return /* @__PURE__ */ jsx_runtime40.jsx(HistoryIcon, {
         size: "xs"
       });
-    return /* @__PURE__ */ jsx_runtime39.jsx(SettingsIcon, {
+    return /* @__PURE__ */ jsx_runtime40.jsx(SettingsIcon, {
       size: "xs"
     });
   }
   const ekleOgeleri = [
-    { tur: "chat", ad: t("tab.chat"), aciklama: t("home.hint.chat"), ikon: /* @__PURE__ */ jsx_runtime39.jsx(MessageSquareIcon, {
+    { tur: "chat", ad: t("tab.chat"), aciklama: t("home.hint.chat"), ikon: /* @__PURE__ */ jsx_runtime40.jsx(MessageSquareIcon, {
       size: "sm"
     }) },
-    { tur: "files", ad: t("tab.files"), aciklama: t("home.hint.files"), ikon: /* @__PURE__ */ jsx_runtime39.jsx(FolderIcon, {
+    { tur: "files", ad: t("tab.files"), aciklama: t("home.hint.files"), ikon: /* @__PURE__ */ jsx_runtime40.jsx(FolderIcon, {
       size: "sm"
     }) },
-    { tur: "terminal", ad: t("tab.terminal"), aciklama: t("home.hint.terminal"), ikon: /* @__PURE__ */ jsx_runtime39.jsx(TerminalIcon, {
+    { tur: "terminal", ad: t("tab.terminal"), aciklama: t("home.hint.terminal"), ikon: /* @__PURE__ */ jsx_runtime40.jsx(TerminalIcon, {
       size: "sm"
     }) },
-    { tur: "studio", ad: t("tab.studio"), aciklama: t("home.hint.studio"), ikon: /* @__PURE__ */ jsx_runtime39.jsx(PaletteIcon, {
+    { tur: "studio", ad: t("tab.studio"), aciklama: t("home.hint.studio"), ikon: /* @__PURE__ */ jsx_runtime40.jsx(PaletteIcon, {
       size: "sm"
     }) },
-    { tur: "browser", ad: t("tab.browser"), aciklama: t("home.hint.browser"), ikon: /* @__PURE__ */ jsx_runtime39.jsx(GlobeIcon, {
+    { tur: "browser", ad: t("tab.browser"), aciklama: t("home.hint.browser"), ikon: /* @__PURE__ */ jsx_runtime40.jsx(GlobeIcon, {
       size: "sm"
     }) },
-    { tur: "models", ad: t("tab.models"), aciklama: t("home.hint.models"), ikon: /* @__PURE__ */ jsx_runtime39.jsx(CpuIcon, {
+    { tur: "models", ad: t("tab.models"), aciklama: t("home.hint.models"), ikon: /* @__PURE__ */ jsx_runtime40.jsx(CpuIcon, {
       size: "sm"
     }) },
-    { tur: "docs", ad: t("tab.docs"), aciklama: t("home.hint.docs"), ikon: /* @__PURE__ */ jsx_runtime39.jsx(BookOpenIcon, {
+    { tur: "docs", ad: t("tab.docs"), aciklama: t("home.hint.docs"), ikon: /* @__PURE__ */ jsx_runtime40.jsx(BookOpenIcon, {
       size: "sm"
     }) },
-    { tur: "logs", ad: t("tab.logs"), aciklama: t("home.hint.logs"), ikon: /* @__PURE__ */ jsx_runtime39.jsx(HistoryIcon, {
+    { tur: "logs", ad: t("tab.logs"), aciklama: t("home.hint.logs"), ikon: /* @__PURE__ */ jsx_runtime40.jsx(HistoryIcon, {
       size: "sm"
     }) },
-    { tur: "settings", ad: t("tab.settings"), aciklama: t("home.hint.settings"), ikon: /* @__PURE__ */ jsx_runtime39.jsx(SettingsIcon, {
+    { tur: "settings", ad: t("tab.settings"), aciklama: t("home.hint.settings"), ikon: /* @__PURE__ */ jsx_runtime40.jsx(SettingsIcon, {
       size: "sm"
     }) }
   ];
   let ustBar = null;
   if (aktifSekme.tur === "chat") {
-    ustBar = /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime39.jsx(IconButton, {
+        /* @__PURE__ */ jsx_runtime40.jsx(IconButton, {
           label: t("tab.sessions"),
           size: "sm",
           variant: "ghost",
           "aria-pressed": chatSolAcik,
           className: `size-7 shrink-0 ${chatSolAcik ? "bg-surface-2 text-text" : ""}`,
           onClick: () => setChatSolAcik((v) => !v),
-          children: /* @__PURE__ */ jsx_runtime39.jsx(PanelLeftIcon, {
+          children: /* @__PURE__ */ jsx_runtime40.jsx(PanelLeftIcon, {
             size: "sm"
           })
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "h-4 w-px shrink-0 bg-border"
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "min-w-0 flex-1 truncate text-[12px] font-medium text-text",
           children: aktifThread?.title || t("cmd.newChat")
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx(IconButton, {
+        /* @__PURE__ */ jsx_runtime40.jsx(IconButton, {
           label: t("cmd.newChat"),
           size: "sm",
           variant: "ghost",
           className: "size-7 shrink-0",
           onClick: yeniSohbet,
-          children: /* @__PURE__ */ jsx_runtime39.jsx(PlusIcon, {
+          children: /* @__PURE__ */ jsx_runtime40.jsx(PlusIcon, {
             size: "sm"
           })
         })
       ]
     });
   } else if (aktifSekme.tur === "files") {
-    ustBar = /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime39.jsx(FolderIcon, {
+        /* @__PURE__ */ jsx_runtime40.jsx(FolderIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "min-w-0 flex-1 truncate font-mono text-[11px] text-muted",
           children: kokDizin || t("files.chooseHint")
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx(IconButton, {
+        /* @__PURE__ */ jsx_runtime40.jsx(IconButton, {
           label: t("files.choose"),
           size: "sm",
           variant: "ghost",
           className: "size-7 shrink-0",
           onClick: () => window.dispatchEvent(new Event("sakai:files-choose")),
-          children: /* @__PURE__ */ jsx_runtime39.jsx(FolderOpenIcon, {
+          children: /* @__PURE__ */ jsx_runtime40.jsx(FolderOpenIcon, {
             size: "sm"
           })
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx(IconButton, {
+        /* @__PURE__ */ jsx_runtime40.jsx(IconButton, {
           label: t("ide.refresh"),
           size: "sm",
           variant: "ghost",
           className: "size-7 shrink-0",
           onClick: () => window.dispatchEvent(new Event("sakai:files-refresh")),
-          children: /* @__PURE__ */ jsx_runtime39.jsx(RotateCwIcon, {
+          children: /* @__PURE__ */ jsx_runtime40.jsx(RotateCwIcon, {
             size: "sm"
           })
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx(IconButton, {
+        /* @__PURE__ */ jsx_runtime40.jsx(IconButton, {
           label: t("files.new"),
           size: "sm",
           variant: "ghost",
           className: "size-7 shrink-0",
           onClick: () => window.dispatchEvent(new Event("sakai:files-new")),
-          children: /* @__PURE__ */ jsx_runtime39.jsx(PlusIcon, {
+          children: /* @__PURE__ */ jsx_runtime40.jsx(PlusIcon, {
             size: "sm"
           })
         })
@@ -71809,27 +72180,27 @@ function App() {
   } else if (aktifSekme.tur === "editor") {
     const path = aktifSekme.path ?? "";
     const kirli = Boolean(kirliDosyalar[path]);
-    ustBar = /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime39.jsx(FileIcon, {
+        /* @__PURE__ */ jsx_runtime40.jsx(FileIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "min-w-0 flex-1 truncate font-mono text-[11px] text-muted",
           children: path
         }),
-        /* @__PURE__ */ jsx_runtime39.jsxs(Button, {
+        /* @__PURE__ */ jsx_runtime40.jsxs(Button, {
           variant: kirli ? "secondary" : "ghost",
           size: "sm",
           className: "h-7 shrink-0 gap-1.5 text-[11px]",
           disabled: !kirli,
           onClick: () => window.dispatchEvent(new CustomEvent("sakai:editor-save", { detail: path })),
           children: [
-            /* @__PURE__ */ jsx_runtime39.jsx(SaveIcon, {
+            /* @__PURE__ */ jsx_runtime40.jsx(SaveIcon, {
               size: "xs"
             }),
-            /* @__PURE__ */ jsx_runtime39.jsx("span", {
+            /* @__PURE__ */ jsx_runtime40.jsx("span", {
               children: t("action.save")
             })
           ]
@@ -71837,20 +72208,20 @@ function App() {
       ]
     });
   } else if (aktifSekme.tur === "terminal") {
-    ustBar = /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime39.jsx(TerminalIcon, {
+        /* @__PURE__ */ jsx_runtime40.jsx(TerminalIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "shrink-0 text-[12px] font-medium text-text",
           children: t("tab.terminal")
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "flex-1"
         }),
-        shells.length > 0 && /* @__PURE__ */ jsx_runtime39.jsx(Select, {
+        shells.length > 0 && /* @__PURE__ */ jsx_runtime40.jsx(Select, {
           boyut: "sm",
           value: shell,
           title: t("terminal.shell"),
@@ -71860,48 +72231,48 @@ function App() {
             localStorage.setItem("sakai_shell", e.target.value);
           },
           className: "h-7 w-auto px-2 text-[11px]",
-          children: shells.map((sh) => /* @__PURE__ */ jsx_runtime39.jsx("option", {
+          children: shells.map((sh) => /* @__PURE__ */ jsx_runtime40.jsx("option", {
             value: sh.id,
             children: sh.ad
           }, sh.id))
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx(IconButton, {
+        /* @__PURE__ */ jsx_runtime40.jsx(IconButton, {
           label: t("terminal.restart"),
           size: "sm",
           variant: "ghost",
           className: "size-7 shrink-0",
           onClick: () => window.dispatchEvent(new Event("sakai:terminal-restart")),
-          children: /* @__PURE__ */ jsx_runtime39.jsx(RotateCwIcon, {
+          children: /* @__PURE__ */ jsx_runtime40.jsx(RotateCwIcon, {
             size: "sm"
           })
         })
       ]
     });
   } else if (aktifSekme.tur === "studio") {
-    ustBar = /* @__PURE__ */ jsx_runtime39.jsx("div", {
+    ustBar = /* @__PURE__ */ jsx_runtime40.jsx("div", {
       id: "sakai-studio-ust",
       className: "flex min-w-0 flex-1 items-center"
     });
   } else if (aktifSekme.tur === "browser") {
-    ustBar = /* @__PURE__ */ jsx_runtime39.jsx("div", {
+    ustBar = /* @__PURE__ */ jsx_runtime40.jsx("div", {
       id: "sakai-browser-ust",
       className: "flex min-w-0 flex-1 items-center"
     });
   } else if (aktifSekme.tur === "logs") {
-    ustBar = /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "shrink-0 text-[12px] font-medium text-text",
           children: t("tab.logs")
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "font-mono text-[10.5px] tabular-nums text-faint",
           children: olaylar.length
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "flex-1"
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx(Segmented2, {
+        /* @__PURE__ */ jsx_runtime40.jsx(Segmented2, {
           size: "sm",
           value: logSekme,
           options: [
@@ -71910,16 +72281,16 @@ function App() {
           ],
           onChange: setLogSekme
         }),
-        logSekme === "etkinlik" && /* @__PURE__ */ jsx_runtime39.jsxs(Button, {
+        logSekme === "etkinlik" && /* @__PURE__ */ jsx_runtime40.jsxs(Button, {
           variant: "ghost",
           size: "sm",
           className: "h-7 shrink-0 gap-1.5 text-[11px] text-muted hover:text-text",
           onClick: () => setOlaylar([]),
           children: [
-            /* @__PURE__ */ jsx_runtime39.jsx(TrashIcon, {
+            /* @__PURE__ */ jsx_runtime40.jsx(TrashIcon, {
               size: "xs"
             }),
-            /* @__PURE__ */ jsx_runtime39.jsx("span", {
+            /* @__PURE__ */ jsx_runtime40.jsx("span", {
               children: t("action.clear")
             })
           ]
@@ -71927,104 +72298,104 @@ function App() {
       ]
     });
   } else if (aktifSekme.tur === "models") {
-    ustBar = /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime39.jsx(CpuIcon, {
+        /* @__PURE__ */ jsx_runtime40.jsx(CpuIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "shrink-0 text-[12px] font-medium text-text",
           children: t("tab.models")
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "shrink-0 font-mono text-[10.5px] tabular-nums text-faint",
           children: modeller.length
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "flex-1"
         })
       ]
     });
   } else if (aktifSekme.tur === "api") {
-    ustBar = /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime39.jsx(KeyIcon, {
+        /* @__PURE__ */ jsx_runtime40.jsx(KeyIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "shrink-0 text-[12px] font-medium text-text",
           children: t("tab.api")
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "flex-1"
         })
       ]
     });
   } else if (aktifSekme.tur === "profile") {
-    ustBar = /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime39.jsx(UserIcon, {
+        /* @__PURE__ */ jsx_runtime40.jsx(UserIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "shrink-0 text-[12px] font-medium text-text",
           children: t("tab.profile")
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "flex-1"
         })
       ]
     });
   } else if (aktifSekme.tur === "docs") {
-    ustBar = /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime39.jsx(BookOpenIcon, {
+        /* @__PURE__ */ jsx_runtime40.jsx(BookOpenIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "shrink-0 text-[12px] font-medium text-text",
           children: t("tab.docs")
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "flex-1"
         })
       ]
     });
   } else if (aktifSekme.tur === "settings") {
-    ustBar = /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+    ustBar = /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
       children: [
-        /* @__PURE__ */ jsx_runtime39.jsx(SettingsIcon, {
+        /* @__PURE__ */ jsx_runtime40.jsx(SettingsIcon, {
           size: "xs",
           className: "shrink-0 text-faint"
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "shrink-0 text-[12px] font-medium text-text",
           children: t("tab.settings")
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "flex-1"
         })
       ]
     });
   } else {
-    ustBar = /* @__PURE__ */ jsx_runtime39.jsxs("button", {
+    ustBar = /* @__PURE__ */ jsx_runtime40.jsxs("button", {
       type: "button",
       onClick: () => setPaletAcik(true),
       className: "mx-auto flex h-8 w-full max-w-[640px] items-center gap-2.5 rounded-lg border border-border bg-bg-2 px-3 text-[12px] text-faint transition-colors hover:border-border-strong hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
       children: [
-        /* @__PURE__ */ jsx_runtime39.jsx(SearchIcon, {
+        /* @__PURE__ */ jsx_runtime40.jsx(SearchIcon, {
           size: "sm",
           className: "shrink-0"
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "min-w-0 flex-1 truncate text-left",
           children: t("home.search")
         }),
-        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+        /* @__PURE__ */ jsx_runtime40.jsx("span", {
           className: "shrink-0 rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-faint",
           children: "Ctrl K"
         })
@@ -72036,85 +72407,94 @@ function App() {
     ["appearance", "theme.title"],
     ["advanced", "settings.advanced"]
   ];
-  const icerik = /* @__PURE__ */ jsx_runtime39.jsx(jsx_runtime39.Fragment, {
+  const icerik = /* @__PURE__ */ jsx_runtime40.jsx(jsx_runtime40.Fragment, {
     children: sekmeler.map((s) => {
       const gorunur = s.id === aktifId;
       const sinif = `min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${gorunur ? "flex" : "hidden"}`;
       if (s.tur === "home") {
-        const ana = ekleOgeleri[0];
-        const digerleri = ekleOgeleri.slice(1);
-        const anaSinif = "flex items-center gap-3 rounded-xl border border-border bg-surface p-3 text-left transition-colors hover:border-border-strong hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
-        return /* @__PURE__ */ jsx_runtime39.jsx("div", {
+        const saat = new Date().getHours();
+        const anahtar = saat < 5 ? "night" : saat < 12 ? "morning" : saat < 18 ? "afternoon" : saat < 23 ? "evening" : "night";
+        const selam = `${t(`home.${anahtar}`)}${isim ? `, ${isim}` : ""}`;
+        const hizli = ekleOgeleri.filter((o) => o.tur !== "logs");
+        const gonder = () => {
+          const m = anaSoru.trim();
+          if (!m)
+            return;
+          setAnaSoru("");
+          chatTaslakla(m);
+        };
+        return /* @__PURE__ */ jsx_runtime40.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime39.jsx("div", {
-            className: "flex min-h-0 flex-1 overflow-y-auto",
-            children: /* @__PURE__ */ jsx_runtime39.jsxs("div", {
-              className: "m-auto flex w-full max-w-[640px] flex-col gap-6 px-6 py-10",
+          children: /* @__PURE__ */ jsx_runtime40.jsx("div", {
+            className: "min-h-0 min-w-0 flex-1 overflow-y-auto",
+            children: /* @__PURE__ */ jsx_runtime40.jsxs("div", {
+              className: "mx-auto flex min-h-full w-full max-w-[1240px] items-stretch gap-10 px-8 py-9",
               children: [
-                /* @__PURE__ */ jsx_runtime39.jsx("div", {
-                  className: "flex justify-center pb-1",
-                  children: /* @__PURE__ */ jsx_runtime39.jsx("span", {
-                    className: "text-text",
-                    children: /* @__PURE__ */ jsx_runtime39.jsx(LogoMark, {
-                      size: 64
-                    })
-                  })
-                }),
-                /* @__PURE__ */ jsx_runtime39.jsxs("section", {
-                  className: "flex flex-col gap-2",
+                /* @__PURE__ */ jsx_runtime40.jsxs("aside", {
+                  className: "hidden w-[214px] shrink-0 flex-col gap-7 lg:flex",
                   children: [
-                    /* @__PURE__ */ jsx_runtime39.jsx("h2", {
-                      className: "text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
-                      children: t("home.apps")
-                    }),
-                    /* @__PURE__ */ jsx_runtime39.jsxs("div", {
-                      className: "grid grid-cols-1 gap-2 sm:grid-cols-2",
+                    /* @__PURE__ */ jsx_runtime40.jsxs("div", {
+                      className: "flex items-center gap-2.5",
                       children: [
-                        /* @__PURE__ */ jsx_runtime39.jsxs("button", {
-                          type: "button",
-                          onClick: () => sekmeAc(ana.tur),
-                          className: `sm:col-span-2 ${anaSinif}`,
+                        /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                          className: "grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-surface text-text",
+                          children: /* @__PURE__ */ jsx_runtime40.jsx(LogoMark, {
+                            size: 26
+                          })
+                        }),
+                        /* @__PURE__ */ jsx_runtime40.jsxs("div", {
+                          className: "flex min-w-0 flex-col",
                           children: [
-                            /* @__PURE__ */ jsx_runtime39.jsx("span", {
-                              className: "grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-bg-2 text-muted",
-                              children: ana.ikon
+                            /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                              className: "text-[12px] font-semibold tracking-tight text-text",
+                              children: APP_NAME
                             }),
-                            /* @__PURE__ */ jsx_runtime39.jsxs("span", {
-                              className: "min-w-0 flex-1",
-                              children: [
-                                /* @__PURE__ */ jsx_runtime39.jsx("span", {
-                                  className: "block text-[12.5px] font-medium text-text",
-                                  children: ana.ad
-                                }),
-                                /* @__PURE__ */ jsx_runtime39.jsx("span", {
-                                  className: "mt-0.5 block truncate text-[10.5px] text-faint",
-                                  children: ana.aciklama
-                                })
-                              ]
+                            /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                              className: "truncate text-[10px] text-faint",
+                              children: t("home.sub")
                             })
                           ]
+                        })
+                      ]
+                    }),
+                    /* @__PURE__ */ jsx_runtime40.jsxs("div", {
+                      className: "flex flex-col gap-1",
+                      children: [
+                        /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                          className: "text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
+                          children: t("home.status")
                         }),
-                        digerleri.map((o) => /* @__PURE__ */ jsx_runtime39.jsxs("button", {
+                        /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                          className: "font-mono text-[11px] text-muted",
+                          children: acik ? t("status.connected") : t("status.offline")
+                        }),
+                        /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                          className: "truncate font-mono text-[10.5px] text-faint",
+                          title: model,
+                          children: model
+                        })
+                      ]
+                    }),
+                    /* @__PURE__ */ jsx_runtime40.jsxs("nav", {
+                      className: "flex flex-col gap-0.5",
+                      children: [
+                        /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                          className: "mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
+                          children: t("home.apps")
+                        }),
+                        hizli.map((o) => /* @__PURE__ */ jsx_runtime40.jsxs("button", {
                           type: "button",
                           onClick: () => sekmeAc(o.tur),
-                          className: anaSinif,
+                          title: o.aciklama,
+                          className: "flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-text",
                           children: [
-                            /* @__PURE__ */ jsx_runtime39.jsx("span", {
-                              className: "grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-bg-2 text-muted",
+                            /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                              className: "shrink-0 text-faint",
                               children: o.ikon
                             }),
-                            /* @__PURE__ */ jsx_runtime39.jsxs("span", {
-                              className: "min-w-0 flex-1",
-                              children: [
-                                /* @__PURE__ */ jsx_runtime39.jsx("span", {
-                                  className: "block truncate text-[12px] text-text",
-                                  children: o.ad
-                                }),
-                                /* @__PURE__ */ jsx_runtime39.jsx("span", {
-                                  className: "mt-0.5 block truncate text-[10.5px] text-faint",
-                                  children: o.aciklama
-                                })
-                              ]
+                            /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                              className: "truncate",
+                              children: o.ad
                             })
                           ]
                         }, o.tur))
@@ -72122,55 +72502,143 @@ function App() {
                     })
                   ]
                 }),
-                ai && threads.length > 0 && /* @__PURE__ */ jsx_runtime39.jsxs("section", {
-                  className: "flex flex-col gap-2",
+                /* @__PURE__ */ jsx_runtime40.jsxs("main", {
+                  className: "flex min-h-[420px] min-w-0 flex-1 flex-col items-center justify-center gap-6",
                   children: [
-                    /* @__PURE__ */ jsx_runtime39.jsxs("div", {
-                      className: "flex items-center justify-between gap-2",
+                    /* @__PURE__ */ jsx_runtime40.jsxs("div", {
+                      className: "flex flex-col items-center gap-2.5 text-center",
                       children: [
-                        /* @__PURE__ */ jsx_runtime39.jsx("h2", {
-                          className: "text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
-                          children: t("customize.recent")
+                        /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                          className: "text-text",
+                          children: /* @__PURE__ */ jsx_runtime40.jsx(LogoMark, {
+                            size: 56
+                          })
                         }),
-                        /* @__PURE__ */ jsx_runtime39.jsx("button", {
-                          type: "button",
-                          onClick: () => {
-                            openChat();
-                            setChatSolAcik(true);
-                          },
-                          className: "text-[10.5px] text-faint transition-colors hover:text-text",
-                          children: t("tab.sessions")
+                        /* @__PURE__ */ jsx_runtime40.jsx("h1", {
+                          className: "text-[20px] font-semibold tracking-tight text-text",
+                          children: selam
                         })
                       ]
                     }),
-                    /* @__PURE__ */ jsx_runtime39.jsx("div", {
-                      className: "overflow-hidden rounded-xl border border-border bg-surface",
-                      children: threads.slice(0, 4).map((th) => /* @__PURE__ */ jsx_runtime39.jsxs("button", {
-                        type: "button",
-                        onClick: () => sohbetAc(th.id),
-                        className: "flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-surface-2",
-                        children: [
-                          /* @__PURE__ */ jsx_runtime39.jsx(MessageSquareIcon, {
-                            size: "sm",
-                            className: "shrink-0 text-faint"
-                          }),
-                          /* @__PURE__ */ jsx_runtime39.jsx("span", {
-                            className: "min-w-0 flex-1 truncate text-[12px] text-muted",
-                            children: th.title || t("session.untitled")
-                          }),
-                          /* @__PURE__ */ jsx_runtime39.jsxs("span", {
-                            className: "shrink-0 font-mono text-[10px] text-faint",
-                            children: [
-                              th.count,
-                              " ",
-                              t("status.messages"),
-                              " ·",
-                              " ",
-                              new Date(th.updatedAt).toLocaleDateString(dil === "tr" ? "tr-TR" : "en-US")
-                            ]
-                          })
-                        ]
-                      }, th.id))
+                    /* @__PURE__ */ jsx_runtime40.jsxs("form", {
+                      className: "flex w-full max-w-[480px] flex-col gap-2",
+                      onSubmit: (e) => {
+                        e.preventDefault();
+                        gonder();
+                      },
+                      children: [
+                        /* @__PURE__ */ jsx_runtime40.jsxs("div", {
+                          className: "flex h-11 items-center gap-2 rounded-xl border border-border bg-surface pl-3.5 pr-2 transition-colors focus-within:border-border-strong",
+                          children: [
+                            /* @__PURE__ */ jsx_runtime40.jsx(Input, {
+                              value: anaSoru,
+                              onChange: (e) => setAnaSoru(e.target.value),
+                              placeholder: t("home.prompt"),
+                              "aria-label": t("home.prompt"),
+                              className: "h-9 border-0 bg-transparent px-0 text-sm focus:border-transparent"
+                            }),
+                            /* @__PURE__ */ jsx_runtime40.jsx(IconButton, {
+                              type: "submit",
+                              variant: "primary",
+                              size: "sm",
+                              label: t("home.start"),
+                              disabled: !ai || !anaSoru.trim(),
+                              className: "size-7 shrink-0 rounded-lg",
+                              children: /* @__PURE__ */ jsx_runtime40.jsx(ArrowUpIcon, {
+                                size: "xs"
+                              })
+                            })
+                          ]
+                        }),
+                        /* @__PURE__ */ jsx_runtime40.jsx("div", {
+                          className: "flex flex-wrap items-center justify-center gap-1",
+                          children: [1, 2, 3].map((i) => /* @__PURE__ */ jsx_runtime40.jsx("button", {
+                            type: "button",
+                            onClick: () => chatTaslakla(t(`scenario.${i}.prompt`)),
+                            className: "rounded-md px-2 py-1 text-[10.5px] text-faint transition-colors hover:bg-surface-2 hover:text-muted",
+                            children: t(`scenario.${i}.ad`)
+                          }, i))
+                        })
+                      ]
+                    })
+                  ]
+                }),
+                /* @__PURE__ */ jsx_runtime40.jsxs("aside", {
+                  className: "hidden w-[248px] shrink-0 flex-col gap-6 lg:flex",
+                  children: [
+                    ai && /* @__PURE__ */ jsx_runtime40.jsxs("section", {
+                      className: "flex flex-col gap-2",
+                      children: [
+                        /* @__PURE__ */ jsx_runtime40.jsxs("div", {
+                          className: "flex items-center justify-between gap-2",
+                          children: [
+                            /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                              className: "text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
+                              children: t("home.recent")
+                            }),
+                            /* @__PURE__ */ jsx_runtime40.jsx("button", {
+                              type: "button",
+                              onClick: () => {
+                                openChat();
+                                setChatSolAcik(true);
+                              },
+                              className: "text-[10.5px] text-faint transition-colors hover:text-text",
+                              children: t("tab.sessions")
+                            })
+                          ]
+                        }),
+                        /* @__PURE__ */ jsx_runtime40.jsxs("div", {
+                          className: "overflow-hidden rounded-xl border border-border bg-surface",
+                          children: [
+                            threads.length === 0 && /* @__PURE__ */ jsx_runtime40.jsx("p", {
+                              className: "px-3 py-3 text-[11px] text-faint",
+                              children: t("session.empty")
+                            }),
+                            threads.slice(0, 6).map((th) => /* @__PURE__ */ jsx_runtime40.jsxs("button", {
+                              type: "button",
+                              onClick: () => sohbetAc(th.id),
+                              className: "flex w-full items-center gap-2 border-b border-border px-3 py-2 text-left transition-colors last:border-b-0 hover:bg-surface-2",
+                              children: [
+                                /* @__PURE__ */ jsx_runtime40.jsx(MessageSquareIcon, {
+                                  size: "xs",
+                                  className: "shrink-0 text-faint"
+                                }),
+                                /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                                  className: "min-w-0 flex-1 truncate text-[11.5px] text-muted",
+                                  children: th.title || t("session.untitled")
+                                }),
+                                /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                                  className: "shrink-0 font-mono text-[9.5px] text-faint",
+                                  children: th.count
+                                })
+                              ]
+                            }, th.id))
+                          ]
+                        })
+                      ]
+                    }),
+                    /* @__PURE__ */ jsx_runtime40.jsxs("section", {
+                      className: "flex flex-col gap-2",
+                      children: [
+                        /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                          className: "text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
+                          children: t("home.workspace")
+                        }),
+                        /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                          className: "truncate rounded-lg border border-border bg-surface px-2.5 py-2 font-mono text-[10.5px] text-muted",
+                          title: kokDizin,
+                          children: kokDizin || t("files.none")
+                        }),
+                        /* @__PURE__ */ jsx_runtime40.jsxs("button", {
+                          type: "button",
+                          onClick: () => openFiles(),
+                          className: "text-left text-[11px] text-muted transition-colors hover:text-text",
+                          children: [
+                            t("home.openIde"),
+                            " →"
+                          ]
+                        })
+                      ]
                     })
                   ]
                 })
@@ -72180,14 +72648,14 @@ function App() {
         }, s.id);
       }
       if (s.tur === "chat") {
-        return /* @__PURE__ */ jsx_runtime39.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime40.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime39.jsxs("div", {
+          children: /* @__PURE__ */ jsx_runtime40.jsxs("div", {
             className: "flex min-h-0 min-w-0 flex-1",
             children: [
-              chatSolAcik && /* @__PURE__ */ jsx_runtime39.jsx("aside", {
+              chatSolAcik && /* @__PURE__ */ jsx_runtime40.jsx("aside", {
                 className: "flex w-[248px] shrink-0 flex-col overflow-hidden border-r border-border bg-surface",
-                children: /* @__PURE__ */ jsx_runtime39.jsx(SessionsPanel, {
+                children: /* @__PURE__ */ jsx_runtime40.jsx(SessionsPanel, {
                   threads,
                   arsiv,
                   aktifId: widgetThreadId,
@@ -72199,11 +72667,12 @@ function App() {
                   t
                 })
               }),
-              /* @__PURE__ */ jsx_runtime39.jsx("div", {
+              /* @__PURE__ */ jsx_runtime40.jsx("div", {
                 className: "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
-                children: /* @__PURE__ */ jsx_runtime39.jsx(ChatPane, {
+                children: /* @__PURE__ */ jsx_runtime40.jsx(ChatPane, {
                   gateway,
                   threadId: widgetThreadId,
+                  taslak: chatTaslak,
                   ayar,
                   t,
                   onThread: (id) => {
@@ -72229,9 +72698,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "files") {
-        return /* @__PURE__ */ jsx_runtime39.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime40.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime39.jsx(FilesTab, {
+          children: /* @__PURE__ */ jsx_runtime40.jsx(FilesTab, {
             gateway,
             t,
             onOpenFile: openEditor,
@@ -72242,9 +72711,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "editor") {
-        return /* @__PURE__ */ jsx_runtime39.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime40.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime39.jsx(EditorTab, {
+          children: /* @__PURE__ */ jsx_runtime40.jsx(EditorTab, {
             t,
             path: s.path ?? "",
             aktif: gorunur,
@@ -72262,9 +72731,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "terminal") {
-        return /* @__PURE__ */ jsx_runtime39.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime40.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime39.jsx(TerminalTab, {
+          children: /* @__PURE__ */ jsx_runtime40.jsx(TerminalTab, {
             t,
             shell,
             aktif: gorunur
@@ -72272,9 +72741,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "studio") {
-        return /* @__PURE__ */ jsx_runtime39.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime40.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime39.jsx(StudioView, {
+          children: /* @__PURE__ */ jsx_runtime40.jsx(StudioView, {
             gateway,
             t,
             aktif: gorunur,
@@ -72283,9 +72752,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "browser") {
-        return /* @__PURE__ */ jsx_runtime39.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime40.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime39.jsx(BrowserView, {
+          children: /* @__PURE__ */ jsx_runtime40.jsx(BrowserView, {
             url: s.url ?? "",
             aktif: gorunur,
             onUrl: (u, ad) => {
@@ -72298,9 +72767,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "logs") {
-        return /* @__PURE__ */ jsx_runtime39.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime40.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime39.jsx(LogsView, {
+          children: /* @__PURE__ */ jsx_runtime40.jsx(LogsView, {
             olaylar,
             bilgi,
             why,
@@ -72313,9 +72782,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "models") {
-        return /* @__PURE__ */ jsx_runtime39.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime40.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime39.jsx(ModelsTab, {
+          children: /* @__PURE__ */ jsx_runtime40.jsx(ModelsTab, {
             gateway,
             modeller,
             model,
@@ -72326,9 +72795,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "api") {
-        return /* @__PURE__ */ jsx_runtime39.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime40.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime39.jsx(ApiTab, {
+          children: /* @__PURE__ */ jsx_runtime40.jsx(ApiTab, {
             gateway,
             acik,
             t
@@ -72336,9 +72805,9 @@ function App() {
         }, s.id);
       }
       if (s.tur === "profile") {
-        return /* @__PURE__ */ jsx_runtime39.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime40.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime39.jsx(ProfileTab, {
+          children: /* @__PURE__ */ jsx_runtime40.jsx(ProfileTab, {
             name: isim,
             onName: isimAyarla,
             avatar,
@@ -72354,29 +72823,29 @@ function App() {
         }, s.id);
       }
       if (s.tur === "docs") {
-        return /* @__PURE__ */ jsx_runtime39.jsx("div", {
+        return /* @__PURE__ */ jsx_runtime40.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime39.jsx(DocsTab, {
+          children: /* @__PURE__ */ jsx_runtime40.jsx(DocsTab, {
             dil,
             aktif: gorunur
           })
         }, s.id);
       }
-      return /* @__PURE__ */ jsx_runtime39.jsx("div", {
+      return /* @__PURE__ */ jsx_runtime40.jsx("div", {
         className: sinif,
-        children: /* @__PURE__ */ jsx_runtime39.jsxs("div", {
+        children: /* @__PURE__ */ jsx_runtime40.jsxs("div", {
           className: "flex min-h-0 min-w-0 flex-1 overflow-hidden",
           children: [
-            /* @__PURE__ */ jsx_runtime39.jsx("aside", {
+            /* @__PURE__ */ jsx_runtime40.jsx("aside", {
               className: "flex w-[200px] shrink-0 flex-col overflow-y-auto border-r border-border bg-surface",
               children: bolumler.map(([bolum, anahtar]) => {
                 const secili = ayarHedef?.bolum === bolum;
-                return /* @__PURE__ */ jsx_runtime39.jsxs("button", {
+                return /* @__PURE__ */ jsx_runtime40.jsxs("button", {
                   type: "button",
                   onClick: () => setAyarHedef({ bolum, n: Date.now() }),
                   className: `relative border-b border-border px-3 py-2.5 text-left text-[12px] transition-colors last:border-b-0 ${secili ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"}`,
                   children: [
-                    secili && /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                    secili && /* @__PURE__ */ jsx_runtime40.jsx("span", {
                       className: "absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-accent"
                     }),
                     t(anahtar)
@@ -72384,9 +72853,9 @@ function App() {
                 }, bolum);
               })
             }),
-            /* @__PURE__ */ jsx_runtime39.jsx("div", {
+            /* @__PURE__ */ jsx_runtime40.jsx("div", {
               className: "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
-              children: /* @__PURE__ */ jsx_runtime39.jsx(SettingsView, {
+              children: /* @__PURE__ */ jsx_runtime40.jsx(SettingsView, {
                 gateway,
                 onGateway: kaydetAdres,
                 lang: dil,
@@ -72403,7 +72872,7 @@ function App() {
                 hedef: ayarHedef?.bolum ?? null,
                 hedefAnahtar: ayarHedef?.n ?? 0,
                 onReplayWelcome: kurulumTekrar,
-                themes: /* @__PURE__ */ jsx_runtime39.jsx(ThemesView, {
+                themes: /* @__PURE__ */ jsx_runtime40.jsx(ThemesView, {
                   temalar,
                   aktifId: aktifTema.id,
                   duzenle: true,
@@ -72425,9 +72894,23 @@ function App() {
       }, s.id);
     })
   });
-  return /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+  if (welcome) {
+    return /* @__PURE__ */ jsx_runtime40.jsx(WelcomeScreen, {
+      dil,
+      onDil: dilSec,
+      isim,
+      onIsim: isimAyarla,
+      temalar,
+      aktifTemaId: aktifTema.id,
+      onTema: temaSec,
+      onOpenModels: () => welcomeBitir(true),
+      onDone: () => welcomeBitir(false),
+      t
+    });
+  }
+  return /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
     children: [
-      /* @__PURE__ */ jsx_runtime39.jsx(TabWorkbench, {
+      /* @__PURE__ */ jsx_runtime40.jsx(TabWorkbench, {
         t,
         sekmeler,
         aktifId,
@@ -72443,19 +72926,19 @@ function App() {
         ustBar,
         icerik
       }),
-      /* @__PURE__ */ jsx_runtime39.jsx(InfoDialog, {
+      /* @__PURE__ */ jsx_runtime40.jsx(InfoDialog, {
         open: infoAcik,
         onClose: () => setInfoAcik(false),
         gateway,
         version: SURUM,
         t
       }),
-      /* @__PURE__ */ jsx_runtime39.jsx(ConfirmDialog, {
+      /* @__PURE__ */ jsx_runtime40.jsx(ConfirmDialog, {
         onay,
         onClose: () => setOnay(null),
         t
       }),
-      /* @__PURE__ */ jsx_runtime39.jsx(Palette2, {
+      /* @__PURE__ */ jsx_runtime40.jsx(Palette2, {
         open: paletAcik,
         onClose: () => setPaletAcik(false),
         commands: komutlar,
@@ -72469,7 +72952,7 @@ if (kok) {
   const baslangic = [...HAZIR_TEMALAR, ...temalariOku(oku("sakai_temalar", []))];
   const secili = localStorage.getItem("sakai_tema") ?? "graphite";
   temaUygula(baslangic.find((x) => x.id === secili) ?? HAZIR_TEMALAR[0]);
-  import_client.createRoot(kok).render(winApi() ? /* @__PURE__ */ jsx_runtime39.jsx(App, {}) : /* @__PURE__ */ jsx_runtime39.jsx(MasaustuEkrani, {}));
+  import_client.createRoot(kok).render(winApi() ? /* @__PURE__ */ jsx_runtime40.jsx(App, {}) : /* @__PURE__ */ jsx_runtime40.jsx(MasaustuEkrani, {}));
 }
 export {
   App

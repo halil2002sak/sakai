@@ -15,6 +15,7 @@ import {
 } from "./api";
 import { ceviri, type Dil } from "./i18n";
 import {
+  ArrowUpIcon,
   BookOpenIcon,
   Button,
   CpuIcon,
@@ -25,6 +26,7 @@ import {
   HistoryIcon,
   HomeIcon,
   IconButton,
+  Input,
   KeyIcon,
   MessageSquareIcon,
   PaletteIcon,
@@ -72,6 +74,7 @@ import { ModelsTab } from "./tabs/ModelsTab";
 import { ApiTab } from "./tabs/ApiTab";
 import { ProfileTab } from "./tabs/ProfileTab";
 import { DocsTab } from "./tabs/DocsTab";
+import { WelcomeScreen } from "./welcome";
 import type { Panel, PanelKind } from "./canvas-state";
 
 const SURUM = "v1.0";
@@ -157,6 +160,9 @@ export function App() {
   const [ayarHedef, setAyarHedef] = useState<{ bolum: AyarBolum; n: number } | null>(null);
   const [yenile, setYenile] = useState(0);
   const [avatar, setAvatar] = useState(() => localStorage.getItem("sakai_avatar") ?? "");
+  const [welcome, setWelcome] = useState(() => !localStorage.getItem("sakai_welcome_done"));
+  const [anaSoru, setAnaSoru] = useState("");
+  const [chatTaslak, setChatTaslak] = useState("");
 
   const t = useMemo(() => ceviri(dil), [dil]);
 
@@ -405,9 +411,34 @@ export function App() {
     sekmeAc("docs");
   }
 
+  function welcomeBitir(modelsAc = false) {
+    localStorage.setItem("sakai_welcome_done", "1");
+    setWelcome(false);
+    const cur = tabsRef.current;
+    const mevcutHome = cur.sekmeler.find((x) => x.tur === "home");
+    const home: Sekme = mevcutHome ?? { id: yeniSekmeId("home"), tur: "home" };
+    let liste = [home, ...cur.sekmeler.filter((x) => x.id !== home.id)];
+    let aktifId = home.id;
+    if (modelsAc) {
+      const mevcutModels = liste.find((x) => x.tur === "models");
+      const m: Sekme = mevcutModels ?? { id: "models", tur: "models" };
+      if (!mevcutModels) liste = [...liste, m];
+      aktifId = m.id;
+    }
+    yazTab({ sekmeler: liste, aktifId });
+  }
+
   function kurulumTekrar() {
     localStorage.removeItem("sakai_welcome_done");
-    window.location.reload();
+    setWelcome(true);
+  }
+
+  function chatTaslakla(metin: string) {
+    const m = metin.trim();
+    if (!m || !ai) return;
+    openChat();
+    setChatTaslak(m);
+    window.setTimeout(() => setChatTaslak(""), 700);
   }
 
   function uygulamaSec(u: "chat" | "ide" | "studio" | "browser" | "logs" | "settings") {
@@ -975,95 +1006,167 @@ export function App() {
         const gorunur = s.id === aktifId;
         const sinif = `min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${gorunur ? "flex" : "hidden"}`;
         if (s.tur === "home") {
-          const ana = ekleOgeleri[0]!;
-          const digerleri = ekleOgeleri.slice(1);
-          const anaSinif =
-            "flex items-center gap-3 rounded-xl border border-border bg-surface p-3 text-left transition-colors hover:border-border-strong hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+          const saat = new Date().getHours();
+          const anahtar =
+            saat < 5 ? "night" : saat < 12 ? "morning" : saat < 18 ? "afternoon" : saat < 23 ? "evening" : "night";
+          const selam = `${t(`home.${anahtar}`)}${isim ? `, ${isim}` : ""}`;
+          const hizli = ekleOgeleri.filter((o) => o.tur !== "logs");
+          const gonder = () => {
+            const m = anaSoru.trim();
+            if (!m) return;
+            setAnaSoru("");
+            chatTaslakla(m);
+          };
           return (
             <div key={s.id} className={sinif}>
-              <div className="flex min-h-0 flex-1 overflow-y-auto">
-                <div className="m-auto flex w-full max-w-[640px] flex-col gap-6 px-6 py-10">
-                  <div className="flex justify-center pb-1">
-                    <span className="text-text">
-                      <LogoMark size={64} />
-                    </span>
-                  </div>
-
-                  <section className="flex flex-col gap-2">
-                    <h2 className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
-                      {t("home.apps")}
-                    </h2>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <button
-                        type="button"
-                        onClick={() => sekmeAc(ana.tur)}
-                        className={`sm:col-span-2 ${anaSinif}`}
-                      >
-                        <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-bg-2 text-muted">
-                          {ana.ikon}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[12.5px] font-medium text-text">{ana.ad}</span>
-                          <span className="mt-0.5 block truncate text-[10.5px] text-faint">{ana.aciklama}</span>
-                        </span>
-                      </button>
-                      {digerleri.map((o) => (
+              <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+                <div className="mx-auto flex min-h-full w-full max-w-[1240px] items-stretch gap-10 px-8 py-9">
+                  <aside className="hidden w-[214px] shrink-0 flex-col gap-7 lg:flex">
+                    <div className="flex items-center gap-2.5">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-surface text-text">
+                        <LogoMark size={26} />
+                      </span>
+                      <div className="flex min-w-0 flex-col">
+                        <span className="text-[12px] font-semibold tracking-tight text-text">{APP_NAME}</span>
+                        <span className="truncate text-[10px] text-faint">{t("home.sub")}</span>
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
+                        {t("home.status")}
+                      </span>
+                      <span className="font-mono text-[11px] text-muted">
+                        {acik ? t("status.connected") : t("status.offline")}
+                      </span>
+                      <span className="truncate font-mono text-[10.5px] text-faint" title={model}>
+                        {model}
+                      </span>
+                    </div>
+                    <nav className="flex flex-col gap-0.5">
+                      <span className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
+                        {t("home.apps")}
+                      </span>
+                      {hizli.map((o) => (
                         <button
                           key={o.tur}
                           type="button"
                           onClick={() => sekmeAc(o.tur)}
-                          className={anaSinif}
+                          title={o.aciklama}
+                          className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-text"
                         >
-                          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-bg-2 text-muted">
-                            {o.ikon}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[12px] text-text">{o.ad}</span>
-                            <span className="mt-0.5 block truncate text-[10.5px] text-faint">{o.aciklama}</span>
-                          </span>
+                          <span className="shrink-0 text-faint">{o.ikon}</span>
+                          <span className="truncate">{o.ad}</span>
                         </button>
                       ))}
-                    </div>
-                  </section>
+                    </nav>
+                  </aside>
 
-                  {ai && threads.length > 0 && (
-                    <section className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <h2 className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
-                          {t("customize.recent")}
-                        </h2>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            openChat();
-                            setChatSolAcik(true);
-                          }}
-                          className="text-[10.5px] text-faint transition-colors hover:text-text"
+                  <main className="flex min-h-[420px] min-w-0 flex-1 flex-col items-center justify-center gap-6">
+                    <div className="flex flex-col items-center gap-2.5 text-center">
+                      <span className="text-text">
+                        <LogoMark size={56} />
+                      </span>
+                      <h1 className="text-[20px] font-semibold tracking-tight text-text">{selam}</h1>
+                    </div>
+                    <form
+                      className="flex w-full max-w-[480px] flex-col gap-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        gonder();
+                      }}
+                    >
+                      <div className="flex h-11 items-center gap-2 rounded-xl border border-border bg-surface pl-3.5 pr-2 transition-colors focus-within:border-border-strong">
+                        <Input
+                          value={anaSoru}
+                          onChange={(e) => setAnaSoru(e.target.value)}
+                          placeholder={t("home.prompt")}
+                          aria-label={t("home.prompt")}
+                          className="h-9 border-0 bg-transparent px-0 text-sm focus:border-transparent"
+                        />
+                        <IconButton
+                          type="submit"
+                          variant="primary"
+                          size="sm"
+                          label={t("home.start")}
+                          disabled={!ai || !anaSoru.trim()}
+                          className="size-7 shrink-0 rounded-lg"
                         >
-                          {t("tab.sessions")}
-                        </button>
+                          <ArrowUpIcon size="xs" />
+                        </IconButton>
                       </div>
-                      <div className="overflow-hidden rounded-xl border border-border bg-surface">
-                        {threads.slice(0, 4).map((th) => (
+                      <div className="flex flex-wrap items-center justify-center gap-1">
+                        {[1, 2, 3].map((i) => (
                           <button
-                            key={th.id}
+                            key={i}
                             type="button"
-                            onClick={() => sohbetAc(th.id)}
-                            className="flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-surface-2"
+                            onClick={() => chatTaslakla(t(`scenario.${i}.prompt`))}
+                            className="rounded-md px-2 py-1 text-[10.5px] text-faint transition-colors hover:bg-surface-2 hover:text-muted"
                           >
-                            <MessageSquareIcon size="sm" className="shrink-0 text-faint" />
-                            <span className="min-w-0 flex-1 truncate text-[12px] text-muted">
-                              {th.title || t("session.untitled")}
-                            </span>
-                            <span className="shrink-0 font-mono text-[10px] text-faint">
-                              {th.count} {t("status.messages")} ·{" "}
-                              {new Date(th.updatedAt).toLocaleDateString(dil === "tr" ? "tr-TR" : "en-US")}
-                            </span>
+                            {t(`scenario.${i}.ad`)}
                           </button>
                         ))}
                       </div>
+                    </form>
+                  </main>
+
+                  <aside className="hidden w-[248px] shrink-0 flex-col gap-6 lg:flex">
+                    {ai && (
+                      <section className="flex flex-col gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
+                            {t("home.recent")}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              openChat();
+                              setChatSolAcik(true);
+                            }}
+                            className="text-[10.5px] text-faint transition-colors hover:text-text"
+                          >
+                            {t("tab.sessions")}
+                          </button>
+                        </div>
+                        <div className="overflow-hidden rounded-xl border border-border bg-surface">
+                          {threads.length === 0 && (
+                            <p className="px-3 py-3 text-[11px] text-faint">{t("session.empty")}</p>
+                          )}
+                          {threads.slice(0, 6).map((th) => (
+                            <button
+                              key={th.id}
+                              type="button"
+                              onClick={() => sohbetAc(th.id)}
+                              className="flex w-full items-center gap-2 border-b border-border px-3 py-2 text-left transition-colors last:border-b-0 hover:bg-surface-2"
+                            >
+                              <MessageSquareIcon size="xs" className="shrink-0 text-faint" />
+                              <span className="min-w-0 flex-1 truncate text-[11.5px] text-muted">
+                                {th.title || t("session.untitled")}
+                              </span>
+                              <span className="shrink-0 font-mono text-[9.5px] text-faint">{th.count}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+                    <section className="flex flex-col gap-2">
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
+                        {t("home.workspace")}
+                      </span>
+                      <span
+                        className="truncate rounded-lg border border-border bg-surface px-2.5 py-2 font-mono text-[10.5px] text-muted"
+                        title={kokDizin}
+                      >
+                        {kokDizin || t("files.none")}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openFiles()}
+                        className="text-left text-[11px] text-muted transition-colors hover:text-text"
+                      >
+                        {t("home.openIde")} →
+                      </button>
                     </section>
-                  )}
+                  </aside>
                 </div>
               </div>
             </div>
@@ -1092,6 +1195,7 @@ export function App() {
                   <ChatPane
                     gateway={gateway}
                     threadId={widgetThreadId}
+                    taslak={chatTaslak}
                     ayar={ayar}
                     t={t}
                     onThread={(id) => {
@@ -1308,6 +1412,23 @@ export function App() {
       })}
     </>
   );
+
+  if (welcome) {
+    return (
+      <WelcomeScreen
+        dil={dil}
+        onDil={dilSec}
+        isim={isim}
+        onIsim={isimAyarla}
+        temalar={temalar}
+        aktifTemaId={aktifTema.id}
+        onTema={temaSec}
+        onOpenModels={() => welcomeBitir(true)}
+        onDone={() => welcomeBitir(false)}
+        t={t}
+      />
+    );
+  }
 
   return (
     <>

@@ -87,7 +87,14 @@ function gecerli(t: unknown): t is SekmeTuru {
 }
 
 export function okuSekmeler(): { sekmeler: Sekme[]; aktifId: string } {
-  const varsayilan = { sekmeler: [{ id: "chat", tur: "chat" as SekmeTuru }], aktifId: "chat" };
+  const homeId = yeniSekmeId("home");
+  const varsayilan = {
+    sekmeler: [
+      { id: homeId, tur: "home" as SekmeTuru },
+      { id: "chat", tur: "chat" as SekmeTuru },
+    ],
+    aktifId: homeId,
+  };
   try {
     const ham = localStorage.getItem(ANAHTAR);
     if (!ham) return varsayilan;
