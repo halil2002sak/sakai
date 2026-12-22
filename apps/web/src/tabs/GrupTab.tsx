@@ -382,7 +382,8 @@ export function GrupTab(props: {
   onKok?: (k: string) => void;
   digerPane?: (tur: GrupPaneTuru) => ReactNode;
   ilkDuzen?: Duzen;
-  duzeniKaydet: (duzen: Duzen) => void;
+  duzeniKaydet: (duzen: Duzen | null) => void;
+  bosUst?: ReactNode;
 }) {
   const { t } = props;
   const [paneler, setPaneler] = useState<GrupPane[]>(() => {
@@ -394,19 +395,17 @@ export function GrupTab(props: {
         if (slotGecerli(p.slot)) pane.slot = { ...p.slot };
         return pane;
       });
-    if (!ham.length) {
-      const id = yeniGrupPaneId();
-      return [{ id, tur: "empty", slot: { x: 0, y: 0, w: 48, h: 48 } }];
-    }
+    if (!ham.length) return [];
     const slots = yerlesimNormalle(ham.map((p) => p.slot));
     return ham.map((p, i) => ({ ...p, slot: slots[i]! }));
   });
   const [duzen, setDuzen] = useState<Duzen>(() => {
+    if (!paneler.length) return { tip: "pane", paneId: "" };
     const idler = new Set(paneler.map((p) => p.id));
     const kayitli = duzenDogrula(props.ilkDuzen, idler);
     if (kayitli) return kayitli;
     return (
-      slotlardanDuzen(paneler.map((p, i) => ({ id: p.id, slot: p.slot ?? { x: 0, y: 0, w: 48, h: 48 } }))) ?? {
+      slotlardanDuzen(paneler.map((p) => ({ id: p.id, slot: p.slot ?? { x: 0, y: 0, w: 48, h: 48 } }))) ?? {
         tip: "pane",
         paneId: paneler[0]!.id,
       }
@@ -417,8 +416,6 @@ export function GrupTab(props: {
   const [editorIstek, setEditorIstek] = useState<{ path: string; n: number } | null>(null);
   const [surukId, setSurukId] = useState<string | null>(null);
   const [browserIstek, setBrowserIstek] = useState<{ paneId: string; url: string; n: number } | null>(null);
-  const [ekleAcik, setEkleAcik] = useState(false);
-  const ekleRef = useRef<HTMLDivElement | null>(null);
   const [ustHedef, setUstHedef] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -438,86 +435,20 @@ export function GrupTab(props: {
   }, [paneler]);
 
   useEffect(() => {
-    props.duzeniKaydet(duzen);
+    props.duzeniKaydet(paneler.length ? duzen : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [duzen]);
-
-  useEffect(() => {
-    if (!ekleAcik) return;
-    const kapat = (e: PointerEvent) => {
-      if (ekleRef.current && e.target instanceof Node && ekleRef.current.contains(e.target)) return;
-      setEkleAcik(false);
-    };
-    const tus = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setEkleAcik(false);
-    };
-    window.addEventListener("pointerdown", kapat, true);
-    window.addEventListener("keydown", tus);
-    return () => {
-      window.removeEventListener("pointerdown", kapat, true);
-      window.removeEventListener("keydown", tus);
-    };
-  }, [ekleAcik]);
-
-  useEffect(() => {
-    if (!paneler.length) {
-      if (odak) setOdak("");
-      return;
-    }
-    if (!paneler.some((p) => p.id === odak)) setOdak(paneler[paneler.length - 1]!.id);
-  }, [paneler, odak]);
-
-  useEffect(() => {
-    if (!paneMenu) return;
-    const kapat = (e?: Event) => {
-      if (e && e.target instanceof Element && e.target.closest("[data-pane-menu]")) return;
-      setPaneMenu(null);
-    };
-    const tus = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPaneMenu(null);
-    };
-    window.addEventListener("pointerdown", kapat, true);
-    window.addEventListener("keydown", tus);
-    window.addEventListener("blur", kapat);
-    return () => {
-      window.removeEventListener("pointerdown", kapat, true);
-      window.removeEventListener("keydown", tus);
-      window.removeEventListener("blur", kapat);
-    };
-  }, [paneMenu]);
-
-  useEffect(() => {
-    if (!props.aktif || !odak) return;
-    aiKapsamOdakAyarla(odak);
-  }, [props.aktif, odak]);
-
-  useEffect(() => {
-    if (!props.aktif) return;
-    const dosyaDinle = (e: Event) => {
-      const path = (e as CustomEvent<{ path?: string }>).detail?.path;
-      if (path) dosyaAc(path);
-    };
-    const tarayiciDinle = (e: Event) => {
-      const url = (e as CustomEvent<{ url?: string }>).detail?.url;
-      if (!url) return;
-      const hedef =
-        paneler.find((p) => p.tur === "browser" && p.id === odak) ?? paneler.find((p) => p.tur === "browser");
-      if (!hedef) return;
-      setBrowserIstek({ paneId: hedef.id, url, n: Date.now() });
-      setOdak(hedef.id);
-    };
-    window.addEventListener("sakai:grup-dosya-ac", dosyaDinle);
-    window.addEventListener("sakai:grup-browser-git", tarayiciDinle);
-    return () => {
-      window.removeEventListener("sakai:grup-dosya-ac", dosyaDinle);
-      window.removeEventListener("sakai:grup-browser-git", tarayiciDinle);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.aktif, paneler, odak]);
+  }, [duzen, paneler.length]);
 
   function paneUygulamaAc(paneId: string, tur: GrupPaneTuru) {
     setPaneler((l) => l.map((p) => (p.id === paneId ? { ...p, tur } : p)));
     setOdak(paneId);
+  }
+
+  function ilkPaneAc(tur: GrupPaneTuru) {
+    const id = yeniGrupPaneId();
+    setPaneler([{ id, tur }]);
+    setDuzen({ tip: "pane", paneId: id });
+    setOdak(id);
   }
 
   function bosPaneAc(yon: "sag" | "alt") {
@@ -562,10 +493,9 @@ export function GrupTab(props: {
 
   function paneKapat(id: string) {
     if (paneler.length <= 1) {
-      const yeniId = yeniGrupPaneId();
-      setPaneler([{ id: yeniId, tur: "empty" }]);
-      setDuzen({ tip: "pane", paneId: yeniId });
-      setOdak(yeniId);
+      setPaneler([]);
+      setDuzen({ tip: "pane", paneId: "" });
+      setOdak("");
       return;
     }
     const yeniDuzen = duzenPaneKaldir(duzen, id);
@@ -652,50 +582,11 @@ export function GrupTab(props: {
     );
   }
 
-  const grupAraclari = (
-    <>
-      <span className="min-w-0 truncate text-[10.5px] font-medium text-faint">
-        {say}/{MAKS_PANE} {t("grup.panes")}
-      </span>
-      <div ref={ekleRef} className="relative">
-        <button
-          type="button"
-          onClick={() => setEkleAcik((v) => !v)}
-          disabled={say >= MAKS_PANE}
-          title={t("grup.addPane")}
-          className="flex h-6 items-center gap-1 rounded-md border border-border bg-bg-2 px-2 text-[10.5px] text-muted transition-colors hover:border-border-strong hover:text-text disabled:pointer-events-none disabled:opacity-40"
-        >
-          <PlusIcon size="xs" />
-          <span>{t("grup.addPane")}</span>
-          <ChevronDownIcon size="xs" className="text-faint" />
-        </button>
-        {ekleAcik && (
-          <div className="absolute right-0 top-full z-50 mt-1 flex w-48 flex-col rounded-lg border border-border bg-surface p-1 text-text">
-            <button
-              type="button"
-              onClick={() => {
-                bosPaneAc("sag");
-                setEkleAcik(false);
-              }}
-              className="flex items-center rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text"
-            >
-              {t("grup.addPane.col")}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                bosPaneAc("alt");
-                setEkleAcik(false);
-              }}
-              className="flex items-center rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text"
-            >
-              {t("grup.addPane.row")}
-            </button>
-          </div>
-        )}
-      </div>
-    </>
-  );
+  const grupAraclari = say > 0 ? (
+    <span className="min-w-0 truncate text-[10.5px] font-medium text-faint">
+      {say}/{MAKS_PANE} {t("grup.panes")}
+    </span>
+  ) : null;
 
   function paneKutusu(pane: GrupPane): ReactNode {
     const odakta = pane.id === odak;
@@ -922,7 +813,31 @@ export function GrupTab(props: {
         <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border bg-surface px-2">{grupAraclari}</div>
       )}
 
-      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">{duzenRender(duzen, [])}</div>
+      {say === 0 ? (
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-7 overflow-y-auto p-6">
+          {props.bosUst}
+          <div className="flex w-full max-w-[560px] flex-col gap-2">
+            <span className="text-center text-[11px] text-faint">{t("grup.pickApp")}</span>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+              {PANE_TURLERI.map((tur) => (
+                <button
+                  key={tur}
+                  type="button"
+                  onClick={() => ilkPaneAc(tur)}
+                  className="flex items-center gap-2 rounded-md border border-border bg-surface px-2.5 py-2 text-left text-[11.5px] text-muted transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text"
+                >
+                  <span className="grid size-6 shrink-0 place-items-center rounded border border-border bg-bg-2 text-faint">
+                    {paneIkon(tur)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">{paneEtiket(tur, t)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">{duzenRender(duzen, [])}</div>
+      )}
 
       {paneMenu && (() => {
         const hedef = paneler.find((p) => p.id === paneMenu.id);
@@ -935,6 +850,28 @@ export function GrupTab(props: {
             className="fixed z-[80] w-48 rounded-lg border border-border bg-surface p-1 text-text"
             style={{ left: sol, top: ust }}
           >
+            <button
+              type="button"
+              disabled={say >= MAKS_PANE}
+              onClick={() => {
+                bosPaneAc("sag");
+                setPaneMenu(null);
+              }}
+              className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
+            >
+              {t("grup.addPane.col")}
+            </button>
+            <button
+              type="button"
+              disabled={say >= MAKS_PANE}
+              onClick={() => {
+                bosPaneAc("alt");
+                setPaneMenu(null);
+              }}
+              className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
+            >
+              {t("grup.addPane.row")}
+            </button>
             <button
               type="button"
               disabled={say <= 1}

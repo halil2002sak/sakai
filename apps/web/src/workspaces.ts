@@ -31,14 +31,9 @@ export function yeniGrupId(): string {
   return `wg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-/** Yeni bos workbench sekmesi: tam alani kaplayan bir bos pane ile acilir. */
+/** Yeni bos workbench sekmesi: pane yoksa birlesik karsilama + pane ekleme ekrani gorunur. */
 export function bosWorkbench(): Sekme {
-  const id = `gp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-  return {
-    id: yeniSekmeId("group"),
-    tur: "group",
-    panes: [{ id, tur: "empty", slot: { x: 0, y: 0, w: 48, h: 48 } }],
-  };
+  return { id: yeniSekmeId("group"), tur: "group", panes: [] };
 }
 
 function sekmeTemizle(v: unknown): Sekme[] {
@@ -48,6 +43,7 @@ function sekmeTemizle(v: unknown): Sekme[] {
     if (!x || typeof x !== "object") continue;
     const p = x as Record<string, unknown>;
     if (typeof p.id !== "string" || !gecerliSekmeTuru(p.tur)) continue;
+    if (p.tur === "home") continue;
     if (out.some((s) => s.id === p.id)) continue;
     const s: Sekme = { id: p.id, tur: p.tur };
     if (typeof p.threadId === "string") s.threadId = p.threadId;
@@ -172,8 +168,13 @@ export function okuCalismaAlani(): CalismaDurumu {
   let aktifId: string;
   if (eskiHam) {
     const eski = okuSekmeler();
-    sekmeler = eski.sekmeler;
-    aktifId = eski.aktifId;
+    sekmeler = eski.sekmeler.filter((x) => x.tur !== "home");
+    aktifId = sekmeler.some((x) => x.id === eski.aktifId) ? eski.aktifId : (sekmeler[0]?.id ?? "");
+    if (!sekmeler.length) {
+      const bos = bosWorkbench();
+      sekmeler = [bos];
+      aktifId = bos.id;
+    }
   } else {
     const bos = bosWorkbench();
     sekmeler = [bos];

@@ -102,7 +102,7 @@ const GRUP_SABLONLARI: { anahtar: string; panes: string[] }[] = [
   { anahtar: "kod", panes: ["files", "editor", "terminal"] },
   { anahtar: "arastirma", panes: ["chat", "browser"] },
   { anahtar: "sohbet", panes: ["chat", "files"] },
-  { anahtar: "bos", panes: ["empty"] },
+  { anahtar: "bos", panes: [] },
 ];
 
 function MasaustuEkrani() {
@@ -736,12 +736,6 @@ export function App() {
     uygulamaAc("files");
   }
 
-  function gitHome() {
-    const mevcut = tabsRef.current.sekmeler.find((s) => s.tur === "home");
-    if (mevcut) sekmeyeGit(mevcut.id);
-    else sekmeAc("home");
-  }
-
   function openGroup(anahtar: string) {
     const sablon = GRUP_SABLONLARI.find((x) => x.anahtar === anahtar) ?? GRUP_SABLONLARI[0]!;
     const panes = sablon.panes.map((tur) => ({ id: yeniGrupPaneId(), tur }));
@@ -1120,18 +1114,7 @@ export function App() {
   function welcomeBitir(modelsAc = false) {
     localStorage.setItem("sakai_welcome_done", "1");
     setWelcome(false);
-    const cur = tabsRef.current;
-    const mevcutHome = cur.sekmeler.find((x) => x.tur === "home");
-    const home: Sekme = mevcutHome ?? { id: yeniSekmeId("home"), tur: "home" };
-    let liste = [home, ...cur.sekmeler.filter((x) => x.id !== home.id)];
-    let aktifId = home.id;
-    if (modelsAc) {
-      const mevcutModels = liste.find((x) => x.tur === "models");
-      const m: Sekme = mevcutModels ?? { id: "models", tur: "models" };
-      if (!mevcutModels) liste = [...liste, m];
-      aktifId = m.id;
-    }
-    yazTab({ sekmeler: liste, aktifId });
+    if (modelsAc) openModels();
   }
 
   function kurulumTekrar() {
@@ -1550,7 +1533,6 @@ export function App() {
   };
 
   function sekmeBaslik(s: Sekme): string {
-    if (s.tur === "home") return t("shell.newTab");
     if (s.tur === "chat") return threads.find((x) => x.id === s.threadId)?.title || t("tab.chat");
     if (s.tur === "sessions") return t("tab.sessions");
     if (s.tur === "group") {
@@ -1586,7 +1568,6 @@ export function App() {
   }
 
   function sekmeIkon(s: Sekme): ReactNode {
-    if (s.tur === "home") return <HomeIcon size="xs" />;
     if (s.tur === "chat") return <MessageSquareIcon size="xs" />;
     if (s.tur === "sessions") return <MessageSquareIcon size="xs" />;
     if (s.tur === "group") {
@@ -1608,17 +1589,7 @@ export function App() {
     return <SettingsIcon size="xs" />;
   }
 
-  const ekleOgeleri: { tur: SekmeTuru; ad: string; aciklama: string; ikon: ReactNode }[] = [
-    { tur: "chat", ad: t("tab.chat"), aciklama: t("home.hint.chat"), ikon: <MessageSquareIcon size="sm" /> },
-    { tur: "files", ad: t("tab.files"), aciklama: t("home.hint.files"), ikon: <FolderIcon size="sm" /> },
-    { tur: "terminal", ad: t("tab.terminal"), aciklama: t("home.hint.terminal"), ikon: <TerminalIcon size="sm" /> },
-    { tur: "studio", ad: t("tab.studio"), aciklama: t("home.hint.studio"), ikon: <PaletteIcon size="sm" /> },
-    { tur: "browser", ad: t("tab.browser"), aciklama: t("home.hint.browser"), ikon: <GlobeIcon size="sm" /> },
-    { tur: "models", ad: t("tab.models"), aciklama: t("home.hint.models"), ikon: <CpuIcon size="sm" /> },
-    { tur: "docs", ad: t("tab.docs"), aciklama: t("home.hint.docs"), ikon: <BookOpenIcon size="sm" /> },
-    { tur: "logs", ad: t("tab.logs"), aciklama: t("home.hint.logs"), ikon: <HistoryIcon size="sm" /> },
-    { tur: "settings", ad: t("tab.settings"), aciklama: t("home.hint.settings"), ikon: <SettingsIcon size="sm" /> },
-  ];
+
 
   // --- aktif sekmeye ozel arac cubugu ---
   let ustBar: ReactNode = null;
@@ -2045,195 +2016,65 @@ export function App() {
     return null;
   }
 
+  const saatSimdi = new Date().getHours();
+  const anahtar = saatSimdi < 5 ? "night" : saatSimdi < 12 ? "morning" : saatSimdi < 18 ? "afternoon" : saatSimdi < 23 ? "evening" : "night";
+  const selam = `${t(`home.${anahtar}`)}${isim ? `, ${isim}` : ""}`;
+  const bosUst = (
+    <div className="flex w-full max-w-[480px] flex-col items-center gap-4 text-center">
+      <span className="text-text">
+        <LogoMark size={44} />
+      </span>
+      <h1 className="text-[20px] font-semibold tracking-tight text-text">{selam}</h1>
+      <form
+        className="flex w-full flex-col gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const m = anaSoru.trim();
+          if (!m) return;
+          setAnaSoru("");
+          chatTaslakla(m);
+        }}
+      >
+        <div className="flex h-11 items-center gap-2 rounded-xl border border-border bg-surface pl-3.5 pr-2 transition-colors focus-within:border-border-strong">
+          <Input
+            value={anaSoru}
+            onChange={(e) => setAnaSoru(e.target.value)}
+            placeholder={t("home.prompt")}
+            aria-label={t("home.prompt")}
+            className="h-9 border-0 bg-transparent px-0 text-sm focus:border-transparent"
+          />
+          <IconButton
+            type="submit"
+            variant="primary"
+            size="sm"
+            label={t("home.start")}
+            disabled={!ai || !anaSoru.trim()}
+            className="size-7 shrink-0 rounded-lg"
+          >
+            <ArrowUpIcon size="xs" />
+          </IconButton>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-1">
+          {[1, 2, 3].map((i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => chatTaslakla(t(`scenario.${i}.prompt`))}
+              className="rounded-md px-2 py-1 text-[10.5px] text-faint transition-colors hover:bg-surface-2 hover:text-muted"
+            >
+              {t(`scenario.${i}.ad`)}
+            </button>
+          ))}
+        </div>
+      </form>
+    </div>
+  );
+
   const icerik = (
     <>
       {sekmeler.map((s) => {
         const gorunur = s.id === aktifId;
         const sinif = `min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${gorunur ? "flex" : "hidden"}`;
-        if (s.tur === "home") {
-          const saat = new Date().getHours();
-          const anahtar =
-            saat < 5 ? "night" : saat < 12 ? "morning" : saat < 18 ? "afternoon" : saat < 23 ? "evening" : "night";
-          const selam = `${t(`home.${anahtar}`)}${isim ? `, ${isim}` : ""}`;
-          const hizli = ekleOgeleri.filter((o) => o.tur !== "logs");
-          const gonder = () => {
-            const m = anaSoru.trim();
-            if (!m) return;
-            setAnaSoru("");
-            chatTaslakla(m);
-          };
-          return (
-            <div key={s.id} className={sinif}>
-              <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-                <div className="mx-auto flex min-h-full w-full max-w-[1240px] items-stretch gap-10 px-8 py-9">
-                  <aside className="hidden w-[214px] shrink-0 flex-col gap-7 lg:flex">
-                    <div className="flex items-center gap-2.5">
-                      <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-surface text-text">
-                        <LogoMark size={26} />
-                      </span>
-                      <div className="flex min-w-0 flex-col">
-                        <span className="text-[12px] font-semibold tracking-tight text-text">{APP_NAME}</span>
-                        <span className="truncate text-[10px] text-faint">{t("home.sub")}</span>
-                      </div>
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
-                        {t("home.status")}
-                      </span>
-                      <span className="font-mono text-[11px] text-muted">
-                        {acik ? t("status.connected") : t("status.offline")}
-                      </span>
-                      <span className="truncate font-mono text-[10.5px] text-faint" title={model}>
-                        {model}
-                      </span>
-                    </div>
-                    <nav className="flex flex-col gap-0.5">
-                      <span className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
-                        {t("home.apps")}
-                      </span>
-                      {hizli.map((o) => (
-                        <button
-                          key={o.tur}
-                          type="button"
-                          onClick={() => uygulamaAc(o.tur as GrupPaneTuru)}
-                          title={o.aciklama}
-                          className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-text"
-                        >
-                          <span className="shrink-0 text-faint">{o.ikon}</span>
-                          <span className="truncate">{o.ad}</span>
-                        </button>
-                      ))}
-                    </nav>
-                  </aside>
-
-                  <main className="flex min-h-[420px] min-w-0 flex-1 flex-col items-center justify-center gap-6">
-                    <div className="flex flex-col items-center gap-2.5 text-center">
-                      <span className="text-text">
-                        <LogoMark size={52} />
-                      </span>
-                      <h1 className="text-[20px] font-semibold tracking-tight text-text">{selam}</h1>
-                    </div>
-                    <form
-                      className="flex w-full max-w-[480px] flex-col gap-2"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        gonder();
-                      }}
-                    >
-                      <div className="flex h-11 items-center gap-2 rounded-xl border border-border bg-surface pl-3.5 pr-2 transition-colors focus-within:border-border-strong">
-                        <Input
-                          value={anaSoru}
-                          onChange={(e) => setAnaSoru(e.target.value)}
-                          placeholder={t("home.prompt")}
-                          aria-label={t("home.prompt")}
-                          className="h-9 border-0 bg-transparent px-0 text-sm focus:border-transparent"
-                        />
-                        <IconButton
-                          type="submit"
-                          variant="primary"
-                          size="sm"
-                          label={t("home.start")}
-                          disabled={!ai || !anaSoru.trim()}
-                          className="size-7 shrink-0 rounded-lg"
-                        >
-                          <ArrowUpIcon size="xs" />
-                        </IconButton>
-                      </div>
-                      <div className="flex flex-wrap items-center justify-center gap-1">
-                        {[1, 2, 3].map((i) => (
-                          <button
-                            key={i}
-                            type="button"
-                            onClick={() => chatTaslakla(t(`scenario.${i}.prompt`))}
-                            className="rounded-md px-2 py-1 text-[10.5px] text-faint transition-colors hover:bg-surface-2 hover:text-muted"
-                          >
-                            {t(`scenario.${i}.ad`)}
-                          </button>
-                        ))}
-                      </div>
-                    </form>
-                    <section className="flex w-full max-w-[520px] flex-col gap-2">
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
-                        {t("grup.templates")}
-                      </span>
-                      <div className="grid grid-cols-2 gap-2">
-                        {GRUP_SABLONLARI.map((sablon) => (
-                          <button
-                            key={sablon.anahtar}
-                            type="button"
-                            onClick={() => openGroup(sablon.anahtar)}
-                            className="flex flex-col gap-0.5 rounded-xl border border-border bg-surface px-3 py-2 text-left transition-colors hover:border-border-strong hover:bg-surface-2"
-                          >
-                            <span className="text-[11.5px] font-medium text-text">{t(`grup.tpl.${sablon.anahtar}`)}</span>
-                            <span className="text-[10.5px] leading-snug text-faint">
-                              {t(`grup.tpl.${sablon.anahtar}Desc`)}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    </section>
-                  </main>
-
-                  <aside className="hidden w-[248px] shrink-0 flex-col gap-6 lg:flex">
-                    {ai && (
-                      <section className="flex flex-col gap-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
-                            {t("home.recent")}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => sekmeAc("sessions")}
-                            className="text-[10.5px] text-faint transition-colors hover:text-text"
-                          >
-                            {t("tab.sessions")}
-                          </button>
-                        </div>
-                        <div className="overflow-hidden rounded-xl border border-border bg-surface">
-                          {threads.length === 0 && (
-                            <p className="px-3 py-3 text-[11px] text-faint">{t("session.empty")}</p>
-                          )}
-                          {threads.slice(0, 6).map((th) => (
-                            <button
-                              key={th.id}
-                              type="button"
-                              onClick={() => sohbetAc(th.id)}
-                              className="flex w-full items-center gap-2 border-b border-border px-3 py-2 text-left transition-colors last:border-b-0 hover:bg-surface-2"
-                            >
-                              <MessageSquareIcon size="xs" className="shrink-0 text-faint" />
-                              <span className="min-w-0 flex-1 truncate text-[11.5px] text-muted">
-                                {th.title || t("session.untitled")}
-                              </span>
-                              <span className="shrink-0 font-mono text-[9.5px] text-faint">{th.count}</span>
-                            </button>
-                          ))}
-                        </div>
-                      </section>
-                    )}
-                    <section className="flex flex-col gap-2">
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
-                        {t("home.workspace")}
-                      </span>
-                      <span
-                        className="truncate rounded-lg border border-border bg-surface px-2.5 py-2 font-mono text-[10.5px] text-muted"
-                        title={kokDizin}
-                      >
-                        {kokDizin || t("files.none")}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => openFiles()}
-                        className="text-left text-[11px] text-muted transition-colors hover:text-text"
-                      >
-                        {t("home.openIde")} →
-                      </button>
-                    </section>
-                  </aside>
-                </div>
-              </div>
-            </div>
-          );
-        }
         if (s.tur === "group") {
           return (
             <div key={s.id} className={sinif}>
@@ -2278,12 +2119,17 @@ export function App() {
                   const cur = tabsRef.current;
                   const mevcut = cur.sekmeler.find((x) => x.id === s.id);
                   if (!mevcut) return;
-                  if (JSON.stringify(mevcut.layout) === JSON.stringify(layout)) return;
+                  if (JSON.stringify(mevcut.layout ?? null) === JSON.stringify(layout)) return;
                   yazTab({
-                    sekmeler: cur.sekmeler.map((x) => (x.id === s.id ? { ...x, layout } : x)),
+                    sekmeler: cur.sekmeler.map((x) => {
+                      if (x.id !== s.id) return x;
+                      const { layout: _eski, ...kalan } = x;
+                      return layout ? { ...kalan, layout } : kalan;
+                    }),
                     aktifId: cur.aktifId,
                   });
                 }}
+                bosUst={bosUst}
               />
             </div>
           );
@@ -2689,9 +2535,9 @@ export function App() {
             logo={
               <button
                 type="button"
-                onClick={gitHome}
-                title={t("tab.home")}
-                aria-label={t("tab.home")}
+                onClick={() => setPaletAcik(true)}
+                title={t("shell.commands")}
+                aria-label={t("shell.commands")}
                 className="grid size-9 place-items-center rounded-xl border border-transparent text-text transition-colors hover:border-border hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <LogoMark size={26} />

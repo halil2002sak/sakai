@@ -1,7 +1,7 @@
 // shell/TabWorkbench.tsx - Chrome benzeri tek pencere kabugu:
 // ustte logo + komut cubugu + pencere dugmesi, altinda sekme seridi, ortada icerik.
 import { useEffect, useState, type ReactNode } from "react";
-import { PlusIcon, SearchIcon, XIcon } from "monocolor/react";
+import { PlusIcon, XIcon } from "monocolor/react";
 import { PencereKontrol } from "./PencereKontrol";
 import type { Sekme } from "../tabs";
 
@@ -60,28 +60,9 @@ export function TabWorkbench(props: {
     <div className="flex h-screen w-screen cursor-default overflow-hidden bg-bg text-text">
       {props.ray}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      {/* ust satir: logo + komut cubugu + pencere dugmesi */}
+      {/* ust satir: sekme seridi + pencere dugmesi */}
       <header className="relative flex h-10 shrink-0 items-center gap-2 border-b border-border bg-bg pl-2 pr-1 [-webkit-app-region:drag]">
-        <button
-          type="button"
-          onClick={props.onPalette}
-          title={t("shell.commands")}
-          className="mx-auto flex h-8 w-full max-w-[620px] items-center gap-2.5 rounded-lg border border-border bg-bg-2 px-3 text-[12px] text-faint transition-colors hover:border-border-strong hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]"
-        >
-          <SearchIcon size="sm" className="shrink-0" />
-          <span className="min-w-0 flex-1 truncate text-left">{t("home.search")}</span>
-          <span className="shrink-0 rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-faint">
-            Ctrl K
-          </span>
-        </button>
-        <div className="flex shrink-0 items-center [-webkit-app-region:no-drag]">
-          <PencereKontrol t={t} />
-        </div>
-      </header>
-
-      {/* sekme seridi */}
-      <div className="relative flex h-9 shrink-0 items-center gap-2 bg-bg pl-2 pr-1">
-        <div className="sekme-serit relative z-10 flex min-w-0 flex-1 items-end gap-0.5 self-stretch overflow-x-auto pt-1">
+        <div className="sekme-serit relative z-10 flex min-w-0 flex-1 items-end gap-0.5 self-stretch overflow-x-auto pt-2">
           {props.sekmeler.map((s) => {
             const aktif = s.id === props.aktifId;
             const baslik = props.sekmeBaslik(s);
@@ -154,9 +135,12 @@ export function TabWorkbench(props: {
           </button>
         </div>
         <div id="sakai-sekme-ekstra" className="flex shrink-0 items-center gap-2 [-webkit-app-region:no-drag]" />
+        <div className="flex shrink-0 items-center [-webkit-app-region:no-drag]">
+          <PencereKontrol t={t} />
+        </div>
         {/* sekme seridinin alt cizgisi: aktif sekme yuzeyi bu cizgiyi keser */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-px bg-border" />
-      </div>
+      </header>
 
       {/* aktif sekmeye ozel arac cubugu */}
       {!props.ustBarGizle && (
