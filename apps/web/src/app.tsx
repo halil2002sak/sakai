@@ -1148,7 +1148,7 @@ export function App() {
                   <main className="flex min-h-[420px] min-w-0 flex-1 flex-col items-center justify-center gap-6">
                     <div className="flex flex-col items-center gap-2.5 text-center">
                       <span className="text-text">
-                        <LogoMark size={56} />
+                        <LogoMark size={52} />
                       </span>
                       <h1 className="text-[20px] font-semibold tracking-tight text-text">{selam}</h1>
                     </div>

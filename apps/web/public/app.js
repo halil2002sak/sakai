@@ -31624,6 +31624,22 @@ var en = {
   "browser.emptyTitle": "Open a page",
   "browser.external": "Open externally",
   "browser.hint": "Enter an address. Some sites do not allow embedding.",
+  "browser.home": "Home",
+  "browser.stop": "Stop",
+  "browser.zoomIn": "Zoom in",
+  "browser.zoomOut": "Zoom out",
+  "browser.resetZoom": "Reset zoom",
+  "browser.find": "Find in page",
+  "browser.findPlaceholder": "Find on page…",
+  "browser.findPrev": "Previous match",
+  "browser.findNext": "Next match",
+  "browser.favorite": "Add to favorites",
+  "browser.unfavorite": "Remove from favorites",
+  "browser.favorites": "Favorites",
+  "browser.noFavorites": "No favorites yet. Open a page and press the star.",
+  "browser.history": "Recent",
+  "browser.clearHistory": "Clear",
+  "browser.noHistory": "No history yet.",
   "home.morning": "Good morning",
   "home.afternoon": "Good afternoon",
   "home.evening": "Good evening",
@@ -32251,6 +32267,22 @@ var tr = {
   "browser.emptyTitle": "Bir sayfa aç",
   "browser.external": "Dışta aç",
   "browser.hint": "Adres yaz. Bazı siteler gömülmeyi engeller.",
+  "browser.home": "Ana sayfa",
+  "browser.stop": "Durdur",
+  "browser.zoomIn": "Yakınlaştır",
+  "browser.zoomOut": "Uzaklaştır",
+  "browser.resetZoom": "Yakınlaştırmayı sıfırla",
+  "browser.find": "Sayfada bul",
+  "browser.findPlaceholder": "Sayfada ara…",
+  "browser.findPrev": "Önceki eşleşme",
+  "browser.findNext": "Sonraki eşleşme",
+  "browser.favorite": "Favorilere ekle",
+  "browser.unfavorite": "Favorilerden çıkar",
+  "browser.favorites": "Favoriler",
+  "browser.noFavorites": "Henüz favori yok. Bir sayfa açıp yıldıza bas.",
+  "browser.history": "Son gezilenler",
+  "browser.clearHistory": "Temizle",
+  "browser.noHistory": "Henüz geçmiş yok.",
   "home.morning": "Günaydın",
   "home.afternoon": "İyi günler",
   "home.evening": "İyi akşamlar",
@@ -47983,6 +48015,69 @@ function BrowserView(props) {
   const [yukleniyor, setYukleniyor] = import_react17.useState(false);
   const [anahtar, setAnahtar] = import_react17.useState(0);
   const [ustHedef, setUstHedef] = import_react17.useState(null);
+  const [zoom, setZoom] = import_react17.useState(() => {
+    const v = Number(localStorage.getItem("sakai_tarayici_zoom") || "1");
+    return Number.isFinite(v) && v >= 0.5 && v <= 2 ? v : 1;
+  });
+  const [favoriler, setFavoriler] = import_react17.useState(() => {
+    try {
+      const j = JSON.parse(localStorage.getItem("sakai_favoriler") || "[]");
+      return Array.isArray(j) ? j : [];
+    } catch {
+      return [];
+    }
+  });
+  const [gecmis, setGecmis] = import_react17.useState(() => {
+    try {
+      const j = JSON.parse(localStorage.getItem("sakai_tarayici_gecmis") || "[]");
+      return Array.isArray(j) ? j : [];
+    } catch {
+      return [];
+    }
+  });
+  const [bulAcik, setBulAcik] = import_react17.useState(false);
+  const [bulMetin, setBulMetin] = import_react17.useState("");
+  const [bulSonuc, setBulSonuc] = import_react17.useState(null);
+  const bulRef = import_react17.useRef(null);
+  function zoomAyarla(n) {
+    const y = Math.max(0.5, Math.min(2, Math.round(n * 10) / 10));
+    setZoom(y);
+    localStorage.setItem("sakai_tarayici_zoom", String(y));
+    cerceveRef.current?.setZoomFactor?.(y);
+  }
+  function favoriDegistir() {
+    if (!props.url)
+      return;
+    const varMi = favoriler.some((f) => f.url === props.url);
+    const yeni = varMi ? favoriler.filter((f) => f.url !== props.url) : [{ url: props.url, ad: (props.url.replace(/^https?:\/\//, "").replace(/\/$/, "") || props.url).slice(0, 48) }, ...favoriler];
+    setFavoriler(yeni);
+    localStorage.setItem("sakai_favoriler", JSON.stringify(yeni));
+  }
+  function gecmiseEkle(u, ad) {
+    if (!/^https?:\/\//i.test(u))
+      return;
+    let host = u;
+    try {
+      host = new URL(u).host.replace(/^www\./, "");
+    } catch {}
+    const etiket = (ad ?? "").trim().slice(0, 48) || host;
+    setGecmis((l) => {
+      const yeni = [{ url: u, ad: etiket }, ...l.filter((x) => x.url !== u)].slice(0, 60);
+      localStorage.setItem("sakai_tarayici_gecmis", JSON.stringify(yeni));
+      return yeni;
+    });
+  }
+  function bulCalistir(metin, ileri = true, ilk = true) {
+    const el = cerceveRef.current;
+    if (!el || !chromium)
+      return;
+    if (!metin.trim()) {
+      el.stopFindInPage?.("clearSelection");
+      setBulSonuc(null);
+      return;
+    }
+    el.findInPage?.(metin, { forward: ileri, findNext: ilk ? false : true });
+  }
   import_react17.useEffect(() => {
     setUstHedef(props.aktif === false ? null : document.getElementById("sakai-browser-ust"));
   }, [props.aktif]);
@@ -48002,6 +48097,14 @@ function BrowserView(props) {
         girdiRef.current?.focus();
         girdiRef.current?.select();
       }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        setBulAcik(true);
+        window.setTimeout(() => {
+          bulRef.current?.focus();
+          bulRef.current?.select();
+        }, 40);
+      }
     };
     window.addEventListener("keydown", dinle);
     return () => window.removeEventListener("keydown", dinle);
@@ -48018,7 +48121,13 @@ function BrowserView(props) {
       if (!u)
         return;
       setAdres(u);
+      gecmiseEkle(u, el.getTitle());
       props.onUrl(u, el.getTitle());
+    };
+    const bulundu = (e) => {
+      const d = e.result;
+      if (d)
+        setBulSonuc({ aktif: d.activeMatchOrdinal ?? 0, toplam: d.matches ?? 0 });
     };
     const baslik = () => {
       const u = el.getURL();
@@ -48030,6 +48139,7 @@ function BrowserView(props) {
       setYukleniyor(false);
       setGeri(el.canGoBack());
       setIleri(el.canGoForward());
+      el.setZoomFactor?.(Number(localStorage.getItem("sakai_tarayici_zoom") || "1"));
     };
     el.addEventListener("did-start-loading", basla);
     el.addEventListener("did-stop-loading", bitir);
@@ -48037,6 +48147,7 @@ function BrowserView(props) {
     el.addEventListener("did-navigate-in-page", urlDegisti);
     el.addEventListener("page-title-updated", baslik);
     el.addEventListener("dom-ready", bitir);
+    el.addEventListener("found-in-page", bulundu);
     return () => {
       el.removeEventListener("did-start-loading", basla);
       el.removeEventListener("did-stop-loading", bitir);
@@ -48044,8 +48155,14 @@ function BrowserView(props) {
       el.removeEventListener("did-navigate-in-page", urlDegisti);
       el.removeEventListener("page-title-updated", baslik);
       el.removeEventListener("dom-ready", bitir);
+      el.removeEventListener("found-in-page", bulundu);
     };
   }, [props.url, chromium, anahtar]);
+  import_react17.useEffect(() => {
+    if (!bulAcik)
+      return;
+    bulCalistir(bulMetin, true, true);
+  }, [bulMetin, bulAcik]);
   function git(ham) {
     const u = gez(ham);
     if (!u)
@@ -48085,6 +48202,19 @@ function BrowserView(props) {
     },
     children: [
       /* @__PURE__ */ jsx_runtime15.jsx(IconButton, {
+        label: t("browser.home"),
+        size: "sm",
+        variant: "ghost",
+        className: "size-6 shrink-0",
+        onClick: () => {
+          props.onUrl("", "");
+          setAdres("");
+        },
+        children: /* @__PURE__ */ jsx_runtime15.jsx(HomeIcon, {
+          size: "xs"
+        })
+      }),
+      /* @__PURE__ */ jsx_runtime15.jsx(IconButton, {
         label: t("browser.back"),
         size: "sm",
         variant: "ghost",
@@ -48106,7 +48236,16 @@ function BrowserView(props) {
           size: "xs"
         })
       }),
-      /* @__PURE__ */ jsx_runtime15.jsx(IconButton, {
+      yukleniyor ? /* @__PURE__ */ jsx_runtime15.jsx(IconButton, {
+        label: t("browser.stop"),
+        size: "sm",
+        variant: "ghost",
+        className: "size-6 shrink-0",
+        onClick: () => cerceveRef.current?.stop?.(),
+        children: /* @__PURE__ */ jsx_runtime15.jsx(XIcon, {
+          size: "xs"
+        })
+      }) : /* @__PURE__ */ jsx_runtime15.jsx(IconButton, {
         label: t("browser.reload"),
         size: "sm",
         variant: "ghost",
@@ -48137,6 +48276,64 @@ function BrowserView(props) {
           })
         ]
       }),
+      /* @__PURE__ */ jsx_runtime15.jsx(IconButton, {
+        label: t("browser.zoomOut"),
+        size: "sm",
+        variant: "ghost",
+        className: "size-6 shrink-0",
+        onClick: () => zoomAyarla(zoom - 0.1),
+        children: /* @__PURE__ */ jsx_runtime15.jsx(ZoomOutIcon, {
+          size: "xs"
+        })
+      }),
+      /* @__PURE__ */ jsx_runtime15.jsxs("button", {
+        type: "button",
+        title: t("browser.resetZoom"),
+        onClick: () => zoomAyarla(1),
+        className: "h-6 min-w-9 shrink-0 rounded-md px-1 font-mono text-[10px] tabular-nums text-faint transition-colors hover:bg-surface-2 hover:text-text",
+        children: [
+          Math.round(zoom * 100),
+          "%"
+        ]
+      }),
+      /* @__PURE__ */ jsx_runtime15.jsx(IconButton, {
+        label: t("browser.zoomIn"),
+        size: "sm",
+        variant: "ghost",
+        className: "size-6 shrink-0",
+        onClick: () => zoomAyarla(zoom + 0.1),
+        children: /* @__PURE__ */ jsx_runtime15.jsx(ZoomInIcon, {
+          size: "xs"
+        })
+      }),
+      /* @__PURE__ */ jsx_runtime15.jsx(IconButton, {
+        label: t("browser.find"),
+        size: "sm",
+        variant: "ghost",
+        className: "size-6 shrink-0",
+        disabled: !props.url,
+        onClick: () => {
+          setBulAcik(true);
+          window.setTimeout(() => {
+            bulRef.current?.focus();
+            bulRef.current?.select();
+          }, 40);
+        },
+        children: /* @__PURE__ */ jsx_runtime15.jsx(SearchIcon, {
+          size: "xs"
+        })
+      }),
+      /* @__PURE__ */ jsx_runtime15.jsx(IconButton, {
+        label: props.url && favoriler.some((f) => f.url === props.url) ? t("browser.unfavorite") : t("browser.favorite"),
+        size: "sm",
+        variant: "ghost",
+        className: `size-6 shrink-0 ${props.url && favoriler.some((f) => f.url === props.url) ? "text-accent" : ""}`,
+        disabled: !props.url,
+        onClick: favoriDegistir,
+        children: /* @__PURE__ */ jsx_runtime15.jsx(StarIcon, {
+          size: "xs"
+        })
+      }),
       /* @__PURE__ */ jsx_runtime15.jsx("a", {
         className: "grid size-6 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         href: props.url || undefined,
@@ -48155,9 +48352,65 @@ function BrowserView(props) {
     ]
   });
   return /* @__PURE__ */ jsx_runtime15.jsxs("div", {
-    className: "flex min-h-0 min-w-0 flex-1 flex-col bg-bg",
+    className: "relative flex min-h-0 min-w-0 flex-1 flex-col bg-bg",
     children: [
       ustHedef && import_react_dom2.createPortal(ustBar, ustHedef),
+      bulAcik && /* @__PURE__ */ jsx_runtime15.jsxs("div", {
+        className: "absolute right-3 top-2 z-20 flex items-center gap-1 rounded-lg border border-border bg-surface p-1",
+        children: [
+          /* @__PURE__ */ jsx_runtime15.jsx("input", {
+            ref: bulRef,
+            value: bulMetin,
+            spellCheck: false,
+            placeholder: t("browser.findPlaceholder"),
+            onChange: (e) => setBulMetin(e.target.value),
+            onKeyDown: (e) => {
+              if (e.key === "Escape") {
+                setBulAcik(false);
+                bulCalistir("", true, true);
+              } else if (e.key === "Enter") {
+                e.preventDefault();
+                bulCalistir(bulMetin, !e.shiftKey, false);
+              }
+            },
+            className: "h-6 w-44 border-0 bg-transparent px-1.5 text-[11.5px] text-text outline-none placeholder:text-faint"
+          }),
+          /* @__PURE__ */ jsx_runtime15.jsx("span", {
+            className: "min-w-8 text-center font-mono text-[10px] text-faint tabular-nums",
+            children: bulSonuc ? `${bulSonuc.aktif}/${bulSonuc.toplam}` : "0/0"
+          }),
+          /* @__PURE__ */ jsx_runtime15.jsx("button", {
+            type: "button",
+            title: t("browser.findPrev"),
+            onClick: () => bulCalistir(bulMetin, false, false),
+            className: "grid size-6 place-items-center rounded text-faint hover:bg-surface-2 hover:text-text",
+            children: /* @__PURE__ */ jsx_runtime15.jsx(ArrowLeftIcon, {
+              size: "xs"
+            })
+          }),
+          /* @__PURE__ */ jsx_runtime15.jsx("button", {
+            type: "button",
+            title: t("browser.findNext"),
+            onClick: () => bulCalistir(bulMetin, true, false),
+            className: "grid size-6 place-items-center rounded text-faint hover:bg-surface-2 hover:text-text",
+            children: /* @__PURE__ */ jsx_runtime15.jsx(ArrowRightIcon, {
+              size: "xs"
+            })
+          }),
+          /* @__PURE__ */ jsx_runtime15.jsx("button", {
+            type: "button",
+            title: t("action.close"),
+            onClick: () => {
+              setBulAcik(false);
+              bulCalistir("", true, true);
+            },
+            className: "grid size-6 place-items-center rounded text-faint hover:bg-surface-2 hover:text-text",
+            children: /* @__PURE__ */ jsx_runtime15.jsx(XIcon, {
+              size: "xs"
+            })
+          })
+        ]
+      }),
       yukleniyor && props.url && /* @__PURE__ */ jsx_runtime15.jsx("div", {
         className: "h-0.5 shrink-0 overflow-hidden bg-surface",
         children: /* @__PURE__ */ jsx_runtime15.jsx("div", {
@@ -48180,28 +48433,120 @@ function BrowserView(props) {
         referrerPolicy: "no-referrer",
         onLoad: () => setYukleniyor(false)
       }, anahtar) : /* @__PURE__ */ jsx_runtime15.jsx("div", {
-        className: "grid flex-1 place-items-center p-6",
+        className: "min-h-0 flex-1 overflow-y-auto p-6",
         children: /* @__PURE__ */ jsx_runtime15.jsxs("div", {
-          className: "flex max-w-[380px] flex-col items-center gap-2 text-center",
+          className: "mx-auto flex w-full max-w-[680px] flex-col gap-7 py-6",
           children: [
-            /* @__PURE__ */ jsx_runtime15.jsx("span", {
-              className: "mb-2 grid size-10 place-items-center rounded-xl border border-border bg-surface text-muted",
-              children: /* @__PURE__ */ jsx_runtime15.jsx(GlobeIcon, {
-                size: "lg"
-              })
+            /* @__PURE__ */ jsx_runtime15.jsxs("div", {
+              className: "flex flex-col items-center gap-2 text-center",
+              children: [
+                /* @__PURE__ */ jsx_runtime15.jsx("span", {
+                  className: "mb-2 grid size-10 place-items-center rounded-xl border border-border bg-surface text-muted",
+                  children: /* @__PURE__ */ jsx_runtime15.jsx(GlobeIcon, {
+                    size: "lg"
+                  })
+                }),
+                /* @__PURE__ */ jsx_runtime15.jsx(Text2, {
+                  as: "h3",
+                  size: "sm",
+                  weight: "semibold",
+                  children: t("browser.emptyTitle")
+                }),
+                /* @__PURE__ */ jsx_runtime15.jsx(Text2, {
+                  as: "p",
+                  size: "xs",
+                  tone: "faint",
+                  className: "leading-relaxed",
+                  children: t("browser.hint")
+                })
+              ]
             }),
-            /* @__PURE__ */ jsx_runtime15.jsx(Text2, {
-              as: "h3",
-              size: "sm",
-              weight: "semibold",
-              children: t("browser.emptyTitle")
+            /* @__PURE__ */ jsx_runtime15.jsxs("section", {
+              className: "flex flex-col gap-2",
+              children: [
+                /* @__PURE__ */ jsx_runtime15.jsx("span", {
+                  className: "text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
+                  children: t("browser.favorites")
+                }),
+                favoriler.length === 0 ? /* @__PURE__ */ jsx_runtime15.jsx("p", {
+                  className: "text-[11.5px] text-faint",
+                  children: t("browser.noFavorites")
+                }) : /* @__PURE__ */ jsx_runtime15.jsx("div", {
+                  className: "grid gap-2 sm:grid-cols-2",
+                  children: favoriler.map((f) => /* @__PURE__ */ jsx_runtime15.jsxs("button", {
+                    type: "button",
+                    onClick: () => git(f.url),
+                    className: "flex min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-left transition-colors hover:border-border-strong",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime15.jsx(StarIcon, {
+                        size: "xs",
+                        className: "shrink-0 text-accent"
+                      }),
+                      /* @__PURE__ */ jsx_runtime15.jsxs("span", {
+                        className: "min-w-0 flex-1",
+                        children: [
+                          /* @__PURE__ */ jsx_runtime15.jsx("span", {
+                            className: "block truncate text-[12px] text-text",
+                            children: f.ad
+                          }),
+                          /* @__PURE__ */ jsx_runtime15.jsx("span", {
+                            className: "block truncate font-mono text-[10px] text-faint",
+                            children: goster(f.url)
+                          })
+                        ]
+                      })
+                    ]
+                  }, f.url))
+                })
+              ]
             }),
-            /* @__PURE__ */ jsx_runtime15.jsx(Text2, {
-              as: "p",
-              size: "xs",
-              tone: "faint",
-              className: "leading-relaxed",
-              children: t("browser.hint")
+            /* @__PURE__ */ jsx_runtime15.jsxs("section", {
+              className: "flex flex-col gap-2",
+              children: [
+                /* @__PURE__ */ jsx_runtime15.jsxs("div", {
+                  className: "flex items-center justify-between",
+                  children: [
+                    /* @__PURE__ */ jsx_runtime15.jsx("span", {
+                      className: "text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
+                      children: t("browser.history")
+                    }),
+                    gecmis.length > 0 && /* @__PURE__ */ jsx_runtime15.jsx("button", {
+                      type: "button",
+                      onClick: () => {
+                        setGecmis([]);
+                        localStorage.removeItem("sakai_tarayici_gecmis");
+                      },
+                      className: "text-[10.5px] text-faint hover:text-text",
+                      children: t("browser.clearHistory")
+                    })
+                  ]
+                }),
+                gecmis.length === 0 ? /* @__PURE__ */ jsx_runtime15.jsx("p", {
+                  className: "text-[11.5px] text-faint",
+                  children: t("browser.noHistory")
+                }) : /* @__PURE__ */ jsx_runtime15.jsx("div", {
+                  className: "overflow-hidden rounded-xl border border-border bg-surface",
+                  children: gecmis.slice(0, 8).map((h) => /* @__PURE__ */ jsx_runtime15.jsxs("button", {
+                    type: "button",
+                    onClick: () => git(h.url),
+                    className: "flex w-full items-center gap-2 border-b border-border px-3 py-2 text-left transition-colors last:border-b-0 hover:bg-surface-2",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime15.jsx(GlobeIcon, {
+                        size: "xs",
+                        className: "shrink-0 text-faint"
+                      }),
+                      /* @__PURE__ */ jsx_runtime15.jsx("span", {
+                        className: "min-w-0 flex-1 truncate text-[11.5px] text-muted",
+                        children: h.ad
+                      }),
+                      /* @__PURE__ */ jsx_runtime15.jsx("span", {
+                        className: "shrink-0 truncate font-mono text-[9.5px] text-faint",
+                        children: goster(h.url)
+                      })
+                    ]
+                  }, h.url))
+                })
+              ]
             })
           ]
         })
@@ -53933,7 +54278,7 @@ function ChatPane(props) {
               /* @__PURE__ */ jsx_runtime18.jsx("span", {
                 className: "text-muted",
                 children: /* @__PURE__ */ jsx_runtime18.jsx(LogoMark, {
-                  size: 46
+                  size: 44
                 })
               }),
               /* @__PURE__ */ jsx_runtime18.jsx(Text2, {
@@ -57360,7 +57705,7 @@ function TabWorkbench(props) {
             title: t("shell.commands"),
             className: "grid size-8 shrink-0 place-items-center rounded-lg text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]",
             children: /* @__PURE__ */ jsx_runtime25.jsx(LogoMark, {
-              size: 24
+              size: 22
             })
           }),
           /* @__PURE__ */ jsx_runtime25.jsxs("div", {
@@ -72910,7 +73255,7 @@ function App() {
                         /* @__PURE__ */ jsx_runtime41.jsx("span", {
                           className: "text-text",
                           children: /* @__PURE__ */ jsx_runtime41.jsx(LogoMark, {
-                            size: 56
+                            size: 52
                           })
                         }),
                         /* @__PURE__ */ jsx_runtime41.jsx("h1", {

@@ -63,7 +63,7 @@ export function TabWorkbench(props: {
           title={t("shell.commands")}
           className="grid size-8 shrink-0 place-items-center rounded-lg text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]"
         >
-          <LogoMark size={24} />
+          <LogoMark size={22} />
         </button>
 
         <div className="sekme-serit flex min-w-0 flex-1 items-end gap-0.5 self-stretch overflow-x-auto pt-2">
