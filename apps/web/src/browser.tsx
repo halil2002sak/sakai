@@ -1,5 +1,5 @@
 // browser.tsx - gomulu tarayici: Electron'da WebContentsView (native view), tarayicida iframe yedegi.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowLeftIcon,
@@ -43,7 +43,6 @@ export function BrowserView(props: {
   onOdak?: () => void;
   onYeniSekme?: (url: string) => void;
   gomulu?: boolean;
-  baslik?: ReactNode;
 }) {
   const { t, id } = props;
   const w = winApi();
@@ -619,10 +618,7 @@ export function BrowserView(props: {
         </div>
       )}
       {props.gomulu && (
-        <div className="flex h-10 shrink-0 items-stretch border-t border-border bg-surface">
-          {props.baslik}
-          <div className="flex min-w-0 flex-1 items-center gap-2 px-2">{ustBar}</div>
-        </div>
+        <div className="flex h-9 shrink-0 items-center gap-2 border-t border-border bg-surface px-2">{ustBar}</div>
       )}
     </div>
   );

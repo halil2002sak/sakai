@@ -33,6 +33,7 @@ import { StudioView } from "../studio";
 import { BrowserView } from "../browser";
 import { IcSekmeCubugu } from "../shell/IcSekmeCubugu";
 import { MAKS_PANE, paneGridStil, paneOzelSinif } from "../pane-grid";
+import { PaneKabuk } from "./pane-kabuk";
 
 export type GrupPaneTuru =
   | "files"
@@ -183,78 +184,78 @@ function EditorPane(props: {
   }
 
   return (
-    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
-      {(props.baslik || dosyalar.length > 0) && (
-        <div className="flex h-9 shrink-0 items-stretch border-b border-border bg-surface">
-          {props.baslik}
-          {dosyalar.length > 0 && (
-            <div className="flex min-w-0 flex-1 items-center px-1">
-              <IcSekmeCubugu
-                sekmeler={dosyalar.map((f) => ({ id: f.path, etiket: f.ad, kirli: Boolean(kirli[f.path]), title: f.path }))}
-                aktifId={aktifPath}
-                onSec={setAktifPath}
-                onKapat={kapat}
-                kapatEtiket={t("action.close")}
-              />
+    <PaneKabuk
+      baslik={props.baslik}
+      arac={
+        dosyalar.length > 0 ? (
+          <IcSekmeCubugu
+            sekmeler={dosyalar.map((f) => ({ id: f.path, etiket: f.ad, kirli: Boolean(kirli[f.path]), title: f.path }))}
+            aktifId={aktifPath}
+            onSec={setAktifPath}
+            onKapat={kapat}
+            kapatEtiket={t("action.close")}
+          />
+        ) : undefined
+      }
+      icerik={
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          {dosyalar.length === 0 ? (
+            <div className="grid min-h-0 flex-1 place-items-center p-5 text-center">
+              <p className="max-w-[260px] text-[12px] leading-relaxed text-muted">{t("grup.editorEmpty")}</p>
+            </div>
+          ) : (
+            dosyalar.map((f) => (
+              <div
+                key={f.path}
+                className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${f.path === aktifPath ? "flex" : "hidden"}`}
+              >
+                <EditorTab
+                  t={t}
+                  path={f.path}
+                  aktif={props.aktif && f.path === aktifPath}
+                  onDirty={(p, d) =>
+                    setKirli((eski) => {
+                      if (Boolean(eski[p]) === d) return eski;
+                      const yeni = { ...eski };
+                      if (d) yeni[p] = true;
+                      else delete yeni[p];
+                      return yeni;
+                    })
+                  }
+                />
+              </div>
+            ))
+          )}
+          {silOnay && (
+            <div className="absolute inset-0 z-20 grid place-items-center bg-black-1/60 p-3">
+              <div className="flex w-full max-w-[260px] flex-col gap-2.5 rounded-lg border border-border bg-surface p-3">
+                <p className="text-[12px] text-text">{t("ide.unsaved")}</p>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSilOnay(null)}
+                    className="h-7 rounded-md px-2 text-[11px] text-muted hover:bg-surface-2 hover:text-text"
+                  >
+                    {t("action.cancel")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const p = silOnay;
+                      setSilOnay(null);
+                      if (p) kapatZorla(p);
+                    }}
+                    className="h-7 rounded-md border border-border bg-surface-2 px-2 text-[11px] text-text hover:bg-surface"
+                  >
+                    {t("action.close")}
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </div>
-      )}
-      {dosyalar.length === 0 ? (
-        <div className="grid min-h-0 flex-1 place-items-center p-5 text-center">
-          <p className="max-w-[260px] text-[12px] leading-relaxed text-muted">{t("grup.editorEmpty")}</p>
-        </div>
-      ) : (
-        dosyalar.map((f) => (
-          <div
-            key={f.path}
-            className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${f.path === aktifPath ? "flex" : "hidden"}`}
-          >
-            <EditorTab
-              t={t}
-              path={f.path}
-              aktif={props.aktif && f.path === aktifPath}
-              onDirty={(p, d) =>
-                setKirli((eski) => {
-                  if (Boolean(eski[p]) === d) return eski;
-                  const yeni = { ...eski };
-                  if (d) yeni[p] = true;
-                  else delete yeni[p];
-                  return yeni;
-                })
-              }
-            />
-          </div>
-        ))
-      )}
-      {silOnay && (
-        <div className="absolute inset-0 z-20 grid place-items-center bg-black-1/60 p-3">
-          <div className="flex w-full max-w-[260px] flex-col gap-2.5 rounded-lg border border-border bg-surface p-3">
-            <p className="text-[12px] text-text">{t("ide.unsaved")}</p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setSilOnay(null)}
-                className="h-7 rounded-md px-2 text-[11px] text-muted hover:bg-surface-2 hover:text-text"
-              >
-                {t("action.cancel")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const p = silOnay;
-                  setSilOnay(null);
-                  if (p) kapatZorla(p);
-                }}
-                className="h-7 rounded-md border border-border bg-surface-2 px-2 text-[11px] text-text hover:bg-surface"
-              >
-                {t("action.close")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+      }
+    />
   );
 }
 
@@ -308,18 +309,20 @@ function BrowserGrupPane(props: {
 }) {
   const [url, setUrl] = useState("");
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <BrowserView
-        id={`gp-${props.paneId}`}
-        url={url}
-        aktif={props.aktif}
-        onOdak={props.onOdak}
-        onUrl={(u) => setUrl(u)}
-        t={props.t}
-        gomulu
-        baslik={props.baslik}
-      />
-    </div>
+    <PaneKabuk
+      baslik={props.baslik}
+      icerik={
+        <BrowserView
+          id={`gp-${props.paneId}`}
+          url={url}
+          aktif={props.aktif}
+          onOdak={props.onOdak}
+          onUrl={(u) => setUrl(u)}
+          t={props.t}
+          gomulu
+        />
+      }
+    />
   );
 }
 
@@ -473,7 +476,7 @@ export function GrupTab(props: {
 
   const say = paneler.length;
 
-  function paneBasligi(pane: GrupPane, odakta: boolean, ayri: boolean): ReactNode {
+  function paneBasligi(pane: GrupPane, odakta: boolean): ReactNode {
     return (
       <div
         draggable
@@ -490,11 +493,7 @@ export function GrupTab(props: {
           setOdak(pane.id);
           setPaneMenu({ x: e.clientX, y: e.clientY, id: pane.id });
         }}
-        className={`${
-          ayri
-            ? "flex h-6 shrink-0 border-b border-border px-1.5"
-            : "flex h-full shrink-0 border-r border-border px-2"
-        } cursor-grab items-center gap-1.5 active:cursor-grabbing ${
+        className={`flex h-full shrink-0 cursor-grab items-center gap-1.5 border-r border-border px-2 active:cursor-grabbing ${
           odakta ? "bg-surface-2 text-text" : "bg-surface text-muted"
         }`}
       >
@@ -598,8 +597,7 @@ export function GrupTab(props: {
         <div className="grid min-h-0 min-w-0 flex-1 gap-px bg-border" style={paneGridStil(say)}>
           {paneler.map((pane, idx) => {
             const odakta = pane.id === odak;
-            const gomuluBaslik =
-              say > 1 && BIRLESIK_PANE_TURLERI.includes(pane.tur) ? paneBasligi(pane, odakta, false) : undefined;
+            const paneBaslik = paneBasligi(pane, odakta);
             return (
               <div
                 key={pane.id}
@@ -615,7 +613,6 @@ export function GrupTab(props: {
                 }}
                 className={`relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneOzelSinif(idx, say)}`}
               >
-                {say > 1 && !BIRLESIK_PANE_TURLERI.includes(pane.tur) && paneBasligi(pane, odakta, true)}
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                   {pane.tur === "files" && (
                     <FilesTab
@@ -624,11 +621,11 @@ export function GrupTab(props: {
                       onOpenFile={dosyaAc}
                       onKok={(k) => props.onKok?.(k)}
                       yerelArac
-                      baslik={gomuluBaslik}
+                      baslik={paneBaslik}
                     />
                   )}
                   {pane.tur === "editor" && (
-                    <EditorPane t={t} aktif={props.aktif && odakta} istek={editorIstek} baslik={gomuluBaslik} />
+                    <EditorPane t={t} aktif={props.aktif && odakta} istek={editorIstek} baslik={paneBaslik} />
                   )}
                   {pane.tur === "terminal" && (
                     <TerminalTab
@@ -638,11 +635,14 @@ export function GrupTab(props: {
                       onShell={props.onShell}
                       aktif={props.aktif && odakta}
                       gomulu
-                      baslik={gomuluBaslik}
+                      baslik={paneBaslik}
                     />
                   )}
                   {pane.tur === "chat" && (
-                    <ChatGrupPane
+                    <PaneKabuk
+                      baslik={paneBaslik}
+                      icerik={
+                        <ChatGrupPane
                       t={t}
                       gateway={props.gateway}
                       ayar={props.ayar}
@@ -657,9 +657,11 @@ export function GrupTab(props: {
                       }}
                       onOpenLog={props.openLogs}
                       onThreads={props.threadlerYukle}
-                      ilkThreadId={pane.threadId}
-                      onThreadId={(id) =>
-                        setPaneler((l) => l.map((p) => (p.id === pane.id ? { ...p, threadId: id } : p)))
+                          ilkThreadId={pane.threadId}
+                          onThreadId={(id) =>
+                            setPaneler((l) => l.map((p) => (p.id === pane.id ? { ...p, threadId: id } : p)))
+                          }
+                        />
                       }
                     />
                   )}
@@ -669,29 +671,38 @@ export function GrupTab(props: {
                       t={t}
                       aktif={props.aktif}
                       onOdak={() => setOdak(pane.id)}
-                      baslik={gomuluBaslik}
+                      baslik={paneBaslik}
                     />
                   )}
                   {pane.tur === "studio" && (
-                    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                      <div className="flex h-9 shrink-0 items-stretch border-b border-border bg-surface">
-                        {gomuluBaslik}
+                    <PaneKabuk
+                      baslik={paneBaslik}
+                      arac={
                         <div
                           id={`gp-studio-${pane.id}`}
-                          className="flex min-w-0 flex-1 items-center overflow-x-auto px-1"
+                          className="flex min-w-0 flex-1 items-center overflow-x-auto"
                         />
-                      </div>
-                      <StudioView
-                        gateway={props.gateway}
-                        t={t}
-                        aktif={props.aktif}
-                        gomulu
-                        ustHedefId={`gp-studio-${pane.id}`}
-                      />
-                    </div>
+                      }
+                      icerik={
+                        <StudioView
+                          gateway={props.gateway}
+                          t={t}
+                          aktif={props.aktif}
+                          gomulu
+                          ustHedefId={`gp-studio-${pane.id}`}
+                        />
+                      }
+                    />
                   )}
-                  {pane.tur === "docs" && <DocsTab dil={props.dil} aktif={props.aktif} />}
-                  {DIGER_PANE_TURLERI.includes(pane.tur) && props.digerPane?.(pane.tur)}
+                  {pane.tur === "docs" && (
+                    <PaneKabuk
+                      baslik={paneBaslik}
+                      icerik={<DocsTab dil={props.dil} aktif={props.aktif} />}
+                    />
+                  )}
+                  {DIGER_PANE_TURLERI.includes(pane.tur) && (
+                    <PaneKabuk baslik={paneBaslik} icerik={props.digerPane?.(pane.tur)} />
+                  )}
                 </div>
               </div>
             );

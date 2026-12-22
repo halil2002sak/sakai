@@ -1,5 +1,6 @@
 // tabs/FilesTab.tsx - Dosyalar sekmesi: klasor sec, agac, dosya/klasor olustur, yeniden adlandir, sil.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { PaneKabuk } from "./pane-kabuk";
 import {
   Button,
   ChevronDownIcon,
@@ -260,12 +261,8 @@ export function FilesTab(props: {
         ? t("files.newFolderAsk")
         : t("files.renameAsk");
 
-  return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
-      {props.yerelArac && (
-        <div className="flex h-9 shrink-0 items-stretch border-b border-border bg-surface">
-          {props.baslik}
-          <div className="flex min-w-0 flex-1 items-center gap-1 px-2">
+  const arac = (
+    <>
           <Button variant="ghost" size="sm" className="h-6 gap-1.5 px-1.5 text-[11px] font-normal text-muted" onClick={() => void klasorSec()}>
             <FolderOpenIcon size="sm" />
             <span>{t("files.choose")}</span>
@@ -295,9 +292,11 @@ export function FilesTab(props: {
           >
             <FolderPlusIcon size="xs" />
           </button>
-          </div>
-        </div>
-      )}
+    </>
+  );
+
+  const govde = (
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       {hata && (
         <div className="border-b border-red-2 bg-red-1/20 px-3 py-1.5 text-[11px] text-red-3">{hata}</div>
       )}
@@ -399,4 +398,9 @@ export function FilesTab(props: {
       )}
     </div>
   );
+
+  if (props.yerelArac) {
+    return <PaneKabuk baslik={props.baslik} arac={arac} icerik={govde} />;
+  }
+  return govde;
 }

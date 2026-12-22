@@ -1,5 +1,6 @@
 // tabs/TerminalTab.tsx - bagimsiz Terminal sekmesi (ConPTY): kendi ic sekmeleri (oturumlar) ile.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { PaneKabuk } from "./pane-kabuk";
 import { createPortal } from "react-dom";
 import { PlusIcon, TerminalIcon, XIcon } from "monocolor/react";
 import { ideIslendi, ideIslendiMi, ideKuyrukAl, type IdeOlay } from "../ide-bus";
@@ -165,16 +166,47 @@ export function TerminalTab(props: {
     </div>
   );
 
+  if (props.gomulu) {
+    return (
+      <PaneKabuk
+        baslik={props.baslik}
+        arac={cubuk}
+        icerik={
+          <>
+          {oturumlar.map((o) => (
+            <div
+              key={o.id}
+              className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${o.id === aktifId ? "flex" : "hidden"}`}
+            >
+              <TerminalView
+                id={`sakai-term-${o.id}`}
+                shell={o.shell}
+                nesil={o.nesil}
+                cwd={kok || undefined}
+                aktif={props.aktif && o.id === aktifId}
+                onReady={(gonder) => {
+                  gonderlerRef.current.set(o.id, gonder);
+                  if (o.id === aktifIdRef.current) {
+                    const b = bekleyen.current.splice(0);
+                    for (const d of b) gonder(d);
+                  }
+                }}
+                onRestart={() =>
+                  setOturumlar((l) => l.map((x) => (x.id === o.id ? { ...x, nesil: x.nesil + 1 } : x)))
+                }
+                t={props.t}
+              />
+            </div>
+          ))}
+          </>
+        }
+      />
+    );
+  }
+
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
-      {props.gomulu ? (
-        <div className="flex h-9 shrink-0 items-stretch border-b border-border bg-surface">
-          {props.baslik}
-          <div className="flex min-w-0 flex-1 items-center px-2">{cubuk}</div>
-        </div>
-      ) : (
-        ustHedef && createPortal(cubuk, ustHedef)
-      )}
+      {ustHedef && createPortal(cubuk, ustHedef)}
       {oturumlar.map((o) => (
         <div
           key={o.id}
