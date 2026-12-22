@@ -271,11 +271,13 @@ export function BrowserView(props: {
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => gonder()) : null;
     if (kapRef.current && ro) ro.observe(kapRef.current);
     window.addEventListener("resize", gonder);
+    window.addEventListener("sakai:layout-degisti", gonder);
     return () => {
       cancelAnimationFrame(raf1);
       window.clearTimeout(z);
       ro?.disconnect();
       window.removeEventListener("resize", gonder);
+      window.removeEventListener("sakai:layout-degisti", gonder);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wc, id, props.aktif, props.url, bulAcik]);

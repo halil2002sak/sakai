@@ -201,3 +201,53 @@ export function slotlardanDuzen(
   };
   return bol(parcalar, 0, 0, boyut, boyut);
 }
+
+export type DuzenDikdortgen = { x: number; y: number; w: number; h: number };
+export type DuzenAyirici = {
+  yol: number[];
+  idx: number;
+  yatay: boolean;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
+/**
+ * Satir/sutun agacini yuzde koordinatlarina cevirir. Paneller sabit DOM
+ * dugumlerinde kaldigi icin yer degistirme/split islemlerinde state sifirlanmaz.
+ */
+export function duzenGeometri(d: Duzen): {
+  dikdortgenler: Record<string, DuzenDikdortgen>;
+  ayiricilar: DuzenAyirici[];
+} {
+  const dikdortgenler: Record<string, DuzenDikdortgen> = {};
+  const ayiricilar: DuzenAyirici[] = [];
+  const gez = (node: Duzen, yol: number[], r: DuzenDikdortgen) => {
+    if (node.tip === "pane") {
+      dikdortgenler[node.paneId] = r;
+      return;
+    }
+    const yatay = node.tip === "satir";
+    const toplam = node.cocuklar.reduce((a, c) => a + c.oran, 0) || 1;
+    let ofset = 0;
+    for (let i = 0; i < node.cocuklar.length; i++) {
+      const c = node.cocuklar[i]!;
+      const pay = c.oran / toplam;
+      if (i > 0) {
+        ayiricilar.push(
+          yatay
+            ? { yol: [...yol], idx: i - 1, yatay: true, x: r.x + r.w * ofset, y: r.y, w: r.w, h: r.h }
+            : { yol: [...yol], idx: i - 1, yatay: false, x: r.x, y: r.y + r.h * ofset, w: r.w, h: r.h },
+        );
+      }
+      const alt: DuzenDikdortgen = yatay
+        ? { x: r.x + r.w * ofset, y: r.y, w: r.w * pay, h: r.h }
+        : { x: r.x, y: r.y + r.h * ofset, w: r.w, h: r.h * pay };
+      gez(c.duzen, [...yol, i], alt);
+      ofset += pay;
+    }
+  };
+  gez(d, [], { x: 0, y: 0, w: 100, h: 100 });
+  return { dikdortgenler, ayiricilar };
+}

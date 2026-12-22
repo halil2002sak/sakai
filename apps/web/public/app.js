@@ -48468,11 +48468,13 @@ function BrowserView(props) {
     if (kapRef.current && ro)
       ro.observe(kapRef.current);
     window.addEventListener("resize", gonder);
+    window.addEventListener("sakai:layout-degisti", gonder);
     return () => {
       cancelAnimationFrame(raf1);
       window.clearTimeout(z);
       ro?.disconnect();
       window.removeEventListener("resize", gonder);
+      window.removeEventListener("sakai:layout-degisti", gonder);
     };
   }, [wc, id, props.aktif, props.url, bulAcik]);
   import_react17.useEffect(() => {
@@ -73930,6 +73932,31 @@ function slotlardanDuzen(paneler, boyut = 48) {
   };
   return bol(parcalar, 0, 0, boyut, boyut);
 }
+function duzenGeometri(d) {
+  const dikdortgenler = {};
+  const ayiricilar = [];
+  const gez = (node, yol, r) => {
+    if (node.tip === "pane") {
+      dikdortgenler[node.paneId] = r;
+      return;
+    }
+    const yatay = node.tip === "satir";
+    const toplam = node.cocuklar.reduce((a, c) => a + c.oran, 0) || 1;
+    let ofset = 0;
+    for (let i = 0;i < node.cocuklar.length; i++) {
+      const c = node.cocuklar[i];
+      const pay = c.oran / toplam;
+      if (i > 0) {
+        ayiricilar.push(yatay ? { yol: [...yol], idx: i - 1, yatay: true, x: r.x + r.w * ofset, y: r.y, w: r.w, h: r.h } : { yol: [...yol], idx: i - 1, yatay: false, x: r.x, y: r.y + r.h * ofset, w: r.w, h: r.h });
+      }
+      const alt = yatay ? { x: r.x + r.w * ofset, y: r.y, w: r.w * pay, h: r.h } : { x: r.x, y: r.y + r.h * ofset, w: r.w, h: r.h * pay };
+      gez(c.duzen, [...yol, i], alt);
+      ofset += pay;
+    }
+  };
+  gez(d, [], { x: 0, y: 0, w: 100, h: 100 });
+  return { dikdortgenler, ayiricilar };
+}
 
 // apps/web/src/tabs/GrupTab.tsx
 var jsx_runtime42 = __toESM(require_jsx_runtime(), 1);
@@ -74287,6 +74314,9 @@ function GrupTab(props) {
       setPaneMenu(null);
   }, [props.aktif]);
   import_react57.useEffect(() => {
+    window.dispatchEvent(new Event("sakai:layout-degisti"));
+  }, [duzen]);
+  import_react57.useEffect(() => {
     if (!paneMenu)
       return;
     const kapat = (e) => {
@@ -74345,14 +74375,14 @@ function GrupTab(props) {
     setDuzen((d) => duzenPaneEkle(d, taban, yeniId, yon));
     setOdak(yeniId);
   }
-  function ayiriciSurukle(e, yol, idx, yatay) {
+  function ayiriciSurukle(e, yol, idx, yatay, alanW, alanH) {
     e.preventDefault();
     e.stopPropagation();
     const kap = e.currentTarget.parentElement?.parentElement;
     if (!kap)
       return;
     const rect = kap.getBoundingClientRect();
-    const boyut = yatay ? rect.width : rect.height;
+    const boyut = (yatay ? rect.width : rect.height) * (yatay ? alanW : alanH) / 100;
     if (boyut <= 0)
       return;
     const basAgac = duzen;
@@ -74668,33 +74698,7 @@ function GrupTab(props) {
       })
     }, pane.id);
   }
-  function duzenRender(node, yol) {
-    if (node.tip === "pane") {
-      const pane = paneler.find((p) => p.id === node.paneId);
-      return pane ? paneKutusu(pane) : null;
-    }
-    const yatay = node.tip === "satir";
-    return /* @__PURE__ */ jsx_runtime42.jsx("div", {
-      className: `flex min-h-0 min-w-0 flex-1 ${yatay ? "flex-row" : "flex-col"}`,
-      children: node.cocuklar.map((c, i) => /* @__PURE__ */ jsx_runtime42.jsxs(import_react57.Fragment, {
-        children: [
-          i > 0 && /* @__PURE__ */ jsx_runtime42.jsx("div", {
-            className: `relative z-20 shrink-0 ${yatay ? "w-px" : "h-px"} bg-border`,
-            children: /* @__PURE__ */ jsx_runtime42.jsx("div", {
-              title: t("grup.resize"),
-              onPointerDown: (e) => ayiriciSurukle(e, yol, i - 1, yatay),
-              className: `absolute z-30 hover:bg-accent/40 ${yatay ? "-bottom-0 -left-1 -right-1 -top-0 cursor-col-resize" : "-bottom-1 -left-0 -right-0 -top-1 cursor-row-resize"}`
-            })
-          }),
-          /* @__PURE__ */ jsx_runtime42.jsx("div", {
-            style: { flexGrow: c.oran, flexBasis: 0 },
-            className: "flex min-h-0 min-w-0 overflow-hidden",
-            children: duzenRender(c.duzen, [...yol, i])
-          })
-        ]
-      }, i))
-    });
-  }
+  const { dikdortgenler, ayiricilar } = import_react57.useMemo(() => duzenGeometri(duzen), [duzen]);
   return /* @__PURE__ */ jsx_runtime42.jsxs("div", {
     className: "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg",
     children: [
@@ -74734,9 +74738,39 @@ function GrupTab(props) {
             ]
           })
         ]
-      }) : /* @__PURE__ */ jsx_runtime42.jsx("div", {
-        className: "flex min-h-0 min-w-0 flex-1 overflow-hidden",
-        children: duzenRender(duzen, [])
+      }) : /* @__PURE__ */ jsx_runtime42.jsxs("div", {
+        className: "relative min-h-0 min-w-0 flex-1 overflow-hidden",
+        children: [
+          paneler.map((pane) => {
+            const rect = dikdortgenler[pane.id];
+            if (!rect)
+              return null;
+            return /* @__PURE__ */ jsx_runtime42.jsx("div", {
+              className: "absolute flex min-h-0 min-w-0 overflow-hidden",
+              style: {
+                left: `${rect.x}%`,
+                top: `${rect.y}%`,
+                width: `${rect.w}%`,
+                height: `${rect.h}%`
+              },
+              children: paneKutusu(pane)
+            }, pane.id);
+          }),
+          ayiricilar.map((a) => /* @__PURE__ */ jsx_runtime42.jsxs("div", {
+            className: "absolute z-20",
+            style: a.yatay ? { left: `${a.x}%`, top: `${a.y}%`, width: 1, height: `${a.h}%` } : { left: `${a.x}%`, top: `${a.y}%`, width: `${a.w}%`, height: 1 },
+            children: [
+              /* @__PURE__ */ jsx_runtime42.jsx("div", {
+                className: "absolute inset-0 bg-border"
+              }),
+              /* @__PURE__ */ jsx_runtime42.jsx("div", {
+                title: t("grup.resize"),
+                onPointerDown: (e) => ayiriciSurukle(e, a.yol, a.idx, a.yatay, a.w, a.h),
+                className: `absolute z-30 hover:bg-accent/40 ${a.yatay ? "-bottom-0 -left-1 -right-1 -top-0 cursor-col-resize" : "-bottom-1 -left-0 -right-0 -top-1 cursor-row-resize"}`
+              })
+            ]
+          }, `${a.yol.join(".")}:${a.idx}`))
+        ]
       }),
       paneMenu && (() => {
         const hedef = paneler.find((p) => p.id === paneMenu.id);
@@ -75252,7 +75286,7 @@ function PreviewTab(props) {
 
 // apps/web/src/app.tsx
 var jsx_runtime45 = __toESM(require_jsx_runtime(), 1);
-var SURUM = "v1.0.1";
+var SURUM = "v1.0.2";
 var GRUP_SABLONLARI = [
   { anahtar: "kod", panes: ["files", "editor", "terminal"] },
   { anahtar: "arastirma", panes: ["chat", "browser"] },

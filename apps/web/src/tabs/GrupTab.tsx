@@ -1,5 +1,5 @@
 // tabs/GrupTab.tsx - calisma grubu: bir dis sekme icinde 1-12 uygulama panesi (lego mantigi).
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   BookOpenIcon,
@@ -40,6 +40,7 @@ import {
   DUZEN_TOPLAM,
   duzenDogrula,
   duzenDugumAl,
+  duzenGeometri,
   duzenOranAyarla,
   duzenPaneEkle,
   duzenPaneKaldir,
@@ -442,6 +443,10 @@ export function GrupTab(props: {
   }, [props.aktif]);
 
   useEffect(() => {
+    window.dispatchEvent(new Event("sakai:layout-degisti"));
+  }, [duzen]);
+
+  useEffect(() => {
     if (!paneMenu) return;
     const kapat = (e: PointerEvent) => {
       if (e.button === 2) return;
@@ -502,13 +507,20 @@ export function GrupTab(props: {
     setOdak(yeniId);
   }
 
-  function ayiriciSurukle(e: React.PointerEvent, yol: number[], idx: number, yatay: boolean) {
+  function ayiriciSurukle(
+    e: React.PointerEvent,
+    yol: number[],
+    idx: number,
+    yatay: boolean,
+    alanW: number,
+    alanH: number,
+  ) {
     e.preventDefault();
     e.stopPropagation();
     const kap = e.currentTarget.parentElement?.parentElement;
     if (!kap) return;
     const rect = kap.getBoundingClientRect();
-    const boyut = yatay ? rect.width : rect.height;
+    const boyut = ((yatay ? rect.width : rect.height) * (yatay ? alanW : alanH)) / 100;
     if (boyut <= 0) return;
     const basAgac = duzen;
     const dugum = duzenDugumAl(basAgac, yol);
@@ -823,37 +835,7 @@ export function GrupTab(props: {
     );
   }
 
-  function duzenRender(node: Duzen, yol: number[]): ReactNode {
-    if (node.tip === "pane") {
-      const pane = paneler.find((p) => p.id === node.paneId);
-      return pane ? paneKutusu(pane) : null;
-    }
-    const yatay = node.tip === "satir";
-    return (
-      <div className={`flex min-h-0 min-w-0 flex-1 ${yatay ? "flex-row" : "flex-col"}`}>
-        {node.cocuklar.map((c, i) => (
-          <Fragment key={i}>
-            {i > 0 && (
-              <div className={`relative z-20 shrink-0 ${yatay ? "w-px" : "h-px"} bg-border`}>
-                <div
-                  title={t("grup.resize")}
-                  onPointerDown={(e) => ayiriciSurukle(e, yol, i - 1, yatay)}
-                  className={`absolute z-30 hover:bg-accent/40 ${
-                    yatay
-                      ? "-bottom-0 -left-1 -right-1 -top-0 cursor-col-resize"
-                      : "-bottom-1 -left-0 -right-0 -top-1 cursor-row-resize"
-                  }`}
-                />
-              </div>
-            )}
-            <div style={{ flexGrow: c.oran, flexBasis: 0 }} className="flex min-h-0 min-w-0 overflow-hidden">
-              {duzenRender(c.duzen, [...yol, i])}
-            </div>
-          </Fragment>
-        ))}
-      </div>
-    );
-  }
+  const { dikdortgenler, ayiricilar } = useMemo(() => duzenGeometri(duzen), [duzen]);
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
@@ -886,7 +868,48 @@ export function GrupTab(props: {
           </div>
         </div>
       ) : (
-        <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">{duzenRender(duzen, [])}</div>
+        <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+          {paneler.map((pane) => {
+            const rect = dikdortgenler[pane.id];
+            if (!rect) return null;
+            return (
+              <div
+                key={pane.id}
+                className="absolute flex min-h-0 min-w-0 overflow-hidden"
+                style={{
+                  left: `${rect.x}%`,
+                  top: `${rect.y}%`,
+                  width: `${rect.w}%`,
+                  height: `${rect.h}%`,
+                }}
+              >
+                {paneKutusu(pane)}
+              </div>
+            );
+          })}
+          {ayiricilar.map((a) => (
+            <div
+              key={`${a.yol.join(".")}:${a.idx}`}
+              className="absolute z-20"
+              style={
+                a.yatay
+                  ? { left: `${a.x}%`, top: `${a.y}%`, width: 1, height: `${a.h}%` }
+                  : { left: `${a.x}%`, top: `${a.y}%`, width: `${a.w}%`, height: 1 }
+              }
+            >
+              <div className="absolute inset-0 bg-border" />
+              <div
+                title={t("grup.resize")}
+                onPointerDown={(e) => ayiriciSurukle(e, a.yol, a.idx, a.yatay, a.w, a.h)}
+                className={`absolute z-30 hover:bg-accent/40 ${
+                  a.yatay
+                    ? "-bottom-0 -left-1 -right-1 -top-0 cursor-col-resize"
+                    : "-bottom-1 -left-0 -right-0 -top-1 cursor-row-resize"
+                }`}
+              />
+            </div>
+          ))}
+        </div>
       )}
 
       {paneMenu && (() => {
