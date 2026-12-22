@@ -72,7 +72,15 @@ import { Segmented } from "./ui";
 import { TabWorkbench } from "./shell/TabWorkbench";
 import { AppRail } from "./shell/AppRail";
 import { IcSekmeCubugu } from "./shell/IcSekmeCubugu";
-import { okuSekmeler, sekmeleriGrupla, yazSekmeler, yeniSekmeId, TEKIL_TURLER, type Sekme, type SekmeTuru } from "./tabs";
+import { sekmeleriGrupla, yeniSekmeId, TEKIL_TURLER, type Sekme, type SekmeTuru } from "./tabs";
+import {
+  okuCalismaAlani,
+  yazCalismaAlanlari,
+  yeniAlanId,
+  yeniGrupId,
+  type CalismaAlani,
+  type CalismaAlaniGrup,
+} from "./workspaces";
 import { FilesTab } from "./tabs/FilesTab";
 import { EditorTab } from "./tabs/EditorTab";
 import { TerminalTab } from "./tabs/TerminalTab";
@@ -204,7 +212,20 @@ export function App() {
   const [gateway, setGateway] = useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
   const [acik, setAcik] = useState(false);
   const [modeller, setModeller] = useState<ModelSatir[]>([]);
-  const [tabState, setTabState] = useState(() => okuSekmeler());
+  const [calismaIlk] = useState(() => okuCalismaAlani());
+  const [calismaAlanlari, setCalismaAlanlari] = useState<CalismaAlani[]>(calismaIlk.alanlar);
+  const [calismaGruplari, setCalismaGruplari] = useState<CalismaAlaniGrup[]>(calismaIlk.gruplar);
+  const [aktifCalismaId, setAktifCalismaId] = useState(calismaIlk.aktifId);
+  const alanlarRef = useRef(calismaAlanlari);
+  alanlarRef.current = calismaAlanlari;
+  const gruplarRef = useRef(calismaGruplari);
+  gruplarRef.current = calismaGruplari;
+  const aktifAlanRef = useRef(aktifCalismaId);
+  aktifAlanRef.current = aktifCalismaId;
+  const [tabState, setTabState] = useState(() => {
+    const a = calismaIlk.alanlar.find((x) => x.id === calismaIlk.aktifId) ?? calismaIlk.alanlar[0]!;
+    return { sekmeler: a.sekmeler, aktifId: a.aktifId };
+  });
   const tabsRef = useRef(tabState);
   tabsRef.current = tabState;
   const sekmeler = tabState.sekmeler;
@@ -286,10 +307,6 @@ export function App() {
   aktifTarayiciRef.current = aktifTarayiciId;
 
   const t = useMemo(() => ceviri(dil), [dil]);
-
-  useEffect(() => {
-    yazSekmeler(sekmeler, aktifId);
-  }, [sekmeler, aktifId]);
 
   useEffect(() => {
     yaz("sakai_editor_dosyalar", editorDosyalar);
@@ -387,11 +404,111 @@ export function App() {
     setOlaylar((o) => [`${saat()} ${yazi}`, ...o].slice(0, 200));
   }
 
-  // --- sekme yonetimi ---
+  // --- calisma alanlari (workspace) ---
+  function alanlariKaydet(
+    liste: CalismaAlani[],
+    gruplar: CalismaAlaniGrup[] = gruplarRef.current,
+    aktifAlanId: string = aktifAlanRef.current,
+  ) {
+    const gecerliIdler = new Set(liste.map((a) => a.id));
+    const temizGruplar = gruplar
+      .map((g) => ({ ...g, uyeler: g.uyeler.filter((id) => gecerliIdler.has(id)) }))
+      .filter((g) => g.uyeler.length >= 2);
+    alanlarRef.current = liste;
+    gruplarRef.current = temizGruplar;
+    aktifAlanRef.current = aktifAlanId;
+    setCalismaAlanlari(liste);
+    setCalismaGruplari(temizGruplar);
+    setAktifCalismaId(aktifAlanId);
+    yazCalismaAlanlari({ alanlar: liste, gruplar: temizGruplar, aktifId: aktifAlanId });
+  }
+
+  function calismaAlaniSec(id: string) {
+    if (id === aktifAlanRef.current) return;
+    const hedef = alanlarRef.current.find((a) => a.id === id);
+    if (!hedef) return;
+    const next = { sekmeler: hedef.sekmeler, aktifId: hedef.aktifId };
+    tabsRef.current = next;
+    setTabState(next);
+    alanlariKaydet(alanlarRef.current, gruplarRef.current, id);
+  }
+
+  function calismaAlaniEkle() {
+    const sayi = alanlarRef.current.length + 1;
+    const home: Sekme = { id: yeniSekmeId("home"), tur: "home" };
+    const ws: CalismaAlani = {
+      id: yeniAlanId(),
+      ad: `${t("workspace.defaultName")} ${sayi}`,
+      sekmeler: [home],
+      aktifId: home.id,
+    };
+    const yeniListe = [...alanlarRef.current, ws];
+    const next = { sekmeler: ws.sekmeler, aktifId: ws.aktifId };
+    tabsRef.current = next;
+    setTabState(next);
+    alanlariKaydet(yeniListe, gruplarRef.current, ws.id);
+  }
+
+  function calismaAlaniSil(id: string) {
+    if (alanlarRef.current.length <= 1) return;
+    const kalan = alanlarRef.current.filter((a) => a.id !== id);
+    if (!kalan.length) return;
+    const aktifSilindi = aktifAlanRef.current === id;
+    const yeniAktifId = aktifSilindi ? kalan[kalan.length - 1]!.id : aktifAlanRef.current;
+    const hedef = kalan.find((a) => a.id === yeniAktifId);
+    if (!hedef) return;
+    if (aktifSilindi) {
+      const next = { sekmeler: hedef.sekmeler, aktifId: hedef.aktifId };
+      tabsRef.current = next;
+      setTabState(next);
+    }
+    alanlariKaydet(kalan, gruplarRef.current, yeniAktifId);
+  }
+
+  function calismaAlaniGrupla(kaynakId: string, hedefId: string) {
+    if (kaynakId === hedefId) return;
+    const alanlar = alanlarRef.current;
+    if (!alanlar.some((a) => a.id === kaynakId) || !alanlar.some((a) => a.id === hedefId)) return;
+    let gruplar = [...gruplarRef.current];
+    const kaynakGrup = gruplar.find((g) => g.uyeler.includes(kaynakId));
+    const hedefGrup = gruplar.find((g) => g.uyeler.includes(hedefId));
+    if (kaynakGrup && hedefGrup && kaynakGrup.id === hedefGrup.id) return;
+    if (hedefGrup) {
+      const yeniUyeler = [...hedefGrup.uyeler];
+      const ekle = [...(kaynakGrup?.uyeler ?? []), kaynakId];
+      for (const id of ekle) if (!yeniUyeler.includes(id)) yeniUyeler.push(id);
+      gruplar = gruplar
+        .filter((g) => !kaynakGrup || g.id !== kaynakGrup.id)
+        .map((g) => (g.id === hedefGrup.id ? { ...g, uyeler: yeniUyeler } : g));
+    } else if (kaynakGrup) {
+      const yeniUyeler = kaynakGrup.uyeler.includes(hedefId) ? [...kaynakGrup.uyeler] : [...kaynakGrup.uyeler, hedefId];
+      gruplar = gruplar.map((g) => (g.id === kaynakGrup.id ? { ...g, uyeler: yeniUyeler } : g));
+    } else {
+      gruplar.push({ id: yeniGrupId(), ad: t("workspace.folder"), uyeler: [hedefId, kaynakId] });
+    }
+    alanlariKaydet(alanlarRef.current, gruplar, aktifAlanRef.current);
+  }
+
+  function calismaAlaniGruptanCikar(id: string) {
+    const gruplar = gruplarRef.current.map((g) => ({ ...g, uyeler: g.uyeler.filter((x) => x !== id) }));
+    alanlariKaydet(alanlarRef.current, gruplar, aktifAlanRef.current);
+  }
+
+  function calismaGrubuDagit(grupId: string) {
+    const gruplar = gruplarRef.current.filter((g) => g.id !== grupId);
+    alanlariKaydet(alanlarRef.current, gruplar, aktifAlanRef.current);
+  }
+
+  // --- sekme (workbench) yonetimi ---
   function yazTab(next: { sekmeler: Sekme[]; aktifId: string }) {
     const sirali = { ...next, sekmeler: sekmeleriGrupla(next.sekmeler) };
     tabsRef.current = sirali;
     setTabState(sirali);
+    const aktifAlan = aktifAlanRef.current;
+    const yeniAlanlar = alanlarRef.current.map((a) =>
+      a.id === aktifAlan ? { ...a, sekmeler: sirali.sekmeler, aktifId: sirali.aktifId } : a,
+    );
+    alanlariKaydet(yeniAlanlar, gruplarRef.current, aktifAlan);
   }
 
   function sekmeAc(tur: SekmeTuru, ek: Partial<Sekme> = {}): string {
@@ -2318,10 +2435,8 @@ export function App() {
         ustBarGizle={!ustBar || aktifSekme.tur === "group"}
         ray={
           <AppRail
-            ust={[]}
-            alt={[]}
-            etiket={t("rail.apps")}
-            baslik={
+            t={t}
+            logo={
               <button
                 type="button"
                 onClick={gitHome}
@@ -2332,6 +2447,19 @@ export function App() {
                 <LogoMark size={26} />
               </button>
             }
+            alanlar={calismaAlanlari.map((a) => ({ id: a.id, ad: a.ad }))}
+            gruplar={calismaGruplari}
+            aktifId={aktifCalismaId}
+            avatar={avatar}
+            isim={isim}
+            profilAktif={aktifSekme.tur === "profile"}
+            onSec={calismaAlaniSec}
+            onEkle={calismaAlaniEkle}
+            onSil={calismaAlaniSil}
+            onGrupla={calismaAlaniGrupla}
+            onGruptanCikar={calismaAlaniGruptanCikar}
+            onGrubuDagit={calismaGrubuDagit}
+            onProfil={() => sekmeAc("profile")}
           />
         }
         icerik={icerik}

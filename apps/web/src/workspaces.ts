@@ -1,0 +1,145 @@
+// workspaces.ts - Discord tarzi calisma alanlari: her alanin kendi workbench sekmeleri, gruplar (klasorler) ve kalicilik.
+import { gecerliSekmeTuru, okuSekmeler, yazSekmeler, yeniSekmeId, type Sekme } from "./tabs";
+
+export type CalismaAlani = {
+  id: string;
+  ad: string;
+  sekmeler: Sekme[];
+  aktifId: string;
+};
+
+export type CalismaAlaniGrup = {
+  id: string;
+  ad: string;
+  uyeler: string[];
+};
+
+export type CalismaDurumu = {
+  alanlar: CalismaAlani[];
+  gruplar: CalismaAlaniGrup[];
+  aktifId: string;
+};
+
+const ANAHTAR = "sakai_calisma_alanlari_v1";
+
+export function yeniAlanId(): string {
+  return `ws-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export function yeniGrupId(): string {
+  return `wg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function sekmeTemizle(v: unknown): Sekme[] {
+  if (!Array.isArray(v)) return [];
+  const out: Sekme[] = [];
+  for (const x of v) {
+    if (!x || typeof x !== "object") continue;
+    const p = x as Record<string, unknown>;
+    if (typeof p.id !== "string" || !gecerliSekmeTuru(p.tur)) continue;
+    if (out.some((s) => s.id === p.id)) continue;
+    const s: Sekme = { id: p.id, tur: p.tur };
+    if (typeof p.threadId === "string") s.threadId = p.threadId;
+    if (typeof p.path === "string") s.path = p.path;
+    if (typeof p.url === "string") s.url = p.url;
+    if (typeof p.ad === "string") s.ad = p.ad;
+    if (Array.isArray(p.panes)) {
+      s.panes = p.panes
+        .filter((y): y is Record<string, unknown> => Boolean(y) && typeof y === "object")
+        .filter((y) => typeof y.id === "string" && typeof y.tur === "string")
+        .map((y) => ({ id: y.id as string, tur: y.tur as string }));
+    }
+    out.push(s);
+  }
+  return out;
+}
+
+function alanTemizle(x: unknown): CalismaAlani | null {
+  if (!x || typeof x !== "object") return null;
+  const p = x as Record<string, unknown>;
+  if (typeof p.id !== "string" || !p.id) return null;
+  const ad = typeof p.ad === "string" && p.ad.trim() ? p.ad.trim() : "Genel";
+  let sekmeler = sekmeTemizle(p.sekmeler);
+  if (!sekmeler.length) {
+    const homeId = yeniSekmeId("home");
+    sekmeler = [{ id: homeId, tur: "home" }];
+  }
+  const aktifId =
+    typeof p.aktifId === "string" && sekmeler.some((s) => s.id === p.aktifId) ? p.aktifId : sekmeler[0]!.id;
+  return { id: p.id, ad, sekmeler, aktifId };
+}
+
+export function gruplariTemizle(gruplar: CalismaAlaniGrup[], alanlar: CalismaAlani[]): CalismaAlaniGrup[] {
+  const gecerli = new Set(alanlar.map((a) => a.id));
+  const kullanilan = new Set<string>();
+  const out: CalismaAlaniGrup[] = [];
+  for (const g of gruplar) {
+    if (!g || typeof g.id !== "string") continue;
+    const uyeler = (Array.isArray(g.uyeler) ? g.uyeler : []).filter((id) => {
+      if (typeof id !== "string" || !gecerli.has(id) || kullanilan.has(id)) return false;
+      kullanilan.add(id);
+      return true;
+    });
+    if (uyeler.length < 2) {
+      for (const id of uyeler) kullanilan.delete(id);
+      continue;
+    }
+    const ad = typeof g.ad === "string" && g.ad.trim() ? g.ad.trim() : "Grup";
+    out.push({ id: g.id, ad, uyeler });
+  }
+  return out;
+}
+
+export function yazCalismaAlanlari(durum: CalismaDurumu): void {
+  try {
+    const gruplar = gruplariTemizle(durum.gruplar, durum.alanlar);
+    localStorage.setItem(ANAHTAR, JSON.stringify({ alanlar: durum.alanlar, gruplar, aktifId: durum.aktifId }));
+    const aktif = durum.alanlar.find((a) => a.id === durum.aktifId) ?? durum.alanlar[0];
+    if (aktif) yazSekmeler(aktif.sekmeler, aktif.aktifId);
+  } catch {
+    /* kota */
+  }
+}
+
+function varsayilanAd(): string {
+  try {
+    const dilRaw = localStorage.getItem("sakai_lang") ?? "";
+    return dilRaw.includes("en") ? "General" : "Genel";
+  } catch {
+    return "Genel";
+  }
+}
+
+export function okuCalismaAlani(): CalismaDurumu {
+  try {
+    const ham = localStorage.getItem(ANAHTAR);
+    if (ham) {
+      const v = JSON.parse(ham) as unknown as Record<string, unknown>;
+      const alanlarRaw = Array.isArray(v?.alanlar) ? v.alanlar : [];
+      const alanlar: CalismaAlani[] = [];
+      for (const x of alanlarRaw) {
+        const a = alanTemizle(x);
+        if (a && !alanlar.some((b) => b.id === a.id)) alanlar.push(a);
+      }
+      if (alanlar.length) {
+        const gruplarRaw = Array.isArray(v?.gruplar) ? (v.gruplar as CalismaAlaniGrup[]) : [];
+        const gruplar = gruplariTemizle(gruplarRaw, alanlar);
+        const aktifId =
+          typeof v?.aktifId === "string" && alanlar.some((a) => a.id === v.aktifId) ? v.aktifId : alanlar[0]!.id;
+        return { alanlar, gruplar, aktifId };
+      }
+    }
+  } catch {
+    /* bozuk kayit: asagida varsayilana don */
+  }
+  const eski = okuSekmeler();
+  const alan: CalismaAlani = {
+    id: yeniAlanId(),
+    ad: varsayilanAd(),
+    sekmeler: eski.sekmeler,
+    aktifId: eski.aktifId,
+  };
+  const durum: CalismaDurumu = { alanlar: [alan], gruplar: [], aktifId: alan.id };
+  yazCalismaAlanlari(durum);
+  return durum;
+}

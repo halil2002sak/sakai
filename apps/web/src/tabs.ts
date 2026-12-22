@@ -78,7 +78,7 @@ export function yeniSekmeId(tur: SekmeTuru): string {
   return `${tur}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-function gecerli(t: unknown): t is SekmeTuru {
+export function gecerliSekmeTuru(t: unknown): t is SekmeTuru {
   return (
     t === "home" ||
     t === "group" ||
@@ -128,7 +128,7 @@ export function okuSekmeler(): { sekmeler: Sekme[]; aktifId: string } {
     for (const x of v) {
       if (!x || typeof x !== "object") continue;
       const p = x as Record<string, unknown>;
-      if (typeof p.id !== "string" || !gecerli(p.tur)) continue;
+      if (typeof p.id !== "string" || !gecerliSekmeTuru(p.tur)) continue;
       if (sekmeler.some((s) => s.id === p.id)) continue;
       const s: Sekme = { id: p.id, tur: p.tur };
       if (typeof p.threadId === "string") s.threadId = p.threadId;
