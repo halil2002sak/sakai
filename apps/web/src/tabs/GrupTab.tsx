@@ -270,7 +270,7 @@ export function GrupTab(props: {
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setUstHedef(props.aktif ? document.getElementById("sakai-grup-ust") : null);
+    setUstHedef(props.aktif ? document.getElementById("sakai-sekme-ekstra") : null);
   }, [props.aktif]);
 
   useEffect(() => {
@@ -354,17 +354,16 @@ export function GrupTab(props: {
 
   const grupAraclari = (
     <>
-      <LayoutGridIcon size="xs" className="shrink-0 text-faint" />
-      <span className="min-w-0 truncate text-[11.5px] font-medium text-muted">
+      <span className="min-w-0 truncate text-[10.5px] font-medium text-faint">
         {say === 1 ? paneEtiket(paneler[0]!.tur, t) : `${say}/4 ${t("grup.panes")}`}
       </span>
-      <span className="flex-1" />
       <div ref={menuRef} className="relative">
         <button
           type="button"
           onClick={() => setMenuAcik((v) => !v)}
           disabled={say >= 4}
-          className="flex h-6 items-center gap-1.5 rounded-md border border-border bg-bg-2 px-2 text-[11px] text-muted transition-colors hover:border-border-strong hover:text-text disabled:pointer-events-none disabled:opacity-40"
+          title={t("grup.addPane")}
+          className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[10.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
         >
           <PlusIcon size="xs" />
           <span>{t("grup.addPane")}</span>
@@ -429,37 +428,46 @@ export function GrupTab(props: {
                   if (kaynak) tasi(kaynak, pane.id);
                   setSurukId(null);
                 }}
-                className={`flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneSinif(idx, say)}`}
+                className={`group/pane relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneSinif(idx, say)}`}
               >
                 {say > 1 && (
-                  <div
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData("text/sakai-grup-pane", pane.id);
-                      e.dataTransfer.effectAllowed = "move";
-                      setSurukId(pane.id);
-                    }}
-                    onDragEnd={() => setSurukId(null)}
-                    onClick={() => setOdak(pane.id)}
-                    className={`flex h-6 shrink-0 cursor-grab items-center gap-1 border-b border-border px-1.5 active:cursor-grabbing ${
-                      odakta ? "bg-surface-2 text-text" : "bg-surface text-muted"
-                    }`}
-                  >
-                    <span className="shrink-0 text-faint">{paneIkon(pane.tur)}</span>
-                    <span className="min-w-0 flex-1 truncate text-[10.5px]">{paneEtiket(pane.tur, t)}</span>
-                    {odakta && <span className="size-1.5 shrink-0 rounded-full bg-accent" />}
-                    <button
-                      type="button"
-                      title={t("grup.closePane")}
-                      aria-label={t("grup.closePane")}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        paneKapat(pane.id);
+                  <div className="group/hot absolute right-0 top-0 z-20 size-3.5">
+                    <span className="pointer-events-none absolute right-1 top-1 grid grid-cols-2 gap-0.5 opacity-0 transition-opacity group-hover/pane:opacity-60">
+                      <span className="size-0.5 rounded-full bg-text" />
+                      <span className="size-0.5 rounded-full bg-text" />
+                      <span className="size-0.5 rounded-full bg-text" />
+                      <span className="size-0.5 rounded-full bg-text" />
+                    </span>
+                    <div
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData("text/sakai-grup-pane", pane.id);
+                        e.dataTransfer.effectAllowed = "move";
+                        setSurukId(pane.id);
                       }}
-                      className="grid size-4 shrink-0 place-items-center rounded text-faint transition-colors hover:bg-bg-2 hover:text-text"
+                      onDragEnd={() => setSurukId(null)}
+                      onClick={() => setOdak(pane.id)}
+                      title={paneEtiket(pane.tur, t)}
+                      className={`pointer-events-none absolute right-1 top-1 flex h-5 cursor-grab items-center gap-1 rounded-md border border-border bg-surface pl-1.5 pr-0.5 text-[10px] opacity-0 transition-opacity group-hover/hot:pointer-events-auto group-hover/hot:opacity-100 active:cursor-grabbing ${
+                        odakta ? "text-text" : "text-muted"
+                      }`}
                     >
-                      <XIcon size={10} />
-                    </button>
+                      <span className="shrink-0 text-faint">{paneIkon(pane.tur)}</span>
+                      <span className="max-w-[140px] truncate">{paneEtiket(pane.tur, t)}</span>
+                      {odakta && <span className="size-1 shrink-0 rounded-full bg-accent" />}
+                      <button
+                        type="button"
+                        title={t("grup.closePane")}
+                        aria-label={t("grup.closePane")}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          paneKapat(pane.id);
+                        }}
+                        className="grid size-4 shrink-0 place-items-center rounded text-faint transition-colors hover:bg-bg-2 hover:text-text"
+                      >
+                        <XIcon size={10} />
+                      </button>
+                    </div>
                   </div>
                 )}
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">

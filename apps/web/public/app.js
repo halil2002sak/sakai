@@ -58472,6 +58472,10 @@ function TabWorkbench(props) {
             ]
           }),
           /* @__PURE__ */ jsx_runtime25.jsx("div", {
+            id: "sakai-sekme-ekstra",
+            className: "flex shrink-0 items-center gap-2 [-webkit-app-region:no-drag]"
+          }),
+          /* @__PURE__ */ jsx_runtime25.jsx("div", {
             className: "flex shrink-0 items-center [-webkit-app-region:no-drag]",
             children: /* @__PURE__ */ jsx_runtime25.jsx(PencereKontrol, {
               t
@@ -58482,7 +58486,7 @@ function TabWorkbench(props) {
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime25.jsx("div", {
+      !props.ustBarGizle && /* @__PURE__ */ jsx_runtime25.jsx("div", {
         className: "flex h-10 shrink-0 items-center gap-2 border-b border-border bg-surface px-3",
         children: /* @__PURE__ */ jsx_runtime25.jsx("div", {
           className: "flex min-w-0 flex-1 items-center gap-2",
@@ -72871,7 +72875,7 @@ function GrupTab(props) {
   const [ustHedef, setUstHedef] = import_react56.useState(null);
   const menuRef = import_react56.useRef(null);
   import_react56.useEffect(() => {
-    setUstHedef(props.aktif ? document.getElementById("sakai-grup-ust") : null);
+    setUstHedef(props.aktif ? document.getElementById("sakai-sekme-ekstra") : null);
   }, [props.aktif]);
   import_react56.useEffect(() => {
     props.paneleriKaydet(paneler.map((p) => ({ id: p.id, tur: p.tur })));
@@ -72956,16 +72960,9 @@ function GrupTab(props) {
   const say = paneler.length;
   const grupAraclari = /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
     children: [
-      /* @__PURE__ */ jsx_runtime40.jsx(LayoutGridIcon, {
-        size: "xs",
-        className: "shrink-0 text-faint"
-      }),
       /* @__PURE__ */ jsx_runtime40.jsx("span", {
-        className: "min-w-0 truncate text-[11.5px] font-medium text-muted",
+        className: "min-w-0 truncate text-[10.5px] font-medium text-faint",
         children: say === 1 ? paneEtiket(paneler[0].tur, t) : `${say}/4 ${t("grup.panes")}`
-      }),
-      /* @__PURE__ */ jsx_runtime40.jsx("span", {
-        className: "flex-1"
       }),
       /* @__PURE__ */ jsx_runtime40.jsxs("div", {
         ref: menuRef,
@@ -72975,7 +72972,8 @@ function GrupTab(props) {
             type: "button",
             onClick: () => setMenuAcik((v) => !v),
             disabled: say >= 4,
-            className: "flex h-6 items-center gap-1.5 rounded-md border border-border bg-bg-2 px-2 text-[11px] text-muted transition-colors hover:border-border-strong hover:text-text disabled:pointer-events-none disabled:opacity-40",
+            title: t("grup.addPane"),
+            className: "flex h-6 items-center gap-1 rounded-md px-1.5 text-[10.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40",
             children: [
               /* @__PURE__ */ jsx_runtime40.jsx(PlusIcon, {
                 size: "xs"
@@ -73056,42 +73054,65 @@ function GrupTab(props) {
                 tasi(kaynak, pane.id);
               setSurukId(null);
             },
-            className: `flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneSinif(idx, say)}`,
+            className: `group/pane relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneSinif(idx, say)}`,
             children: [
               say > 1 && /* @__PURE__ */ jsx_runtime40.jsxs("div", {
-                draggable: true,
-                onDragStart: (e) => {
-                  e.dataTransfer.setData("text/sakai-grup-pane", pane.id);
-                  e.dataTransfer.effectAllowed = "move";
-                  setSurukId(pane.id);
-                },
-                onDragEnd: () => setSurukId(null),
-                onClick: () => setOdak(pane.id),
-                className: `flex h-6 shrink-0 cursor-grab items-center gap-1 border-b border-border px-1.5 active:cursor-grabbing ${odakta ? "bg-surface-2 text-text" : "bg-surface text-muted"}`,
+                className: "group/hot absolute right-0 top-0 z-20 size-3.5",
                 children: [
-                  /* @__PURE__ */ jsx_runtime40.jsx("span", {
-                    className: "shrink-0 text-faint",
-                    children: paneIkon(pane.tur)
+                  /* @__PURE__ */ jsx_runtime40.jsxs("span", {
+                    className: "pointer-events-none absolute right-1 top-1 grid grid-cols-2 gap-0.5 opacity-0 transition-opacity group-hover/pane:opacity-60",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                        className: "size-0.5 rounded-full bg-text"
+                      }),
+                      /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                        className: "size-0.5 rounded-full bg-text"
+                      }),
+                      /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                        className: "size-0.5 rounded-full bg-text"
+                      }),
+                      /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                        className: "size-0.5 rounded-full bg-text"
+                      })
+                    ]
                   }),
-                  /* @__PURE__ */ jsx_runtime40.jsx("span", {
-                    className: "min-w-0 flex-1 truncate text-[10.5px]",
-                    children: paneEtiket(pane.tur, t)
-                  }),
-                  odakta && /* @__PURE__ */ jsx_runtime40.jsx("span", {
-                    className: "size-1.5 shrink-0 rounded-full bg-accent"
-                  }),
-                  /* @__PURE__ */ jsx_runtime40.jsx("button", {
-                    type: "button",
-                    title: t("grup.closePane"),
-                    "aria-label": t("grup.closePane"),
-                    onClick: (e) => {
-                      e.stopPropagation();
-                      paneKapat(pane.id);
+                  /* @__PURE__ */ jsx_runtime40.jsxs("div", {
+                    draggable: true,
+                    onDragStart: (e) => {
+                      e.dataTransfer.setData("text/sakai-grup-pane", pane.id);
+                      e.dataTransfer.effectAllowed = "move";
+                      setSurukId(pane.id);
                     },
-                    className: "grid size-4 shrink-0 place-items-center rounded text-faint transition-colors hover:bg-bg-2 hover:text-text",
-                    children: /* @__PURE__ */ jsx_runtime40.jsx(XIcon, {
-                      size: 10
-                    })
+                    onDragEnd: () => setSurukId(null),
+                    onClick: () => setOdak(pane.id),
+                    title: paneEtiket(pane.tur, t),
+                    className: `pointer-events-none absolute right-1 top-1 flex h-5 cursor-grab items-center gap-1 rounded-md border border-border bg-surface pl-1.5 pr-0.5 text-[10px] opacity-0 transition-opacity group-hover/hot:pointer-events-auto group-hover/hot:opacity-100 active:cursor-grabbing ${odakta ? "text-text" : "text-muted"}`,
+                    children: [
+                      /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                        className: "shrink-0 text-faint",
+                        children: paneIkon(pane.tur)
+                      }),
+                      /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                        className: "max-w-[140px] truncate",
+                        children: paneEtiket(pane.tur, t)
+                      }),
+                      odakta && /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                        className: "size-1 shrink-0 rounded-full bg-accent"
+                      }),
+                      /* @__PURE__ */ jsx_runtime40.jsx("button", {
+                        type: "button",
+                        title: t("grup.closePane"),
+                        "aria-label": t("grup.closePane"),
+                        onClick: (e) => {
+                          e.stopPropagation();
+                          paneKapat(pane.id);
+                        },
+                        className: "grid size-4 shrink-0 place-items-center rounded text-faint transition-colors hover:bg-bg-2 hover:text-text",
+                        children: /* @__PURE__ */ jsx_runtime40.jsx(XIcon, {
+                          size: 10
+                        })
+                      })
+                    ]
                   })
                 ]
               }),
@@ -74998,10 +75019,7 @@ function App() {
       ]
     });
   } else if (aktifSekme.tur === "group") {
-    ustBar = /* @__PURE__ */ jsx_runtime43.jsx("div", {
-      id: "sakai-grup-ust",
-      className: "flex min-w-0 flex-1 items-center gap-2"
-    });
+    ustBar = null;
   } else if (aktifSekme.tur === "files") {
     ustBar = /* @__PURE__ */ jsx_runtime43.jsxs(jsx_runtime43.Fragment, {
       children: [
@@ -76084,6 +76102,7 @@ function App() {
         sekmeIkon,
         sekmeBaslik,
         ustBar,
+        ustBarGizle: aktifSekme.tur === "group",
         icerik,
         durum: durumKontrol ? /* @__PURE__ */ jsx_runtime43.jsx("div", {
           id: "sakai-durum-cubugu",

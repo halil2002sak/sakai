@@ -1427,7 +1427,7 @@ export function App() {
       </>
     );
   } else if (aktifSekme.tur === "group") {
-    ustBar = <div id="sakai-grup-ust" className="flex min-w-0 flex-1 items-center gap-2" />;
+    ustBar = null;
   } else if (aktifSekme.tur === "files") {
     ustBar = (
       <>
@@ -2329,6 +2329,7 @@ export function App() {
         sekmeIkon={sekmeIkon}
         sekmeBaslik={sekmeBaslik}
         ustBar={ustBar}
+        ustBarGizle={aktifSekme.tur === "group"}
         icerik={icerik}
         durum={durumKontrol ? <div id="sakai-durum-cubugu" className="flex min-w-0 flex-1 items-center" /> : undefined}
         durumKontrol={durumKontrol}

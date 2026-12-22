@@ -20,6 +20,7 @@ export function TabWorkbench(props: {
   sekmeIkon: (s: Sekme) => ReactNode;
   sekmeBaslik: (s: Sekme) => string;
   ustBar: ReactNode;
+  ustBarGizle?: boolean;
   icerik: ReactNode;
   durum?: ReactNode;
   durumKontrol?: boolean;
@@ -141,6 +142,7 @@ export function TabWorkbench(props: {
           </button>
         </div>
 
+        <div id="sakai-sekme-ekstra" className="flex shrink-0 items-center gap-2 [-webkit-app-region:no-drag]" />
         <div className="flex shrink-0 items-center [-webkit-app-region:no-drag]">
           <PencereKontrol t={t} />
         </div>
@@ -149,9 +151,11 @@ export function TabWorkbench(props: {
       </header>
 
       {/* aktif sekmeye ozel arac cubugu */}
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-surface px-3">
-        <div className="flex min-w-0 flex-1 items-center gap-2">{props.ustBar}</div>
-      </div>
+      {!props.ustBarGizle && (
+        <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-surface px-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2">{props.ustBar}</div>
+        </div>
+      )}
 
       {/* icerik: tum sekmeler mount kalir, yalniz aktif olan gorunur */}
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">{props.icerik}</div>
