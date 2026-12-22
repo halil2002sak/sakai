@@ -699,6 +699,7 @@ ipcMain.handle("term:shells", () => SHELLS);
 
 // --- tarayici eklentileri (paketlenmemis Chrome eklentileri) ---
 
+const { crxCikar, magazaIdAl } = require("./crx.cjs");
 const EKLENTI_DOSYA = path.join(HOME, "extensions.json");
 
 function eklentiYollariOku() {
@@ -714,6 +715,14 @@ function eklentiYollariYaz(yollar) {
   try {
     fs.writeFileSync(EKLENTI_DOSYA, JSON.stringify({ paths: [...new Set(yollar)] }, null, 2) + "\n");
   } catch {}
+}
+
+function eklentiYolaEkle(dir) {
+  const yollar = eklentiYollariOku();
+  if (!yollar.some((x) => path.resolve(x).toLowerCase() === path.resolve(dir).toLowerCase())) {
+    yollar.push(dir);
+    eklentiYollariYaz(yollar);
+  }
 }
 
 function eklentiListesi() {
@@ -768,11 +777,61 @@ ipcMain.handle("extensions:add", async () => {
     if (!varOlan) {
       await session.defaultSession.extensions.loadExtension(dir, { allowFileAccess: true });
     }
-    const yollar = eklentiYollariOku();
-    if (!yollar.some((x) => path.resolve(x).toLowerCase() === path.resolve(dir).toLowerCase())) {
-      yollar.push(dir);
-      eklentiYollariYaz(yollar);
+    eklentiYolaEkle(dir);
+    return { ok: true, items: eklentiListesi() };
+  } catch (e) {
+    return { ok: false, error: e && e.message ? e.message : String(e), items: eklentiListesi() };
+  }
+});
+
+ipcMain.handle("extensions:install-store", async (_e, girdi) => {
+  try {
+    const id = magazaIdAl(girdi);
+    if (!id) {
+      return {
+        ok: false,
+        error: "Geçerli bir Chrome Web Store bağlantısı veya 32 karakterlik eklenti kimliği gir",
+        items: eklentiListesi(),
+      };
     }
+    const chrome = String(process.versions.chrome ?? "146");
+    const url =
+      "https://clients2.google.com/service/update2/crx?response=redirect" +
+      `&prodversion=${encodeURIComponent(chrome)}&acceptformat=crx2,crx3` +
+      `&x=${encodeURIComponent(`id=${id}&uc`)}`;
+    const cevap = await fetch(url, {
+      redirect: "follow",
+      headers: {
+        "user-agent": `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chrome} Safari/537.36`,
+      },
+      signal: AbortSignal.timeout(90000),
+    });
+    if (!cevap.ok) {
+      return { ok: false, error: `Chrome Web Store HTTP ${cevap.status}`, items: eklentiListesi() };
+    }
+    const buf = Buffer.from(await cevap.arrayBuffer());
+    const dir = path.join(HOME, "extensions", id);
+    fs.rmSync(dir, { recursive: true, force: true });
+    try {
+      crxCikar(buf, dir);
+    } catch (e) {
+      fs.rmSync(dir, { recursive: true, force: true });
+      return { ok: false, error: e && e.message ? e.message : String(e), items: eklentiListesi() };
+    }
+    if (!fs.existsSync(path.join(dir, "manifest.json"))) {
+      fs.rmSync(dir, { recursive: true, force: true });
+      return { ok: false, error: "manifest.json bulunamadı", items: eklentiListesi() };
+    }
+    for (const e of session.defaultSession.extensions.getAllExtensions()) {
+      if (e.id === id || path.resolve(e.path).toLowerCase() === path.resolve(dir).toLowerCase()) {
+        try {
+          session.defaultSession.extensions.removeExtension(e.id);
+        } catch {}
+      }
+    }
+    await session.defaultSession.extensions.loadExtension(dir, { allowFileAccess: true });
+    eklentiYolaEkle(dir);
+    log(`eklenti magazadan kuruldu: ${id}`);
     return { ok: true, items: eklentiListesi() };
   } catch (e) {
     return { ok: false, error: e && e.message ? e.message : String(e), items: eklentiListesi() };

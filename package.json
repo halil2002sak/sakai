@@ -56,6 +56,7 @@
     "pack": "bun run runtime && electron-builder --dir --win --x64"
   },
   "dependencies": {
-    "@homebridge/node-pty-prebuilt-multiarch": "^0.15.0"
+    "@homebridge/node-pty-prebuilt-multiarch": "^0.15.0",
+    "fflate": "^0.8.4"
   }
 }

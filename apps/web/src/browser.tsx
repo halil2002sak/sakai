@@ -5,6 +5,7 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   ExternalLinkIcon,
+  FolderOpenIcon,
   GlobeIcon,
   HomeIcon,
   IconButton,
@@ -21,7 +22,7 @@ import {
   ZoomOutIcon,
 } from "monocolor/react";
 import { winApi } from "./win";
-import { Btn } from "./ui";
+import { Btn, Input } from "./ui";
 
 type Kisayol = { url: string; ad: string };
 
@@ -86,6 +87,8 @@ export function BrowserView(props: {
   >([]);
   const [eklentiHata, setEklentiHata] = useState("");
   const [eklentiMesgul, setEklentiMesgul] = useState(false);
+  const [eklentiGirdi, setEklentiGirdi] = useState("");
+  const [magazaMesgul, setMagazaMesgul] = useState(false);
   const [bulAcik, setBulAcik] = useState(false);
   const [bulMetin, setBulMetin] = useState("");
   const [bulSonuc, setBulSonuc] = useState<{ aktif: number; toplam: number } | null>(null);
@@ -209,6 +212,40 @@ export function BrowserView(props: {
       setEklentiHata(`${t("browser.extFail")} ${(err as Error).message}`);
     }
     setEklentiMesgul(false);
+  }
+
+  async function eklentiMagazadanKur() {
+    const e = winApi()?.extensions;
+    const girdi = eklentiGirdi.trim();
+    if (!e || !girdi) return;
+    setEklentiMesgul(true);
+    setEklentiHata("");
+    try {
+      const r = await e.installStore(girdi);
+      setEklentiler(r.items ?? []);
+      if (!r.ok) setEklentiHata(`${t("browser.extFail")} ${r.error ?? ""}`.trim());
+      else setEklentiGirdi("");
+    } catch (err) {
+      setEklentiHata(`${t("browser.extFail")} ${(err as Error).message}`);
+    }
+    setEklentiMesgul(false);
+  }
+
+  async function eklentiMagazaSayfasindanKur() {
+    const e = winApi()?.extensions;
+    if (!e || !props.url) return;
+    setMagazaMesgul(true);
+    setEklentiHata("");
+    try {
+      const r = await e.installStore(props.url);
+      setEklentiler(r.items ?? []);
+      setEklentiAcik(true);
+      if (!r.ok) setEklentiHata(`${t("browser.extFail")} ${r.error ?? ""}`.trim());
+    } catch (err) {
+      setEklentiHata(`${t("browser.extFail")} ${(err as Error).message}`);
+      setEklentiAcik(true);
+    }
+    setMagazaMesgul(false);
   }
 
   async function eklentiKaldir(id: string) {
@@ -400,6 +437,10 @@ export function BrowserView(props: {
   const guvenli = props.url.startsWith("https://");
   const favoriMi = Boolean(props.url) && favoriler.some((f) => f.url === props.url);
 
+  const magazaSayfasi = /^https:\/\/(?:chromewebstore\.google\.com\/detail|chrome\.google\.com\/webstore\/detail)\//i.test(
+    props.url,
+  );
+
   const ustBar = (
     <form
       className="flex w-full min-w-0 items-center gap-0.5"
@@ -502,6 +543,17 @@ export function BrowserView(props: {
       >
         <StarIcon size="xs" />
       </IconButton>
+      {magazaSayfasi && (
+        <button
+          type="button"
+          title={t("browser.extInstall")}
+          disabled={magazaMesgul}
+          onClick={() => void eklentiMagazaSayfasindanKur()}
+          className="h-6 shrink-0 rounded-md border border-accent/40 bg-accent-soft px-2 text-[10.5px] font-medium text-accent transition-colors hover:border-accent disabled:pointer-events-none disabled:opacity-50"
+        >
+          {magazaMesgul ? t("browser.extInstalling") : t("browser.extInstall")}
+        </button>
+      )}
       <IconButton
         label={t("browser.extensions")}
         size="sm"
@@ -608,11 +660,36 @@ export function BrowserView(props: {
                   <RotateCwIcon size="xs" />
                   <span>{t("browser.extReload")}</span>
                 </Btn>
-                <Btn variant="primary" size="sm" disabled={eklentiMesgul} onClick={() => void eklentiEkle()}>
-                  <PlusIcon size="xs" />
-                  <span>{t("browser.extAdd")}</span>
-                </Btn>
               </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-3">
+              <Input
+                value={eklentiGirdi}
+                disabled={eklentiMesgul}
+                spellCheck={false}
+                placeholder={t("browser.extStorePlaceholder")}
+                className="min-w-[220px] flex-1"
+                onChange={(e) => setEklentiGirdi(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void eklentiMagazadanKur();
+                  }
+                }}
+              />
+              <Btn
+                variant="primary"
+                size="sm"
+                disabled={eklentiMesgul || !eklentiGirdi.trim()}
+                onClick={() => void eklentiMagazadanKur()}
+              >
+                <PlusIcon size="xs" />
+                <span>{eklentiMesgul ? t("browser.extInstalling") : t("browser.extInstall")}</span>
+              </Btn>
+              <Btn variant="ghost" size="sm" disabled={eklentiMesgul} onClick={() => void eklentiEkle()}>
+                <FolderOpenIcon size="xs" />
+                <span>{t("browser.extAdd")}</span>
+              </Btn>
             </div>
             {eklentiHata && (
               <p className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-[11px] leading-relaxed text-bad">

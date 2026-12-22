@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld("sakaiWin", {
   extensions: {
     list: () => ipcRenderer.invoke("extensions:list"),
     add: () => ipcRenderer.invoke("extensions:add"),
+    installStore: (girdi) => ipcRenderer.invoke("extensions:install-store", girdi),
     remove: (id) => ipcRenderer.invoke("extensions:remove", id),
   },
   capture: {

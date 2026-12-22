@@ -31661,14 +31661,17 @@ var en = {
   "browser.history": "Recent",
   "browser.clearHistory": "Clear",
   "browser.noHistory": "No history yet.",
+  "browser.extInstall": "Install from store",
+  "browser.extInstalling": "Installing...",
+  "browser.extStorePlaceholder": "Chrome Web Store link or extension ID",
   "browser.extensions": "Extensions",
-  "browser.extensionsHint": "Load unpacked Chrome extensions from a folder. They stay loaded after restart.",
-  "browser.extAdd": "Add extension",
+  "browser.extensionsHint": "Install Chrome extensions from the Chrome Web Store or a folder. They stay loaded after restart.",
+  "browser.extAdd": "Load folder",
   "browser.extReload": "Refresh",
   "browser.extRemove": "Remove",
   "browser.extEmpty": "No extensions loaded yet.",
   "browser.extFail": "Could not load:",
-  "browser.extNote": "Pick the unpacked extension folder containing manifest.json. Packed .crx files and Chrome Web Store installation are not supported by Electron.",
+  "browser.extNote": "Paste a Chrome Web Store link or 32-character extension ID, or pick an unpacked folder containing manifest.json. Packed .crx files outside the store are not supported.",
   "browser.split": "Split (up to 12)",
   "browser.closePane": "Close pane",
   "browser.tabMenu.closeTab": "Close tab",
@@ -32428,14 +32431,17 @@ var tr = {
   "browser.history": "Son gezilenler",
   "browser.clearHistory": "Temizle",
   "browser.noHistory": "Henüz geçmiş yok.",
+  "browser.extInstall": "Mağazadan kur",
+  "browser.extInstalling": "Kuruluyor...",
+  "browser.extStorePlaceholder": "Chrome Web Store bağlantısı veya eklenti kimliği",
   "browser.extensions": "Eklentiler",
-  "browser.extensionsHint": "Bir klasörden paketlenmemiş Chrome eklentisi yükle. Yeniden başlatınca da açık kalır.",
-  "browser.extAdd": "Eklenti ekle",
+  "browser.extensionsHint": "Chrome Web Store bağlantısıyla veya bir klasörden eklenti yükle. Yeniden başlatınca da açık kalır.",
+  "browser.extAdd": "Klasörden yükle",
   "browser.extReload": "Yenile",
   "browser.extRemove": "Kaldır",
   "browser.extEmpty": "Henüz eklenti yüklenmedi.",
   "browser.extFail": "Yüklenemedi:",
-  "browser.extNote": "manifest.json içeren paketlenmemiş eklenti klasörünü seç. Paketli .crx dosyaları ve Chrome Web Store kurulumu Electron tarafından desteklenmez.",
+  "browser.extNote": "Chrome Web Store bağlantısını veya 32 karakterlik eklenti kimliğini yapıştır ya da manifest.json içeren bir klasör seç. Mağaza dışı paketli .crx dosyaları desteklenmez.",
   "browser.split": "Böl (en fazla 12)",
   "browser.closePane": "Bölmeyi kapat",
   "browser.tabMenu.closeTab": "Sekmeyi kapat",
@@ -48350,6 +48356,8 @@ function BrowserView(props) {
   const [eklentiler, setEklentiler] = import_react17.useState([]);
   const [eklentiHata, setEklentiHata] = import_react17.useState("");
   const [eklentiMesgul, setEklentiMesgul] = import_react17.useState(false);
+  const [eklentiGirdi, setEklentiGirdi] = import_react17.useState("");
+  const [magazaMesgul, setMagazaMesgul] = import_react17.useState(false);
   const [bulAcik, setBulAcik] = import_react17.useState(false);
   const [bulMetin, setBulMetin] = import_react17.useState("");
   const [bulSonuc, setBulSonuc] = import_react17.useState(null);
@@ -48467,6 +48475,43 @@ function BrowserView(props) {
       setEklentiHata(`${t("browser.extFail")} ${err.message}`);
     }
     setEklentiMesgul(false);
+  }
+  async function eklentiMagazadanKur() {
+    const e = winApi()?.extensions;
+    const girdi = eklentiGirdi.trim();
+    if (!e || !girdi)
+      return;
+    setEklentiMesgul(true);
+    setEklentiHata("");
+    try {
+      const r = await e.installStore(girdi);
+      setEklentiler(r.items ?? []);
+      if (!r.ok)
+        setEklentiHata(`${t("browser.extFail")} ${r.error ?? ""}`.trim());
+      else
+        setEklentiGirdi("");
+    } catch (err) {
+      setEklentiHata(`${t("browser.extFail")} ${err.message}`);
+    }
+    setEklentiMesgul(false);
+  }
+  async function eklentiMagazaSayfasindanKur() {
+    const e = winApi()?.extensions;
+    if (!e || !props.url)
+      return;
+    setMagazaMesgul(true);
+    setEklentiHata("");
+    try {
+      const r = await e.installStore(props.url);
+      setEklentiler(r.items ?? []);
+      setEklentiAcik(true);
+      if (!r.ok)
+        setEklentiHata(`${t("browser.extFail")} ${r.error ?? ""}`.trim());
+    } catch (err) {
+      setEklentiHata(`${t("browser.extFail")} ${err.message}`);
+      setEklentiAcik(true);
+    }
+    setMagazaMesgul(false);
   }
   async function eklentiKaldir(id) {
     const e = winApi()?.extensions;
@@ -48656,6 +48701,7 @@ function BrowserView(props) {
   }
   const guvenli = props.url.startsWith("https://");
   const favoriMi = Boolean(props.url) && favoriler.some((f) => f.url === props.url);
+  const magazaSayfasi = /^https:\/\/(?:chromewebstore\.google\.com\/detail|chrome\.google\.com\/webstore\/detail)\//i.test(props.url);
   const ustBar = /* @__PURE__ */ jsx_runtime15.jsxs("form", {
     className: "flex w-full min-w-0 items-center gap-0.5",
     onSubmit: (e) => {
@@ -48793,6 +48839,14 @@ function BrowserView(props) {
           size: "xs"
         })
       }),
+      magazaSayfasi && /* @__PURE__ */ jsx_runtime15.jsx("button", {
+        type: "button",
+        title: t("browser.extInstall"),
+        disabled: magazaMesgul,
+        onClick: () => void eklentiMagazaSayfasindanKur(),
+        className: "h-6 shrink-0 rounded-md border border-accent/40 bg-accent-soft px-2 text-[10.5px] font-medium text-accent transition-colors hover:border-accent disabled:pointer-events-none disabled:opacity-50",
+        children: magazaMesgul ? t("browser.extInstalling") : t("browser.extInstall")
+      }),
       /* @__PURE__ */ jsx_runtime15.jsx(IconButton, {
         label: t("browser.extensions"),
         size: "sm",
@@ -48913,36 +48967,67 @@ function BrowserView(props) {
                     })
                   ]
                 }),
-                /* @__PURE__ */ jsx_runtime15.jsxs("div", {
+                /* @__PURE__ */ jsx_runtime15.jsx("div", {
                   className: "flex shrink-0 items-center gap-2",
+                  children: /* @__PURE__ */ jsx_runtime15.jsxs(Btn, {
+                    variant: "ghost",
+                    size: "sm",
+                    disabled: eklentiMesgul,
+                    onClick: () => void eklentileriYenile(),
+                    children: [
+                      /* @__PURE__ */ jsx_runtime15.jsx(RotateCwIcon, {
+                        size: "xs"
+                      }),
+                      /* @__PURE__ */ jsx_runtime15.jsx("span", {
+                        children: t("browser.extReload")
+                      })
+                    ]
+                  })
+                })
+              ]
+            }),
+            /* @__PURE__ */ jsx_runtime15.jsxs("div", {
+              className: "flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-3",
+              children: [
+                /* @__PURE__ */ jsx_runtime15.jsx(Input2, {
+                  value: eklentiGirdi,
+                  disabled: eklentiMesgul,
+                  spellCheck: false,
+                  placeholder: t("browser.extStorePlaceholder"),
+                  className: "min-w-[220px] flex-1",
+                  onChange: (e) => setEklentiGirdi(e.target.value),
+                  onKeyDown: (e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      eklentiMagazadanKur();
+                    }
+                  }
+                }),
+                /* @__PURE__ */ jsx_runtime15.jsxs(Btn, {
+                  variant: "primary",
+                  size: "sm",
+                  disabled: eklentiMesgul || !eklentiGirdi.trim(),
+                  onClick: () => void eklentiMagazadanKur(),
                   children: [
-                    /* @__PURE__ */ jsx_runtime15.jsxs(Btn, {
-                      variant: "ghost",
-                      size: "sm",
-                      disabled: eklentiMesgul,
-                      onClick: () => void eklentileriYenile(),
-                      children: [
-                        /* @__PURE__ */ jsx_runtime15.jsx(RotateCwIcon, {
-                          size: "xs"
-                        }),
-                        /* @__PURE__ */ jsx_runtime15.jsx("span", {
-                          children: t("browser.extReload")
-                        })
-                      ]
+                    /* @__PURE__ */ jsx_runtime15.jsx(PlusIcon, {
+                      size: "xs"
                     }),
-                    /* @__PURE__ */ jsx_runtime15.jsxs(Btn, {
-                      variant: "primary",
-                      size: "sm",
-                      disabled: eklentiMesgul,
-                      onClick: () => void eklentiEkle(),
-                      children: [
-                        /* @__PURE__ */ jsx_runtime15.jsx(PlusIcon, {
-                          size: "xs"
-                        }),
-                        /* @__PURE__ */ jsx_runtime15.jsx("span", {
-                          children: t("browser.extAdd")
-                        })
-                      ]
+                    /* @__PURE__ */ jsx_runtime15.jsx("span", {
+                      children: eklentiMesgul ? t("browser.extInstalling") : t("browser.extInstall")
+                    })
+                  ]
+                }),
+                /* @__PURE__ */ jsx_runtime15.jsxs(Btn, {
+                  variant: "ghost",
+                  size: "sm",
+                  disabled: eklentiMesgul,
+                  onClick: () => void eklentiEkle(),
+                  children: [
+                    /* @__PURE__ */ jsx_runtime15.jsx(FolderOpenIcon, {
+                      size: "xs"
+                    }),
+                    /* @__PURE__ */ jsx_runtime15.jsx("span", {
+                      children: t("browser.extAdd")
                     })
                   ]
                 })
@@ -72587,20 +72672,20 @@ function DocsTab(props) {
                   /* @__PURE__ */ jsx_runtime41.jsx("b", {
                     children: "Eklentiler"
                   }),
-                  " düğmesinden ",
+                  " düğmesinden Chrome Web Store bağlantısı/eklenti kimliğiyle veya ",
                   /* @__PURE__ */ jsx_runtime41.jsx("code", {
                     children: "manifest.json"
                   }),
-                  " içeren paketlenmemiş Chrome eklentisi klasörü yüklenebilir; eklentiler yeniden başlatınca da açık kalır."
+                  " içeren bir klasörle eklenti yüklenebilir; eklentiler yeniden başlatınca da açık kalır."
                 ]
               }),
               /* @__PURE__ */ jsx_runtime41.jsxs("li", {
                 children: [
-                  "Paketli ",
+                  "Mağaza dışı paketli ",
                   /* @__PURE__ */ jsx_runtime41.jsx("code", {
                     children: ".crx"
                   }),
-                  " dosyaları ve Chrome Web Store kurulumu desteklenmez."
+                  " dosyaları desteklenmez."
                 ]
               }),
               /* @__PURE__ */ jsx_runtime41.jsx("li", {
@@ -72874,7 +72959,7 @@ function DocsTab(props) {
                   /* @__PURE__ */ jsx_runtime41.jsx("b", {
                     children: "Extensions"
                   }),
-                  " button in the toolbar to load an unpacked Chrome extension folder with",
+                  " button in the toolbar to install an extension from a Chrome Web Store link/ID or from an unpacked folder with ",
                   /* @__PURE__ */ jsx_runtime41.jsx("code", {
                     children: "manifest.json"
                   }),
@@ -72887,7 +72972,7 @@ function DocsTab(props) {
                   /* @__PURE__ */ jsx_runtime41.jsx("code", {
                     children: ".crx"
                   }),
-                  " files and Chrome Web Store installation are not supported."
+                  " files outside the store are not supported."
                 ]
               }),
               /* @__PURE__ */ jsx_runtime41.jsx("li", {
@@ -74101,11 +74186,11 @@ function CaptureTab(props) {
       children: [
         /* @__PURE__ */ jsx_runtime42.jsxs("div", {
           className: "relative w-full overflow-hidden rounded-xl border border-border bg-black-1",
-          style: { aspectRatio: kameraVar ? "3 / 1" : "16 / 9" },
+          style: { aspectRatio: kameraVar ? "1760 / 720" : "16 / 9" },
           children: [
             /* @__PURE__ */ jsx_runtime42.jsxs("div", {
               className: "grid h-full w-full",
-              style: { gridTemplateColumns: kameraVar ? "1fr 5fr" : "1fr" },
+              style: { gridTemplateColumns: kameraVar ? "3fr 8fr" : "1fr" },
               children: [
                 kameraVar && /* @__PURE__ */ jsx_runtime42.jsx("div", {
                   className: "relative h-full min-h-0 overflow-hidden bg-bg-2",
@@ -74179,7 +74264,7 @@ function CaptureTab(props) {
             /* @__PURE__ */ jsx_runtime42.jsxs("div", {
               className: "absolute bottom-3 right-3 rounded-md border border-border bg-surface/90 px-2 py-1 font-mono text-[10px] text-faint",
               children: [
-                kameraVar ? "3:1 · 2160×720" : "16:9 · 1280×720",
+                kameraVar ? "22:9 · 1760×720" : "16:9 · 1280×720",
                 " · 30 fps"
               ]
             })

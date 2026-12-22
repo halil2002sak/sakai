@@ -21,7 +21,7 @@ function zamanDamgasi(d) {
 
 /**
  * Kayit veya yayin icin ffmpeg komutunu kurar.
- * Kamera varsa solda dikey 1:2 (360x720), sagda ekran (1800x720) -> toplam 3:1 (2160x720), aralarinda bosluk yok.
+ * Kamera varsa solda dikey 2:3 (480x720), sagda ekran (1280x720) -> toplam 1760x720 (22:9), aralarinda bosluk yok.
  * Kamera yoksa ekran tek basina 16:9 (1280x720).
  */
 function argumanlariKur(cfg, kayitDir) {
@@ -48,10 +48,10 @@ function argumanlariKur(cfg, kayitDir) {
   let graph;
   if (camIdx >= 0) {
     graph =
-      `[${camIdx}:v]scale=360:720:force_original_aspect_ratio=increase,crop=360:720,setsar=1,fps=30[cam];` +
+      `[${camIdx}:v]scale=480:720:force_original_aspect_ratio=increase,crop=480:720,setsar=1,fps=30[cam];` +
       `[${scrIdx}:v]split=2[scr0][scr1];` +
-      `[scr0]scale=1800:720:force_original_aspect_ratio=increase,crop=1800:720,boxblur=20:2[scrb];` +
-      `[scr1]scale=1800:720:force_original_aspect_ratio=decrease:force_divisible_by=2[scrf];` +
+      `[scr0]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,boxblur=20:2[scrb];` +
+      `[scr1]scale=1280:720:force_original_aspect_ratio=decrease:force_divisible_by=2[scrf];` +
       `[scrb][scrf]overlay=(W-w)/2:(H-h)/2,setsar=1,fps=30[scr];` +
       `[cam][scr]hstack=inputs=2[v]`;
   } else {

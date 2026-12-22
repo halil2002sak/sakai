@@ -55,6 +55,7 @@ export type WinApi = {
   extensions?: {
     list: () => Promise<ExtensionInfo[]>;
     add: () => Promise<{ ok: boolean; canceled?: boolean; error?: string; items: ExtensionInfo[] }>;
+    installStore: (girdi: string) => Promise<{ ok: boolean; error?: string; items: ExtensionInfo[] }>;
     remove: (id: string) => Promise<ExtensionInfo[]>;
   };
   capture?: {

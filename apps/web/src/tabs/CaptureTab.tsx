@@ -280,11 +280,11 @@ export function CaptureTab(props: { t: (k: string) => string; aktif: boolean }) 
         {/* onizleme: solda dikey kamera, sagda ekran, aralarinda bosluk yok */}
         <div
           className="relative w-full overflow-hidden rounded-xl border border-border bg-black-1"
-          style={{ aspectRatio: kameraVar ? "3 / 1" : "16 / 9" }}
+          style={{ aspectRatio: kameraVar ? "1760 / 720" : "16 / 9" }}
         >
           <div
             className="grid h-full w-full"
-            style={{ gridTemplateColumns: kameraVar ? "1fr 5fr" : "1fr" }}
+            style={{ gridTemplateColumns: kameraVar ? "3fr 8fr" : "1fr" }}
           >
             {kameraVar && (
               <div className="relative h-full min-h-0 overflow-hidden bg-bg-2">
@@ -331,7 +331,7 @@ export function CaptureTab(props: { t: (k: string) => string; aktif: boolean }) 
             </div>
           )}
           <div className="absolute bottom-3 right-3 rounded-md border border-border bg-surface/90 px-2 py-1 font-mono text-[10px] text-faint">
-            {kameraVar ? "3:1 · 2160×720" : "16:9 · 1280×720"} · 30 fps
+            {kameraVar ? "22:9 · 1760×720" : "16:9 · 1280×720"} · 30 fps
           </div>
         </div>
 

@@ -25,7 +25,7 @@ describe("capture ffmpeg", () => {
     });
   });
 
-  test("builds 3:1 camera + screen composite with no gap", () => {
+  test("builds 22:9 camera + screen composite with no gap", () => {
     const plan = argumanlariKur(
       { mode: "record", camera: "Cam", mic: "Mic" },
       "C:/tmp/rec",
@@ -33,8 +33,8 @@ describe("capture ffmpeg", () => {
     expect(plan.mode).toBe("record");
     expect(plan.file).toMatch(/sakai-\d{8}-\d{6}\.mp4$/);
     const graph = plan.args[plan.args.indexOf("-filter_complex") + 1]!;
-    expect(graph).toContain("scale=360:720");
-    expect(graph).toContain("scale=1800:720");
+    expect(graph).toContain("scale=480:720");
+    expect(graph).toContain("scale=1280:720");
     expect(graph).toContain("hstack=inputs=2");
     expect(graph).not.toContain("pad=");
     expect(plan.args).toContain("video=Cam");
