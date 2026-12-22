@@ -110,6 +110,28 @@ function dosyaListesiOku(anahtar: string): { path: string; ad: string }[] {
   }
 }
 
+function tarayiciListesiOku(): { id: string; url: string; ad: string }[] {
+  try {
+    const j = JSON.parse(localStorage.getItem("sakai_tarayici_sekmeler") || "[]") as unknown;
+    if (!Array.isArray(j)) return [];
+    const out: { id: string; url: string; ad: string }[] = [];
+    for (let i = 0; i < j.length; i++) {
+      const x = j[i] as { id?: unknown; url?: unknown; ad?: unknown } | null;
+      if (!x || typeof x !== "object") continue;
+      let id = typeof x.id === "string" && x.id ? x.id : `br-${Date.now().toString(36)}-${i}`;
+      while (out.some((o) => o.id === id)) id = `${id}-${i}`;
+      out.push({ id, url: typeof x.url === "string" ? x.url : "", ad: typeof x.ad === "string" ? x.ad : "" });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+function yeniTarayiciId(): string {
+  return `br-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
 export function App() {
   const A = useAyarlar();
   const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, model, setModel } = A;
@@ -182,6 +204,12 @@ export function App() {
   const [aktifEditorPath, setAktifEditorPath] = useState(() => localStorage.getItem("sakai_editor_aktif") ?? "");
   const [onizlemeDosyalar, setOnizlemeDosyalar] = useState(() => dosyaListesiOku("sakai_onizleme_dosyalar"));
   const [aktifOnizlemePath, setAktifOnizlemePath] = useState(() => localStorage.getItem("sakai_onizleme_aktif") ?? "");
+  const [tarayiciSekmeler, setTarayiciSekmeler] = useState(() => tarayiciListesiOku());
+  const [aktifTarayiciId, setAktifTarayiciId] = useState(() => localStorage.getItem("sakai_tarayici_aktif") ?? "");
+  const tarayiciRef = useRef(tarayiciSekmeler);
+  tarayiciRef.current = tarayiciSekmeler;
+  const aktifTarayiciRef = useRef(aktifTarayiciId);
+  aktifTarayiciRef.current = aktifTarayiciId;
 
   const t = useMemo(() => ceviri(dil), [dil]);
 
@@ -218,6 +246,21 @@ export function App() {
       setAktifOnizlemePath(onizlemeDosyalar[onizlemeDosyalar.length - 1]!.path);
     }
   }, [onizlemeDosyalar, aktifOnizlemePath]);
+
+  useEffect(() => {
+    yaz("sakai_tarayici_sekmeler", tarayiciSekmeler);
+    localStorage.setItem("sakai_tarayici_aktif", aktifTarayiciId);
+  }, [tarayiciSekmeler, aktifTarayiciId]);
+
+  useEffect(() => {
+    if (!tarayiciSekmeler.length) {
+      if (aktifTarayiciId) setAktifTarayiciId("");
+      return;
+    }
+    if (!tarayiciSekmeler.some((f) => f.id === aktifTarayiciId)) {
+      setAktifTarayiciId(tarayiciSekmeler[tarayiciSekmeler.length - 1]!.id);
+    }
+  }, [tarayiciSekmeler, aktifTarayiciId]);
 
   useEffect(() => {
     let iptal = false;
@@ -265,28 +308,14 @@ export function App() {
         return varOlan.id;
       }
     }
-    if ((tur === "editor" || tur === "preview") && ek.path) {
-      const varOlan = cur.sekmeler.find((s) => s.tur === tur && s.path === ek.path);
-      if (varOlan) {
-        yazTab({ sekmeler: cur.sekmeler, aktifId: varOlan.id });
-        return varOlan.id;
-      }
-    }
-    if (tur !== "browser" && TEKIL_TURLER.includes(tur)) {
+    const tekil = TEKIL_TURLER.includes(tur);
+    if (tekil) {
       const varOlan = cur.sekmeler.find((s) => s.tur === tur);
       if (varOlan) {
         yazTab({ sekmeler: cur.sekmeler, aktifId: varOlan.id });
         return varOlan.id;
       }
     }
-    if (tur === "browser" && ek.url) {
-      const varOlan = cur.sekmeler.find((s) => s.tur === "browser" && s.url === ek.url);
-      if (varOlan) {
-        yazTab({ sekmeler: cur.sekmeler, aktifId: varOlan.id });
-        return varOlan.id;
-      }
-    }
-    const tekil = TEKIL_TURLER.includes(tur);
     const id = tekil ? tur : yeniSekmeId(tur);
     const yeni: Sekme = { ...ek, id, tur };
     const aktifHome = tur === "home" ? undefined : cur.sekmeler.find((s) => s.id === cur.aktifId && s.tur === "home");
@@ -521,7 +550,64 @@ export function App() {
 
   function openBrowser(url?: string) {
     const temiz = (url ?? "").trim();
-    sekmeAc("browser", temiz ? { url: temiz, ad: "" } : {});
+    const prev = tarayiciRef.current;
+    let liste = prev;
+    let hedef: { id: string; url: string; ad: string } | null = null;
+    if (temiz) {
+      hedef = prev.find((p) => p.url === temiz) ?? null;
+      if (!hedef) {
+        const bos = prev.find((p) => p.id === aktifTarayiciRef.current && !p.url);
+        if (bos) {
+          hedef = { ...bos, url: temiz, ad: "" };
+          liste = prev.map((p) => (p.id === bos.id ? hedef! : p));
+        }
+      }
+    } else if (tabsRef.current.sekmeler.some((s) => s.tur === "browser") && prev.length > 0) {
+      sekmeAc("browser");
+      return;
+    }
+    if (!hedef) {
+      hedef = { id: yeniTarayiciId(), url: temiz, ad: "" };
+      liste = [...prev, hedef];
+    }
+    tarayiciRef.current = liste;
+    setTarayiciSekmeler(liste);
+    setAktifTarayiciId(hedef.id);
+    aktifTarayiciRef.current = hedef.id;
+    sekmeAc("browser");
+  }
+
+  function tarayiciYeni() {
+    const yeni = { id: yeniTarayiciId(), url: "", ad: "" };
+    const liste = [...tarayiciRef.current, yeni];
+    tarayiciRef.current = liste;
+    setTarayiciSekmeler(liste);
+    setAktifTarayiciId(yeni.id);
+    aktifTarayiciRef.current = yeni.id;
+  }
+
+  function tarayiciKapat(id: string) {
+    const prev = tarayiciRef.current;
+    const idx = prev.findIndex((p) => p.id === id);
+    if (idx < 0) return;
+    const kalan = prev.filter((p) => p.id !== id);
+    tarayiciRef.current = kalan;
+    setTarayiciSekmeler(kalan);
+    if (aktifTarayiciRef.current === id) {
+      const yeniAktif = kalan[Math.min(idx, kalan.length - 1)]?.id ?? "";
+      aktifTarayiciRef.current = yeniAktif;
+      setAktifTarayiciId(yeniAktif);
+    }
+  }
+
+  function tarayiciGuncelle(id: string, url: string, ad: string) {
+    setTarayiciSekmeler((l) => {
+      const hedef = l.find((p) => p.id === id);
+      if (!hedef || (hedef.url === url && hedef.ad === ad)) return l;
+      const yeni = l.map((p) => (p.id === id ? { ...p, url, ad } : p));
+      tarayiciRef.current = yeni;
+      return yeni;
+    });
   }
 
   function openLogs() {
@@ -975,7 +1061,10 @@ export function App() {
     }
     if (s.tur === "terminal") return t("tab.terminal");
     if (s.tur === "studio") return t("tab.studio");
-    if (s.tur === "browser") return s.ad || (s.url ? hostOf(s.url) : "") || t("tab.browser");
+    if (s.tur === "browser") {
+      const f = tarayiciSekmeler.find((x) => x.id === aktifTarayiciId);
+      return f?.ad || (f?.url ? hostOf(f.url) : "") || t("tab.browser");
+    }
     if (s.tur === "models") return t("tab.models");
     if (s.tur === "api") return t("tab.api");
     if (s.tur === "profile") return t("tab.profile");
@@ -1139,7 +1228,27 @@ export function App() {
   } else if (aktifSekme.tur === "studio") {
     ustBar = <div id="sakai-studio-ust" className="flex min-w-0 flex-1 items-center" />;
   } else if (aktifSekme.tur === "browser") {
-    ustBar = <div id="sakai-browser-ust" className="flex min-w-0 flex-1 items-center" />;
+    ustBar = (
+      <>
+        <div className="flex min-w-0 max-w-[42%] flex-1 items-center">
+          <IcSekmeCubugu
+            ikon={<GlobeIcon size="xs" />}
+            sekmeler={tarayiciSekmeler.map((p) => ({
+              id: p.id,
+              etiket: p.ad || (p.url ? hostOf(p.url) : t("tab.newBrowser")),
+              title: p.url || t("tab.newBrowser"),
+            }))}
+            aktifId={aktifTarayiciId}
+            onSec={setAktifTarayiciId}
+            onKapat={tarayiciKapat}
+            onEkle={tarayiciYeni}
+            kapatEtiket={t("action.close")}
+            ekleEtiket={t("tab.newBrowser")}
+          />
+        </div>
+        <div id="sakai-browser-ust" className="flex min-w-0 flex-1 items-center" />
+      </>
+    );
   } else if (aktifSekme.tur === "logs") {
     ustBar = (
       <>
@@ -1282,7 +1391,7 @@ export function App() {
                         <button
                           key={o.tur}
                           type="button"
-                          onClick={() => sekmeAc(o.tur)}
+                          onClick={() => (o.tur === "browser" ? openBrowser() : sekmeAc(o.tur))}
                           title={o.aciklama}
                           className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-text"
                         >
@@ -1559,16 +1668,37 @@ export function App() {
         if (s.tur === "browser") {
           return (
             <div key={s.id} className={sinif}>
-              <BrowserView
-                id={s.id}
-                url={s.url ?? ""}
-                aktif={gorunur}
-                onUrl={(u, ad) => {
-                  sekmeGuncelle(s.id, { url: u, ad: ad ?? "" });
-                  if (u) gezintiEkle(u, ad);
-                }}
-                t={t}
-              />
+              {tarayiciSekmeler.length === 0 ? (
+                <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+                  <GlobeIcon size="lg" className="text-faint" />
+                  <p className="max-w-[340px] text-[12px] leading-relaxed text-muted">{t("browser.hint")}</p>
+                  <Button variant="primary" size="sm" className="gap-1.5" onClick={() => openBrowser()}>
+                    <PlusIcon size="sm" />
+                    <span>{t("tab.newBrowser")}</span>
+                  </Button>
+                </div>
+              ) : (
+                tarayiciSekmeler.map((p) => {
+                  const gorunurSayfa = gorunur && p.id === aktifTarayiciId;
+                  return (
+                    <div
+                      key={p.id}
+                      className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${p.id === aktifTarayiciId ? "flex" : "hidden"}`}
+                    >
+                      <BrowserView
+                        id={p.id}
+                        url={p.url}
+                        aktif={gorunurSayfa}
+                        onUrl={(u, ad) => {
+                          tarayiciGuncelle(p.id, u, ad ?? "");
+                          if (u) gezintiEkle(u, ad);
+                        }}
+                        t={t}
+                      />
+                    </div>
+                  );
+                })
+              )}
             </div>
           );
         }

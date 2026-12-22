@@ -33,6 +33,7 @@ export const TEKIL_TURLER: SekmeTuru[] = [
   "preview",
   "terminal",
   "studio",
+  "browser",
   "models",
   "api",
   "profile",
@@ -112,11 +113,14 @@ export function okuSekmeler(): { sekmeler: Sekme[]; aktifId: string } {
     const sekmeler: Sekme[] = [];
     const eskiEditor: { path: string; ad?: string }[] = [];
     const eskiOnizleme: { path: string; ad?: string }[] = [];
+    const eskiTarayici: { id: string; url: string; ad: string }[] = [];
     const eslesme = new Map<string, string>();
     let editorVar = false;
     let onizlemeVar = false;
+    let tarayiciVar = false;
     let eskiEditorAktif = "";
     let eskiOnizlemeAktif = "";
+    let eskiTarayiciAktif = "";
     for (const x of v) {
       if (!x || typeof x !== "object") continue;
       const p = x as Record<string, unknown>;
@@ -153,6 +157,16 @@ export function okuSekmeler(): { sekmeler: Sekme[]; aktifId: string } {
         }
         continue;
       }
+      if (s.tur === "browser" && s.id !== "browser") {
+        if (!tarayiciVar) {
+          sekmeler.push({ id: "browser", tur: "browser" });
+          tarayiciVar = true;
+        }
+        eslesme.set(s.id, "browser");
+        eskiTarayici.push({ id: s.id, url: s.url ?? "", ad: s.ad ?? "" });
+        if (s.id === aktifHam) eskiTarayiciAktif = s.id;
+        continue;
+      }
       sekmeler.push(s);
     }
     if (!sekmeler.length) return varsayilan;
@@ -180,6 +194,24 @@ export function okuSekmeler(): { sekmeler: Sekme[]; aktifId: string } {
     }
     tasi("sakai_editor_dosyalar", "sakai_editor_aktif", eskiEditor, eskiEditorAktif);
     tasi("sakai_onizleme_dosyalar", "sakai_onizleme_aktif", eskiOnizleme, eskiOnizlemeAktif);
+    if (eskiTarayici.length) {
+      try {
+        const mevcutRaw = localStorage.getItem("sakai_tarayici_sekmeler");
+        const mevcut = mevcutRaw ? (JSON.parse(mevcutRaw) as unknown) : [];
+        const liste: { id: string; url: string; ad: string }[] = Array.isArray(mevcut)
+          ? mevcut
+              .filter((f): f is { id?: string; url?: string; ad?: string } => Boolean(f) && typeof f === "object")
+              .map((f, i) => ({ id: typeof f.id === "string" && f.id ? f.id : `br-${i}`, url: f.url ?? "", ad: f.ad ?? "" }))
+          : [];
+        for (const f of eskiTarayici) {
+          if (!liste.some((x) => x.id === f.id)) liste.push(f);
+        }
+        localStorage.setItem("sakai_tarayici_sekmeler", JSON.stringify(liste));
+        if (eskiTarayiciAktif) localStorage.setItem("sakai_tarayici_aktif", eskiTarayiciAktif);
+      } catch {
+        /* kota */
+      }
+    }
 
     const sirali = sekmeleriGrupla(sekmeler);
     const eslenen = eslesme.get(aktifHam);

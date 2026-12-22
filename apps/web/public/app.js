@@ -58544,6 +58544,7 @@ var TEKIL_TURLER = [
   "preview",
   "terminal",
   "studio",
+  "browser",
   "models",
   "api",
   "profile",
@@ -58615,11 +58616,14 @@ function okuSekmeler() {
     const sekmeler = [];
     const eskiEditor = [];
     const eskiOnizleme = [];
+    const eskiTarayici = [];
     const eslesme = new Map;
     let editorVar = false;
     let onizlemeVar = false;
+    let tarayiciVar = false;
     let eskiEditorAktif = "";
     let eskiOnizlemeAktif = "";
+    let eskiTarayiciAktif = "";
     for (const x of v) {
       if (!x || typeof x !== "object")
         continue;
@@ -58663,12 +58667,37 @@ function okuSekmeler() {
         }
         continue;
       }
+      if (s.tur === "browser" && s.id !== "browser") {
+        if (!tarayiciVar) {
+          sekmeler.push({ id: "browser", tur: "browser" });
+          tarayiciVar = true;
+        }
+        eslesme.set(s.id, "browser");
+        eskiTarayici.push({ id: s.id, url: s.url ?? "", ad: s.ad ?? "" });
+        if (s.id === aktifHam)
+          eskiTarayiciAktif = s.id;
+        continue;
+      }
       sekmeler.push(s);
     }
     if (!sekmeler.length)
       return varsayilan;
     tasi("sakai_editor_dosyalar", "sakai_editor_aktif", eskiEditor, eskiEditorAktif);
     tasi("sakai_onizleme_dosyalar", "sakai_onizleme_aktif", eskiOnizleme, eskiOnizlemeAktif);
+    if (eskiTarayici.length) {
+      try {
+        const mevcutRaw = localStorage.getItem("sakai_tarayici_sekmeler");
+        const mevcut = mevcutRaw ? JSON.parse(mevcutRaw) : [];
+        const liste = Array.isArray(mevcut) ? mevcut.filter((f) => Boolean(f) && typeof f === "object").map((f, i) => ({ id: typeof f.id === "string" && f.id ? f.id : `br-${i}`, url: f.url ?? "", ad: f.ad ?? "" })) : [];
+        for (const f of eskiTarayici) {
+          if (!liste.some((x) => x.id === f.id))
+            liste.push(f);
+        }
+        localStorage.setItem("sakai_tarayici_sekmeler", JSON.stringify(liste));
+        if (eskiTarayiciAktif)
+          localStorage.setItem("sakai_tarayici_aktif", eskiTarayiciAktif);
+      } catch {}
+    }
     const sirali = sekmeleriGrupla(sekmeler);
     const eslenen = eslesme.get(aktifHam);
     const aktif = sirali.some((s) => s.id === (eslenen ?? aktifHam)) ? eslenen ?? aktifHam : sirali[0].id;
@@ -72951,6 +72980,29 @@ function dosyaListesiOku(anahtar) {
     return [];
   }
 }
+function tarayiciListesiOku() {
+  try {
+    const j = JSON.parse(localStorage.getItem("sakai_tarayici_sekmeler") || "[]");
+    if (!Array.isArray(j))
+      return [];
+    const out = [];
+    for (let i = 0;i < j.length; i++) {
+      const x = j[i];
+      if (!x || typeof x !== "object")
+        continue;
+      let id = typeof x.id === "string" && x.id ? x.id : `br-${Date.now().toString(36)}-${i}`;
+      while (out.some((o) => o.id === id))
+        id = `${id}-${i}`;
+      out.push({ id, url: typeof x.url === "string" ? x.url : "", ad: typeof x.ad === "string" ? x.ad : "" });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+function yeniTarayiciId() {
+  return `br-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
 function App() {
   const A = useAyarlar();
   const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, model, setModel } = A;
@@ -73019,6 +73071,12 @@ function App() {
   const [aktifEditorPath, setAktifEditorPath] = import_react60.useState(() => localStorage.getItem("sakai_editor_aktif") ?? "");
   const [onizlemeDosyalar, setOnizlemeDosyalar] = import_react60.useState(() => dosyaListesiOku("sakai_onizleme_dosyalar"));
   const [aktifOnizlemePath, setAktifOnizlemePath] = import_react60.useState(() => localStorage.getItem("sakai_onizleme_aktif") ?? "");
+  const [tarayiciSekmeler, setTarayiciSekmeler] = import_react60.useState(() => tarayiciListesiOku());
+  const [aktifTarayiciId, setAktifTarayiciId] = import_react60.useState(() => localStorage.getItem("sakai_tarayici_aktif") ?? "");
+  const tarayiciRef = import_react60.useRef(tarayiciSekmeler);
+  tarayiciRef.current = tarayiciSekmeler;
+  const aktifTarayiciRef = import_react60.useRef(aktifTarayiciId);
+  aktifTarayiciRef.current = aktifTarayiciId;
   const t = import_react60.useMemo(() => ceviri(dil), [dil]);
   import_react60.useEffect(() => {
     yazSekmeler(sekmeler, aktifId);
@@ -73051,6 +73109,20 @@ function App() {
       setAktifOnizlemePath(onizlemeDosyalar[onizlemeDosyalar.length - 1].path);
     }
   }, [onizlemeDosyalar, aktifOnizlemePath]);
+  import_react60.useEffect(() => {
+    yaz2("sakai_tarayici_sekmeler", tarayiciSekmeler);
+    localStorage.setItem("sakai_tarayici_aktif", aktifTarayiciId);
+  }, [tarayiciSekmeler, aktifTarayiciId]);
+  import_react60.useEffect(() => {
+    if (!tarayiciSekmeler.length) {
+      if (aktifTarayiciId)
+        setAktifTarayiciId("");
+      return;
+    }
+    if (!tarayiciSekmeler.some((f) => f.id === aktifTarayiciId)) {
+      setAktifTarayiciId(tarayiciSekmeler[tarayiciSekmeler.length - 1].id);
+    }
+  }, [tarayiciSekmeler, aktifTarayiciId]);
   import_react60.useEffect(() => {
     let iptal = false;
     winApi()?.term.shells().then((l) => {
@@ -73090,28 +73162,14 @@ function App() {
         return varOlan.id;
       }
     }
-    if ((tur === "editor" || tur === "preview") && ek.path) {
-      const varOlan = cur.sekmeler.find((s) => s.tur === tur && s.path === ek.path);
-      if (varOlan) {
-        yazTab({ sekmeler: cur.sekmeler, aktifId: varOlan.id });
-        return varOlan.id;
-      }
-    }
-    if (tur !== "browser" && TEKIL_TURLER.includes(tur)) {
+    const tekil = TEKIL_TURLER.includes(tur);
+    if (tekil) {
       const varOlan = cur.sekmeler.find((s) => s.tur === tur);
       if (varOlan) {
         yazTab({ sekmeler: cur.sekmeler, aktifId: varOlan.id });
         return varOlan.id;
       }
     }
-    if (tur === "browser" && ek.url) {
-      const varOlan = cur.sekmeler.find((s) => s.tur === "browser" && s.url === ek.url);
-      if (varOlan) {
-        yazTab({ sekmeler: cur.sekmeler, aktifId: varOlan.id });
-        return varOlan.id;
-      }
-    }
-    const tekil = TEKIL_TURLER.includes(tur);
     const id = tekil ? tur : yeniSekmeId(tur);
     const yeni = { ...ek, id, tur };
     const aktifHome = tur === "home" ? undefined : cur.sekmeler.find((s) => s.id === cur.aktifId && s.tur === "home");
@@ -73342,7 +73400,63 @@ function App() {
   }
   function openBrowser(url) {
     const temiz = (url ?? "").trim();
-    sekmeAc("browser", temiz ? { url: temiz, ad: "" } : {});
+    const prev = tarayiciRef.current;
+    let liste = prev;
+    let hedef = null;
+    if (temiz) {
+      hedef = prev.find((p) => p.url === temiz) ?? null;
+      if (!hedef) {
+        const bos = prev.find((p) => p.id === aktifTarayiciRef.current && !p.url);
+        if (bos) {
+          hedef = { ...bos, url: temiz, ad: "" };
+          liste = prev.map((p) => p.id === bos.id ? hedef : p);
+        }
+      }
+    } else if (tabsRef.current.sekmeler.some((s) => s.tur === "browser") && prev.length > 0) {
+      sekmeAc("browser");
+      return;
+    }
+    if (!hedef) {
+      hedef = { id: yeniTarayiciId(), url: temiz, ad: "" };
+      liste = [...prev, hedef];
+    }
+    tarayiciRef.current = liste;
+    setTarayiciSekmeler(liste);
+    setAktifTarayiciId(hedef.id);
+    aktifTarayiciRef.current = hedef.id;
+    sekmeAc("browser");
+  }
+  function tarayiciYeni() {
+    const yeni = { id: yeniTarayiciId(), url: "", ad: "" };
+    const liste = [...tarayiciRef.current, yeni];
+    tarayiciRef.current = liste;
+    setTarayiciSekmeler(liste);
+    setAktifTarayiciId(yeni.id);
+    aktifTarayiciRef.current = yeni.id;
+  }
+  function tarayiciKapat(id) {
+    const prev = tarayiciRef.current;
+    const idx = prev.findIndex((p) => p.id === id);
+    if (idx < 0)
+      return;
+    const kalan = prev.filter((p) => p.id !== id);
+    tarayiciRef.current = kalan;
+    setTarayiciSekmeler(kalan);
+    if (aktifTarayiciRef.current === id) {
+      const yeniAktif = kalan[Math.min(idx, kalan.length - 1)]?.id ?? "";
+      aktifTarayiciRef.current = yeniAktif;
+      setAktifTarayiciId(yeniAktif);
+    }
+  }
+  function tarayiciGuncelle(id, url, ad) {
+    setTarayiciSekmeler((l) => {
+      const hedef = l.find((p) => p.id === id);
+      if (!hedef || hedef.url === url && hedef.ad === ad)
+        return l;
+      const yeni = l.map((p) => p.id === id ? { ...p, url, ad } : p);
+      tarayiciRef.current = yeni;
+      return yeni;
+    });
   }
   function openLogs() {
     sekmeAc("logs");
@@ -73777,8 +73891,10 @@ function App() {
       return t("tab.terminal");
     if (s.tur === "studio")
       return t("tab.studio");
-    if (s.tur === "browser")
-      return s.ad || (s.url ? hostOf(s.url) : "") || t("tab.browser");
+    if (s.tur === "browser") {
+      const f = tarayiciSekmeler.find((x) => x.id === aktifTarayiciId);
+      return f?.ad || (f?.url ? hostOf(f.url) : "") || t("tab.browser");
+    }
     if (s.tur === "models")
       return t("tab.models");
     if (s.tur === "api")
@@ -74046,9 +74162,32 @@ function App() {
       className: "flex min-w-0 flex-1 items-center"
     });
   } else if (aktifSekme.tur === "browser") {
-    ustBar = /* @__PURE__ */ jsx_runtime42.jsx("div", {
-      id: "sakai-browser-ust",
-      className: "flex min-w-0 flex-1 items-center"
+    ustBar = /* @__PURE__ */ jsx_runtime42.jsxs(jsx_runtime42.Fragment, {
+      children: [
+        /* @__PURE__ */ jsx_runtime42.jsx("div", {
+          className: "flex min-w-0 max-w-[42%] flex-1 items-center",
+          children: /* @__PURE__ */ jsx_runtime42.jsx(IcSekmeCubugu, {
+            ikon: /* @__PURE__ */ jsx_runtime42.jsx(GlobeIcon, {
+              size: "xs"
+            }),
+            sekmeler: tarayiciSekmeler.map((p) => ({
+              id: p.id,
+              etiket: p.ad || (p.url ? hostOf(p.url) : t("tab.newBrowser")),
+              title: p.url || t("tab.newBrowser")
+            })),
+            aktifId: aktifTarayiciId,
+            onSec: setAktifTarayiciId,
+            onKapat: tarayiciKapat,
+            onEkle: tarayiciYeni,
+            kapatEtiket: t("action.close"),
+            ekleEtiket: t("tab.newBrowser")
+          })
+        }),
+        /* @__PURE__ */ jsx_runtime42.jsx("div", {
+          id: "sakai-browser-ust",
+          className: "flex min-w-0 flex-1 items-center"
+        })
+      ]
     });
   } else if (aktifSekme.tur === "logs") {
     ustBar = /* @__PURE__ */ jsx_runtime42.jsxs(jsx_runtime42.Fragment, {
@@ -74276,7 +74415,7 @@ function App() {
                         }),
                         hizli.map((o) => /* @__PURE__ */ jsx_runtime42.jsxs("button", {
                           type: "button",
-                          onClick: () => sekmeAc(o.tur),
+                          onClick: () => o.tur === "browser" ? openBrowser() : sekmeAc(o.tur),
                           title: o.aciklama,
                           className: "flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-text",
                           children: [
@@ -74616,16 +74755,48 @@ function App() {
       if (s.tur === "browser") {
         return /* @__PURE__ */ jsx_runtime42.jsx("div", {
           className: sinif,
-          children: /* @__PURE__ */ jsx_runtime42.jsx(BrowserView, {
-            id: s.id,
-            url: s.url ?? "",
-            aktif: gorunur,
-            onUrl: (u, ad) => {
-              sekmeGuncelle(s.id, { url: u, ad: ad ?? "" });
-              if (u)
-                gezintiEkle(u, ad);
-            },
-            t
+          children: tarayiciSekmeler.length === 0 ? /* @__PURE__ */ jsx_runtime42.jsxs("div", {
+            className: "flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center",
+            children: [
+              /* @__PURE__ */ jsx_runtime42.jsx(GlobeIcon, {
+                size: "lg",
+                className: "text-faint"
+              }),
+              /* @__PURE__ */ jsx_runtime42.jsx("p", {
+                className: "max-w-[340px] text-[12px] leading-relaxed text-muted",
+                children: t("browser.hint")
+              }),
+              /* @__PURE__ */ jsx_runtime42.jsxs(Button, {
+                variant: "primary",
+                size: "sm",
+                className: "gap-1.5",
+                onClick: () => openBrowser(),
+                children: [
+                  /* @__PURE__ */ jsx_runtime42.jsx(PlusIcon, {
+                    size: "sm"
+                  }),
+                  /* @__PURE__ */ jsx_runtime42.jsx("span", {
+                    children: t("tab.newBrowser")
+                  })
+                ]
+              })
+            ]
+          }) : tarayiciSekmeler.map((p) => {
+            const gorunurSayfa = gorunur && p.id === aktifTarayiciId;
+            return /* @__PURE__ */ jsx_runtime42.jsx("div", {
+              className: `min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${p.id === aktifTarayiciId ? "flex" : "hidden"}`,
+              children: /* @__PURE__ */ jsx_runtime42.jsx(BrowserView, {
+                id: p.id,
+                url: p.url,
+                aktif: gorunurSayfa,
+                onUrl: (u, ad) => {
+                  tarayiciGuncelle(p.id, u, ad ?? "");
+                  if (u)
+                    gezintiEkle(u, ad);
+                },
+                t
+              })
+            }, p.id);
           })
         }, s.id);
       }
