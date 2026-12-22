@@ -331,6 +331,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu, ustHed
   useEffect(() => {
     if (!ctxMenu) return;
     const kapat = (e: PointerEvent) => {
+      if (e.button === 2) return;
       const el = document.querySelector("[data-studio-ctx]");
       if (el && e.target instanceof Node && el.contains(e.target)) return;
       setCtxMenu(null);
@@ -1652,8 +1653,10 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu, ustHed
             const elId = (e.target as Element).closest("[data-el-id]")?.getAttribute("data-el-id");
             if (!elId) return;
             e.preventDefault();
+            e.stopPropagation();
             if (!seciliIdlerRef.current.includes(elId)) secimAyarla([elId]);
-            setCtxMenu({ x: e.clientX, y: e.clientY, id: elId });
+            if (ctxMenu?.id === elId) setCtxMenu(null);
+            else setCtxMenu({ x: e.clientX, y: e.clientY, id: elId });
           }}
         >
           <rect width={doc.width} height={doc.height} fill={doc.background} />
@@ -1854,6 +1857,11 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu, ustHed
       {ctxMenu && (
         <div
           data-studio-ctx
+          onContextMenu={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setCtxMenu(null);
+          }}
           className="fixed z-[90] w-44 rounded-lg border border-border bg-surface p-1 text-text"
           style={{
             left: Math.max(8, Math.min(ctxMenu.x, window.innerWidth - 190)),

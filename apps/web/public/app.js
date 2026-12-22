@@ -55862,6 +55862,8 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu, ustHedefId = 
     if (!ctxMenu)
       return;
     const kapat = (e) => {
+      if (e.button === 2)
+        return;
       const el = document.querySelector("[data-studio-ctx]");
       if (el && e.target instanceof Node && el.contains(e.target))
         return;
@@ -57431,9 +57433,13 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu, ustHedefId = 
               if (!elId)
                 return;
               e.preventDefault();
+              e.stopPropagation();
               if (!seciliIdlerRef.current.includes(elId))
                 secimAyarla([elId]);
-              setCtxMenu({ x: e.clientX, y: e.clientY, id: elId });
+              if (ctxMenu?.id === elId)
+                setCtxMenu(null);
+              else
+                setCtxMenu({ x: e.clientX, y: e.clientY, id: elId });
             },
             children: [
               /* @__PURE__ */ jsx_runtime22.jsx("rect", {
@@ -57659,6 +57665,11 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu, ustHedefId = 
       }),
       ctxMenu && /* @__PURE__ */ jsx_runtime22.jsx("div", {
         "data-studio-ctx": true,
+        onContextMenu: (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setCtxMenu(null);
+        },
         className: "fixed z-[90] w-44 rounded-lg border border-border bg-surface p-1 text-text",
         style: {
           left: Math.max(8, Math.min(ctxMenu.x, window.innerWidth - 190)),
@@ -75286,7 +75297,7 @@ function PreviewTab(props) {
 
 // apps/web/src/app.tsx
 var jsx_runtime45 = __toESM(require_jsx_runtime(), 1);
-var SURUM = "v1.0.3";
+var SURUM = "v1.0.4";
 var GRUP_SABLONLARI = [
   { anahtar: "kod", panes: ["files", "editor", "terminal"] },
   { anahtar: "arastirma", panes: ["chat", "browser"] },
