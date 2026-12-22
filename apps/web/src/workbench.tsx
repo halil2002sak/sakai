@@ -123,7 +123,7 @@ function PanelFrame(props: {
             label={props.t("action.close")}
             size="sm"
             variant="ghost"
-            className="size-5 rounded-md hover:bg-red-1/30 hover:text-red-3"
+            className="size-5 rounded-md hover:bg-bad/10 hover:text-bad"
             onClick={(e) => {
               e.stopPropagation();
               props.onKaldir();
@@ -218,7 +218,7 @@ export function Workbench(props: {
             {panolar.length > 0 && <MenuItem onSelect={dose}>{t("canvas.tile")}</MenuItem>}
             {panolar.length > 0 && (
               <MenuItem
-                className="text-red-3 hover:text-red-3"
+                className="text-bad hover:text-bad"
                 onSelect={() => {
                   props.onPanolar([]);
                   props.onSecili(null);

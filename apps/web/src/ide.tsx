@@ -624,7 +624,7 @@ export function IdeView(props: {
           </div>
 
           {hata && (
-            <div className="flex items-center gap-2 border-t border-red-2 bg-red-1/20 px-3 py-1.5 text-[11px] text-red-3">
+            <div className="flex items-center gap-2 border-t border-bad/30 bg-bad/10 px-3 py-1.5 text-[11px] text-bad">
               <span className="min-w-0 flex-1 truncate">{hata}</span>
               <button type="button" className="shrink-0 hover:text-text" onClick={() => setHata("")}>
                 <XIcon size="xs" />

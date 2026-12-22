@@ -90,7 +90,7 @@ export function SessionsView(props: {
                   label={arsiv ? t("session.restore") : t("session.delete")}
                   size="sm"
                   variant="ghost"
-                  className={cn("ml-auto", arsiv ? "hover:text-text" : "hover:bg-red-1/30 hover:text-red-3")}
+                  className={cn("ml-auto", arsiv ? "hover:text-text" : "hover:bg-bad/10 hover:text-bad")}
                   onClick={(e) => {
                     e.stopPropagation();
                     if (arsiv) props.onRestore(o.id);
@@ -206,7 +206,7 @@ export function SessionsPanel(props: {
                 className={cn(
                   "size-6 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100",
                   aktif && "opacity-100",
-                  arsiv ? "hover:text-text" : "hover:bg-red-1/30 hover:text-red-3",
+                  arsiv ? "hover:text-text" : "hover:bg-bad/10 hover:text-bad",
                 )}
                 onClick={(e) => {
                   e.stopPropagation();

@@ -76,7 +76,7 @@ export function EditorTab(props: {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
       {hata && (
-        <div className="border-b border-red-2 bg-red-1/20 px-3 py-1.5 text-[11px] text-red-3">{hata}</div>
+        <div className="border-b border-bad/30 bg-bad/10 px-3 py-1.5 text-[11px] text-bad">{hata}</div>
       )}
       {yukleniyor ? (
         <div className="flex flex-1 items-center justify-center text-[12px] text-faint">…</div>

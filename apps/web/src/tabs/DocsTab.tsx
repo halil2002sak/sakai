@@ -30,16 +30,31 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
               icerik: (
                 <>
                   <p>
-                    Sakai tek pencereli, sekmeli bir çalışma tezgahıdır. Her sekme bir uygulamadır: AI Chat,
-                    Dosyalar, Önizleme, Editör, Terminal, Studio, Tarayıcı, Model Yönetimi, API, Profil,
-                    Dokümantasyon, Kayıtlar ve Ayarlar.
+                    Sakai tek pencereli, sekmeli bir çalışma tezgahıdır. Her workbench sekmesi kendi panelerini
+                    barındırır; her pane tek bir uygulama açar: AI Chat, Dosyalar, Editör, Terminal, Tarayıcı,
+                    Dokümanlar, Studio, Önizleme, Oturumlar, Modeller, API, Profil, Kayıtlar ve Ayarlar.
                   </p>
                   <ul className="list-disc space-y-1 pl-5 text-muted">
-                    <li>Üstteki <b>+</b> ile yeni sekme aç; sekmeleri sürükleyip sırala, orta tık veya sağ tık ile kapat.</li>
-                    <li>Sol raydaki <b>çalışma alanları</b> her biri kendi sekmelerine (workbench) sahiptir; sürükleyip üst üste bırakınca klasörleşir. Yeni sekmeler boş bir tezgah açar; uygulama kartlarından pane ekle (1-12 pane: Dosyalar, Editör, Terminal, AI Chat, Tarayıcı, Dokümanlar, Studio). Ana sayfa ve tezgah şablonları (Kod, Araştırma, Sohbet + Dosyalar, Boş tezgah) logoya tıklayınca açılır.</li>
-                    <li>Aynı tür sekmeler otomatik olarak bir arada durur.</li>
+                    <li>
+                      Üstteki <b>+</b> yeni bir workbench açar; sekmeleri sürükleyip sırala, orta tık veya sağ tık ile
+                      kapat. Logo ya da <code>Ctrl K</code> komut paletini açar.
+                    </li>
+                    <li>
+                      Sol raydaki <b>çalışma alanları</b> kendi sekmelerine sahiptir; sürükleyip üst üste bırakınca
+                      klasörleşir. Sağ tık ile çalışma alanı ayarları (yeniden adlandırma, klasörden çıkarma, silme)
+                      açılır.
+                    </li>
+                    <li>
+                      Boş bir workbench'te uygulama kartlarından ilk paneyi aç; en fazla 12 pane kullanılabilir. Bir
+                      paneye sağ tık ile yan yana veya alt alta yeni pane ekle; pane tutamacını başka paneye sürükleyerek
+                      yer değiştir.
+                    </li>
+                    <li>
+                      Her pane tek uygulama tutar; boş panelerde uygulama kartları görünür. AI Chat isteğinin araç
+                      kapsamı odaklı çalışma alanı ve workbench panelerine göre belirlenir.
+                    </li>
                     <li>Tüm veriler uygulamanın yanındaki <code>.sakai</code> klasöründe tutulur.</li>
-                    <li>Dil, Ayarlar → Genel'den değiştirilir (Türkçe / English).</li>
+                    <li>Dil ve tema Ayarlar'dan değiştirilir (Türkçe / English; 12 renk ve Koyu/Açık mod).</li>
                   </ul>
                 </>
               ),
@@ -53,7 +68,7 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
                   <ul className="list-disc space-y-1 pl-5 text-muted">
                     <li>Model seçimi üstteki seçiciden yapılır; <b>Auto</b> uygun ilk modeli seçer.</li>
                     <li>Sohbet oturum listesi sol panelde açılır (üstteki panel düğmesi).</li>
-                    <li>AI; dosya, terminal, Studio ve tarayıcı araçlarını çağırabilir.</li>
+                    <li>AI araçları odaklı çalışma alanı ve workbench panelerine göre kapsamlanır.</li>
                   </ul>
                 </>
               ),
@@ -65,9 +80,9 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
                 <>
                   <p>Dosyalar sekmesinde çalışma klasörünü seçip ağaçta gezebilirsin.</p>
                   <ul className="list-disc space-y-1 pl-5 text-muted">
-                    <li>Dosyaya tıkla: metin ve kod önizlemede açılır, "Düzenle" ile Monaco editörüne geçilir.</li>
-                    <li>Önizleme ve Editör tek dış sekmedir; açılan dosyalar uygulama içi sekmelerde tutulur.</li>
-                    <li>Görsel, video ve ses dosyaları Önizleme sekmesinde açılır.</li>
+                    <li>Dosyaya tıkla: dosya çalışma alanındaki Editör panesinde açılır; Editör panesi yoksa otomatik eklenir.</li>
+                    <li>Editörde açılan dosyalar pane içi sekmelerde tutulur; Önizleme ayrı bir uygulamadır.</li>
+                    <li>Görsel, video ve ses dosyaları Önizleme panesinde açılır.</li>
                     <li>Dosya ve klasör oluştur, yeniden adlandır, sil.</li>
                     <li>Editörde Ctrl+S ile kaydet; kaydedilmemiş dosya kapatılırken onay istenir.</li>
                     <li>Terminal sekmesi ConPTY ile PowerShell 7, Windows PowerShell, cmd, Git Bash ve WSL destekler.</li>
@@ -157,15 +172,30 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
               icerik: (
                 <>
                   <p>
-                    Sakai is a single-window, tabbed workbench. Every tab is an app: AI Chat, Files, Preview,
-                    Editor, Terminal, Studio, Browser, Model Manager, API, Profile, Docs, Logs and Settings.
+                    Sakai is a single-window, tabbed workbench. Each workbench tab holds its own panes, and every
+                    pane opens one app: AI Chat, Files, Editor, Terminal, Browser, Docs, Studio, Preview, Sessions,
+                    Models, API, Profile, Logs and Settings.
                   </p>
                   <ul className="list-disc space-y-1 pl-5 text-muted">
-                    <li>Use the top <b>+</b> to open a new tab; drag tabs to reorder, middle-click or right-click to close.</li>
-                    <li><b>Workspaces</b> on the left rail each keep their own tabs (workbenches); drag one onto another to group them into a folder. New tabs open an empty workbench; add panes from the app cards (1-12 panes: Files, Editor, Terminal, AI Chat, Browser, Docs, Studio). Click the logo for Home and workbench templates (Code, Research, Chat + Files, Empty workbench).</li>
-                    <li>Tabs of the same kind are grouped automatically.</li>
+                    <li>
+                      Use the top <b>+</b> to open a new workbench; drag tabs to reorder, middle-click or right-click
+                      to close. The logo or <code>Ctrl K</code> opens the command palette.
+                    </li>
+                    <li>
+                      <b>Workspaces</b> on the left rail keep their own tabs; drag one onto another to group them into
+                      a folder. Right-click a workspace for settings (rename, remove from folder, delete).
+                    </li>
+                    <li>
+                      On an empty workbench, pick an app card to open the first pane; up to 12 panes are supported.
+                      Right-click a pane to add another beside or below it, and drag a pane handle onto another pane to
+                      swap them.
+                    </li>
+                    <li>
+                      Each pane holds one app; empty panes show app cards. AI Chat tool scope follows the focused
+                      workspace and workbench panes.
+                    </li>
                     <li>All data lives in the <code>.sakai</code> folder next to the app.</li>
-                    <li>Language is changed in Settings → General (Türkçe / English).</li>
+                    <li>Language and theme are changed in Settings (English / Türkçe; 12 colors and Dark/Light mode).</li>
                   </ul>
                 </>
               ),
@@ -179,7 +209,7 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
                   <ul className="list-disc space-y-1 pl-5 text-muted">
                     <li>Pick a model from the top selector; <b>Auto</b> picks the first suitable model.</li>
                     <li>Toggle the session drawer from the toolbar button.</li>
-                    <li>AI can call app tools for files, terminal, Studio and browser.</li>
+                    <li>AI tools are scoped to the focused workspace and workbench panes.</li>
                   </ul>
                 </>
               ),
@@ -191,9 +221,9 @@ export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
                 <>
                   <p>Pick a workspace folder and browse it as a tree in the Files tab.</p>
                   <ul className="list-disc space-y-1 pl-5 text-muted">
-                    <li>Clicking a file opens the preview; use "Edit" to switch to the Monaco editor.</li>
-                    <li>Preview and Editor are single outer tabs; opened files live in in-app tabs.</li>
-                    <li>Images, video and audio open in the Preview tab.</li>
+                    <li>Clicking a file opens it in the Editor pane; the pane is added automatically if needed.</li>
+                    <li>Opened files live in in-pane tabs in the Editor; Preview is a separate app.</li>
+                    <li>Images, video and audio open in the Preview pane.</li>
                     <li>Create, rename and delete files and folders.</li>
                     <li>Save with Ctrl+S; closing a dirty editor asks for confirmation.</li>
                     <li>Terminal uses ConPTY and supports PowerShell 7, Windows PowerShell, cmd, Git Bash and WSL.</li>

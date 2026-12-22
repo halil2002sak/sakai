@@ -235,7 +235,7 @@ export function FilesTab(props: {
                       e.stopPropagation();
                       setSilOnay({ yol: o.yol, klasor: o.klasor });
                     }}
-                    className="grid size-6 place-items-center rounded text-faint transition-colors hover:bg-red-1/30 hover:text-red-3"
+                    className="grid size-6 place-items-center rounded text-faint transition-colors hover:bg-bad/10 hover:text-bad"
                   >
                     <TrashIcon size="xs" />
                   </button>
@@ -262,34 +262,44 @@ export function FilesTab(props: {
         ? t("files.newFolderAsk")
         : t("files.renameAsk");
 
+  const kokAd = kok ? (kok.split(/[\\/]/).filter(Boolean).pop() ?? kok) : "";
   const arac = (
     <>
-          <Button variant="ghost" size="sm" className="h-6 gap-1.5 px-1.5 text-[11px] font-normal text-muted" onClick={() => void klasorSec()}>
+          <Button
+            variant="ghost"
+            size="sm"
+            title={kok || t("files.choose")}
+            className="h-6 min-w-0 gap-1.5 px-1.5 text-[11px] font-normal text-muted"
+            onClick={() => void klasorSec()}
+          >
             <FolderOpenIcon size="sm" />
-            <span>{t("files.choose")}</span>
+            <span className="max-w-[160px] truncate">{kokAd || t("files.choose")}</span>
           </Button>
           <span className="flex-1" />
           <button
             type="button"
             title={t("ide.refresh")}
+            disabled={!kok}
             onClick={() => void kokYenile()}
-            className="grid size-6 place-items-center rounded text-faint transition-colors hover:bg-surface-2 hover:text-text"
+            className="grid size-6 place-items-center rounded text-faint transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
           >
             <RotateCwIcon size="xs" />
           </button>
           <button
             type="button"
             title={t("files.new")}
+            disabled={!kok}
             onClick={() => setModal({ tip: "file", deger: "" })}
-            className="grid size-6 place-items-center rounded text-faint transition-colors hover:bg-surface-2 hover:text-text"
+            className="grid size-6 place-items-center rounded text-faint transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
           >
             <PlusIcon size="xs" />
           </button>
           <button
             type="button"
             title={t("files.newFolder")}
+            disabled={!kok}
             onClick={() => setModal({ tip: "folder", deger: "" })}
-            className="grid size-6 place-items-center rounded text-faint transition-colors hover:bg-surface-2 hover:text-text"
+            className="grid size-6 place-items-center rounded text-faint transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
           >
             <FolderPlusIcon size="xs" />
           </button>
@@ -299,7 +309,7 @@ export function FilesTab(props: {
   const govde = (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       {hata && (
-        <div className="border-b border-red-2 bg-red-1/20 px-3 py-1.5 text-[11px] text-red-3">{hata}</div>
+        <div className="border-b border-bad/30 bg-bad/10 px-3 py-1.5 text-[11px] text-bad">{hata}</div>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {kok ? (
@@ -307,9 +317,12 @@ export function FilesTab(props: {
             <Dal rel="" derinlik={0} />
           ) : (
             <div className="grid h-full place-items-center p-6 text-center">
-              <Text as="p" size="xs" tone="faint">
-                {t("files.empty")}
-              </Text>
+              <div className="flex flex-col items-center gap-2">
+                <FolderIcon size="lg" className="text-faint" />
+                <Text as="p" size="xs" tone="faint">
+                  {t("files.empty")}
+                </Text>
+              </div>
             </div>
           )
         ) : (

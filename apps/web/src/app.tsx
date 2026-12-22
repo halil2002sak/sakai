@@ -306,7 +306,7 @@ export function App() {
   const [onay, setOnay] = useState<Onay | null>(null);
   const [gezinti, setGezinti] = useState<Gezinti[]>(() => oku<Gezinti[]>("sakai_gezinti", []));
   const [paletAcik, setPaletAcik] = useState(false);
-  const [ayarHedef, setAyarHedef] = useState<{ bolum: AyarBolum; n: number } | null>(null);
+  const [ayarBolum, setAyarBolum] = useState<AyarBolum>("general");
   const [yenile, setYenile] = useState(0);
   const [avatar, setAvatar] = useState(() => localStorage.getItem("sakai_avatar") ?? "");
   const [welcome, setWelcome] = useState(() => !localStorage.getItem("sakai_welcome_done"));
@@ -1080,7 +1080,7 @@ export function App() {
   }
 
   function openSettings(bolum?: AyarBolum) {
-    if (bolum) setAyarHedef({ bolum, n: Date.now() });
+    setAyarBolum(bolum ?? "general");
     uygulamaAc("settings");
   }
 
@@ -1837,68 +1837,69 @@ export function App() {
 
   function ayarlarGorunumu(): ReactNode {
     return (
-                <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-                  <aside className="flex w-[200px] shrink-0 flex-col overflow-y-auto border-r border-border bg-surface">
-                    {bolumler.map(([bolum, anahtar]) => {
-                      const secili = ayarHedef?.bolum === bolum;
-                      return (
-                        <button
-                          key={bolum}
-                          type="button"
-                          onClick={() => setAyarHedef({ bolum, n: Date.now() })}
-                          className={`relative border-b border-border px-3 py-2.5 text-left text-[12px] transition-colors last:border-b-0 ${
-                            secili ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
-                          }`}
-                        >
-                          {secili && <span className="absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-accent" />}
-                          {t(anahtar)}
-                        </button>
-                      );
-                    })}
-                  </aside>
-                  <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                    <SettingsView
-                      gateway={gateway}
-                      onGateway={kaydetAdres}
-                      lang={dil}
-                      onLang={dilSec}
-                      ai={ai}
-                      onAi={aiAyarla}
-                      shell={shell}
-                      shells={shells}
-                      onShell={(v) => {
-                        setShell(v);
-                        localStorage.setItem("sakai_shell", v);
-                      }}
-                      version={SURUM}
-                      hedef={ayarHedef?.bolum ?? null}
-                      hedefAnahtar={ayarHedef?.n ?? 0}
-                      onReplayWelcome={kurulumTekrar}
-                      themes={
-                        <ThemesView
-                          temalar={temalar}
-                          aktifId={aktifTema.id}
-                          duzenle
-                          onSec={temaSec}
-                          onKaydet={temaKaydet}
-                          onSil={(id) =>
-                            setOnay({
-                              baslik: t("theme.deleteAsk"),
-                              onay: t("theme.delete"),
-                              tehlike: true,
-                              onYes: () => temaSil(id),
-                            })
-                          }
-                          t={t}
-                        />
-                      }
-                      t={t}
-                    />
-                  </div>
-                </div>
+      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+        <aside className="flex w-[200px] shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border bg-surface p-3">
+          <span className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
+            {t("settings.title")}
+          </span>
+          {bolumler.map(([bolum, anahtar]) => {
+            const secili = ayarBolum === bolum;
+            return (
+              <button
+                key={bolum}
+                type="button"
+                onClick={() => setAyarBolum(bolum)}
+                className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] transition-colors ${
+                  secili ? "bg-surface-2 font-medium text-text" : "text-muted hover:bg-surface-2 hover:text-text"
+                }`}
+              >
+                <span className={`size-1.5 shrink-0 rounded-full ${secili ? "bg-accent" : "bg-border"}`} />
+                {t(anahtar)}
+              </button>
+            );
+          })}
+        </aside>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <SettingsView
+            gateway={gateway}
+            onGateway={kaydetAdres}
+            lang={dil}
+            onLang={dilSec}
+            ai={ai}
+            onAi={aiAyarla}
+            shell={shell}
+            shells={shells}
+            onShell={(v) => {
+              setShell(v);
+              localStorage.setItem("sakai_shell", v);
+            }}
+            version={SURUM}
+            bolum={ayarBolum}
+            onReplayWelcome={kurulumTekrar}
+            themes={
+              <ThemesView
+                temalar={temalar}
+                aktifId={aktifTema.id}
+                duzenle
+                onSec={temaSec}
+                onKaydet={temaKaydet}
+                onSil={(id) =>
+                  setOnay({
+                    baslik: t("theme.deleteAsk"),
+                    onay: t("theme.delete"),
+                    tehlike: true,
+                    onYes: () => temaSil(id),
+                  })
+                }
+                t={t}
+              />
+            }
+            t={t}
+          />
+        </div>
+      </div>
     );
   }
-
   function digerPaneIcerik(tur: GrupPaneTuru): ReactNode {
     if (tur === "preview") {
       return (

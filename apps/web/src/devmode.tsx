@@ -1,7 +1,7 @@
 // devmode.tsx - Dev Mode sekmesi: hata / uyari / olay canli paneli
 import { useEffect, useState } from "react";
 
-import { Btn } from "./ui";
+import { Btn, Segmented } from "./ui";
 export type DevOlay = { t: number; seviye: "hata" | "uyari" | "bilgi"; kaynak: string; mesaj: string };
 
 const GLOBAL_OLAYLAR: DevOlay[] = [];
@@ -40,46 +40,83 @@ export function devYakala() {
   void os;
 }
 
-const RENK: Record<DevOlay["seviye"], string> = { hata: "var(--bad)", uyari: "var(--warn)", bilgi: "var(--muted)" };
+const SEV_SINIF: Record<DevOlay["seviye"], string> = {
+  hata: "text-bad",
+  uyari: "text-warn",
+  bilgi: "text-muted",
+};
 
-export function DevModeView() {
+export function DevModeView(props: { t: (k: string) => string }) {
+  const { t } = props;
   const [olaylar, setOlaylar] = useState<DevOlay[]>(() => [...GLOBAL_OLAYLAR]);
   const [filtre, setFiltre] = useState<"hepsi" | "hata" | "uyari" | "bilgi">("hepsi");
   const [dev, setDev] = useState(false);
   useEffect(() => {
     const yenile = () => setOlaylar([...GLOBAL_OLAYLAR]);
     DINLEYENLER.add(yenile);
-    void fetch("/__dev").then((r) => (r.ok ? r.json() : { dev: false })).then((j) => setDev(Boolean(j?.dev))).catch(() => {});
-    return () => { DINLEYENLER.delete(yenile); };
+    void fetch("/__dev")
+      .then((r) => (r.ok ? r.json() : { dev: false }))
+      .then((j) => setDev(Boolean(j?.dev)))
+      .catch(() => {});
+    return () => {
+      DINLEYENLER.delete(yenile);
+    };
   }, []);
   const g = olaylar.filter((o) => filtre === "hepsi" || o.seviye === filtre).reverse();
   const say = (s: DevOlay["seviye"]) => olaylar.filter((o) => o.seviye === s).length;
+  const etiket: Record<"hepsi" | "hata" | "uyari" | "bilgi", string> = {
+    hepsi: t("dev.all"),
+    hata: t("dev.error"),
+    uyari: t("dev.warn"),
+    bilgi: t("dev.info"),
+  };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", background: "var(--bg)", color: "var(--text)", fontFamily: "var(--mono)", fontSize: 12 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderBottom: "1px solid var(--line)", flexWrap: "wrap" }}>
-        <span style={{ fontWeight: 600, letterSpacing: ".08em" }}>DEV MODE</span>
-        <span style={{ color: "var(--faint)", fontSize: 11 }}>{dev ? "development sunucusu açık" : "production (dev sunucusu yok)"}</span>
-        <span style={{ flex: 1 }} />
-        {(["hepsi", "hata", "uyari", "bilgi"] as const).map((k) => (
-          <Btn key={k} variant="ghost" size="sm" onClick={() => setFiltre(k)}
-            style={filtre === k ? { background: "var(--panel-3)", color: "var(--text)", borderColor: "var(--line-2)" } : undefined}>
-            {k} ({k === "hepsi" ? olaylar.length : say(k)})
-          </Btn>
-        ))}
-        <Btn variant="ghost" size="sm" onClick={devTemizle}>Temizle</Btn>
-        <Btn variant="ghost" size="sm" onClick={() => location.reload()}>Yenile</Btn>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2.5">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.09em] text-text">{t("dev.title")}</span>
+        <span className={`flex items-center gap-1.5 text-[11px] ${dev ? "text-ok" : "text-faint"}`}>
+          <span className={`size-1.5 rounded-full ${dev ? "bg-ok" : "bg-faint"}`} />
+          {dev ? t("dev.statusDev") : t("dev.statusProd")}
+        </span>
+        <span className="flex-1" />
+        <Segmented
+          size="sm"
+          value={filtre}
+          options={(["hepsi", "hata", "uyari", "bilgi"] as const).map((k) => ({
+            value: k,
+            label: `${etiket[k]} (${k === "hepsi" ? olaylar.length : say(k)})`,
+          }))}
+          onChange={setFiltre}
+        />
+        <Btn variant="ghost" size="sm" onClick={devTemizle}>
+          {t("dev.clear")}
+        </Btn>
+        <Btn variant="ghost" size="sm" onClick={() => location.reload()}>
+          {t("dev.reload")}
+        </Btn>
       </div>
-      <div style={{ flex: 1, overflowY: "auto", padding: "8px 12px" }}>
-        {!g.length && <div style={{ color: "var(--faint)", padding: 12 }}>Kayıt yok. Hatalar ve uyarılar burada görünecek.</div>}
-        {g.map((o, i) => (
-          <div key={i} style={{ display: "flex", gap: 10, padding: "6px 8px", borderLeft: `2px solid ${RENK[o.seviye]}`, background: "var(--panel)", borderRadius: 4, marginBottom: 4 }}>
-            <span style={{ color: "var(--faint)", fontSize: 10.5, flex: "0 0 68px" }}>{new Date(o.t).toLocaleTimeString("tr-TR")}</span>
-            <span style={{ color: RENK[o.seviye], fontSize: 10.5, flex: "0 0 64px", textTransform: "uppercase" }}>{o.seviye}</span>
-            <span style={{ color: "var(--muted)", fontSize: 10.5, flex: "0 0 64px" }}>{o.kaynak}</span>
-            <span style={{ flex: 1, whiteSpace: "pre-wrap", wordBreak: "break-word", color: o.seviye === "bilgi" ? "var(--text)" : "var(--text)" }}>{o.mesaj}</span>
-          </div>
-        ))}
+
+      <div className="overflow-hidden rounded-xl border border-border bg-surface">
+        {!g.length ? (
+          <p className="px-4 py-14 text-center text-[12px] text-faint">{t("dev.empty")}</p>
+        ) : (
+          g.map((o, i) => (
+            <div
+              key={i}
+              className="grid grid-cols-[64px_54px_60px_minmax(0,1fr)] items-baseline gap-2 border-b border-border px-3 py-2 text-[11px] transition-colors last:border-b-0 hover:bg-surface-2"
+            >
+              <span className="font-mono text-[10.5px] tabular-nums text-faint">
+                {new Date(o.t).toLocaleTimeString("tr-TR")}
+              </span>
+              <span className={`text-[10px] font-semibold uppercase tracking-[0.08em] ${SEV_SINIF[o.seviye]}`}>
+                {etiket[o.seviye]}
+              </span>
+              <span className="truncate text-faint">{o.kaynak}</span>
+              <span className="min-w-0 whitespace-pre-wrap break-words text-muted">{o.mesaj}</span>
+            </div>
+          ))
+        )}
       </div>
     </div>
   );

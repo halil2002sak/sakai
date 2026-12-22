@@ -166,7 +166,7 @@ export function ConnectionsView(props: {
           )}
           {mesgul && <span className="text-[11px] text-faint">{t("connections.testing")}</span>}
           {bilgi && !formAcik && <span className="text-[11px] text-muted">{bilgi}</span>}
-          {hata && !formAcik && <span className="text-[11px] text-red-3">{hata}</span>}
+          {hata && !formAcik && <span className="text-[11px] text-bad">{hata}</span>}
         </div>
       )}
 
@@ -188,7 +188,7 @@ export function ConnectionsView(props: {
                 )}
                 <span
                   className={`rounded-md border px-1.5 py-0.5 text-[10px] uppercase tracking-[0.08em] ${
-                    p.hasKey || !p.keyEnv ? "border-border text-faint" : "border-border text-red-3"
+                    p.hasKey || !p.keyEnv ? "border-border text-faint" : "border-border text-bad"
                   }`}
                 >
                   {p.keyEnv ? (p.hasKey ? t("connections.keyOk") : t("connections.noKey")) : t("connections.noKeyNeeded")}
@@ -200,7 +200,7 @@ export function ConnectionsView(props: {
                   {p.models} {t("models.total")}
                 </span>
                 {testYaz(testler[p.id]) && (
-                  <span className={`text-[11px] ${testler[p.id]?.ok ? "text-muted" : "text-red-3"}`}>
+                  <span className={`text-[11px] ${testler[p.id]?.ok ? "text-muted" : "text-bad"}`}>
                     {testYaz(testler[p.id])}
                   </span>
                 )}
@@ -229,7 +229,7 @@ export function ConnectionsView(props: {
                           variant="ghost"
                           size="sm"
                           disabled={mesgul}
-                          className="text-red-3 hover:bg-red-1/20 hover:text-red-3"
+                          className="text-bad hover:bg-bad/10 hover:text-bad"
                           onClick={() => setSilinecek(p.id)}
                         >
                           {t("connections.deleteBtn")}
@@ -292,9 +292,9 @@ export function ConnectionsView(props: {
             </label>
           </div>
           {formTest && (
-            <div className={`text-[11px] ${formTest.ok ? "text-muted" : "text-red-3"}`}>{testYaz(formTest)}</div>
+            <div className={`text-[11px] ${formTest.ok ? "text-muted" : "text-bad"}`}>{testYaz(formTest)}</div>
           )}
-          {hata && <div className="text-[11px] text-red-3">{hata}</div>}
+          {hata && <div className="text-[11px] text-bad">{hata}</div>}
           {bilgi && <div className="text-[11px] text-muted">{bilgi}</div>}
           <div className="flex items-center gap-2">
             <Btn variant="ghost" size="sm" disabled={mesgul} onClick={() => void formTestEt()}>

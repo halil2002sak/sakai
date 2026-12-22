@@ -1,8 +1,8 @@
-// settings.tsx - sade ayarlar: genel, gorunum, gelismis. Model/API/profil ayri sekmelerde.
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+// settings.tsx - sade ayarlar: genel, gorunum, gelismis (sekmeli). Model/API/profil ayri uygulamalardir.
+import { useEffect, useState, type ReactNode } from "react";
 import { DILLER, type Dil } from "./i18n";
 import { Btn, Input, Secim, Segmented, Switch } from "./ui";
-import { Bolum, Kart, Not, Satir, Sayfa } from "./layout";
+import { Bolum, Kart, Not, Satir } from "./layout";
 import { winApi, type Prefs } from "./win";
 
 export type AyarBolum = "general" | "appearance" | "advanced";
@@ -20,8 +20,7 @@ export function SettingsView(props: {
   shells: { id: string; ad: string }[];
   onShell: (v: string) => void;
   version: string;
-  hedef: AyarBolum | null;
-  hedefAnahtar: number;
+  bolum: AyarBolum;
   themes: ReactNode;
   onReplayWelcome: () => void;
   t: (k: string) => string;
@@ -30,16 +29,6 @@ export function SettingsView(props: {
   const [adres, setAdres] = useState(props.gateway);
   const api = winApi();
   const [prefs, setPrefs] = useState<Prefs | null>(null);
-
-  const kapRef = useRef<HTMLDivElement | null>(null);
-  const generalRef = useRef<HTMLDivElement | null>(null);
-  const appearanceRef = useRef<HTMLDivElement | null>(null);
-  const advancedRef = useRef<HTMLDivElement | null>(null);
-  const refs: Record<AyarBolum, RefObject<HTMLDivElement | null>> = {
-    general: generalRef,
-    appearance: appearanceRef,
-    advanced: advancedRef,
-  };
 
   useEffect(() => setAdres(props.gateway), [props.gateway]);
 
@@ -62,20 +51,10 @@ export function SettingsView(props: {
     void api?.prefs.set(degisim).then((p) => setPrefs(p));
   }
 
-  useEffect(() => {
-    if (!props.hedef) return;
-    const kap = kapRef.current;
-    const el = refs[props.hedef].current;
-    if (!kap || !el) return;
-    const ust = el.getBoundingClientRect().top - kap.getBoundingClientRect().top + kap.scrollTop - 16;
-    kap.scrollTo({ top: Math.max(0, ust), behavior: "smooth" });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.hedef, props.hedefAnahtar]);
-
   return (
-    <div ref={kapRef} className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-[860px] flex-col gap-10 px-7 pb-16 pt-7">
-        <div ref={generalRef}>
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto flex w-full max-w-[860px] flex-col gap-8 px-7 pb-16 pt-7">
+        {props.bolum === "general" && (
           <Bolum baslik={t("settings.general")} aciklama={t("settings.generalHint")}>
             <div className="grid items-start gap-4 lg:grid-cols-2">
               <Kart baslik={t("settings.behavior")}>
@@ -137,15 +116,15 @@ export function SettingsView(props: {
               </Kart>
             </div>
           </Bolum>
-        </div>
+        )}
 
-        <div ref={appearanceRef}>
+        {props.bolum === "appearance" && (
           <Bolum baslik={t("theme.title")} aciklama={t("theme.subtitle")}>
             {props.themes}
           </Bolum>
-        </div>
+        )}
 
-        <div ref={advancedRef}>
+        {props.bolum === "advanced" && (
           <Bolum baslik={t("settings.advanced")} aciklama={t("settings.advancedHint")}>
             <div className="grid gap-3 sm:grid-cols-3">
               <Kart>
@@ -170,7 +149,7 @@ export function SettingsView(props: {
               </div>
             </Kart>
           </Bolum>
-        </div>
+        )}
       </div>
     </div>
   );

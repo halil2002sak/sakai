@@ -157,7 +157,7 @@ const AracKarti = memo(function AracKarti(props: { a: AracKartiVeri; t: (k: stri
     <Card
       className={cn(
         "overflow-hidden rounded-xl",
-        a.isError && "border-red-2",
+        a.isError && "border-bad/40",
         calisiyor && "border-border-strong",
       )}
     >
@@ -169,7 +169,7 @@ const AracKarti = memo(function AracKarti(props: { a: AracKartiVeri; t: (k: stri
       >
         <span className="grid size-4 shrink-0 place-items-center text-muted" aria-hidden>
           {a.isError ? (
-            <XIcon size="xs" className="text-red-3" />
+            <XIcon size="xs" className="text-bad" />
           ) : calisiyor ? (
             <Spinner className="size-3.5 text-accent" />
           ) : (

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 
 import { apiAc, apiDurum, apiRevoke, type ApiDurum } from "./api";
-import { Btn } from "./ui";
+import { Btn, Switch } from "./ui";
 import { Check, Copy } from "./icons";
 
 async function kopyala(metin: string): Promise<boolean> {
@@ -18,8 +18,9 @@ function KopyaBtn({ metin, t }: { metin: string; t: (k: string) => string }) {
   const [oldu, setOldu] = useState(false);
   return (
     <Btn
- 
- onClick={async () => {
+      variant="ghost"
+      size="sm"
+      onClick={async () => {
         if (!(await kopyala(metin))) return;
         setOldu(true);
         setTimeout(() => setOldu(false), 1400);
@@ -122,83 +123,110 @@ export function ApiView(props: { gateway: string; acik: boolean; t: (k: string) 
   ].join("\n");
 
   return (
-    <div className="api-gomulu">
-      <div className="api-ust">
-        <span className={`nokta ${props.acik ? "iyi" : "kotu"}`} />
-        <span className="sayfa-durum">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3">
+        <span className={`size-2 rounded-full ${props.acik ? "bg-ok" : "bg-bad"}`} />
+        <span className="text-[12px] font-medium text-text">
           {props.acik ? t("status.connected") : t("status.offline")}
+        </span>
+        <span className="ml-auto rounded-md border border-border bg-bg-2 px-2 py-1 font-mono text-[10px] text-faint">
+          {props.gateway.replace(/^https?:\/\//, "")}
         </span>
       </div>
 
-      <section className="api-blok">
-        <div className="api-bas">
-          <span>{t("api.base")}</span>
+      <section className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">{t("api.base")}</span>
           <KopyaBtn metin={base} t={t} />
         </div>
-        <code className="api-kod">{base}</code>
+        <code className="block overflow-x-auto rounded-xl border border-border bg-surface px-4 py-3 font-mono text-[12px] text-text">
+          {base}
+        </code>
       </section>
 
       {durum ? (
-        <section className="api-blok">
-          <div className="api-bas">
-            <span>{t("api.external")}</span>
-            <Btn
-              variant={durum.acik ? "primary" : "ghost"}
-              size="sm"
-              disabled={mesgul}
-              onClick={() => void disKapi(!durum.acik)}
-            >
-              {durum.acik ? t("api.on") : t("api.off")}
-            </Btn>
-          </div>
-          <p className="api-not">{t("api.externalHint")}</p>
-          <div className="api-bas">
-            <span>{t("api.key")}</span>
-            <span className="api-knod">
-              <Btn
-                variant="ghost"
-                size="sm"
-                onClick={() => setGoster(!goster)}
-              >
-                {goster ? t("api.hide") : t("api.show")}
-              </Btn>
-              <KopyaBtn metin={durum.anahtar} t={t} />
-              <Btn
-                variant="danger"
-                size="sm"
+        <section className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
+                {t("api.external")}
+              </span>
+              <p className="text-[11.5px] leading-relaxed text-muted">{t("api.externalHint")}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="text-[11px] text-muted">{durum.acik ? t("api.on") : t("api.off")}</span>
+              <Switch
+                checked={durum.acik}
                 disabled={mesgul}
-                onClick={() => void revoke()}
-              >
-                {t("api.revoke")}
-              </Btn>
-            </span>
+                onChange={(v) => void disKapi(v)}
+                label={t("api.external")}
+              />
+            </div>
           </div>
-          <code className="api-kod">{goster ? durum.anahtar : maskeli}</code>
-          <p className="api-not">{t("api.keyHint")}</p>
+
+          <div className="flex flex-col gap-2 border-t border-border pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
+                {t("api.key")}
+              </span>
+              <div className="flex items-center gap-1">
+                <Btn variant="ghost" size="sm" onClick={() => setGoster(!goster)}>
+                  {goster ? t("api.hide") : t("api.show")}
+                </Btn>
+                <KopyaBtn metin={durum.anahtar} t={t} />
+                <Btn
+                  variant="ghost"
+                  size="sm"
+                  disabled={mesgul}
+                  className="text-bad hover:bg-bad/10 hover:text-bad"
+                  onClick={() => void revoke()}
+                >
+                  {t("api.revoke")}
+                </Btn>
+              </div>
+            </div>
+            <code className="block overflow-x-auto rounded-lg border border-border bg-bg-2 px-3 py-2.5 font-mono text-[11.5px] text-muted">
+              {goster ? durum.anahtar : maskeli}
+            </code>
+            <p className="text-[10.5px] text-faint">{t("api.keyHint")}</p>
+          </div>
         </section>
       ) : null}
 
-      <section className="api-blok">
-        <div className="api-bas">
-          <span>{t("api.endpoints")}</span>
-        </div>
-        <div className="api-uclar">
+      <section className="flex flex-col gap-2">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
+          {t("api.endpoints")}
+        </span>
+        <div className="overflow-hidden rounded-xl border border-border bg-surface">
           {uclar.map(([yol, ad, not]) => (
-            <div key={`${yol}${ad}`} className="api-uc">
-              <span className={`api-yol ${yol.toLowerCase()}`}>{yol}</span>
-              <code>{ad}</code>
-              <span className="api-not">{not}</span>
+            <div
+              key={`${yol}${ad}`}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-2.5 transition-colors last:border-b-0 hover:bg-surface-2"
+            >
+              <span
+                className={`inline-flex h-5 w-[44px] shrink-0 items-center justify-center rounded font-mono text-[9.5px] font-semibold tracking-wide ${
+                  yol === "POST" ? "bg-accent-soft text-accent" : "bg-surface-2 text-muted"
+                }`}
+              >
+                {yol}
+              </span>
+              <code className="font-mono text-[11.5px] text-text">{ad}</code>
+              <span className="ml-auto text-[11px] text-faint">{not}</span>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="api-blok">
-        <div className="api-bas">
-          <span>{t("api.example")}</span>
+      <section className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
+            {t("api.example")}
+          </span>
           <KopyaBtn metin={ornek} t={t} />
         </div>
-        <pre className="api-kod cok">{ornek}</pre>
+        <pre className="overflow-x-auto rounded-xl border border-border bg-surface p-4 font-mono text-[11px] leading-relaxed text-muted">
+          {ornek}
+        </pre>
       </section>
     </div>
   );

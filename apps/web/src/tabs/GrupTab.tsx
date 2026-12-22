@@ -645,7 +645,8 @@ export function GrupTab(props: {
           e.preventDefault();
           e.stopPropagation();
           setOdak(pane.id);
-          setPaneMenu({ x: e.clientX, y: e.clientY, id: pane.id });
+          if (paneMenu?.id === pane.id) setPaneMenu(null);
+          else setPaneMenu({ x: e.clientX, y: e.clientY, id: pane.id });
         }}
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes("text/sakai-term-tab") && pane.tur === "terminal") {
@@ -943,7 +944,7 @@ export function GrupTab(props: {
                 paneKapat(hedef.id);
                 setPaneMenu(null);
               }}
-              className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-[11.5px] text-red-3 transition-colors hover:bg-red-1/20"
+              className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-[11.5px] text-bad transition-colors hover:bg-bad/10"
             >
               {t("browser.closePane")}
             </button>
