@@ -31942,6 +31942,7 @@ var en = {
   "workspace.removeFromGroup": "Remove from folder",
   "grup.panes": "panes",
   "grup.addPane": "Add pane",
+  "grup.resetLayout": "Reset layout",
   "grup.empty": "This workbench has no panes yet. Pick an app below to add the first pane.",
   "grup.closePane": "Close pane",
   "grup.editorEmpty": "Open a file from the Files pane to edit it here.",
@@ -32630,6 +32631,7 @@ var tr = {
   "workspace.removeFromGroup": "Klasörden çıkar",
   "grup.panes": "pane",
   "grup.addPane": "Pane ekle",
+  "grup.resetLayout": "Yerleşimi sıfırla",
   "grup.empty": "Bu tezgahta henüz pane yok. İlk paneyi eklemek için aşağıdan bir uygulama seç.",
   "grup.closePane": "Paneyi kapat",
   "grup.editorEmpty": "Buradan düzenlemek için Dosyalar panesinden bir dosya aç.",
@@ -73476,102 +73478,119 @@ function varsayilanYerlesim(n) {
   if (sayi === 2)
     return [R(0, 0, 2, 4), R(2, 0, 2, 4)];
   if (sayi === 3)
-    return [R(0, 0, 2, 4), R(2, 0, 2, 2), R(2, 2, 2, 2)];
+    return [0, 1, 2].map((i) => ({ x: i * 16, y: 0, w: 16, h: SLOT_ROWS }));
   if (sayi === 4)
     return [R(0, 0, 2, 2), R(2, 0, 2, 2), R(0, 2, 2, 2), R(2, 2, 2, 2)];
-  if (sayi === 5)
-    return [R(0, 0, 2, 2), R(2, 0, 2, 2), R(0, 2, 1, 2), R(1, 2, 1, 2), R(2, 2, 2, 2)];
-  if (sayi === 6)
-    return [R(0, 0, 2, 2), R(2, 0, 2, 2), R(0, 2, 1, 2), R(1, 2, 1, 2), R(2, 2, 1, 2), R(3, 2, 1, 2)];
-  if (sayi === 7)
+  if (sayi === 5) {
     return [
-      R(0, 0, 2, 2),
-      R(0, 2, 2, 2),
-      R(2, 0, 1, 2),
-      R(3, 0, 1, 2),
-      R(2, 2, 1, 1),
-      R(2, 3, 1, 1),
-      R(3, 2, 1, 2)
+      { x: 0, y: 0, w: 16, h: 24 },
+      { x: 16, y: 0, w: 16, h: 24 },
+      { x: 32, y: 0, w: 16, h: 24 },
+      { x: 0, y: 24, w: 24, h: 24 },
+      { x: 24, y: 24, w: 24, h: 24 }
     ];
-  if (sayi === 8) {
+  }
+  if (sayi === 6) {
+    const out = [];
+    for (let y = 0;y < 2; y++)
+      for (let x = 0;x < 3; x++)
+        out.push({ x: x * 16, y: y * 24, w: 16, h: 24 });
+    return out;
+  }
+  if (sayi === 7) {
     const out = [];
     for (let x = 0;x < 4; x++)
-      out.push(R(x, 0, 1, 2));
-    for (let x = 0;x < 4; x++)
-      out.push(R(x, 2, 1, 2));
+      out.push({ x: x * 12, y: 0, w: 12, h: 24 });
+    for (let x = 0;x < 3; x++)
+      out.push({ x: x * 16, y: 24, w: 16, h: 24 });
+    return out;
+  }
+  if (sayi === 8) {
+    const out = [];
+    for (let y = 0;y < 2; y++)
+      for (let x = 0;x < 4; x++)
+        out.push({ x: x * 12, y: y * 24, w: 12, h: 24 });
     return out;
   }
   if (sayi === 9) {
     const out = [];
-    for (const y of [0, 2, 3]) {
-      for (const x of [0, 2, 3])
-        out.push(R(x, y, x === 0 ? 2 : 1, y === 0 ? 2 : 1));
-    }
+    for (let y = 0;y < 3; y++)
+      for (let x = 0;x < 3; x++)
+        out.push({ x: x * 16, y: y * 16, w: 16, h: 16 });
     return out;
   }
   if (sayi === 10) {
-    return [
-      R(0, 0, 2, 2),
-      R(2, 0, 1, 2),
-      R(3, 0, 1, 2),
-      R(0, 2, 2, 1),
-      R(2, 2, 1, 1),
-      R(3, 2, 1, 1),
-      R(0, 3, 1, 1),
-      R(1, 3, 1, 1),
-      R(2, 3, 1, 1),
-      R(3, 3, 1, 1)
-    ];
+    const out = [];
+    for (let y = 0;y < 2; y++)
+      for (let x = 0;x < 3; x++)
+        out.push({ x: x * 16, y: y * 16, w: 16, h: 16 });
+    for (let x = 0;x < 4; x++)
+      out.push({ x: x * 12, y: 32, w: 12, h: 16 });
+    return out;
   }
   if (sayi === 11) {
-    const out = [R(0, 0, 2, 2), R(2, 0, 1, 2), R(3, 0, 1, 2)];
-    for (let x = 0;x < 4; x++)
-      out.push(R(x, 2, 1, 1));
-    for (let x = 0;x < 4; x++)
-      out.push(R(x, 3, 1, 1));
+    const out = [];
+    for (let y = 0;y < 2; y++)
+      for (let x = 0;x < 4; x++)
+        out.push({ x: x * 12, y: y * 16, w: 12, h: 16 });
+    for (let x = 0;x < 3; x++)
+      out.push({ x: x * 16, y: 32, w: 16, h: 16 });
     return out;
   }
   if (sayi === 12) {
     const out = [];
-    for (let x = 0;x < 4; x++)
-      out.push(R(x, 0, 1, 2));
-    for (let x = 0;x < 4; x++)
-      out.push(R(x, 2, 1, 1));
-    for (let x = 0;x < 4; x++)
-      out.push(R(x, 3, 1, 1));
+    for (let y = 0;y < 3; y++)
+      for (let x = 0;x < 4; x++)
+        out.push({ x: x * 12, y: y * 16, w: 12, h: 16 });
     return out;
   }
-  const hedef = sayi;
-  const sayaclar = [4, 0, 0, 0];
-  let kalan = hedef - 4;
-  for (let c = 1;c < 4 && kalan > 0; c++) {
-    const ver = Math.min(3, kalan);
-    sayaclar[c] = ver;
-    kalan -= ver;
+  if (sayi === 16) {
+    const out = [];
+    for (let y = 0;y < 4; y++)
+      for (let x = 0;x < 4; x++)
+        out.push({ x: x * 12, y: y * 12, w: 12, h: 12 });
+    return out;
   }
-  for (let c = 1;c < 4 && kalan > 0; c++) {
-    while (kalan > 0 && (sayaclar[c] ?? 0) < 4) {
-      sayaclar[c] = (sayaclar[c] ?? 0) + 1;
-      kalan--;
+  if (sayi === 13) {
+    const merged = new Set(["0,0", "2,0", "0,2"]);
+    const out = [];
+    for (let y = 0;y < 4; y++) {
+      for (let x = 0;x < 4; x++) {
+        if (merged.has(`${x},${y}`)) {
+          out.push({ x: x * 12, y: y * 12, w: 24, h: 12 });
+        } else if (merged.has(`${x - 1},${y}`)) {
+          continue;
+        } else
+          out.push({ x: x * 12, y: y * 12, w: 12, h: 12 });
+      }
     }
+    return out;
   }
-  const out = [];
-  for (let c = 0;c < 4; c++) {
-    const adet = sayaclar[c] ?? 0;
-    if (adet === 0)
-      continue;
-    if (adet === 4) {
-      for (let y = 0;y < 4; y++)
-        out.push(R(c, y, 1, 1));
-    } else if (adet === 3) {
-      out.push(R(c, 0, 1, 2), R(c, 2, 1, 1), R(c, 3, 1, 1));
-    } else if (adet === 2) {
-      out.push(R(c, 0, 1, 2), R(c, 2, 1, 2));
-    } else {
-      out.push(R(c, 0, 1, 4));
+  if (sayi === 14) {
+    const merged = new Set(["0,0", "2,0"]);
+    const out = [];
+    for (let y = 0;y < 4; y++) {
+      for (let x = 0;x < 4; x++) {
+        if (merged.has(`${x},${y}`))
+          out.push({ x: x * 12, y: y * 12, w: 24, h: 12 });
+        else if (merged.has(`${x - 1},${y}`))
+          continue;
+        else
+          out.push({ x: x * 12, y: y * 12, w: 12, h: 12 });
+      }
     }
+    return out;
   }
-  return out;
+  if (sayi === 15) {
+    const out = [{ x: 0, y: 0, w: 24, h: 12 }];
+    for (let i = 2;i < 16; i++) {
+      const x = i % 4;
+      const y = Math.floor(i / 4);
+      out.push({ x: x * 12, y: y * 12, w: 12, h: 12 });
+    }
+    return out;
+  }
+  return [R(0, 0, 4, 4)];
 }
 function yerlesimNormalle(slots) {
   if (slots.length && slots.length <= 16 && slots.every((s) => slotGecerli(s))) {
@@ -74362,7 +74381,36 @@ function GrupTab(props) {
         ]
       }) : /* @__PURE__ */ jsx_runtime42.jsx("div", {
         ref: izgaraRef,
-        className: "grid min-h-0 min-w-0 flex-1 gap-1.5 bg-bg p-1.5",
+        onDragOver: (e) => {
+          if (e.dataTransfer.types.includes("text/sakai-grup-pane"))
+            e.preventDefault();
+        },
+        onDrop: (e) => {
+          const veri = e.dataTransfer.getData("text/sakai-grup-pane");
+          if (!veri)
+            return;
+          e.preventDefault();
+          const kaynak = paneler.find((p) => p.id === veri);
+          const izgara = izgaraRef.current;
+          if (!kaynak?.slot || !izgara)
+            return;
+          const gr = izgara.getBoundingClientRect();
+          const hucreW = gr.width / SLOT_COLS;
+          const hucreH = gr.height / SLOT_ROWS;
+          const yeniX = Math.max(0, Math.min(SLOT_COLS - kaynak.slot.w, Math.floor((e.clientX - gr.left) / hucreW)));
+          const yeniY = Math.max(0, Math.min(SLOT_ROWS - kaynak.slot.h, Math.floor((e.clientY - gr.top) / hucreH)));
+          const aday = { ...kaynak.slot, x: yeniX, y: yeniY };
+          if (aday.x === kaynak.slot.x && aday.y === kaynak.slot.y)
+            return;
+          if (!slotGecerli(aday))
+            return;
+          if (paneler.some((p) => p.id !== kaynak.id && p.slot && slotCakisma(aday, p.slot)))
+            return;
+          setPaneler((l) => l.map((p) => p.id === kaynak.id ? { ...p, slot: aday } : p));
+          setOdak(kaynak.id);
+          setSurukId(null);
+        },
+        className: "grid min-h-0 min-w-0 flex-1 gap-0 bg-bg",
         style: {
           gridTemplateColumns: `repeat(${SLOT_COLS}, minmax(0, 1fr))`,
           gridTemplateRows: `repeat(${SLOT_ROWS}, minmax(0, 1fr))`,
@@ -74399,13 +74447,15 @@ function GrupTab(props) {
                 } catch {}
                 return;
               }
-              e.preventDefault();
               const kaynak = e.dataTransfer.getData("text/sakai-grup-pane") || surukId;
-              if (kaynak)
+              if (kaynak) {
+                e.preventDefault();
+                e.stopPropagation();
                 tasi(kaynak, pane.id);
+              }
               setSurukId(null);
             },
-            className: `group/pane relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-bg ${odakta ? "border-border-strong" : "border-border"} ${say > 1 ? "" : "border-transparent"}`,
+            className: `group/pane relative m-[3px] flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-bg ${odakta ? "border-border-strong" : "border-border"} ${say > 1 ? "" : "border-transparent"} ${surukId === pane.id ? "opacity-50" : ""}`,
             children: [
               /* @__PURE__ */ jsx_runtime42.jsxs("div", {
                 className: "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
@@ -74535,6 +74585,17 @@ function GrupTab(props) {
           className: "fixed z-[80] w-48 rounded-lg border border-border bg-surface p-1 text-text",
           style: { left: sol, top: ust },
           children: [
+            /* @__PURE__ */ jsx_runtime42.jsx("button", {
+              type: "button",
+              disabled: say <= 1,
+              onClick: () => {
+                const def = varsayilanYerlesim(paneler.length);
+                setPaneler((l) => l.map((p, i) => ({ ...p, slot: def[i] })));
+                setPaneMenu(null);
+              },
+              className: "flex w-full items-center rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40",
+              children: t("grup.resetLayout")
+            }),
             /* @__PURE__ */ jsx_runtime42.jsx("button", {
               type: "button",
               disabled: say <= 1,

@@ -762,7 +762,30 @@ export function GrupTab(props: {
       ) : (
         <div
           ref={izgaraRef}
-          className="grid min-h-0 min-w-0 flex-1 gap-1.5 bg-bg p-1.5"
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes("text/sakai-grup-pane")) e.preventDefault();
+          }}
+          onDrop={(e) => {
+            const veri = e.dataTransfer.getData("text/sakai-grup-pane");
+            if (!veri) return;
+            e.preventDefault();
+            const kaynak = paneler.find((p) => p.id === veri);
+            const izgara = izgaraRef.current;
+            if (!kaynak?.slot || !izgara) return;
+            const gr = izgara.getBoundingClientRect();
+            const hucreW = gr.width / SLOT_COLS;
+            const hucreH = gr.height / SLOT_ROWS;
+            const yeniX = Math.max(0, Math.min(SLOT_COLS - kaynak.slot.w, Math.floor((e.clientX - gr.left) / hucreW)));
+            const yeniY = Math.max(0, Math.min(SLOT_ROWS - kaynak.slot.h, Math.floor((e.clientY - gr.top) / hucreH)));
+            const aday = { ...kaynak.slot, x: yeniX, y: yeniY };
+            if (aday.x === kaynak.slot.x && aday.y === kaynak.slot.y) return;
+            if (!slotGecerli(aday)) return;
+            if (paneler.some((p) => p.id !== kaynak.id && p.slot && slotCakisma(aday, p.slot))) return;
+            setPaneler((l) => l.map((p) => (p.id === kaynak.id ? { ...p, slot: aday } : p)));
+            setOdak(kaynak.id);
+            setSurukId(null);
+          }}
+          className="grid min-h-0 min-w-0 flex-1 gap-0 bg-bg"
           style={{
             gridTemplateColumns: `repeat(${SLOT_COLS}, minmax(0, 1fr))`,
             gridTemplateRows: `repeat(${SLOT_ROWS}, minmax(0, 1fr))`,
@@ -804,14 +827,17 @@ export function GrupTab(props: {
                     }
                     return;
                   }
-                  e.preventDefault();
                   const kaynak = e.dataTransfer.getData("text/sakai-grup-pane") || surukId;
-                  if (kaynak) tasi(kaynak, pane.id);
+                  if (kaynak) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    tasi(kaynak, pane.id);
+                  }
                   setSurukId(null);
                 }}
-                className={`group/pane relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-bg ${
+                className={`group/pane relative m-[3px] flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-bg ${
                   odakta ? "border-border-strong" : "border-border"
-                } ${say > 1 ? "" : "border-transparent"}`}
+                } ${say > 1 ? "" : "border-transparent"} ${surukId === pane.id ? "opacity-50" : ""}`}
               >
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                   {pane.tur === "files" && (
@@ -950,6 +976,18 @@ export function GrupTab(props: {
             className="fixed z-[80] w-48 rounded-lg border border-border bg-surface p-1 text-text"
             style={{ left: sol, top: ust }}
           >
+            <button
+              type="button"
+              disabled={say <= 1}
+              onClick={() => {
+                const def = varsayilanYerlesim(paneler.length);
+                setPaneler((l) => l.map((p, i) => ({ ...p, slot: def[i]! })));
+                setPaneMenu(null);
+              }}
+              className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
+            >
+              {t("grup.resetLayout")}
+            </button>
             <button
               type="button"
               disabled={say <= 1}
