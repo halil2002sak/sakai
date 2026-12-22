@@ -37,6 +37,7 @@ import {
 } from "monocolor/react";
 import { LogoMark } from "./icons";
 import { ModelsPanel } from "./models";
+import { ConnectionsView } from "./connections";
 import { EnginePanel } from "./engine";
 import { Palette, type Komut } from "./palette";
 import { SettingsView, type AyarBolum } from "./settings";
@@ -899,6 +900,7 @@ export function App() {
     ["general", "settings.general"],
     ["account", "profile.title"],
     ["appearance", "theme.title"],
+    ["connections", "connections.title"],
     ["models", "models.title"],
     ["engine", "engine.title"],
     ["api", "tab.api"],
@@ -1176,6 +1178,14 @@ export function App() {
                   hedefAnahtar={ayarHedef?.n ?? 0}
                   mod={ayarMod}
                   onMod={ayarModSec}
+                  connections={
+                    <ConnectionsView
+                      gateway={gateway}
+                      onChanged={() => setYenile((n) => n + 1)}
+                      duzenle={ayarMod === "edit"}
+                      t={t}
+                    />
+                  }
                   models={
                     <ModelsPanel
                       gateway={gateway}

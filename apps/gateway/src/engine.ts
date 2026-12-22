@@ -412,21 +412,26 @@ export class Engine {
 
       this.server = { state: "running", port, model: modelId, alias, ctx, gpuLayers, pid: proc.pid };
       // havuzu güncelle: tek sağlayıcı = local (llama-server)
-      this.deps.providers.splice(0, this.deps.providers.length, {
+      // yerel saglayiciyi guncelle; dis saglayicilar ve modeller korunur
+      const digerSaglayicilar = this.deps.providers.filter((p) => p.id !== "local");
+      const yerelSaglayici = {
         id: "local",
         adapter: "openai",
         baseUrl: `http://127.0.0.1:${port}/v1`,
         keyEnv: "",
         options: { local: true },
-      });
-      this.deps.models.splice(0, this.deps.models.length, {
+      };
+      this.deps.providers.splice(0, this.deps.providers.length, yerelSaglayici, ...digerSaglayicilar);
+      const digerModeller = this.deps.models.filter((m) => m.provider !== "local");
+      const yerelModel = {
         ref: `local/${alias}`,
         provider: "local",
         native: alias,
-        caps: ["text", "stream", "tools"],
+        caps: ["text", "stream", "tools"] as ("text" | "stream" | "tools")[],
         tags: ["local", ...etiketler(alias)],
         limits: { context: ctx },
-      });
+      };
+      this.deps.models.splice(0, this.deps.models.length, yerelModel, ...digerModeller);
       await this.deps.havuzYaz();
       this.deps.modelleriKur();
       this.deps.kayit(`engine hazır: ${alias} (${Math.round((Date.now() - bas) / 1000)} sn)`);

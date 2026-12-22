@@ -1,11 +1,13 @@
-// connections.tsx - saglayicilar. gorunum ve duzenleme modu.
+// connections.tsx - dis model saglayicilari: ekle, duzenle, test et, sil.
 import { useEffect, useRef, useState } from "react";
-
 import { Btn, Input, Select } from "./ui";
 import { saglayiciApi, type SaglayiciDetay, type TestSonuc } from "./api";
-import { Plus, Trash } from "./icons";
 
-const ADAPTORLER = ["openai", "anthropic", "google"];
+const ADAPTORLER = [
+  { id: "openai", etiket: "connections.type.openai", ornek: "https://api.openai.com/v1" },
+  { id: "anthropic", etiket: "connections.type.anthropic", ornek: "https://api.anthropic.com/v1" },
+  { id: "google", etiket: "connections.type.google", ornek: "https://generativelanguage.googleapis.com/v1beta" },
+] as const;
 
 export function ConnectionsView(props: {
   gateway: string;
@@ -23,6 +25,7 @@ export function ConnectionsView(props: {
   const [duzenlenen, setDuzenlenen] = useState<string | null>(null);
   const [formTest, setFormTest] = useState<TestSonuc | null>(null);
   const [bilgi, setBilgi] = useState("");
+  const [silinecek, setSilinecek] = useState<string | null>(null);
   const formRef = useRef<HTMLDivElement | null>(null);
 
   async function yukle() {
@@ -36,14 +39,16 @@ export function ConnectionsView(props: {
   }
 
   useEffect(() => {
-    yukle();
+    void yukle();
     setTestler({});
+    setSilinecek(null);
   }, [props.gateway]);
 
   useEffect(() => {
     if (!props.duzenle) {
       setFormAcik(false);
       setDuzenlenen(null);
+      setSilinecek(null);
     }
   }, [props.duzenle]);
 
@@ -128,10 +133,11 @@ export function ConnectionsView(props: {
   }
 
   async function sil(p: SaglayiciDetay) {
-    if (!window.confirm(`${t("connections.delete")}\n${p.id}`)) return;
     setMesgul(true);
+    setHata("");
     try {
       await saglayiciApi.sil(props.gateway, p.id);
+      setSilinecek(null);
       await yukle();
       props.onChanged();
     } catch (e) {
@@ -144,92 +150,108 @@ export function ConnectionsView(props: {
   function testYaz(s: TestSonuc | undefined): string {
     if (!s) return "";
     if (s.ok) return `${s.count ?? 0} ${t("connections.found")}`;
-    return `${t("connections.failed")}: ${s.message ?? ""}`.slice(0, 70);
+    return `${t("connections.failed")}: ${s.message ?? ""}`.slice(0, 90);
   }
 
-  return (
-    <div className="panel-govde">
-      <header className="panel-bas">
-        <h2>{t("connections.title")}</h2>
-        <p>{t("connections.hint")}</p>
-      </header>
+  const adaptorOrnek = ADAPTORLER.find((a) => a.id === form.adapter)?.ornek ?? "https://api.example.com/v1";
 
-      {props.duzenle && (
-        <div className="baglanti-arac">
-          <Btn onClick={formAcik ? kapat : ekleAc}>
-            {formAcik ? t("action.cancel") : t("connections.add")}
-          </Btn>
-          {formAcik && <span className="mono baglanti-form-ad">{duzenlenen ?? ""}</span>}
+  return (
+    <div className="flex flex-col gap-3">
+      {(props.duzenle || bilgi || hata) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {props.duzenle && (
+            <Btn variant={formAcik ? "default" : "primary"} size="sm" onClick={formAcik ? kapat : ekleAc}>
+              {formAcik ? t("action.cancel") : t("connections.add")}
+            </Btn>
+          )}
+          {mesgul && <span className="text-[11px] text-faint">{t("connections.testing")}</span>}
+          {bilgi && !formAcik && <span className="text-[11px] text-muted">{bilgi}</span>}
+          {hata && !formAcik && <span className="text-[11px] text-red-3">{hata}</span>}
         </div>
       )}
 
-      <div className="baglantilar">
-        {liste.length === 0 && <div className="baglanti-bos">{t("connections.empty")}</div>}
-
-        {liste.map((p) => (
-          <div key={p.id} className="baglanti">
-            <div className="baglanti-ust">
-              <span className="mono">{p.id}</span>
-              <span className="chip">{p.adapter}</span>
-              {p.builtin && <span className="chip soluk">{t("connections.builtin")}</span>}
-              <span className={`chip ${p.hasKey ? "soluk" : "tehlike"}`}>
-                {p.keyEnv ? (p.hasKey ? t("connections.keyOk") : t("connections.noKey")) : t("connections.noKeyNeeded")}
-              </span>
-            </div>
-            <div className="baglanti-adres mono">{p.baseUrl}</div>
-            <div className="baglanti-alt">
-              <span className="chip">
-                {p.models} {t("models.title").toLowerCase()}
-              </span>
-              {testYaz(testler[p.id]) && (
-                <span className={`test-not ${testler[p.id]?.ok ? "iyi" : "kotu"}`}>
-                  {testYaz(testler[p.id])}
+      {liste.length === 0 ? (
+        <p className="rounded-xl border border-border bg-surface p-4 text-[12px] text-muted">{t("connections.empty")}</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {liste.map((p) => (
+            <div key={p.id} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <span className="font-mono text-[12px] font-medium text-text">{p.id}</span>
+                <span className="rounded-md border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-[0.08em] text-muted">
+                  {ADAPTORLER.find((a) => a.id === p.adapter) ? t(`connections.type.${p.adapter}`) : p.adapter}
                 </span>
-              )}
-              <span className="esnek" />
-              {props.duzenle && (
-                <>
-                  <Btn
- variant="ghost" size="sm"
- disabled={mesgul}
- onClick={() => testEt(p)}
-                  >
-                    {t("connections.test")}
-                  </Btn>
-                  <Btn
- variant="ghost" size="sm"
- disabled={mesgul}
- onClick={() => duzenleAc(p)}
-                  >
-                    {t("connections.edit")}
-                  </Btn>
-                  {!p.builtin && (
-                    <Btn
- variant="danger" size="sm"
- title={t("connections.delete")}
- disabled={mesgul}
- onClick={() => sil(p)}
-                    >
-                      <Trash />
+                {p.builtin && (
+                  <span className="rounded-md border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-[0.08em] text-faint">
+                    {t("connections.builtin")}
+                  </span>
+                )}
+                <span
+                  className={`rounded-md border px-1.5 py-0.5 text-[10px] uppercase tracking-[0.08em] ${
+                    p.hasKey || !p.keyEnv ? "border-border text-faint" : "border-border text-red-3"
+                  }`}
+                >
+                  {p.keyEnv ? (p.hasKey ? t("connections.keyOk") : t("connections.noKey")) : t("connections.noKeyNeeded")}
+                </span>
+              </div>
+              <div className="truncate font-mono text-[11px] text-faint">{p.baseUrl}</div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-md border border-border px-1.5 py-0.5 text-[10.5px] text-muted">
+                  {p.models} {t("models.total")}
+                </span>
+                {testYaz(testler[p.id]) && (
+                  <span className={`text-[11px] ${testler[p.id]?.ok ? "text-muted" : "text-red-3"}`}>
+                    {testYaz(testler[p.id])}
+                  </span>
+                )}
+                <span className="flex-1" />
+                {silinecek === p.id ? (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-muted">{t("connections.delete")}</span>
+                    <Btn variant="danger" size="sm" disabled={mesgul} onClick={() => void sil(p)}>
+                      {t("connections.deleteBtn")}
                     </Btn>
-                  )}
-                </>
-              )}
+                    <Btn variant="ghost" size="sm" disabled={mesgul} onClick={() => setSilinecek(null)}>
+                      {t("action.cancel")}
+                    </Btn>
+                  </div>
+                ) : (
+                  props.duzenle && (
+                    <>
+                      <Btn variant="ghost" size="sm" disabled={mesgul} onClick={() => void testEt(p)}>
+                        {t("connections.test")}
+                      </Btn>
+                      <Btn variant="ghost" size="sm" disabled={mesgul} onClick={() => duzenleAc(p)}>
+                        {t("connections.edit")}
+                      </Btn>
+                      {!p.builtin && (
+                        <Btn
+                          variant="ghost"
+                          size="sm"
+                          disabled={mesgul}
+                          className="text-red-3 hover:bg-red-1/20 hover:text-red-3"
+                          onClick={() => setSilinecek(p.id)}
+                        >
+                          {t("connections.deleteBtn")}
+                        </Btn>
+                      )}
+                    </>
+                  )
+                )}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {props.duzenle && formAcik && (
-        <div className="baglanti-ekle" ref={formRef}>
-          <div className="baglanti-ekle-ust">
-            <Plus />
-            <span>{duzenlenen ? t("connections.editTitle") : t("connections.add")}</span>
+        <div ref={formRef} className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
+            {duzenlenen ? `${t("connections.editTitle")}: ${duzenlenen}` : t("connections.add")}
           </div>
-
-          <div className="form-izgara">
-            <label className="alan">
-              <span>{t("connections.id")}</span>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[10.5px] uppercase tracking-[0.08em] text-faint">{t("connections.id")}</span>
               <Input
                 value={form.id}
                 spellCheck={false}
@@ -238,33 +260,27 @@ export function ConnectionsView(props: {
                 onChange={(e) => setForm({ ...form, id: e.target.value })}
               />
             </label>
-
-            <label className="alan">
-              <span>{t("connections.adapter")}</span>
-              <Select
-                value={form.adapter}
-                onChange={(e) => setForm({ ...form, adapter: e.target.value })}
-              >
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[10.5px] uppercase tracking-[0.08em] text-faint">{t("connections.adapter")}</span>
+              <Select value={form.adapter} onChange={(e) => setForm({ ...form, adapter: e.target.value })}>
                 {ADAPTORLER.map((a) => (
-                  <option key={a} value={a}>
-                    {a}
+                  <option key={a.id} value={a.id}>
+                    {t(a.etiket)}
                   </option>
                 ))}
               </Select>
             </label>
-
-            <label className="alan">
-              <span>{t("connections.baseUrl")}</span>
+            <label className="flex flex-col gap-1.5 sm:col-span-2">
+              <span className="text-[10.5px] uppercase tracking-[0.08em] text-faint">{t("connections.baseUrl")}</span>
               <Input
                 value={form.baseUrl}
                 spellCheck={false}
-                placeholder="https://api.example.com/v1"
+                placeholder={adaptorOrnek}
                 onChange={(e) => setForm({ ...form, baseUrl: e.target.value })}
               />
             </label>
-
-            <label className="alan">
-              <span>{t("connections.key")}</span>
+            <label className="flex flex-col gap-1.5 sm:col-span-2">
+              <span className="text-[10.5px] uppercase tracking-[0.08em] text-faint">{t("connections.key")}</span>
               <Input
                 type="password"
                 value={form.key}
@@ -272,27 +288,24 @@ export function ConnectionsView(props: {
                 placeholder="sk-..."
                 onChange={(e) => setForm({ ...form, key: e.target.value })}
               />
-              <em className="alan-not">{t("connections.keyHint")}</em>
+              <span className="text-[10.5px] text-faint">{t("connections.keyHint")}</span>
             </label>
           </div>
-
           {formTest && (
-            <div className={`test-not ${formTest.ok ? "iyi" : "kotu"}`}>{testYaz(formTest)}</div>
+            <div className={`text-[11px] ${formTest.ok ? "text-muted" : "text-red-3"}`}>{testYaz(formTest)}</div>
           )}
-          {hata && <div className="test-not kotu">{hata}</div>}
-          {bilgi && <div className="test-not iyi">{bilgi}</div>}
-
-          <div className="form-alt">
-            <Btn
- variant="ghost"
- disabled={mesgul}
- onClick={formTestEt}>
+          {hata && <div className="text-[11px] text-red-3">{hata}</div>}
+          {bilgi && <div className="text-[11px] text-muted">{bilgi}</div>}
+          <div className="flex items-center gap-2">
+            <Btn variant="ghost" size="sm" disabled={mesgul} onClick={() => void formTestEt()}>
               {mesgul ? t("connections.testing") : t("connections.test")}
             </Btn>
             <Btn
- variant="primary"
- disabled={mesgul || !form.id.trim() || !form.baseUrl.trim()}
- onClick={kaydet}>
+              variant="primary"
+              size="sm"
+              disabled={mesgul || !form.id.trim() || !form.baseUrl.trim()}
+              onClick={() => void kaydet()}
+            >
               {t("connections.save")}
             </Btn>
           </div>

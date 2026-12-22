@@ -4,9 +4,9 @@ import { DILLER, type Dil } from "./i18n";
 import { Btn, Field, Input, Segmented, Switch } from "./ui";
 import { winApi, type Prefs } from "./win";
 
-export type AyarBolum = "general" | "account" | "appearance" | "models" | "engine" | "api" | "advanced";
+export type AyarBolum = "general" | "account" | "appearance" | "connections" | "models" | "engine" | "api" | "advanced";
 
-const SIRA: AyarBolum[] = ["general", "account", "appearance", "models", "engine", "api", "advanced"];
+const SIRA: AyarBolum[] = ["general", "account", "appearance", "connections", "models", "engine", "api", "advanced"];
 
 function Bolum(props: {
   bolumRef: RefObject<HTMLElement | null>;
@@ -67,6 +67,7 @@ export function SettingsView(props: {
   account: ReactNode;
   themes: ReactNode;
   api: ReactNode;
+  connections: ReactNode;
   models: ReactNode;
   engine: ReactNode;
   t: (k: string) => string;
@@ -80,6 +81,7 @@ export function SettingsView(props: {
   const generalRef = useRef<HTMLElement | null>(null);
   const accountRef = useRef<HTMLElement | null>(null);
   const appearanceRef = useRef<HTMLElement | null>(null);
+  const connectionsRef = useRef<HTMLElement | null>(null);
   const modelsRef = useRef<HTMLElement | null>(null);
   const engineRef = useRef<HTMLElement | null>(null);
   const apiRef = useRef<HTMLElement | null>(null);
@@ -89,6 +91,7 @@ export function SettingsView(props: {
     general: generalRef,
     account: accountRef,
     appearance: appearanceRef,
+    connections: connectionsRef,
     models: modelsRef,
     engine: engineRef,
     api: apiRef,
@@ -214,6 +217,10 @@ export function SettingsView(props: {
 
         <Bolum bolumRef={appearanceRef} baslik={t("theme.title")} aciklama={t("theme.subtitle")}>
           {props.themes}
+        </Bolum>
+
+        <Bolum bolumRef={connectionsRef} baslik={t("connections.title")} aciklama={t("connections.hint")}>
+          {props.connections}
         </Bolum>
 
         <Bolum bolumRef={modelsRef} baslik={t("models.title")} aciklama={t("models.hint")}>

@@ -94,6 +94,15 @@ function modYetenek(mod: string[] | undefined): Capability[] | null {
 }
 
 function authBaslik(p: ProviderTarama, key: string): Record<string, string> {
+  if (p.adapter === "anthropic") {
+    return {
+      ...(key ? { "x-api-key": key, "anthropic-version": "2023-06-01" } : {}),
+      ...(p.headers ?? {}),
+    };
+  }
+  if (p.adapter === "google") {
+    return { ...(key ? { "x-goog-api-key": key } : {}), ...(p.headers ?? {}) };
+  }
   return { ...(key ? { Authorization: `Bearer ${key}` } : {}), ...(p.headers ?? {}) };
 }
 
@@ -130,9 +139,52 @@ async function yerelTara(p: ProviderTarama): Promise<ModelTarama[]> {
   ];
 }
 
+/** Anthropic: GET {baseUrl}/models -> { data: [{ id, display_name }] } */
+async function anthropicTara(p: ProviderTarama, key: string): Promise<ModelTarama[]> {
+  const url = `${p.baseUrl.replace(/\/+$/, "")}/models?limit=100`;
+  const cevap = await fetch(url, { headers: authBaslik(p, key), signal: AbortSignal.timeout(30_000) });
+  if (!cevap.ok) throw new Error(`HTTP ${cevap.status} ${cevap.statusText}`);
+  const veri = (await cevap.json()) as { data?: { id?: string }[] };
+  const out: ModelTarama[] = [];
+  for (const d of veri.data ?? []) {
+    const id = d.id?.trim();
+    if (!id || ATLA.test(id)) continue;
+    const ref = `${p.id}/${id}`;
+    const tags = [...new Set([...etiketler(id), "vision"])];
+    const ek = EK[ref]?.caps;
+    const caps = new Set<Capability>(ek ?? ["text", "stream", "image", "tools"]);
+    out.push({ ref, provider: p.id, native: id, caps: [...caps], tags });
+  }
+  return out;
+}
+
+/** Google Gemini: GET {baseUrl}/models -> { models: [{ name, supportedGenerationMethods }] } */
+async function googleTara(p: ProviderTarama, key: string): Promise<ModelTarama[]> {
+  const url = `${p.baseUrl.replace(/\/+$/, "")}/models?pageSize=1000`;
+  const cevap = await fetch(url, { headers: authBaslik(p, key), signal: AbortSignal.timeout(30_000) });
+  if (!cevap.ok) throw new Error(`HTTP ${cevap.status} ${cevap.statusText}`);
+  const veri = (await cevap.json()) as {
+    models?: { name?: string; supportedGenerationMethods?: string[] }[];
+  };
+  const out: ModelTarama[] = [];
+  for (const m of veri.models ?? []) {
+    const id = (m.name ?? "").replace(/^models\//, "").trim();
+    if (!id || ATLA.test(id)) continue;
+    const yontemler = m.supportedGenerationMethods;
+    if (yontemler?.length && !yontemler.includes("generateContent")) continue;
+    const tags = etiketler(id);
+    const caps = new Set<Capability>(["text", "stream", "tools"]);
+    if (/gemini|vision|vl/i.test(id)) caps.add("image");
+    out.push({ ref: `${p.id}/${id}`, provider: p.id, native: id, caps: [...caps], tags });
+  }
+  return out;
+}
+
 /** Saglayicidan sohbet modellerini okur. Ag hatasinda firlatir. */
 export async function tara(p: ProviderTarama, key: string): Promise<ModelTarama[]> {
   if (yerelMi(p)) return yerelTara(p);
+  if (p.adapter === "anthropic") return anthropicTara(p, key);
+  if (p.adapter === "google") return googleTara(p, key);
 
   const url = `${p.baseUrl.replace(/\/+$/, "")}/models`;
   const cevap = await fetch(url, {
