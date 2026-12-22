@@ -58,32 +58,6 @@ const GRAPHITE: Record<string, string> = {
   "scroll-hover": "#4d4d4d", // gray-1
 };
 
-const SLATE: Record<string, string> = {
-  bg: "#0a0a0a", // black-2
-  "bg-2": "#141414", // black-3
-  panel: "#1f1f1f", // black-4
-  "panel-2": "#2b2b2b", // black-5
-  "panel-3": "#383838", // black-6
-  line: "#4d4d4d", // gray-1
-  "line-2": "#5e5e5e", // gray-2
-  text: "#f9f9f9", // white-3
-  muted: "#bdbdbd", // gray-6
-  faint: "#8a8a8a", // gray-4
-  accent: "#15a0ce", // sky-3
-  "accent-soft": "#26343b", // mix(sky-3 18%, black-4)
-  ok: "#3bac56", // green-3
-  bad: "#f05653", // red-3
-  warn: "#c68206", // amber-3
-  "ok-bg": "#273328", // mix(green-3 16%, black-4)
-  "ok-line": "#325a38", // mix(green-3 45%, black-4)
-  "bad-bg": "#3e2a28", // mix(red-3 16%, black-4)
-  "bad-line": "#773b37", // mix(red-3 45%, black-4)
-  "danger-bg": "#412b29", // mix(red-3 18%, black-4)
-  "danger-solid": "#b42027", // red-2
-  scroll: "#383838", // black-6
-  "scroll-hover": "#5e5e5e", // gray-2
-};
-
 const PAPER: Record<string, string> = {
   bg: "#f6f6f6", // white-2
   "bg-2": "#f2f2f2", // white-1
@@ -112,7 +86,6 @@ const PAPER: Record<string, string> = {
 
 export const HAZIR_TEMALAR: Tema[] = [
   { id: "graphite", ad: "Graphite", dark: true, colors: GRAPHITE },
-  { id: "slate", ad: "Slate", dark: true, colors: SLATE },
   { id: "paper", ad: "Paper", dark: false, colors: PAPER },
 ];
 

@@ -11,6 +11,10 @@ export type KomutCtx = {
   models: { ref: string }[];
   yeniSohbet: () => void;
   ayarAc: (bolum: AyarBolum) => void;
+  openModels: () => void;
+  openApi: () => void;
+  openProfile: () => void;
+  openDocs: () => void;
   panelAc: (kind: PanelKind) => void;
   setInfoAcik: (v: boolean) => void;
   setOlaylar: (f: (o: string[]) => string[]) => void;
@@ -27,12 +31,13 @@ export function buildCommands(c: KomutCtx): Komut[] {
     { id: "studio", label: t("tab.studio"), run: () => c.panelAc("studio") },
     { id: "browser", label: t("tab.browser"), run: () => c.panelAc("browser") },
     { id: "logs", label: t("tab.logs"), run: () => c.panelAc("logs") },
-    { id: "models", label: t("cmd.models"), hint: `${c.models.length}`, run: () => c.ayarAc("models") },
+    { id: "models", label: t("cmd.models"), hint: `${c.models.length}`, run: c.openModels },
+    { id: "engine", label: t("engine.title"), run: c.openModels },
     { id: "appearance", label: t("theme.title"), run: () => c.ayarAc("appearance") },
-    { id: "engine", label: t("engine.title"), run: () => c.ayarAc("engine") },
     { id: "settings", label: t("cmd.settings"), run: () => c.ayarAc("general") },
-    { id: "profile", label: t("profile.title"), run: () => c.ayarAc("account") },
-    { id: "api", label: t("tab.api"), run: () => c.ayarAc("api") },
+    { id: "profile", label: t("profile.title"), run: c.openProfile },
+    { id: "api", label: t("tab.api"), run: c.openApi },
+    { id: "docs", label: t("tab.docs"), run: c.openDocs },
     { id: "info", label: t("info.shortcuts"), run: () => c.setInfoAcik(true) },
     { id: "clear", label: t("cmd.clearLog"), run: () => c.setOlaylar(() => []) },
     { id: "model-auto", label: `${t("cmd.model")} ${t("models.auto")}`, hint: c.model === "auto" ? "?" : "", run: () => c.setModel("auto") },

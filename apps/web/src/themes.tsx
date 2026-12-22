@@ -1,15 +1,34 @@
-// themes.tsx - tema secimi ve renk duzenleyici.
+// themes.tsx - tema secimi, elle tema editoru ve renkten tema uretici.
 import { useState } from "react";
 import { Btn, Input, Switch } from "./ui";
-import { TEMA_RENKLERI, temaUret, griPalet, tonPaleti, type Tema } from "./theme";
+import { temaUret, griPalet, tonPaleti, type Tema } from "./theme";
 
-function onizleme(t: Tema) {
+const GRUPLAR: { baslik: string; roller: string[] }[] = [
+  { baslik: "theme.group.surfaces", roller: ["bg", "bg-2", "panel", "panel-2", "panel-3"] },
+  { baslik: "theme.group.texts", roller: ["text", "muted", "faint"] },
+  { baslik: "theme.group.lines", roller: ["line", "line-2", "scroll", "scroll-hover"] },
+  { baslik: "theme.group.accent", roller: ["accent", "accent-soft"] },
+  {
+    baslik: "theme.group.status",
+    roller: ["ok", "bad", "warn", "ok-bg", "ok-line", "bad-bg", "bad-line", "danger-bg", "danger-solid"],
+  },
+];
+
+function Onizleme({ tema }: { tema: Tema }) {
   return (
-    <span className="tema-onizleme" style={{ background: t.colors.bg, borderColor: t.colors.line }}>
-      <span className="t-panel" style={{ background: t.colors.panel }} />
-      <span className="t-text" style={{ background: t.colors.text }} />
-      <span className="t-muted" style={{ background: t.colors.muted }} />
-      <span className="t-accent" style={{ background: t.colors.accent }} />
+    <span
+      className="flex h-[62px] w-full flex-col justify-between rounded-lg border p-2"
+      style={{ background: tema.colors.bg, borderColor: tema.colors.line }}
+    >
+      <span className="flex items-center gap-1.5">
+        <span className="size-2.5 rounded-full" style={{ background: tema.colors.accent }} />
+        <span className="h-1.5 w-10 rounded-full" style={{ background: tema.colors.text }} />
+        <span className="ml-auto h-1.5 w-5 rounded-full" style={{ background: tema.colors.muted }} />
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span className="h-6 flex-1 rounded-md border" style={{ background: tema.colors.panel, borderColor: tema.colors.line }} />
+        <span className="h-6 w-8 rounded-md" style={{ background: tema.colors.accent }} />
+      </span>
     </span>
   );
 }
@@ -17,20 +36,41 @@ function onizleme(t: Tema) {
 function Uretici({ onKaydet, t }: { onKaydet: (t: Tema) => void; t: (k: string) => string }) {
   const [taban, setTaban] = useState("#c8443c");
   const [koyu, setKoyu] = useState(true);
-  const ton = tonPaleti(taban, 8), gri = griPalet(8);
+  const ton = tonPaleti(taban, 8);
+  const gri = griPalet(8);
   return (
-    <div className="tema-uretici">
-      <div className="tema-uretici-ust">
-        <span className="tema-uretici-ad">{t("theme.generate")}</span>
-        <input type="color" value={taban} onChange={(e) => setTaban(e.target.value)} title={t("theme.baseColor")} />
-        <label className="tema-koyu"><Switch checked={koyu} onChange={setKoyu} />{t("theme.dark")}</label>
-        <Btn variant="primary" onClick={() => onKaydet(temaUret(`${t("theme.custom")} ${taban.slice(1)}`, taban, koyu))}>
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
+          {t("theme.generate")}
+        </span>
+        <input
+          type="color"
+          value={taban}
+          onChange={(e) => setTaban(e.target.value)}
+          title={t("theme.baseColor")}
+          className="h-7 w-9 cursor-pointer rounded-md border border-border bg-transparent"
+        />
+        <label className="flex items-center gap-2 text-[11.5px] text-muted">
+          <Switch checked={koyu} onChange={setKoyu} />
+          {t("theme.dark")}
+        </label>
+        <span className="flex-1" />
+        <Btn
+          variant="default"
+          size="sm"
+          onClick={() => onKaydet(temaUret(`${t("theme.custom")} ${taban.slice(1)}`, taban, koyu))}
+        >
           {t("theme.generateAction")}
         </Btn>
       </div>
-      <div className="tema-ton-seridi" title="8 ton (koyu → açık)">
-        {ton.map((c, i) => <span key={i} style={{ background: c }} title={c} />)}
-        {gri.map((c, i) => <span key={`g${i}`} style={{ background: c }} title={c} />)}
+      <div className="flex gap-1">
+        {ton.map((c, i) => (
+          <span key={i} className="h-4 flex-1 rounded-sm border border-border" style={{ background: c }} title={c} />
+        ))}
+        {gri.map((c, i) => (
+          <span key={`g${i}`} className="h-4 flex-1 rounded-sm border border-border" style={{ background: c }} title={c} />
+        ))}
       </div>
     </div>
   );
@@ -45,17 +85,16 @@ export function ThemesView(props: {
   onSil: (id: string) => void;
   t: (k: string) => string;
 }) {
-  const { t, duzenle, aktifId } = props;
+  const { t, aktifId } = props;
   const [duzenlenen, setDuzenlenen] = useState<string | null>(null);
-
   const secili = duzenlenen ? props.temalar.find((x) => x.id === duzenlenen) : undefined;
 
-  function yeni() {
+  function yeniElle() {
     const kaynak = props.temalar.find((x) => x.id === aktifId) ?? props.temalar[0]!;
     const n = props.temalar.filter((x) => x.id.startsWith("t-")).length + 1;
     const tema: Tema = {
       id: `t-${Date.now().toString(36)}`,
-      ad: `Custom ${n}`,
+      ad: `${t("theme.custom")} ${n}`,
       dark: kaynak.dark,
       colors: { ...kaynak.colors },
     };
@@ -64,76 +103,124 @@ export function ThemesView(props: {
   }
 
   return (
-    <div className="tema">
-      <div className="tema-izgara">
-        {props.temalar.map((tema) => (
-          <div key={tema.id} className={`tema-kart ${tema.id === aktifId ? "on" : ""}`}>
-            <button type="button" className="tema-sec" onClick={() => props.onSec(tema.id)}>
-              {onizleme(tema)}
-              <span className="tema-ad">{tema.ad}</span>
-              <span className="tema-tur">{tema.dark ? t("theme.dark") : t("theme.light")}</span>
-            </button>
-            {duzenle && tema.id.startsWith("t-") && (
-              <div className="tema-eylem">
-                <Btn size="sm" variant="ghost" onClick={() => setDuzenlenen(tema.id)}>
-                  {t("theme.edit")}
-                </Btn>
-                <Btn size="sm" variant="danger" onClick={() => props.onSil(tema.id)}>
-                  {t("theme.delete")}
-                </Btn>
-              </div>
-            )}
-          </div>
-        ))}
-
-        {duzenle && (
-          <button type="button" className="tema-yeni" onClick={yeni}>
-            + {t("theme.new")}
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {props.temalar.map((tema) => {
+          const ozel = tema.id.startsWith("t-");
+          const aktif = tema.id === aktifId;
+          return (
+            <div
+              key={tema.id}
+              className={`flex flex-col gap-2 rounded-xl border bg-surface p-3 transition-colors ${
+                aktif ? "border-accent" : "border-border"
+              }`}
+            >
+              <button type="button" className="flex flex-col gap-2 text-left" onClick={() => props.onSec(tema.id)}>
+                <Onizleme tema={tema} />
+                <span className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-text">{tema.ad}</span>
+                  <span className="shrink-0 text-[10px] uppercase tracking-[0.08em] text-faint">
+                    {tema.dark ? t("theme.dark") : t("theme.light")}
+                  </span>
+                </span>
+              </button>
+              {props.duzenle && ozel && (
+                <div className="flex items-center gap-1.5 border-t border-border pt-2">
+                  <Btn size="sm" variant="ghost" onClick={() => setDuzenlenen(aktif && duzenlenen === tema.id ? null : tema.id)}>
+                    {t("theme.edit")}
+                  </Btn>
+                  <Btn size="sm" variant="ghost" className="text-red-3 hover:bg-red-1/20 hover:text-red-3" onClick={() => props.onSil(tema.id)}>
+                    {t("theme.delete")}
+                  </Btn>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {props.duzenle && (
+          <button
+            type="button"
+            onClick={yeniElle}
+            className="grid min-h-[118px] place-items-center rounded-xl border border-dashed border-border text-[12px] text-muted transition-colors hover:border-border-strong hover:bg-surface hover:text-text"
+          >
+            + {t("theme.manual")}
           </button>
         )}
       </div>
 
-      <Uretici onKaydet={props.onKaydet} t={t} />
-
-      {secili && (
-        <div className="tema-editor">
-          <div className="tema-editor-ust">
+      {secili && props.duzenle && (
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
+              {t("theme.editor")}
+            </span>
             <Input
               value={secili.ad}
               spellCheck={false}
+              className="ml-2 max-w-[220px]"
               onChange={(e) => props.onKaydet({ ...secili, ad: e.target.value })}
             />
-            <span className="tema-koyu">
-              <Switch
-                checked={secili.dark}
-                onChange={(v) => props.onKaydet({ ...secili, dark: v })}
-              />
+            <label className="flex items-center gap-2 text-[11.5px] text-muted">
+              <Switch checked={secili.dark} onChange={(v) => props.onKaydet({ ...secili, dark: v })} />
               {t("theme.dark")}
-            </span>
-            <Btn variant="ghost" onClick={() => setDuzenlenen(null)}>
+            </label>
+            <span className="flex-1" />
+            <Btn variant="ghost" size="sm" onClick={() => setDuzenlenen(null)}>
               {t("action.close")}
             </Btn>
           </div>
-
-          <div className="tema-renkler">
-            {TEMA_RENKLERI.map((k) => (
-              <label key={k} className="tema-renk">
-                <input
-                  type="color"
-                  value={secili.colors[k]}
-                  onChange={(e) =>
-                    props.onKaydet({
-                      ...secili,
-                      colors: { ...secili.colors, [k]: e.target.value },
-                    })
-                  }
-                />
-                <span>{k}</span>
-              </label>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {GRUPLAR.map((grup) => (
+              <div key={grup.baslik} className="flex flex-col gap-2">
+                <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-faint">{t(grup.baslik)}</span>
+                <div className="flex flex-col gap-1.5">
+                  {grup.roller.map((rol) => (
+                    <label key={rol} className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={secili.colors[rol] ?? "#000000"}
+                        onChange={(e) =>
+                          props.onKaydet({
+                            ...secili,
+                            colors: { ...secili.colors, [rol]: e.target.value },
+                          })
+                        }
+                        className="h-7 w-9 shrink-0 cursor-pointer rounded-md border border-border bg-transparent"
+                      />
+                      <span className="w-[150px] shrink-0 truncate text-[11.5px] text-muted">
+                        {t(`theme.color.${rol}`)}
+                      </span>
+                      <Input
+                        size="sm"
+                        value={secili.colors[rol] ?? ""}
+                        spellCheck={false}
+                        className="w-[92px] font-mono text-[10.5px]"
+                        onChange={(e) => {
+                          const v = e.target.value.trim();
+                          if (/^#[0-9a-fA-F]{6}$/.test(v)) {
+                            props.onKaydet({
+                              ...secili,
+                              colors: { ...secili.colors, [rol]: v },
+                            });
+                          }
+                        }}
+                        onBlur={(e) => {
+                          const v = e.target.value.trim();
+                          if (!/^#[0-9a-fA-F]{6}$/.test(v)) {
+                            e.target.value = secili.colors[rol] ?? "";
+                          }
+                        }}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </div>
       )}
+
+      {props.duzenle && <Uretici onKaydet={props.onKaydet} t={t} />}
     </div>
   );
 }

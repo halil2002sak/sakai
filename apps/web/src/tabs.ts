@@ -8,6 +8,10 @@ export type SekmeTuru =
   | "terminal"
   | "studio"
   | "browser"
+  | "models"
+  | "api"
+  | "profile"
+  | "docs"
   | "logs"
   | "settings";
 
@@ -20,7 +24,43 @@ export type Sekme = {
   ad?: string;
 };
 
-export const TEKIL_TURLER: SekmeTuru[] = ["chat", "files", "terminal", "studio", "logs", "settings"];
+export const TEKIL_TURLER: SekmeTuru[] = [
+  "chat",
+  "files",
+  "terminal",
+  "studio",
+  "models",
+  "api",
+  "profile",
+  "docs",
+  "logs",
+  "settings",
+];
+
+/** Ayni tur sekmeleri bir arada tutmak icin sabit grup sirasi. */
+export const SEKME_SIRA: Record<SekmeTuru, number> = {
+  home: 0,
+  chat: 1,
+  files: 2,
+  editor: 3,
+  terminal: 4,
+  studio: 5,
+  browser: 6,
+  models: 7,
+  api: 8,
+  profile: 9,
+  docs: 10,
+  logs: 11,
+  settings: 12,
+};
+
+/** Turk bazli otomatik gruplama/siralama (kararli). */
+export function sekmeleriGrupla(sekmeler: Sekme[]): Sekme[] {
+  return sekmeler
+    .map((s, i) => ({ s, i }))
+    .sort((a, b) => SEKME_SIRA[a.s.tur] - SEKME_SIRA[b.s.tur] || a.i - b.i)
+    .map((x) => x.s);
+}
 
 const ANAHTAR = "sakai_sekmeler_v1";
 
@@ -37,6 +77,10 @@ function gecerli(t: unknown): t is SekmeTuru {
     t === "terminal" ||
     t === "studio" ||
     t === "browser" ||
+    t === "models" ||
+    t === "api" ||
+    t === "profile" ||
+    t === "docs" ||
     t === "logs" ||
     t === "settings"
   );
@@ -63,8 +107,9 @@ export function okuSekmeler(): { sekmeler: Sekme[]; aktifId: string } {
       sekmeler.push(s);
     }
     if (!sekmeler.length) return varsayilan;
+    const sirali = sekmeleriGrupla(sekmeler);
     const aktif = localStorage.getItem("sakai_aktif_sekme") ?? "";
-    return { sekmeler, aktifId: sekmeler.some((s) => s.id === aktif) ? aktif : sekmeler[0]!.id };
+    return { sekmeler: sirali, aktifId: sirali.some((s) => s.id === aktif) ? aktif : sirali[0]!.id };
   } catch {
     return varsayilan;
   }

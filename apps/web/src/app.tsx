@@ -15,7 +15,9 @@ import {
 } from "./api";
 import { ceviri, type Dil } from "./i18n";
 import {
+  BookOpenIcon,
   Button,
+  CpuIcon,
   FileIcon,
   FolderIcon,
   FolderOpenIcon,
@@ -23,6 +25,7 @@ import {
   HistoryIcon,
   HomeIcon,
   IconButton,
+  KeyIcon,
   MessageSquareIcon,
   PaletteIcon,
   PanelLeftIcon,
@@ -34,21 +37,17 @@ import {
   SettingsIcon,
   TerminalIcon,
   TrashIcon,
+  UserIcon,
 } from "monocolor/react";
 import { LogoMark } from "./icons";
-import { ModelsPanel } from "./models";
-import { ConnectionsView } from "./connections";
-import { EnginePanel } from "./engine";
 import { Palette, type Komut } from "./palette";
 import { SettingsView, type AyarBolum } from "./settings";
 import { BrowserView } from "./browser";
 import { ThemesView } from "./themes";
 import { HAZIR_TEMALAR, temalariOku, temaUygula, type Tema } from "./theme";
-import { ProfileView } from "./profile";
 import { ChatPane } from "./chat";
 import { SessionsPanel } from "./sessions";
 import { LogsView } from "./logs";
-import { ApiView } from "./api-view";
 import { StudioView } from "./studio";
 import { studioUzakUygula } from "./studio-state";
 import { ideOlayGonder } from "./ide-bus";
@@ -65,10 +64,14 @@ import { useThreads } from "./shell/useThreads";
 import { useAyarlar } from "./shell/useAyarlar";
 import { Segmented } from "./ui";
 import { TabWorkbench } from "./shell/TabWorkbench";
-import { okuSekmeler, yazSekmeler, yeniSekmeId, TEKIL_TURLER, type Sekme, type SekmeTuru } from "./tabs";
+import { okuSekmeler, sekmeleriGrupla, yazSekmeler, yeniSekmeId, TEKIL_TURLER, type Sekme, type SekmeTuru } from "./tabs";
 import { FilesTab } from "./tabs/FilesTab";
 import { EditorTab } from "./tabs/EditorTab";
 import { TerminalTab } from "./tabs/TerminalTab";
+import { ModelsTab } from "./tabs/ModelsTab";
+import { ApiTab } from "./tabs/ApiTab";
+import { ProfileTab } from "./tabs/ProfileTab";
+import { DocsTab } from "./tabs/DocsTab";
 import type { Panel, PanelKind } from "./canvas-state";
 
 const SURUM = "v1.0";
@@ -126,6 +129,15 @@ export function App() {
   }, []);
 
   const [isim, setIsim] = useState(() => localStorage.getItem("sakai_isim") ?? "");
+  function isimAyarla(v: string) {
+    setIsim(v);
+    localStorage.setItem("sakai_isim", v);
+  }
+  function avatarAyarla(v: string) {
+    setAvatar(v);
+    if (v) localStorage.setItem("sakai_avatar", v);
+    else localStorage.removeItem("sakai_avatar");
+  }
   const [olaylar, setOlaylar] = useState<string[]>(() => {
     const kayit = oku<unknown>("sakai_olaylar", []);
     return Array.isArray(kayit)
@@ -143,8 +155,8 @@ export function App() {
   const [gezinti, setGezinti] = useState<Gezinti[]>(() => oku<Gezinti[]>("sakai_gezinti", []));
   const [paletAcik, setPaletAcik] = useState(false);
   const [ayarHedef, setAyarHedef] = useState<{ bolum: AyarBolum; n: number } | null>(null);
-  const [ayarMod, setAyarMod] = useState<"view" | "edit">(() => oku<"view" | "edit">("sakai_ayar_duzen", "edit"));
   const [yenile, setYenile] = useState(0);
+  const [avatar, setAvatar] = useState(() => localStorage.getItem("sakai_avatar") ?? "");
 
   const t = useMemo(() => ceviri(dil), [dil]);
 
@@ -184,8 +196,9 @@ export function App() {
 
   // --- sekme yonetimi ---
   function yazTab(next: { sekmeler: Sekme[]; aktifId: string }) {
-    tabsRef.current = next;
-    setTabState(next);
+    const sirali = { ...next, sekmeler: sekmeleriGrupla(next.sekmeler) };
+    tabsRef.current = sirali;
+    setTabState(sirali);
   }
 
   function sekmeAc(tur: SekmeTuru, ek: Partial<Sekme> = {}): string {
@@ -214,7 +227,7 @@ export function App() {
     const tekil = TEKIL_TURLER.includes(tur);
     const id = tekil ? tur : yeniSekmeId(tur);
     const yeni: Sekme = { ...ek, id, tur };
-    const aktifHome = cur.sekmeler.find((s) => s.id === cur.aktifId && s.tur === "home");
+    const aktifHome = tur === "home" ? undefined : cur.sekmeler.find((s) => s.id === cur.aktifId && s.tur === "home");
     if (aktifHome) {
       yazTab({ sekmeler: cur.sekmeler.map((s) => (s.id === aktifHome.id ? yeni : s)), aktifId: id });
     } else {
@@ -376,6 +389,27 @@ export function App() {
     sekmeAc("settings");
   }
 
+  function openModels() {
+    sekmeAc("models");
+  }
+
+  function openApi() {
+    sekmeAc("api");
+  }
+
+  function openProfile() {
+    sekmeAc("profile");
+  }
+
+  function openDocs() {
+    sekmeAc("docs");
+  }
+
+  function kurulumTekrar() {
+    localStorage.removeItem("sakai_welcome_done");
+    window.location.reload();
+  }
+
   function uygulamaSec(u: "chat" | "ide" | "studio" | "browser" | "logs" | "settings") {
     if (u === "chat") openChat();
     else if (u === "ide") openFiles();
@@ -454,11 +488,6 @@ export function App() {
 
   function ayarAc(b: AyarBolum) {
     openSettings(b);
-  }
-
-  function ayarModSec(v: "view" | "edit") {
-    setAyarMod(v);
-    yaz("sakai_ayar_duzen", v);
   }
 
   function siteAc(url: string) {
@@ -592,7 +621,7 @@ export function App() {
       setChatSolAcik(true);
     },
     openLogs: () => openLogs(),
-    openApi: () => ayarAc("api"),
+    openApi: () => openApi(),
   });
 
   function dilSec(d: Dil) {
@@ -647,6 +676,10 @@ export function App() {
       models: modeller,
       yeniSohbet,
       ayarAc,
+      openModels,
+      openApi,
+      openProfile,
+      openDocs,
       panelAc,
       setInfoAcik,
       setOlaylar,
@@ -689,6 +722,10 @@ export function App() {
     if (s.tur === "terminal") return t("tab.terminal");
     if (s.tur === "studio") return t("tab.studio");
     if (s.tur === "browser") return s.ad || (s.url ? hostOf(s.url) : "") || t("tab.browser");
+    if (s.tur === "models") return t("tab.models");
+    if (s.tur === "api") return t("tab.api");
+    if (s.tur === "profile") return t("tab.profile");
+    if (s.tur === "docs") return t("tab.docs");
     if (s.tur === "logs") return t("tab.logs");
     return t("tab.settings");
   }
@@ -701,6 +738,10 @@ export function App() {
     if (s.tur === "terminal") return <TerminalIcon size="xs" />;
     if (s.tur === "studio") return <PaletteIcon size="xs" />;
     if (s.tur === "browser") return <GlobeIcon size="xs" />;
+    if (s.tur === "models") return <CpuIcon size="xs" />;
+    if (s.tur === "api") return <KeyIcon size="xs" />;
+    if (s.tur === "profile") return <UserIcon size="xs" />;
+    if (s.tur === "docs") return <BookOpenIcon size="xs" />;
     if (s.tur === "logs") return <HistoryIcon size="xs" />;
     return <SettingsIcon size="xs" />;
   }
@@ -711,6 +752,8 @@ export function App() {
     { tur: "terminal", ad: t("tab.terminal"), aciklama: t("home.hint.terminal"), ikon: <TerminalIcon size="sm" /> },
     { tur: "studio", ad: t("tab.studio"), aciklama: t("home.hint.studio"), ikon: <PaletteIcon size="sm" /> },
     { tur: "browser", ad: t("tab.browser"), aciklama: t("home.hint.browser"), ikon: <GlobeIcon size="sm" /> },
+    { tur: "models", ad: t("tab.models"), aciklama: t("home.hint.models"), ikon: <CpuIcon size="sm" /> },
+    { tur: "docs", ad: t("tab.docs"), aciklama: t("home.hint.docs"), ikon: <BookOpenIcon size="sm" /> },
     { tur: "logs", ad: t("tab.logs"), aciklama: t("home.hint.logs"), ikon: <HistoryIcon size="sm" /> },
     { tur: "settings", ad: t("tab.settings"), aciklama: t("home.hint.settings"), ikon: <SettingsIcon size="sm" /> },
   ];
@@ -862,21 +905,45 @@ export function App() {
         )}
       </>
     );
+  } else if (aktifSekme.tur === "models") {
+    ustBar = (
+      <>
+        <CpuIcon size="xs" className="shrink-0 text-faint" />
+        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.models")}</span>
+        <span className="shrink-0 font-mono text-[10.5px] tabular-nums text-faint">{modeller.length}</span>
+        <span className="flex-1" />
+      </>
+    );
+  } else if (aktifSekme.tur === "api") {
+    ustBar = (
+      <>
+        <KeyIcon size="xs" className="shrink-0 text-faint" />
+        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.api")}</span>
+        <span className="flex-1" />
+      </>
+    );
+  } else if (aktifSekme.tur === "profile") {
+    ustBar = (
+      <>
+        <UserIcon size="xs" className="shrink-0 text-faint" />
+        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.profile")}</span>
+        <span className="flex-1" />
+      </>
+    );
+  } else if (aktifSekme.tur === "docs") {
+    ustBar = (
+      <>
+        <BookOpenIcon size="xs" className="shrink-0 text-faint" />
+        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.docs")}</span>
+        <span className="flex-1" />
+      </>
+    );
   } else if (aktifSekme.tur === "settings") {
     ustBar = (
       <>
         <SettingsIcon size="xs" className="shrink-0 text-faint" />
         <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.settings")}</span>
         <span className="flex-1" />
-        <Segmented
-          size="sm"
-          value={ayarMod}
-          options={[
-            { value: "view" as const, label: t("settings.view") },
-            { value: "edit" as const, label: t("settings.edit") },
-          ]}
-          onChange={ayarModSec}
-        />
       </>
     );
   } else {
@@ -898,12 +965,7 @@ export function App() {
   // --- sekme icerikleri (hepsi mount kalir, yalniz aktif gorunur) ---
   const bolumler: [AyarBolum, string][] = [
     ["general", "settings.general"],
-    ["account", "profile.title"],
     ["appearance", "theme.title"],
-    ["connections", "connections.title"],
-    ["models", "models.title"],
-    ["engine", "engine.title"],
-    ["api", "tab.api"],
     ["advanced", "settings.advanced"],
   ];
 
@@ -1133,6 +1195,53 @@ export function App() {
             </div>
           );
         }
+        if (s.tur === "models") {
+          return (
+            <div key={s.id} className={sinif}>
+              <ModelsTab
+                gateway={gateway}
+                modeller={modeller}
+                model={model}
+                onModel={modelSec}
+                onChanged={() => setYenile((n) => n + 1)}
+                t={t}
+              />
+            </div>
+          );
+        }
+        if (s.tur === "api") {
+          return (
+            <div key={s.id} className={sinif}>
+              <ApiTab gateway={gateway} acik={acik} t={t} />
+            </div>
+          );
+        }
+        if (s.tur === "profile") {
+          return (
+            <div key={s.id} className={sinif}>
+              <ProfileTab
+                name={isim}
+                onName={isimAyarla}
+                avatar={avatar}
+                onAvatar={avatarAyarla}
+                lang={dil}
+                gateway={gateway}
+                version={SURUM}
+                sessions={threads.length}
+                messages={threads.reduce((a, x) => a + x.count, 0)}
+                models={modeller.length}
+                t={t}
+              />
+            </div>
+          );
+        }
+        if (s.tur === "docs") {
+          return (
+            <div key={s.id} className={sinif}>
+              <DocsTab dil={dil} aktif={gorunur} />
+            </div>
+          );
+        }
         return (
           <div key={s.id} className={sinif}>
             <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
@@ -1158,11 +1267,6 @@ export function App() {
                 <SettingsView
                   gateway={gateway}
                   onGateway={kaydetAdres}
-                  name={isim}
-                  onName={(v) => {
-                    setIsim(v);
-                    localStorage.setItem("sakai_isim", v);
-                  }}
                   lang={dil}
                   onLang={dilSec}
                   ai={ai}
@@ -1176,45 +1280,12 @@ export function App() {
                   version={SURUM}
                   hedef={ayarHedef?.bolum ?? null}
                   hedefAnahtar={ayarHedef?.n ?? 0}
-                  mod={ayarMod}
-                  onMod={ayarModSec}
-                  connections={
-                    <ConnectionsView
-                      gateway={gateway}
-                      onChanged={() => setYenile((n) => n + 1)}
-                      duzenle={ayarMod === "edit"}
-                      t={t}
-                    />
-                  }
-                  models={
-                    <ModelsPanel
-                      gateway={gateway}
-                      onChanged={() => setYenile((n) => n + 1)}
-                      models={modeller}
-                      model={model}
-                      onModel={modelSec}
-                      duzenle={ayarMod === "edit"}
-                      t={t}
-                    />
-                  }
-                  account={
-                    <ProfileView
-                      name={isim}
-                      lang={dil}
-                      gateway={gateway}
-                      version={SURUM}
-                      sessions={threads.length}
-                      messages={threads.reduce((a, x) => a + x.count, 0)}
-                      models={modeller.length}
-                      t={t}
-                    />
-                  }
-                  api={<ApiView gateway={gateway} acik={acik} t={t} />}
+                  onReplayWelcome={kurulumTekrar}
                   themes={
                     <ThemesView
                       temalar={temalar}
                       aktifId={aktifTema.id}
-                      duzenle={ayarMod === "edit"}
+                      duzenle
                       onSec={temaSec}
                       onKaydet={temaKaydet}
                       onSil={(id) =>
@@ -1228,7 +1299,6 @@ export function App() {
                       t={t}
                     />
                   }
-                  engine={<EnginePanel gateway={gateway} onChanged={() => setYenile((n) => n + 1)} t={t} />}
                   t={t}
                 />
               </div>
