@@ -80,11 +80,18 @@ import { ModelsTab } from "./tabs/ModelsTab";
 import { ApiTab } from "./tabs/ApiTab";
 import { ProfileTab } from "./tabs/ProfileTab";
 import { DocsTab } from "./tabs/DocsTab";
+import { GrupTab, yeniGrupPaneId } from "./tabs/GrupTab";
 import { WelcomeScreen } from "./welcome";
 import { PreviewTab } from "./tabs/PreviewTab";
 import type { Panel, PanelKind } from "./canvas-state";
 
 const SURUM = "v1.0";
+
+const GRUP_SABLONLARI: { anahtar: string; panes: string[] }[] = [
+  { anahtar: "kod", panes: ["files", "editor", "terminal"] },
+  { anahtar: "arastirma", panes: ["chat", "browser"] },
+  { anahtar: "sohbet", panes: ["chat", "files"] },
+];
 
 function MasaustuEkrani() {
   const dil = oku<Dil>("sakai_lang", "tr");
@@ -559,6 +566,12 @@ export function App() {
 
   function openFiles() {
     sekmeAc("files");
+  }
+
+  function openGroup(anahtar: string) {
+    const sablon = GRUP_SABLONLARI.find((x) => x.anahtar === anahtar) ?? GRUP_SABLONLARI[0]!;
+    const panes = sablon.panes.map((tur) => ({ id: yeniGrupPaneId(), tur }));
+    sekmeAc("group", { panes });
   }
 
   function openPreview(path: string) {
@@ -1285,6 +1298,7 @@ export function App() {
       openApi,
       openProfile,
       openDocs,
+      openGroup,
       panelAc,
       setInfoAcik,
       setOlaylar,
@@ -1323,6 +1337,7 @@ export function App() {
     if (s.tur === "home") return t("shell.newTab");
     if (s.tur === "chat") return threads.find((x) => x.id === s.threadId)?.title || t("tab.chat");
     if (s.tur === "sessions") return t("tab.sessions");
+    if (s.tur === "group") return t("tab.group");
     if (s.tur === "files") return t("tab.files");
     if (s.tur === "editor") {
       const f = editorDosyalar.find((x) => x.path === aktifEditorPath);
@@ -1351,6 +1366,7 @@ export function App() {
     if (s.tur === "home") return <HomeIcon size="xs" />;
     if (s.tur === "chat") return <MessageSquareIcon size="xs" />;
     if (s.tur === "sessions") return <MessageSquareIcon size="xs" />;
+    if (s.tur === "group") return <Grid2x2Icon size="xs" />;
     if (s.tur === "files") return <FolderIcon size="xs" />;
     if (s.tur === "editor") return <FileIcon size="xs" />;
     if (s.tur === "preview") return <ImageIcon size="xs" />;
@@ -1408,6 +1424,13 @@ export function App() {
         <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.sessions")}</span>
         <span className="shrink-0 font-mono text-[10.5px] tabular-nums text-faint">{threads.length}</span>
         <span className="flex-1" />
+      </>
+    );
+  } else if (aktifSekme.tur === "group") {
+    ustBar = (
+      <>
+        <Grid2x2Icon size="xs" className="shrink-0 text-faint" />
+        <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-text">{t("tab.group")}</span>
       </>
     );
   } else if (aktifSekme.tur === "files") {
@@ -1749,6 +1772,26 @@ export function App() {
                         ))}
                       </div>
                     </form>
+                    <section className="flex w-full max-w-[480px] flex-col gap-2">
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
+                        {t("grup.templates")}
+                      </span>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        {GRUP_SABLONLARI.map((sablon) => (
+                          <button
+                            key={sablon.anahtar}
+                            type="button"
+                            onClick={() => openGroup(sablon.anahtar)}
+                            className="flex flex-col gap-1 rounded-xl border border-border bg-surface px-3 py-2.5 text-left transition-colors hover:border-border-strong hover:bg-surface-2"
+                          >
+                            <span className="text-[12px] font-medium text-text">{t(`grup.tpl.${sablon.anahtar}`)}</span>
+                            <span className="text-[10.5px] leading-snug text-faint">
+                              {t(`grup.tpl.${sablon.anahtar}Desc`)}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </section>
                   </main>
 
                   <aside className="hidden w-[248px] shrink-0 flex-col gap-6 lg:flex">
@@ -1808,6 +1851,48 @@ export function App() {
                   </aside>
                 </div>
               </div>
+            </div>
+          );
+        }
+        if (s.tur === "group") {
+          return (
+            <div key={s.id} className={sinif}>
+              <GrupTab
+                tabId={s.id}
+                ilkPaneler={s.panes}
+                aktif={gorunur}
+                paneleriKaydet={(panes) => {
+                  const cur = tabsRef.current;
+                  const mevcut = cur.sekmeler.find((x) => x.id === s.id);
+                  if (!mevcut) return;
+                  if (JSON.stringify(mevcut.panes ?? []) === JSON.stringify(panes)) return;
+                  yazTab({
+                    sekmeler: cur.sekmeler.map((x) => (x.id === s.id ? { ...x, panes } : x)),
+                    aktifId: cur.aktifId,
+                  });
+                }}
+                t={t}
+                dil={dil}
+                gateway={gateway}
+                shells={shells}
+                shell={shell}
+                onShell={(v) => {
+                  setShell(v);
+                  localStorage.setItem("sakai_shell", v);
+                }}
+                ayar={ayar}
+                modeller={modeller}
+                model={model}
+                onModel={modelSec}
+                olay={olay}
+                bilgiAyarla={setBilgi}
+                secilenModelAyarla={setSecilenModel}
+                threadlerYukle={threadlerYukle}
+                openLogs={openLogs}
+                whyAyarla={setWhy}
+                kokDizin={kokDizin}
+                onKok={(k) => setKokDizin(k)}
+              />
             </div>
           );
         }

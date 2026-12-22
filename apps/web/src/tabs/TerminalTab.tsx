@@ -20,6 +20,7 @@ export function TerminalTab(props: {
   shells: { id: string; ad: string }[];
   onShell: (v: string) => void;
   aktif: boolean;
+  gomulu?: boolean;
 }) {
   const ilk = useRef<TermOturum>({ id: yeniId(), shell: props.shell, nesil: 0 });
   const [oturumlar, setOturumlar] = useState<TermOturum[]>([ilk.current]);
@@ -33,9 +34,13 @@ export function TerminalTab(props: {
   const kabukAdi = (id: string) => props.shells.find((s) => s.id === id)?.ad ?? props.t("tab.terminal");
 
   useEffect(() => {
+    if (props.gomulu) {
+      setUstHedef(null);
+      return;
+    }
     const goster = props.aktif !== false;
     setUstHedef(goster ? document.getElementById("sakai-terminal-ust") : null);
-  }, [props.aktif]);
+  }, [props.aktif, props.gomulu]);
 
   useEffect(() => {
     const isle = (o: IdeOlay) => {
@@ -161,7 +166,11 @@ export function TerminalTab(props: {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
-      {ustHedef && createPortal(cubuk, ustHedef)}
+      {props.gomulu ? (
+        <div className="flex h-9 shrink-0 items-center border-b border-border bg-surface px-2">{cubuk}</div>
+      ) : (
+        ustHedef && createPortal(cubuk, ustHedef)
+      )}
       {oturumlar.map((o) => (
         <div
           key={o.id}

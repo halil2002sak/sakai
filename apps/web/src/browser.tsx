@@ -42,6 +42,7 @@ export function BrowserView(props: {
   odak?: boolean;
   onOdak?: () => void;
   onYeniSekme?: (url: string) => void;
+  gomulu?: boolean;
 }) {
   const { t, id } = props;
   const w = winApi();
@@ -90,7 +91,7 @@ export function BrowserView(props: {
   const onYeniSekmeRef = useRef(props.onYeniSekme);
   onYeniSekmeRef.current = props.onYeniSekme;
 
-  const odakta = props.odak ?? props.aktif !== false;
+  const odakta = props.gomulu ? false : (props.odak ?? props.aktif !== false);
   useEffect(() => {
     setUstHedef(
       odakta ? document.getElementById("sakai-durum-cubugu") ?? document.getElementById("sakai-browser-ust") : null,
@@ -615,6 +616,9 @@ export function BrowserView(props: {
             </section>
           </div>
         </div>
+      )}
+      {props.gomulu && (
+        <div className="flex h-10 shrink-0 items-center gap-2 border-t border-border bg-surface px-2">{ustBar}</div>
       )}
     </div>
   );

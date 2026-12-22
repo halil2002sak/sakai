@@ -2,6 +2,7 @@
 
 export type SekmeTuru =
   | "home"
+  | "group"
   | "chat"
   | "sessions"
   | "files"
@@ -24,6 +25,7 @@ export type Sekme = {
   path?: string;
   url?: string;
   ad?: string;
+  panes?: { id: string; tur: string }[];
 };
 
 export const TEKIL_TURLER: SekmeTuru[] = [
@@ -46,7 +48,8 @@ export const TEKIL_TURLER: SekmeTuru[] = [
 export const SEKME_SIRA: Record<SekmeTuru, number> = {
   home: 0,
   chat: 1,
-  sessions: 2,
+  group: 2,
+  sessions: 3,
   files: 3,
   editor: 4,
   preview: 5,
@@ -78,6 +81,7 @@ export function yeniSekmeId(tur: SekmeTuru): string {
 function gecerli(t: unknown): t is SekmeTuru {
   return (
     t === "home" ||
+    t === "group" ||
     t === "chat" ||
     t === "sessions" ||
     t === "files" ||
@@ -131,6 +135,12 @@ export function okuSekmeler(): { sekmeler: Sekme[]; aktifId: string } {
       if (typeof p.path === "string") s.path = p.path;
       if (typeof p.url === "string") s.url = p.url;
       if (typeof p.ad === "string") s.ad = p.ad;
+      if (Array.isArray(p.panes)) {
+        s.panes = p.panes
+          .filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === "object")
+          .filter((x) => typeof x.id === "string" && typeof x.tur === "string")
+          .map((x) => ({ id: x.id as string, tur: x.tur as string }));
+      }
 
       // Eski surumde her dosya ayri dis sekmeydi; ic sekmelere tek dis sekmeye tasi.
       if (s.tur === "editor") {

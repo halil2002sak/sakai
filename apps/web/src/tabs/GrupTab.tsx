@@ -1,0 +1,507 @@
+// tabs/GrupTab.tsx - calisma grubu: bir dis sekme icinde 1-4 uygulama panesi (lego mantigi).
+import { useEffect, useRef, useState } from "react";
+import {
+  BookOpenIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  FileIcon,
+  FolderIcon,
+  GlobeIcon,
+  LayoutGridIcon,
+  MessageSquareIcon,
+  PlusIcon,
+  TerminalIcon,
+  XIcon,
+} from "monocolor/react";
+import type { ChatAyar } from "../chat";
+import { ChatPane } from "../chat";
+import type { Mesaj, ModelSatir } from "../api";
+import type { Dil } from "../i18n";
+import { FilesTab } from "./FilesTab";
+import { EditorTab } from "./EditorTab";
+import { TerminalTab } from "./TerminalTab";
+import { DocsTab } from "./DocsTab";
+import { BrowserView } from "../browser";
+import { IcSekmeCubugu } from "../shell/IcSekmeCubugu";
+
+export type GrupPaneTuru = "files" | "editor" | "terminal" | "chat" | "browser" | "docs";
+export type GrupPane = { id: string; tur: GrupPaneTuru };
+
+const PANE_TURLERI: GrupPaneTuru[] = ["files", "editor", "terminal", "chat", "browser", "docs"];
+
+export function grupPaneGecerliMi(tur: string): tur is GrupPaneTuru {
+  return (PANE_TURLERI as string[]).includes(tur);
+}
+
+export function yeniGrupPaneId(): string {
+  return `gp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function paneIkon(tur: GrupPaneTuru) {
+  if (tur === "files") return <FolderIcon size="xs" />;
+  if (tur === "editor") return <FileIcon size="xs" />;
+  if (tur === "terminal") return <TerminalIcon size="xs" />;
+  if (tur === "chat") return <MessageSquareIcon size="xs" />;
+  if (tur === "browser") return <GlobeIcon size="xs" />;
+  return <BookOpenIcon size="xs" />;
+}
+
+function paneEtiket(tur: GrupPaneTuru, t: (k: string) => string): string {
+  if (tur === "files") return t("tab.files");
+  if (tur === "editor") return t("tab.editor");
+  if (tur === "terminal") return t("tab.terminal");
+  if (tur === "chat") return t("tab.chat");
+  if (tur === "browser") return t("tab.browser");
+  return t("tab.docs");
+}
+
+function EditorPane(props: {
+  t: (k: string) => string;
+  aktif: boolean;
+  istek: { path: string; n: number } | null;
+}) {
+  const { t } = props;
+  const [dosyalar, setDosyalar] = useState<{ path: string; ad: string }[]>(() => {
+    if (!props.istek) return [];
+    const path = props.istek.path;
+    return [{ path, ad: path.split("/").pop() ?? path }];
+  });
+  const [aktifPath, setAktifPath] = useState(() => props.istek?.path ?? "");
+  const [kirli, setKirli] = useState<Record<string, boolean>>({});
+  const [silOnay, setSilOnay] = useState<string | null>(null);
+  const sonIstek = useRef(props.istek?.n ?? 0);
+
+  useEffect(() => {
+    if (!props.istek || props.istek.n === sonIstek.current) return;
+    sonIstek.current = props.istek.n;
+    const path = props.istek.path;
+    const ad = path.split("/").pop() ?? path;
+    setDosyalar((l) => (l.some((f) => f.path === path) ? l : [...l, { path, ad }]));
+    setAktifPath(path);
+  }, [props.istek]);
+
+  useEffect(() => {
+    if (!dosyalar.length) {
+      if (aktifPath) setAktifPath("");
+      return;
+    }
+    if (!dosyalar.some((f) => f.path === aktifPath)) {
+      setAktifPath(dosyalar[dosyalar.length - 1]!.path);
+    }
+  }, [dosyalar, aktifPath]);
+
+  function kapatZorla(path: string) {
+    setDosyalar((l) => l.filter((f) => f.path !== path));
+    setKirli((eski) => {
+      if (!eski[path]) return eski;
+      const yeni = { ...eski };
+      delete yeni[path];
+      return yeni;
+    });
+  }
+
+  function kapat(path: string) {
+    if (kirli[path]) setSilOnay(path);
+    else kapatZorla(path);
+  }
+
+  return (
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
+      {dosyalar.length > 0 && (
+        <div className="flex h-8 shrink-0 items-center border-b border-border bg-surface px-1">
+          <IcSekmeCubugu
+            sekmeler={dosyalar.map((f) => ({ id: f.path, etiket: f.ad, kirli: Boolean(kirli[f.path]), title: f.path }))}
+            aktifId={aktifPath}
+            onSec={setAktifPath}
+            onKapat={kapat}
+            kapatEtiket={t("action.close")}
+          />
+        </div>
+      )}
+      {dosyalar.length === 0 ? (
+        <div className="grid min-h-0 flex-1 place-items-center p-5 text-center">
+          <p className="max-w-[260px] text-[12px] leading-relaxed text-muted">{t("grup.editorEmpty")}</p>
+        </div>
+      ) : (
+        dosyalar.map((f) => (
+          <div
+            key={f.path}
+            className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${f.path === aktifPath ? "flex" : "hidden"}`}
+          >
+            <EditorTab
+              t={t}
+              path={f.path}
+              aktif={props.aktif && f.path === aktifPath}
+              onDirty={(p, d) =>
+                setKirli((eski) => {
+                  if (Boolean(eski[p]) === d) return eski;
+                  const yeni = { ...eski };
+                  if (d) yeni[p] = true;
+                  else delete yeni[p];
+                  return yeni;
+                })
+              }
+            />
+          </div>
+        ))
+      )}
+      {silOnay && (
+        <div className="absolute inset-0 z-20 grid place-items-center bg-black-1/60 p-3">
+          <div className="flex w-full max-w-[260px] flex-col gap-2.5 rounded-lg border border-border bg-surface p-3">
+            <p className="text-[12px] text-text">{t("ide.unsaved")}</p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setSilOnay(null)}
+                className="h-7 rounded-md px-2 text-[11px] text-muted hover:bg-surface-2 hover:text-text"
+              >
+                {t("action.cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const p = silOnay;
+                  setSilOnay(null);
+                  if (p) kapatZorla(p);
+                }}
+                className="h-7 rounded-md border border-border bg-surface-2 px-2 text-[11px] text-text hover:bg-surface"
+              >
+                {t("action.close")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ChatGrupPane(props: {
+  t: (k: string) => string;
+  gateway: string;
+  ayar: ChatAyar;
+  modeller: ModelSatir[];
+  onModel: (ref: string) => void;
+  onEvent: (line: string) => void;
+  onInfo: (v: string) => void;
+  onPick: (v: string) => void;
+  onWhy: (mesajlar: Mesaj[], index: number) => void;
+  onOpenLog: () => void;
+  onThreads: () => void;
+}) {
+  const [threadId, setThreadId] = useState("");
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <ChatPane
+        gateway={props.gateway}
+        threadId={threadId}
+        ayar={props.ayar}
+        t={props.t}
+        onThread={(id) => {
+          setThreadId(id);
+          props.onThreads();
+        }}
+        onThreads={props.onThreads}
+        onPick={props.onPick}
+        onEvent={props.onEvent}
+        onInfo={props.onInfo}
+        onWhy={props.onWhy}
+        onOpenLog={props.onOpenLog}
+        modeller={props.modeller}
+        onModel={props.onModel}
+      />
+    </div>
+  );
+}
+
+function BrowserGrupPane(props: { paneId: string; t: (k: string) => string; aktif: boolean; onOdak: () => void }) {
+  const [url, setUrl] = useState("");
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <BrowserView
+        id={`gp-${props.paneId}`}
+        url={url}
+        aktif={props.aktif}
+        onOdak={props.onOdak}
+        onUrl={(u) => setUrl(u)}
+        t={props.t}
+        gomulu
+      />
+    </div>
+  );
+}
+
+export function GrupTab(props: {
+  tabId: string;
+  ilkPaneler?: { id: string; tur: string }[];
+  aktif: boolean;
+  paneleriKaydet: (panes: { id: string; tur: string }[]) => void;
+  t: (k: string) => string;
+  dil: Dil;
+  gateway: string;
+  shells: { id: string; ad: string }[];
+  shell: string;
+  onShell: (v: string) => void;
+  ayar: ChatAyar;
+  modeller: ModelSatir[];
+  model: string;
+  onModel: (ref: string) => void;
+  olay: (line: string) => void;
+  bilgiAyarla: (v: string) => void;
+  secilenModelAyarla: (v: string) => void;
+  threadlerYukle: () => void;
+  openLogs: () => void;
+  whyAyarla: (v: { mesajlar: Mesaj[]; index: number } | null) => void;
+  kokDizin?: string;
+  onKok?: (k: string) => void;
+}) {
+  const { t } = props;
+  const [paneler, setPaneler] = useState<GrupPane[]>(() =>
+    (props.ilkPaneler ?? [])
+      .filter((p) => grupPaneGecerliMi(p.tur))
+      .map((p) => ({ id: p.id, tur: p.tur as GrupPaneTuru })),
+  );
+  const [odak, setOdak] = useState(() => paneler[0]?.id ?? "");
+  const [menuAcik, setMenuAcik] = useState(false);
+  const [editorIstek, setEditorIstek] = useState<{ path: string; n: number } | null>(null);
+  const [surukId, setSurukId] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    props.paneleriKaydet(paneler.map((p) => ({ id: p.id, tur: p.tur })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paneler]);
+
+  useEffect(() => {
+    if (!paneler.length) {
+      if (odak) setOdak("");
+      return;
+    }
+    if (!paneler.some((p) => p.id === odak)) setOdak(paneler[paneler.length - 1]!.id);
+  }, [paneler, odak]);
+
+  useEffect(() => {
+    if (!menuAcik) return;
+    const kapat = (e: PointerEvent) => {
+      if (menuRef.current && e.target instanceof Node && menuRef.current.contains(e.target)) return;
+      setMenuAcik(false);
+    };
+    const tus = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuAcik(false);
+    };
+    window.addEventListener("pointerdown", kapat, true);
+    window.addEventListener("keydown", tus);
+    return () => {
+      window.removeEventListener("pointerdown", kapat, true);
+      window.removeEventListener("keydown", tus);
+    };
+  }, [menuAcik]);
+
+  function paneAc(tur: GrupPaneTuru) {
+    if (paneler.length >= 4 || paneler.some((p) => p.tur === tur)) {
+      setMenuAcik(false);
+      return;
+    }
+    const yeni: GrupPane = { id: yeniGrupPaneId(), tur };
+    setPaneler((l) => [...l, yeni]);
+    setOdak(yeni.id);
+    setMenuAcik(false);
+  }
+
+  function paneKapat(id: string) {
+    setPaneler((l) => l.filter((p) => p.id !== id));
+  }
+
+  function dosyaAc(path: string) {
+    let hedef = paneler.find((p) => p.tur === "editor");
+    if (!hedef) {
+      if (paneler.length >= 4) return;
+      hedef = { id: yeniGrupPaneId(), tur: "editor" };
+      setPaneler((l) => [...l, hedef!]);
+    }
+    setOdak(hedef.id);
+    setEditorIstek({ path, n: Date.now() });
+  }
+
+  function tasi(kaynakId: string, hedefId: string) {
+    if (kaynakId === hedefId) return;
+    setPaneler((l) => {
+      const from = l.findIndex((p) => p.id === kaynakId);
+      const to = l.findIndex((p) => p.id === hedefId);
+      if (from < 0 || to < 0) return l;
+      const kopya = [...l];
+      const [oge] = kopya.splice(from, 1);
+      if (!oge) return l;
+      kopya.splice(to, 0, oge);
+      return kopya;
+    });
+  }
+
+  function paneSinif(idx: number, say: number) {
+    if (say === 3 && idx === 0) return "col-start-1 row-start-1 row-span-2";
+    if (say === 3 && idx === 1) return "col-start-2 row-start-1";
+    if (say === 3 && idx === 2) return "col-start-2 row-start-2";
+    return "";
+  }
+
+  const say = paneler.length;
+
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
+      <div className="relative flex h-9 shrink-0 items-center gap-2 border-b border-border bg-surface px-2">
+        <LayoutGridIcon size="xs" className="shrink-0 text-faint" />
+        <span className="shrink-0 text-[11px] font-medium text-muted">
+          {say}/4 {t("grup.panes")}
+        </span>
+        <span className="flex-1" />
+        <div ref={menuRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setMenuAcik((v) => !v)}
+            disabled={say >= 4}
+            className="flex h-7 items-center gap-1.5 rounded-md border border-border bg-bg-2 px-2 text-[11px] text-muted transition-colors hover:border-border-strong hover:text-text disabled:pointer-events-none disabled:opacity-40"
+          >
+            <PlusIcon size="xs" />
+            <span>{t("grup.addPane")}</span>
+            <ChevronDownIcon size="xs" className="text-faint" />
+          </button>
+          {menuAcik && (
+            <div className="absolute right-0 top-full z-50 mt-1 flex w-52 flex-col rounded-lg border border-border bg-surface p-1 text-text">
+              {PANE_TURLERI.map((tur) => {
+                const varMi = paneler.some((p) => p.tur === tur);
+                const dolu = say >= 4;
+                return (
+                  <button
+                    key={tur}
+                    type="button"
+                    disabled={varMi || dolu}
+                    onClick={() => paneAc(tur)}
+                    className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
+                  >
+                    <span className="shrink-0 text-faint">{paneIkon(tur)}</span>
+                    <span className="min-w-0 flex-1 truncate">{paneEtiket(tur, t)}</span>
+                    {varMi && <CheckIcon size="xs" className="shrink-0 text-accent" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {say === 0 ? (
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+          <LayoutGridIcon size="lg" className="text-faint" />
+          <p className="max-w-[320px] text-[12px] leading-relaxed text-muted">{t("grup.empty")}</p>
+        </div>
+      ) : (
+        <div
+          className={`grid min-h-0 min-w-0 flex-1 gap-px bg-border ${
+            say >= 3 ? "grid-cols-2 grid-rows-2" : say === 2 ? "grid-cols-2 grid-rows-1" : "grid-cols-1 grid-rows-1"
+          }`}
+        >
+          {paneler.map((pane, idx) => {
+            const odakta = pane.id === odak;
+            return (
+              <div
+                key={pane.id}
+                onPointerDownCapture={() => setOdak(pane.id)}
+                onDragOver={(e) => {
+                  if (surukId) e.preventDefault();
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const kaynak = e.dataTransfer.getData("text/sakai-grup-pane") || surukId;
+                  if (kaynak) tasi(kaynak, pane.id);
+                  setSurukId(null);
+                }}
+                className={`flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg ${paneSinif(idx, say)}`}
+              >
+                <div
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData("text/sakai-grup-pane", pane.id);
+                    e.dataTransfer.effectAllowed = "move";
+                    setSurukId(pane.id);
+                  }}
+                  onDragEnd={() => setSurukId(null)}
+                  onClick={() => setOdak(pane.id)}
+                  className={`flex h-7 shrink-0 cursor-grab items-center gap-1.5 border-b border-border px-2 active:cursor-grabbing ${
+                    odakta ? "bg-surface-2 text-text" : "bg-surface text-muted"
+                  }`}
+                >
+                  <span className="shrink-0 text-faint">{paneIkon(pane.tur)}</span>
+                  <span className="min-w-0 flex-1 truncate text-[11px]">{paneEtiket(pane.tur, t)}</span>
+                  {odakta && <span className="size-1.5 shrink-0 rounded-full bg-accent" />}
+                  <button
+                    type="button"
+                    title={t("grup.closePane")}
+                    aria-label={t("grup.closePane")}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      paneKapat(pane.id);
+                    }}
+                    className="grid size-5 shrink-0 place-items-center rounded text-faint transition-colors hover:bg-bg-2 hover:text-text"
+                  >
+                    <XIcon size={11} />
+                  </button>
+                </div>
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+                  {pane.tur === "files" && (
+                    <FilesTab
+                      gateway={props.gateway}
+                      t={t}
+                      onOpenFile={dosyaAc}
+                      onKok={(k) => props.onKok?.(k)}
+                      yerelArac
+                    />
+                  )}
+                  {pane.tur === "editor" && (
+                    <EditorPane t={t} aktif={props.aktif && odakta} istek={editorIstek} />
+                  )}
+                  {pane.tur === "terminal" && (
+                    <TerminalTab
+                      t={t}
+                      shell={props.shell}
+                      shells={props.shells}
+                      onShell={props.onShell}
+                      aktif={props.aktif && odakta}
+                      gomulu
+                    />
+                  )}
+                  {pane.tur === "chat" && (
+                    <ChatGrupPane
+                      t={t}
+                      gateway={props.gateway}
+                      ayar={props.ayar}
+                      modeller={props.modeller}
+                      onModel={props.onModel}
+                      onEvent={props.olay}
+                      onInfo={props.bilgiAyarla}
+                      onPick={props.secilenModelAyarla}
+                      onWhy={(mesajlar, index) => {
+                        props.whyAyarla({ mesajlar, index });
+                        props.openLogs();
+                      }}
+                      onOpenLog={props.openLogs}
+                      onThreads={props.threadlerYukle}
+                    />
+                  )}
+                  {pane.tur === "browser" && (
+                    <BrowserGrupPane
+                      paneId={pane.id}
+                      t={t}
+                      aktif={props.aktif}
+                      onOdak={() => setOdak(pane.id)}
+                    />
+                  )}
+                  {pane.tur === "docs" && <DocsTab dil={props.dil} aktif={props.aktif} />}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

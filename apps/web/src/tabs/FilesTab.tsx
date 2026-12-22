@@ -9,6 +9,8 @@ import {
   FolderOpenIcon,
   FolderPlusIcon,
   PencilIcon,
+  RotateCwIcon,
+  PlusIcon,
   Text,
   TrashIcon,
 } from "monocolor/react";
@@ -24,6 +26,7 @@ export function FilesTab(props: {
   t: (k: string) => string;
   onOpenFile: (path: string) => void;
   onKok: (kok: string) => void;
+  yerelArac?: boolean;
 }) {
   const { t } = props;
   const [kok, setKok] = useState(() => localStorage.getItem("sakai_klasor") ?? "");
@@ -258,6 +261,39 @@ export function FilesTab(props: {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
+      {props.yerelArac && (
+        <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border bg-surface px-2">
+          <Button variant="ghost" size="sm" className="h-6 gap-1.5 px-1.5 text-[11px] font-normal text-muted" onClick={() => void klasorSec()}>
+            <FolderOpenIcon size="sm" />
+            <span>{t("files.choose")}</span>
+          </Button>
+          <span className="flex-1" />
+          <button
+            type="button"
+            title={t("ide.refresh")}
+            onClick={() => void kokYenile()}
+            className="grid size-6 place-items-center rounded text-faint transition-colors hover:bg-surface-2 hover:text-text"
+          >
+            <RotateCwIcon size="xs" />
+          </button>
+          <button
+            type="button"
+            title={t("files.new")}
+            onClick={() => setModal({ tip: "file", deger: "" })}
+            className="grid size-6 place-items-center rounded text-faint transition-colors hover:bg-surface-2 hover:text-text"
+          >
+            <PlusIcon size="xs" />
+          </button>
+          <button
+            type="button"
+            title={t("files.newFolder")}
+            onClick={() => setModal({ tip: "folder", deger: "" })}
+            className="grid size-6 place-items-center rounded text-faint transition-colors hover:bg-surface-2 hover:text-text"
+          >
+            <FolderPlusIcon size="xs" />
+          </button>
+        </div>
+      )}
       {hata && (
         <div className="border-b border-red-2 bg-red-1/20 px-3 py-1.5 text-[11px] text-red-3">{hata}</div>
       )}
