@@ -21,6 +21,7 @@ export function TabWorkbench(props: {
   sekmeBaslik: (s: Sekme) => string;
   ustBar: ReactNode;
   icerik: ReactNode;
+  durum?: ReactNode;
 }) {
   const { t } = props;
   const [menu, setMenu] = useState<{ x: number; y: number; id: string } | null>(null);
@@ -153,6 +154,12 @@ export function TabWorkbench(props: {
 
       {/* icerik: tum sekmeler mount kalir, yalniz aktif olan gorunur */}
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">{props.icerik}</div>
+
+      {props.durum && (
+        <footer className="flex h-6 shrink-0 items-center gap-3 border-t border-border bg-surface px-3 text-[10.5px] text-faint">
+          {props.durum}
+        </footer>
+      )}
 
       {menu && (
         <div

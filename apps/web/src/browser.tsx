@@ -39,6 +39,7 @@ export function BrowserView(props: {
   onUrl: (v: string, ad?: string) => void;
   t: (k: string) => string;
   aktif?: boolean;
+  onDurum?: (d: { yukleniyor: boolean; zoom: number }) => void;
 }) {
   const { t, id } = props;
   const w = winApi();
@@ -82,6 +83,8 @@ export function BrowserView(props: {
   const sonUrlRef = useRef("");
   const onUrlRef = useRef(props.onUrl);
   onUrlRef.current = props.onUrl;
+  const onDurumRef = useRef(props.onDurum);
+  onDurumRef.current = props.onDurum;
 
   useEffect(() => {
     setUstHedef(props.aktif === false ? null : document.getElementById("sakai-browser-ust"));
@@ -119,6 +122,10 @@ export function BrowserView(props: {
     window.addEventListener("keydown", dinle);
     return () => window.removeEventListener("keydown", dinle);
   }, [props.aktif]);
+
+  useEffect(() => {
+    if (props.aktif !== false) onDurumRef.current?.({ yukleniyor, zoom });
+  }, [props.aktif, yukleniyor, zoom]);
 
   function zoomAyarla(n: number) {
     const y = Math.max(0.5, Math.min(2, Math.round(n * 10) / 10));
