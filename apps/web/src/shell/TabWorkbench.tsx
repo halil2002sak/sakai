@@ -56,7 +56,7 @@ export function TabWorkbench(props: {
   return (
     <div className="flex h-screen w-screen cursor-default flex-col overflow-hidden bg-bg text-text">
       {/* sekme seridi + pencere kontrolleri */}
-      <header className="flex h-10 shrink-0 items-center gap-2 bg-bg pl-2 pr-1 [-webkit-app-region:drag]">
+      <header className="relative flex h-10 shrink-0 items-center gap-2 bg-bg pl-2 pr-1 [-webkit-app-region:drag]">
         <button
           type="button"
           onClick={props.onPalette}
@@ -66,7 +66,7 @@ export function TabWorkbench(props: {
           <LogoMark size={22} />
         </button>
 
-        <div className="sekme-serit flex min-w-0 flex-1 items-end gap-0.5 self-stretch overflow-x-auto pt-2">
+        <div className="sekme-serit relative z-10 flex min-w-0 flex-1 items-end gap-0.5 self-stretch overflow-x-auto pt-2">
           {props.sekmeler.map((s) => {
             const aktif = s.id === props.aktifId;
             const baslik = props.sekmeBaslik(s);
@@ -142,6 +142,8 @@ export function TabWorkbench(props: {
         <div className="flex shrink-0 items-center [-webkit-app-region:no-drag]">
           <PencereKontrol t={t} />
         </div>
+        {/* sekme seridinin alt cizgisi: aktif sekme yuzeyi bu cizgiyi keser ve arac cubuguna baglanir */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-px bg-border" />
       </header>
 
       {/* aktif sekmeye ozel arac cubugu */}

@@ -58244,7 +58244,7 @@ function TabWorkbench(props) {
     className: "flex h-screen w-screen cursor-default flex-col overflow-hidden bg-bg text-text",
     children: [
       /* @__PURE__ */ jsx_runtime25.jsxs("header", {
-        className: "flex h-10 shrink-0 items-center gap-2 bg-bg pl-2 pr-1 [-webkit-app-region:drag]",
+        className: "relative flex h-10 shrink-0 items-center gap-2 bg-bg pl-2 pr-1 [-webkit-app-region:drag]",
         children: [
           /* @__PURE__ */ jsx_runtime25.jsx("button", {
             type: "button",
@@ -58256,7 +58256,7 @@ function TabWorkbench(props) {
             })
           }),
           /* @__PURE__ */ jsx_runtime25.jsxs("div", {
-            className: "sekme-serit flex min-w-0 flex-1 items-end gap-0.5 self-stretch overflow-x-auto pt-2",
+            className: "sekme-serit relative z-10 flex min-w-0 flex-1 items-end gap-0.5 self-stretch overflow-x-auto pt-2",
             children: [
               props.sekmeler.map((s) => {
                 const aktif = s.id === props.aktifId;
@@ -58334,6 +58334,9 @@ function TabWorkbench(props) {
             children: /* @__PURE__ */ jsx_runtime25.jsx(PencereKontrol, {
               t
             })
+          }),
+          /* @__PURE__ */ jsx_runtime25.jsx("div", {
+            className: "pointer-events-none absolute inset-x-0 bottom-0 z-0 h-px bg-border"
           })
         ]
       }),
