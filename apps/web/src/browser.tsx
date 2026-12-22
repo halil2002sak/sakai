@@ -41,6 +41,7 @@ export function BrowserView(props: {
   aktif?: boolean;
   odak?: boolean;
   onOdak?: () => void;
+  onYeniSekme?: (url: string) => void;
 }) {
   const { t, id } = props;
   const w = winApi();
@@ -86,6 +87,8 @@ export function BrowserView(props: {
   onUrlRef.current = props.onUrl;
   const onOdakRef = useRef(props.onOdak);
   onOdakRef.current = props.onOdak;
+  const onYeniSekmeRef = useRef(props.onYeniSekme);
+  onYeniSekmeRef.current = props.onYeniSekme;
 
   const odakta = props.odak ?? props.aktif !== false;
   useEffect(() => {
@@ -194,6 +197,8 @@ export function BrowserView(props: {
         setBulSonuc({ aktif: ev.aktif ?? 0, toplam: ev.toplam ?? 0 });
       } else if (ev.tip === "odak") {
         onOdakRef.current?.();
+      } else if (ev.tip === "yeni-sekme") {
+        if (ev.url) onYeniSekmeRef.current?.(ev.url);
       }
     });
     return off;

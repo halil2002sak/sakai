@@ -48161,6 +48161,8 @@ function BrowserView(props) {
   onUrlRef.current = props.onUrl;
   const onOdakRef = import_react17.useRef(props.onOdak);
   onOdakRef.current = props.onOdak;
+  const onYeniSekmeRef = import_react17.useRef(props.onYeniSekme);
+  onYeniSekmeRef.current = props.onYeniSekme;
   const odakta = props.odak ?? props.aktif !== false;
   import_react17.useEffect(() => {
     setUstHedef(odakta ? document.getElementById("sakai-durum-cubugu") ?? document.getElementById("sakai-browser-ust") : null);
@@ -48266,6 +48268,9 @@ function BrowserView(props) {
         setBulSonuc({ aktif: ev.aktif ?? 0, toplam: ev.toplam ?? 0 });
       } else if (ev.tip === "odak") {
         onOdakRef.current?.();
+      } else if (ev.tip === "yeni-sekme") {
+        if (ev.url)
+          onYeniSekmeRef.current?.(ev.url);
       }
     });
     return off;
@@ -73526,9 +73531,19 @@ function App() {
   function tarayiciYeni() {
     const yeni = yeniTarayiciSekme();
     tarayiciYaz([...tarayiciRef.current, yeni]);
-    tarayiciRef.current = [...tarayiciRef.current];
     setAktifTarayiciId(yeni.id);
     aktifTarayiciRef.current = yeni.id;
+  }
+  function tarayiciYeniUrl(url) {
+    const temiz = url.trim();
+    if (!/^https?:\/\//i.test(temiz))
+      return;
+    const pane = { id: yeniTarayiciPaneId(), url: temiz, ad: "" };
+    const yeni = { id: yeniTarayiciSekmeId(), panes: [pane], aktifPaneId: pane.id };
+    tarayiciYaz([...tarayiciRef.current, yeni]);
+    aktifTarayiciRef.current = yeni.id;
+    setAktifTarayiciId(yeni.id);
+    sekmeAc("browser");
   }
   function tarayiciKapat(id) {
     const prev = tarayiciRef.current;
@@ -74989,6 +75004,7 @@ function App() {
                         aktif: tabGorunur,
                         odak,
                         onOdak: () => tarayiciPaneOdakla(tb.id, pane.id),
+                        onYeniSekme: (u) => tarayiciYeniUrl(u),
                         onUrl: (u, ad) => {
                           tarayiciGuncelle(pane.id, u, ad ?? "");
                           if (u)

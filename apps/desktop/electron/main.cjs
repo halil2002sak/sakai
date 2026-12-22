@@ -740,7 +740,7 @@ function tarayiciAl(id, url) {
     canGoForward: wc.navigationHistory.canGoForward(),
   });
   wc.setWindowOpenHandler(({ url: u }) => {
-    if (/^https?:\/\//i.test(u)) shell.openExternal(u);
+    if (/^https?:\/\//i.test(u)) tarayiciYayin(anahtar, { tip: "yeni-sekme", url: u });
     return { action: "deny" };
   });
   wc.on("will-navigate", (e, u) => {
@@ -1083,17 +1083,6 @@ function terminalleriKapat() {
 
 app.on("before-quit", terminalleriKapat);
 app.on("before-quit", tarayiciTemizle);
-
-app.on("web-contents-created", (_event, contents) => {
-  if (contents.getType() !== "webview") return;
-  contents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/i.test(url)) shell.openExternal(url);
-    return { action: "deny" };
-  });
-  contents.on("will-navigate", (e, url) => {
-    if (!/^https?:/i.test(url)) e.preventDefault();
-  });
-});
 
 const gotLock = app.requestSingleInstanceLock();if (!gotLock) {
   log("another instance is running, quitting");

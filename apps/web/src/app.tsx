@@ -668,9 +668,19 @@ export function App() {
   function tarayiciYeni() {
     const yeni = yeniTarayiciSekme();
     tarayiciYaz([...tarayiciRef.current, yeni]);
-    tarayiciRef.current = [...tarayiciRef.current];
     setAktifTarayiciId(yeni.id);
     aktifTarayiciRef.current = yeni.id;
+  }
+
+  function tarayiciYeniUrl(url: string) {
+    const temiz = url.trim();
+    if (!/^https?:\/\//i.test(temiz)) return;
+    const pane: TarayiciPane = { id: yeniTarayiciPaneId(), url: temiz, ad: "" };
+    const yeni: TarayiciSekme = { id: yeniTarayiciSekmeId(), panes: [pane], aktifPaneId: pane.id };
+    tarayiciYaz([...tarayiciRef.current, yeni]);
+    aktifTarayiciRef.current = yeni.id;
+    setAktifTarayiciId(yeni.id);
+    sekmeAc("browser");
   }
 
   function tarayiciKapat(id: string) {
@@ -1881,6 +1891,7 @@ export function App() {
                                 aktif={tabGorunur}
                                 odak={odak}
                                 onOdak={() => tarayiciPaneOdakla(tb.id, pane.id)}
+                                onYeniSekme={(u) => tarayiciYeniUrl(u)}
                                 onUrl={(u, ad) => {
                                   tarayiciGuncelle(pane.id, u, ad ?? "");
                                   if (u) gezintiEkle(u, ad);
