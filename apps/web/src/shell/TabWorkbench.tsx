@@ -2,7 +2,6 @@
 // ustte logo + komut cubugu + pencere dugmesi, altinda sekme seridi, ortada icerik.
 import { useEffect, useState, type ReactNode } from "react";
 import { PlusIcon, SearchIcon, XIcon } from "monocolor/react";
-import { LogoMark } from "../icons";
 import { PencereKontrol } from "./PencereKontrol";
 import type { Sekme } from "../tabs";
 
@@ -16,12 +15,12 @@ export function TabWorkbench(props: {
   onKapatSag: (id: string) => void;
   onTasi: (fromId: string, toId: string) => void;
   onYeniSekme: () => void;
-  onHome: () => void;
   onPalette: () => void;
   sekmeIkon: (s: Sekme) => ReactNode;
   sekmeBaslik: (s: Sekme) => string;
   ustBar: ReactNode;
   ustBarGizle?: boolean;
+  ray?: ReactNode;
   icerik: ReactNode;
   durum?: ReactNode;
   durumKontrol?: boolean;
@@ -59,18 +58,10 @@ export function TabWorkbench(props: {
 
   return (
     <div className="flex h-screen w-screen cursor-default overflow-hidden bg-bg text-text">
+      {props.ray}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       {/* ust satir: logo + komut cubugu + pencere dugmesi */}
       <header className="relative flex h-10 shrink-0 items-center gap-2 bg-bg pl-2 pr-1 [-webkit-app-region:drag]">
-        <button
-          type="button"
-          onClick={props.onHome}
-          title={t("tab.home")}
-          aria-label={t("tab.home")}
-          className="grid size-8 shrink-0 place-items-center rounded-lg text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]"
-        >
-          <LogoMark size={22} />
-        </button>
         <button
           type="button"
           onClick={props.onPalette}
