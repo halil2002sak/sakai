@@ -1,5 +1,5 @@
 // tabs/TerminalTab.tsx - bagimsiz Terminal sekmesi (ConPTY): kendi ic sekmeleri (oturumlar) ile.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { PlusIcon, TerminalIcon, XIcon } from "monocolor/react";
 import { ideIslendi, ideIslendiMi, ideKuyrukAl, type IdeOlay } from "../ide-bus";
@@ -21,6 +21,7 @@ export function TerminalTab(props: {
   onShell: (v: string) => void;
   aktif: boolean;
   gomulu?: boolean;
+  baslik?: ReactNode;
 }) {
   const ilk = useRef<TermOturum>({ id: yeniId(), shell: props.shell, nesil: 0 });
   const [oturumlar, setOturumlar] = useState<TermOturum[]>([ilk.current]);
@@ -167,7 +168,10 @@ export function TerminalTab(props: {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
       {props.gomulu ? (
-        <div className="flex h-9 shrink-0 items-center border-b border-border bg-surface px-2">{cubuk}</div>
+        <div className="flex h-9 shrink-0 items-stretch border-b border-border bg-surface">
+          {props.baslik}
+          <div className="flex min-w-0 flex-1 items-center px-2">{cubuk}</div>
+        </div>
       ) : (
         ustHedef && createPortal(cubuk, ustHedef)
       )}

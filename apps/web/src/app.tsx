@@ -89,7 +89,7 @@ import { ModelsTab } from "./tabs/ModelsTab";
 import { ApiTab } from "./tabs/ApiTab";
 import { ProfileTab } from "./tabs/ProfileTab";
 import { DocsTab } from "./tabs/DocsTab";
-import { GrupTab, yeniGrupPaneId } from "./tabs/GrupTab";
+import { GrupTab, grupPaneGecerliMi, paneEtiket, paneIkon, yeniGrupPaneId, type GrupPaneTuru } from "./tabs/GrupTab";
 import { WelcomeScreen } from "./welcome";
 import { PreviewTab } from "./tabs/PreviewTab";
 import type { Panel, PanelKind } from "./canvas-state";
@@ -668,25 +668,48 @@ export function App() {
   }
 
   function openChat(threadId?: string) {
+    const cur = tabsRef.current;
     if (threadId) {
-      const varOlan = tabsRef.current.sekmeler.find((s) => s.tur === "chat" && s.threadId === threadId);
+      const varOlan = cur.sekmeler.find(
+        (s) =>
+          (s.tur === "chat" && s.threadId === threadId) ||
+          (s.tur === "group" && s.panes?.some((p) => p.tur === "chat" && p.threadId === threadId)),
+      );
       if (varOlan) {
         sekmeyeGit(varOlan.id);
         return;
       }
-      sekmeAc("chat", { threadId });
+      const pane = { id: yeniGrupPaneId(), tur: "chat" as const, threadId };
+      sekmeAc("group", { panes: [pane] });
       return;
     }
-    const bos = tabsRef.current.sekmeler.find((s) => s.tur === "chat" && !s.threadId);
+    const bosPane = cur.sekmeler.find(
+      (s) => s.tur === "group" && s.panes?.some((p) => p.tur === "chat" && !p.threadId),
+    );
+    if (bosPane) {
+      sekmeyeGit(bosPane.id);
+      return;
+    }
+    const bos = cur.sekmeler.find((s) => s.tur === "chat" && !s.threadId);
     if (bos) {
       sekmeyeGit(bos.id);
       return;
     }
-    sekmeAc("chat");
+    const aktif = cur.sekmeler.find((s) => s.id === cur.aktifId);
+    if (aktif && aktif.tur === "group" && (!aktif.panes || aktif.panes.length === 0)) {
+      const pane = { id: yeniGrupPaneId(), tur: "chat" as const };
+      yazTab({
+        sekmeler: cur.sekmeler.map((s) => (s.id === aktif.id ? { ...s, panes: [pane] } : s)),
+        aktifId: aktif.id,
+      });
+      return;
+    }
+    const pane = { id: yeniGrupPaneId(), tur: "chat" as const };
+    sekmeAc("group", { panes: [pane] });
   }
 
   function openFiles() {
-    sekmeAc("files");
+    uygulamaAc("files");
   }
 
   function gitHome() {
@@ -699,6 +722,28 @@ export function App() {
     const sablon = GRUP_SABLONLARI.find((x) => x.anahtar === anahtar) ?? GRUP_SABLONLARI[0]!;
     const panes = sablon.panes.map((tur) => ({ id: yeniGrupPaneId(), tur }));
     sekmeAc("group", { panes });
+  }
+
+  function uygulamaAc(tur: GrupPaneTuru) {
+    const cur = tabsRef.current;
+    const aktif = cur.sekmeler.find((s) => s.id === cur.aktifId);
+    if (aktif && aktif.tur === "group" && (!aktif.panes || aktif.panes.length === 0)) {
+      const pane = { id: yeniGrupPaneId(), tur };
+      yazTab({
+        sekmeler: cur.sekmeler.map((s) => (s.id === aktif.id ? { ...s, panes: [pane] } : s)),
+        aktifId: aktif.id,
+      });
+      return;
+    }
+    const mevcut = cur.sekmeler.find(
+      (s) => s.tur === "group" && s.panes?.length === 1 && s.panes[0]!.tur === tur && !s.panes[0]!.threadId,
+    );
+    if (mevcut) {
+      sekmeyeGit(mevcut.id);
+      return;
+    }
+    const pane = { id: yeniGrupPaneId(), tur };
+    sekmeAc("group", { panes: [pane] });
   }
 
   function openPreview(path: string) {
@@ -741,12 +786,12 @@ export function App() {
   }
 
   function openTerminal(command?: string) {
-    sekmeAc("terminal");
+    uygulamaAc("terminal");
     if (command) ideOlayGonder({ tip: "command", command });
   }
 
   function openStudio() {
-    sekmeAc("studio");
+    uygulamaAc("studio");
   }
 
   async function openStudioFile(path: string) {
@@ -768,7 +813,7 @@ export function App() {
       if (!d) return;
       studioYaz({ ...d, name: ad.replace(/\.(svg|json)$/i, "") });
       studioDosyaYaz({ path, ad });
-      sekmeAc("studio");
+      uygulamaAc("studio");
     } catch {
       /* dosya okunamadi */
     }
@@ -1024,28 +1069,28 @@ export function App() {
   }
 
   function openLogs() {
-    sekmeAc("logs");
+    uygulamaAc("logs");
   }
 
   function openSettings(bolum?: AyarBolum) {
     if (bolum) setAyarHedef({ bolum, n: Date.now() });
-    sekmeAc("settings");
+    uygulamaAc("settings");
   }
 
   function openModels() {
-    sekmeAc("models");
+    uygulamaAc("models");
   }
 
   function openApi() {
-    sekmeAc("api");
+    uygulamaAc("api");
   }
 
   function openProfile() {
-    sekmeAc("profile");
+    uygulamaAc("profile");
   }
 
   function openDocs() {
-    sekmeAc("docs");
+    uygulamaAc("docs");
   }
 
   function welcomeBitir(modelsAc = false) {
@@ -1094,11 +1139,12 @@ export function App() {
       return;
     }
     if (kind === "sessions") {
-      sekmeAc("sessions");
+      uygulamaAc("sessions");
       return;
     }
     if (kind === "browser") {
-      openBrowser(ek?.url);
+      if (ek?.url) openBrowser(ek.url);
+      else uygulamaAc("browser");
       return;
     }
     if (kind === "settings") {
@@ -1465,7 +1511,9 @@ export function App() {
     if (s.tur === "chat") return threads.find((x) => x.id === s.threadId)?.title || t("tab.chat");
     if (s.tur === "sessions") return t("tab.sessions");
     if (s.tur === "group") {
-      if (!s.panes || s.panes.length === 0) return t("tab.blank");
+      const ps = s.panes ?? [];
+      if (!ps.length) return t("tab.blank");
+      if (ps.length === 1 && grupPaneGecerliMi(ps[0]!.tur)) return paneEtiket(ps[0]!.tur, t);
       return t("tab.group");
     }
     if (s.tur === "files") return t("tab.files");
@@ -1496,7 +1544,11 @@ export function App() {
     if (s.tur === "home") return <HomeIcon size="xs" />;
     if (s.tur === "chat") return <MessageSquareIcon size="xs" />;
     if (s.tur === "sessions") return <MessageSquareIcon size="xs" />;
-    if (s.tur === "group") return <Grid2x2Icon size="xs" />;
+    if (s.tur === "group") {
+      const ps = s.panes ?? [];
+      if (ps.length === 1 && grupPaneGecerliMi(ps[0]!.tur)) return paneIkon(ps[0]!.tur);
+      return <Grid2x2Icon size="xs" />;
+    }
     if (s.tur === "files") return <FolderIcon size="xs" />;
     if (s.tur === "editor") return <FileIcon size="xs" />;
     if (s.tur === "preview") return <ImageIcon size="xs" />;
@@ -1778,6 +1830,176 @@ export function App() {
     ["advanced", "settings.advanced"],
   ];
 
+  function ayarlarGorunumu(): ReactNode {
+    return (
+                <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+                  <aside className="flex w-[200px] shrink-0 flex-col overflow-y-auto border-r border-border bg-surface">
+                    {bolumler.map(([bolum, anahtar]) => {
+                      const secili = ayarHedef?.bolum === bolum;
+                      return (
+                        <button
+                          key={bolum}
+                          type="button"
+                          onClick={() => setAyarHedef({ bolum, n: Date.now() })}
+                          className={`relative border-b border-border px-3 py-2.5 text-left text-[12px] transition-colors last:border-b-0 ${
+                            secili ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
+                          }`}
+                        >
+                          {secili && <span className="absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-accent" />}
+                          {t(anahtar)}
+                        </button>
+                      );
+                    })}
+                  </aside>
+                  <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+                    <SettingsView
+                      gateway={gateway}
+                      onGateway={kaydetAdres}
+                      lang={dil}
+                      onLang={dilSec}
+                      ai={ai}
+                      onAi={aiAyarla}
+                      shell={shell}
+                      shells={shells}
+                      onShell={(v) => {
+                        setShell(v);
+                        localStorage.setItem("sakai_shell", v);
+                      }}
+                      version={SURUM}
+                      hedef={ayarHedef?.bolum ?? null}
+                      hedefAnahtar={ayarHedef?.n ?? 0}
+                      onReplayWelcome={kurulumTekrar}
+                      themes={
+                        <ThemesView
+                          temalar={temalar}
+                          aktifId={aktifTema.id}
+                          duzenle
+                          onSec={temaSec}
+                          onKaydet={temaKaydet}
+                          onSil={(id) =>
+                            setOnay({
+                              baslik: t("theme.deleteAsk"),
+                              onay: t("theme.delete"),
+                              tehlike: true,
+                              onYes: () => temaSil(id),
+                            })
+                          }
+                          t={t}
+                        />
+                      }
+                      t={t}
+                    />
+                  </div>
+                </div>
+    );
+  }
+
+  function digerPaneIcerik(tur: GrupPaneTuru): ReactNode {
+    if (tur === "preview") {
+      return (
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          {onizlemeDosyalar.length === 0 ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+              <ImageIcon size="lg" className="text-faint" />
+              <p className="max-w-[340px] text-[12px] leading-relaxed text-muted">{t("preview.noFiles")}</p>
+              <Button variant="primary" size="sm" className="gap-1.5" onClick={openFiles}>
+                <FolderOpenIcon size="sm" />
+                <span>{t("preview.openFiles")}</span>
+              </Button>
+            </div>
+          ) : (
+            onizlemeDosyalar.map((f) => (
+              <div
+                key={f.path}
+                className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${f.path === aktifOnizlemePath ? "flex" : "hidden"}`}
+              >
+                <PreviewTab t={t} path={f.path} onEdit={openEditor} onStudio={(p) => void openStudioFile(p)} />
+              </div>
+            ))
+          )}
+        </div>
+      );
+    }
+    if (tur === "sessions") {
+      return (
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <SessionsView
+            threads={threads}
+            arsiv={arsiv}
+            onArsiv={setArsiv}
+            onOpen={sohbetAc}
+            onNew={yeniSohbet}
+            onDelete={(id) => void oturumSil(id)}
+            onRestore={(id) => void oturumGeriAl(id)}
+            t={t}
+          />
+        </div>
+      );
+    }
+    if (tur === "models") {
+      return (
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <ModelsTab
+            gateway={gateway}
+            modeller={modeller}
+            model={model}
+            onModel={modelSec}
+            onChanged={() => setYenile((n) => n + 1)}
+            t={t}
+          />
+        </div>
+      );
+    }
+    if (tur === "api") {
+      return (
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <ApiTab gateway={gateway} acik={acik} t={t} />
+        </div>
+      );
+    }
+    if (tur === "profile") {
+      return (
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <ProfileTab
+            name={isim}
+            onName={isimAyarla}
+            avatar={avatar}
+            onAvatar={avatarAyarla}
+            lang={dil}
+            gateway={gateway}
+            version={SURUM}
+            sessions={threads.length}
+            messages={threads.reduce((a, x) => a + x.count, 0)}
+            models={modeller.length}
+            t={t}
+          />
+        </div>
+      );
+    }
+    if (tur === "logs") {
+      return (
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <LogsView
+            olaylar={olaylar}
+            bilgi={bilgi}
+            why={why}
+            onCloseWhy={() => setWhy(null)}
+            onClear={() => setOlaylar([])}
+            sekme={logSekme}
+            onSekme={setLogSekme}
+            t={t}
+          />
+        </div>
+      );
+    }
+    if (tur === "settings") {
+      return (
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{ayarlarGorunumu()}</div>
+      );
+    }
+    return null;
+  }
+
   const icerik = (
     <>
       {sekmeler.map((s) => {
@@ -1828,7 +2050,7 @@ export function App() {
                         <button
                           key={o.tur}
                           type="button"
-                          onClick={() => (o.tur === "browser" ? openBrowser() : sekmeAc(o.tur))}
+                          onClick={() => uygulamaAc(o.tur as GrupPaneTuru)}
                           title={o.aciklama}
                           className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-text"
                         >
@@ -2005,6 +2227,7 @@ export function App() {
                 whyAyarla={setWhy}
                 kokDizin={kokDizin}
                 onKok={(k) => setKokDizin(k)}
+                digerPane={digerPaneIcerik}
               />
             </div>
           );
@@ -2337,66 +2560,7 @@ export function App() {
         }
         return (
           <div key={s.id} className={sinif}>
-            <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-              <aside className="flex w-[200px] shrink-0 flex-col overflow-y-auto border-r border-border bg-surface">
-                {bolumler.map(([bolum, anahtar]) => {
-                  const secili = ayarHedef?.bolum === bolum;
-                  return (
-                    <button
-                      key={bolum}
-                      type="button"
-                      onClick={() => setAyarHedef({ bolum, n: Date.now() })}
-                      className={`relative border-b border-border px-3 py-2.5 text-left text-[12px] transition-colors last:border-b-0 ${
-                        secili ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
-                      }`}
-                    >
-                      {secili && <span className="absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-accent" />}
-                      {t(anahtar)}
-                    </button>
-                  );
-                })}
-              </aside>
-              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                <SettingsView
-                  gateway={gateway}
-                  onGateway={kaydetAdres}
-                  lang={dil}
-                  onLang={dilSec}
-                  ai={ai}
-                  onAi={aiAyarla}
-                  shell={shell}
-                  shells={shells}
-                  onShell={(v) => {
-                    setShell(v);
-                    localStorage.setItem("sakai_shell", v);
-                  }}
-                  version={SURUM}
-                  hedef={ayarHedef?.bolum ?? null}
-                  hedefAnahtar={ayarHedef?.n ?? 0}
-                  onReplayWelcome={kurulumTekrar}
-                  themes={
-                    <ThemesView
-                      temalar={temalar}
-                      aktifId={aktifTema.id}
-                      duzenle
-                      onSec={temaSec}
-                      onKaydet={temaKaydet}
-                      onSil={(id) =>
-                        setOnay({
-                          baslik: t("theme.deleteAsk"),
-                          onay: t("theme.delete"),
-                          tehlike: true,
-                          onYes: () => temaSil(id),
-                        })
-                      }
-                      t={t}
-                    />
-                  }
-                  t={t}
-                />
-              </div>
-            </div>
-          </div>
+{ayarlarGorunumu()}          </div>
         );
       })}
     </>
@@ -2464,7 +2628,7 @@ export function App() {
             onGrupla={calismaAlaniGrupla}
             onGruptanCikar={calismaAlaniGruptanCikar}
             onGrubuDagit={calismaGrubuDagit}
-            onProfil={() => sekmeAc("profile")}
+            onProfil={() => uygulamaAc("profile")}
           />
         }
         icerik={icerik}

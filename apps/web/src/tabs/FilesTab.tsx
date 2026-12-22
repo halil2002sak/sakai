@@ -1,5 +1,5 @@
 // tabs/FilesTab.tsx - Dosyalar sekmesi: klasor sec, agac, dosya/klasor olustur, yeniden adlandir, sil.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   Button,
   ChevronDownIcon,
@@ -27,6 +27,7 @@ export function FilesTab(props: {
   onOpenFile: (path: string) => void;
   onKok: (kok: string) => void;
   yerelArac?: boolean;
+  baslik?: ReactNode;
 }) {
   const { t } = props;
   const [kok, setKok] = useState(() => localStorage.getItem("sakai_klasor") ?? "");
@@ -262,7 +263,9 @@ export function FilesTab(props: {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
       {props.yerelArac && (
-        <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border bg-surface px-2">
+        <div className="flex h-9 shrink-0 items-stretch border-b border-border bg-surface">
+          {props.baslik}
+          <div className="flex min-w-0 flex-1 items-center gap-1 px-2">
           <Button variant="ghost" size="sm" className="h-6 gap-1.5 px-1.5 text-[11px] font-normal text-muted" onClick={() => void klasorSec()}>
             <FolderOpenIcon size="sm" />
             <span>{t("files.choose")}</span>
@@ -292,6 +295,7 @@ export function FilesTab(props: {
           >
             <FolderPlusIcon size="xs" />
           </button>
+          </div>
         </div>
       )}
       {hata && (

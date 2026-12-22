@@ -25,7 +25,7 @@ export type Sekme = {
   path?: string;
   url?: string;
   ad?: string;
-  panes?: { id: string; tur: string }[];
+  panes?: { id: string; tur: string; threadId?: string }[];
 };
 
 export const TEKIL_TURLER: SekmeTuru[] = [
@@ -139,7 +139,11 @@ export function okuSekmeler(): { sekmeler: Sekme[]; aktifId: string } {
         s.panes = p.panes
           .filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === "object")
           .filter((x) => typeof x.id === "string" && typeof x.tur === "string")
-          .map((x) => ({ id: x.id as string, tur: x.tur as string }));
+          .map((x) => {
+            const pane: { id: string; tur: string; threadId?: string } = { id: x.id as string, tur: x.tur as string };
+            if (typeof x.threadId === "string" && x.threadId) pane.threadId = x.threadId;
+            return pane;
+          });
       }
 
       // Eski surumde her dosya ayri dis sekmeydi; ic sekmelere tek dis sekmeye tasi.

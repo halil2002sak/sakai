@@ -52,7 +52,11 @@ function sekmeTemizle(v: unknown): Sekme[] {
       s.panes = p.panes
         .filter((y): y is Record<string, unknown> => Boolean(y) && typeof y === "object")
         .filter((y) => typeof y.id === "string" && typeof y.tur === "string")
-        .map((y) => ({ id: y.id as string, tur: y.tur as string }));
+        .map((y) => {
+          const pane: { id: string; tur: string; threadId?: string } = { id: y.id as string, tur: y.tur as string };
+          if (typeof y.threadId === "string" && y.threadId) pane.threadId = y.threadId;
+          return pane;
+        });
     }
     out.push(s);
   }
