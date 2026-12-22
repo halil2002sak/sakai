@@ -81,12 +81,13 @@ function adapterOf(cfg: { adapter: string }): Adapter {
 }
 
 function toError(e: unknown): SakaiError {
-  if (isSakaiError(e)) return e;
+  if (isSakaiError(e)) return e.message?.trim() ? e : { ...e, message: e.code };
   const ad = e instanceof Error ? e.name : "";
   if (ad === "AbortError" || ad === "TimeoutError") {
     return { code: "timeout", message: "sure asildi" };
   }
-  return { code: "internal", message: e instanceof Error ? e.message : String(e) };
+  const mesaj = e instanceof Error ? e.message.trim() : String(e).trim();
+  return { code: "internal", message: mesaj || "bilinmeyen hata" };
 }
 
 function metinUzunluk(blocks: Block[]): number {
@@ -157,7 +158,12 @@ function hedef(deps: Deps, req: SakaiRequest): { secim: Resolved; adapter: Adapt
   if (isSakaiError(secim)) throw secim;
 
   const adapter = adapterOf(secim.cfg);
-  const destek = adapter.supports(req, secim.model, secim.cfg);
+  // Arac destegi olmayan modelde araclar sessizce cikarilir; duz sohbet calismaya devam eder.
+  const destekReq =
+    req.tools?.length && !secim.model.capabilities.includes("tools")
+      ? { ...req, tools: undefined, toolChoice: undefined }
+      : req;
+  const destek = adapter.supports(destekReq, secim.model, secim.cfg);
   if (destek) throw destek;
   if (secim.cfg.keyEnv && !secim.cfg.key) {
     throw { code: "auth", message: `anahtar yok: ${secim.cfg.keyEnv}`, provider: secim.cfg.id } satisfies SakaiError;

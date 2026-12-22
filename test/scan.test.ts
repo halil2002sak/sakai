@@ -16,6 +16,19 @@ const sunucu = Bun.serve({
     if (yol === "/yedek/v1/models") {
       return Response.json({ data: [{ id: "phi-3-mini" }, { id: "gemma-3-2b-it" }] });
     }
+    if (yol === "/nvidia/v1/models") {
+      return Response.json({
+        data: [
+          {
+            id: "moonshotai/kimi-k3.1-pro",
+            model_type: "vlm",
+            supports_tools: true,
+            context_window: 1048576,
+          },
+          { id: "thinkingmachines/inkling-2-mini" },
+        ],
+      });
+    }
     return new Response("yok", { status: 404 });
   },
 });
@@ -51,6 +64,18 @@ describe("tarama", () => {
     expect(refs).toContain("yerel/phi-3-mini");
     const k = liste.find((m) => m.native === "gemma-3-2b-it")!;
     expect(k.tags).toContain("small");
+  });
+
+  test("nvidia metadata: supports_tools, model_type ve context_window okunur", async () => {
+    const liste = await tara({ id: "nvidia", adapter: "openai", baseUrl: `${taban}/nvidia/v1`, keyEnv: "" }, "");
+    expect(liste.length).toBe(2);
+    const kimi = liste.find((m) => m.ref === "moonshotai/kimi-k3.1-pro")!;
+    expect(kimi.caps).toContain("tools");
+    expect(kimi.caps).toContain("image");
+    expect(kimi.tags).toContain("vision");
+    expect(kimi.limits?.context).toBe(1048576);
+    const inkling = liste.find((m) => m.ref === "thinkingmachines/inkling-2-mini")!;
+    expect(inkling.caps).not.toContain("tools");
   });
 });
 

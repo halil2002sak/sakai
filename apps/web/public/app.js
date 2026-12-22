@@ -31314,6 +31314,18 @@ function winApi() {
 
 // apps/web/src/api.ts
 var VARSAYILAN = "http://127.0.0.1:8520";
+function gwHataMesaji(metin, durum) {
+  const ham = metin.trim();
+  if (!ham)
+    return `HTTP ${durum}`;
+  try {
+    const j = JSON.parse(ham);
+    const m = typeof j.message === "string" ? j.message : typeof j.error === "string" ? j.error : typeof j.error?.message === "string" ? j.error.message : "";
+    if (m.trim())
+      return m;
+  } catch {}
+  return ham.slice(0, 500);
+}
 async function gwYap(gateway, yol, init = {}) {
   const w = winApi();
   if (w?.gateway) {
@@ -31361,7 +31373,7 @@ async function* gwAkisVer(gateway, yol, body) {
       akisId: id
     }).then((r) => {
       if (r.durum < 200 || r.durum >= 300)
-        hata = new Error(r.metin || `HTTP ${r.durum}`);
+        hata = new Error(gwHataMesaji(r.metin, r.durum));
       else if (r.metin)
         kuyruk.push(r.metin);
       bekci();
@@ -31393,8 +31405,10 @@ async function* gwAkisVer(gateway, yol, body) {
     headers: { "content-type": "application/json", ...yetkiBasliklari() },
     body
   });
-  if (!r.ok || !r.body)
-    throw new Error(`HTTP ${r.status}`);
+  if (!r.ok || !r.body) {
+    const metin = await r.text().catch(() => "");
+    throw new Error(gwHataMesaji(metin, r.status));
+  }
   const okuyucu = r.body.getReader();
   const cozucu = new TextDecoder;
   while (true) {
@@ -31862,6 +31876,7 @@ var en = {
   "msg.empty": "(empty answer)",
   "msg.latest": "Latest message",
   "msg.error": "error",
+  "msg.errorUnknown": "Unknown error",
   "tool.request": "Request",
   "tool.result": "Result",
   "tool.running": "Running",
@@ -32592,6 +32607,7 @@ var tr = {
   "msg.empty": "(boş cevap)",
   "msg.latest": "En son mesaj",
   "msg.error": "hata",
+  "msg.errorUnknown": "Bilinmeyen hata",
   "tool.request": "İstek",
   "tool.result": "Sonuç",
   "tool.running": "Çalışıyor",
@@ -54255,7 +54271,8 @@ function ChatPane(props) {
           propsRef.current.onEvent(`done: ${ev.finish} | ${ev.usage.input}->${ev.usage.output}`);
           propsRef.current.onThreads();
         } else if (ev.type === "error") {
-          throw new Error(ev.error.message);
+          const neden = ev.error?.message?.trim() || t("msg.errorUnknown");
+          throw new Error(neden);
         }
       }
       const a = akisRef.current;
@@ -54269,7 +54286,8 @@ function ChatPane(props) {
         { role: "assistant", content: [{ type: "text", text: sonMetin }], ...meta ? { meta } : {} }
       ]);
     } catch (e) {
-      const m = `${t("msg.error")}: ${e.message}`;
+      const neden = e?.message?.trim() || t("msg.errorUnknown");
+      const m = `${t("msg.error")}: ${neden}`;
       const canliAraclar = aracOzetleri(akisRef.current?.araclar ?? []);
       const hataMeta = canliAraclar.length ? { tools: canliAraclar } : undefined;
       setMesajlar((g) => [
@@ -75234,7 +75252,7 @@ function PreviewTab(props) {
 
 // apps/web/src/app.tsx
 var jsx_runtime45 = __toESM(require_jsx_runtime(), 1);
-var SURUM = "v1.0";
+var SURUM = "v1.0.1";
 var GRUP_SABLONLARI = [
   { anahtar: "kod", panes: ["files", "editor", "terminal"] },
   { anahtar: "arastirma", panes: ["chat", "browser"] },

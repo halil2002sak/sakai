@@ -10,6 +10,26 @@ export const VARSAYILAN = "http://127.0.0.1:8520";
  */
 export type GwSonuc = { durum: number; metin: string };
 
+function gwHataMesaji(metin: string, durum: number): string {
+  const ham = metin.trim();
+  if (!ham) return `HTTP ${durum}`;
+  try {
+    const j = JSON.parse(ham) as { message?: unknown; error?: { message?: unknown } | string };
+    const m =
+      typeof j.message === "string"
+        ? j.message
+        : typeof j.error === "string"
+          ? j.error
+          : typeof j.error?.message === "string"
+            ? j.error.message
+            : "";
+    if (m.trim()) return m;
+  } catch {
+    /* duz metin */
+  }
+  return ham.slice(0, 500);
+}
+
 export async function gwYap(
   gateway: string,
   yol: string,
@@ -60,7 +80,7 @@ export async function* gwAkisVer(
         akisId: id,
       })
       .then((r) => {
-        if (r.durum < 200 || r.durum >= 300) hata = new Error(r.metin || `HTTP ${r.durum}`);
+        if (r.durum < 200 || r.durum >= 300) hata = new Error(gwHataMesaji(r.metin, r.durum));
         else if (r.metin) kuyruk.push(r.metin);
         bekci();
       })
@@ -85,7 +105,10 @@ export async function* gwAkisVer(
     headers: { "content-type": "application/json", ...yetkiBasliklari() },
     body,
   });
-  if (!r.ok || !r.body) throw new Error(`HTTP ${r.status}`);
+  if (!r.ok || !r.body) {
+    const metin = await r.text().catch(() => "");
+    throw new Error(gwHataMesaji(metin, r.status));
+  }
   const okuyucu = r.body.getReader();
   const cozucu = new TextDecoder();
   while (true) {

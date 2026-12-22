@@ -698,7 +698,8 @@ export function ChatPane(props: {
           propsRef.current.onEvent(`done: ${ev.finish} | ${ev.usage.input}->${ev.usage.output}`);
           propsRef.current.onThreads();
         } else if (ev.type === "error") {
-          throw new Error(ev.error.message);
+          const neden = ev.error?.message?.trim() || t("msg.errorUnknown");
+          throw new Error(neden);
         }
       }
 
@@ -717,7 +718,8 @@ export function ChatPane(props: {
         { role: "assistant", content: [{ type: "text", text: sonMetin }], ...(meta ? { meta } : {}) },
       ]);
     } catch (e) {
-      const m = `${t("msg.error")}: ${(e as Error).message}`;
+      const neden = (e as Error)?.message?.trim() || t("msg.errorUnknown");
+      const m = `${t("msg.error")}: ${neden}`;
       const canliAraclar = aracOzetleri(akisRef.current?.araclar ?? []);
       const hataMeta: CevapMeta | undefined = canliAraclar.length ? { tools: canliAraclar } : undefined;
       setMesajlar((g) => [

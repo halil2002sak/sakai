@@ -3,7 +3,7 @@
 // Port 8520, yalniz 127.0.0.1.
 
 import { Sakai } from "@sakai/sdk";
-import type { Block, ModelDef, ProviderDef, SakaiRequest, Tool } from "@sakai/protocol";
+import type { Block, ModelDef, ProviderDef, SakaiEvent, SakaiRequest, SakaiResponse, Tool } from "@sakai/protocol";
 import { POOLS_DIR, loadPools } from "@sakai/pools";
 import { tara } from "@sakai/connect";
 import { existsSync, mkdirSync, statSync } from "node:fs";
@@ -163,6 +163,100 @@ const engine = new Engine({
 });
 engine.otomatikYukle();
 process.on("exit", () => engine.durdur());
+
+// Auto secim: yerel motor calismiyorsa uzak modelleri sirayla dene (calisan modeli onceler).
+// Saglayici model listesinde bozuk/erisilemeyen kayitlar olabildigi icin ilk hata modeli birakmaz.
+let sonCalisanModel = "";
+
+function hedefAdaylari(istek: SakaiRequest): SakaiRequest[] {
+  if (istek.target && istek.target !== "auto") return [istek];
+  if (engine.server.state === "running" || engine.server.state === "starting") return [istek];
+  const uzak = models.filter((m) => m.provider !== "local");
+  if (!uzak.length) return [istek];
+  const oncelikli = new Set<string>();
+  if (sonCalisanModel && uzak.some((m) => m.ref === sonCalisanModel)) oncelikli.add(sonCalisanModel);
+  if (istek.tools?.length) {
+    for (const m of uzak) if (m.caps.includes("tools")) oncelikli.add(m.ref);
+  }
+  const sira = [...oncelikli, ...uzak.map((m) => m.ref).filter((r) => !oncelikli.has(r))];
+  return sira.slice(0, 6).map((ref) => ({ ...istek, target: ref }));
+}
+
+const DENEME_SURESI = 15_000;
+
+function yenidenDene(e: unknown): boolean {
+  const kod = (e as { code?: string } | null)?.code;
+  return kod === "not_found" || kod === "upstream" || kod === "internal" || kod === "timeout";
+}
+
+async function sureli<T>(p: Promise<T>, ms: number): Promise<T> {
+  let zaman: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      p,
+      new Promise<T>((_, rej) => {
+        zaman = setTimeout(() => rej({ code: "timeout", message: "sure asildi" }), ms);
+      }),
+    ]);
+  } finally {
+    if (zaman) clearTimeout(zaman);
+  }
+}
+
+async function calistirDene(istek: SakaiRequest): Promise<SakaiResponse> {
+  const adaylar = hedefAdaylari(istek);
+  const coklu = adaylar.length > 1;
+  let sonHata: unknown = null;
+  for (let i = 0; i < adaylar.length; i++) {
+    const aday = adaylar[i]!;
+    try {
+      const cevap = await (coklu ? sureli(sakai.run(aday), DENEME_SURESI) : sakai.run(aday));
+      if (aday.target && aday.target !== "auto") sonCalisanModel = aday.target;
+      return cevap;
+    } catch (e) {
+      sonHata = e;
+      if (i + 1 >= adaylar.length || !yenidenDene(e)) throw e;
+    }
+  }
+  throw sonHata ?? { code: "not_found", message: "model bulunamadi" };
+}
+
+async function* akisDene(istek: SakaiRequest): AsyncGenerator<SakaiEvent> {
+  const adaylar = hedefAdaylari(istek);
+  const coklu = adaylar.length > 1;
+  let sonHata: SakaiEvent | null = null;
+  for (let i = 0; i < adaylar.length; i++) {
+    const aday = adaylar[i]!;
+    const it = sakai.stream(aday)[Symbol.asyncIterator]();
+    let ilk: IteratorResult<SakaiEvent>;
+    try {
+      ilk = await (coklu ? sureli(it.next(), DENEME_SURESI) : it.next());
+    } catch (e) {
+      const hata: SakaiEvent = { type: "error", error: { code: "timeout", message: "sure asildi" } };
+      if (i + 1 < adaylar.length && yenidenDene(hata.error)) {
+        sonHata = hata;
+        continue;
+      }
+      yield hata;
+      return;
+    }
+    if (ilk.done) continue;
+    const ev = ilk.value;
+    if (ev.type === "error" && i + 1 < adaylar.length && yenidenDene(ev.error)) {
+      sonHata = ev;
+      continue;
+    }
+    if (aday.target && aday.target !== "auto" && ev.type === "start") sonCalisanModel = aday.target;
+    yield ev;
+    while (true) {
+      const n = await it.next();
+      if (n.done) break;
+      yield n.value;
+    }
+    return;
+  }
+  if (sonHata) yield sonHata;
+}
 
 // CORS: yalniz uygulama origin'leri izinli (app://sakai = Electron, http://127.0.0.1:8522 = dev tarayici)
 const CORS_IZINLI = new Set(["app://sakai", "http://127.0.0.1:8522", "null"]);
@@ -545,7 +639,7 @@ function akisYanit(istek: SakaiRequest, threadId: string | null, regen: boolean,
       let native = "";
       const aracIzleri: AracIzi[] = [];
       try {
-        for await (const ev of sakai.stream(istek)) {
+        for await (const ev of akisDene(istek)) {
           if (ev.type === "start") {
             provider = ev.provider;
             native = ev.native;
@@ -632,7 +726,10 @@ async function cagri(req: Request): Promise<Response> {
       }
     }
     try {
-      const cevap = await callsCalistir(body, sakai);
+      const cevap = await callsCalistir(body, {
+        run: (r) => calistirDene(r),
+        models: () => sakai.models(),
+      });
       kayit(`call tasks ${cevap.body.meta.model} ${cevap.body.meta.ms}ms`);
       return json(cevap);
     } catch (e) {
@@ -660,7 +757,7 @@ async function cagri(req: Request): Promise<Response> {
 
   if (!istek.stream) {
     try {
-      const cevap = await sakai.run(istek);
+      const cevap = await calistirDene(istek);
       kayit(`call ${cevap.provider}/${cevap.native} ${Date.now() - t0}ms`);
       if (threadId && cevap.content.some((b) => b.type === "text" && b.text.length > 0)) {
         if (regen) store.sonCevapSil(threadId);

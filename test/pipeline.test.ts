@@ -287,6 +287,22 @@ describe("arac dongusu (Sakai uygulamalari)", () => {
     expect(govde.chat_template_kwargs).toEqual({ enable_thinking: false });
   });
 
+  test("tools yetenegi olmayan modele tools verilse de duz cevap doner", async () => {
+    let govde: Record<string, unknown> = {};
+    const f = (async (_u: string | URL | Request, init?: RequestInit) => {
+      govde = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return cevap("duz cevap");
+    }) as unknown as typeof fetch;
+    let cagri = 0;
+    const r = await runOnce(
+      { ...deps(f), tools: [arac], runTool: async () => { cagri++; return "x"; } },
+      { ...temel, tools: [arac] },
+    );
+    expect(govde.tools).toBeUndefined();
+    expect(cagri).toBe(0);
+    expect(metin(r)).toBe("duz cevap");
+  });
+
   test("model tools yetenegi yoksa arac gonderilmez", async () => {
     let govde: Record<string, unknown> = {};
     const f = (async (_u: string | URL | Request, init?: RequestInit) => {

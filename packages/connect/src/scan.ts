@@ -197,17 +197,27 @@ export async function tara(p: ProviderTarama, key: string): Promise<ModelTarama[
     data?: {
       id?: string;
       type?: string;
+      model_type?: string;
       modalities?: { input?: string[] };
       capabilities?: { tools?: { supported?: boolean } };
+      supports_tools?: boolean;
       context_length?: number;
       max_context_length?: number;
+      context_window?: number;
     }[];
   };
 
-  const kayit = new Map<string, { mod?: string[]; ctx?: number; arac?: boolean }>();
+  const kayit = new Map<string, { mod?: string[]; ctx?: number; arac?: boolean; tip?: string }>();
   for (const d of veri.data ?? []) {
     if (!d.id) continue;
-    kayit.set(d.id, { mod: d.modalities?.input, ctx: d.max_context_length || d.context_length, arac: d.capabilities?.tools?.supported });
+    kayit.set(d.id, {
+      mod: d.modalities?.input,
+      ctx: d.context_window || d.max_context_length || d.context_length,
+      arac:
+        d.capabilities?.tools?.supported ??
+        (typeof d.supports_tools === "boolean" ? d.supports_tools : undefined),
+      tip: d.model_type,
+    });
   }
 
   const ids = (veri.data ?? [])
@@ -221,10 +231,12 @@ export async function tara(p: ProviderTarama, key: string): Promise<ModelTarama[
     const kisa = id.startsWith(`${p.id}/`) ? id.slice(p.id.length + 1) : id;
     const ref = p.id === "nvidia" && id.includes("/") ? id : `${p.id}/${kisa}`;
     const ek = EK[ref];
-    const tags = ek?.tags ?? etiketler(id);
+    const tags = [...(ek?.tags ?? etiketler(id))];
     const k = kayit.get(id);
+    if ((k?.tip === "vlm" || k?.tip === "vision") && !tags.includes("vision")) tags.push("vision");
     const caps = [...(modYetenek(k?.mod) ?? ek?.caps ?? yetenekler(id, tags))];
-    if (k?.arac && !caps.includes("tools")) caps.push("tools");
+    if ((k?.tip === "vlm" || k?.tip === "vision") && !caps.includes("image")) caps.push("image");
+    if (k?.arac === true && !caps.includes("tools")) caps.push("tools");
     const context = k?.ctx || undefined;
     out.push({
       ref,
