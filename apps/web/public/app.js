@@ -59175,6 +59175,10 @@ function okuSekmeler() {
           const pane = { id: x.id, tur: x.tur };
           if (typeof x.threadId === "string" && x.threadId)
             pane.threadId = x.threadId;
+          const sl = x.slot;
+          if (sl && typeof sl === "object" && typeof sl.x === "number" && typeof sl.y === "number" && typeof sl.w === "number" && typeof sl.h === "number") {
+            pane.slot = { x: sl.x, y: sl.y, w: sl.w, h: sl.h };
+          }
           return pane;
         });
       }
@@ -59287,6 +59291,10 @@ function sekmeTemizle(v) {
         const pane = { id: y.id, tur: y.tur };
         if (typeof y.threadId === "string" && y.threadId)
           pane.threadId = y.threadId;
+        const sl = y.slot;
+        if (sl && typeof sl === "object" && typeof sl.x === "number" && typeof sl.y === "number" && typeof sl.w === "number" && typeof sl.h === "number") {
+          pane.slot = { x: sl.x, y: sl.y, w: sl.w, h: sl.h };
+        }
         return pane;
       });
     }
@@ -73439,6 +73447,172 @@ function paneOzelSinif(idx, say) {
     return "col-start-2 row-start-2";
   return "";
 }
+var SLOT_COLS = 4;
+var SLOT_ROWS = 4;
+function slotGecerli(s) {
+  if (!s || typeof s !== "object")
+    return false;
+  const r = s;
+  return typeof r.x === "number" && typeof r.y === "number" && typeof r.w === "number" && typeof r.h === "number" && Number.isInteger(r.x) && Number.isInteger(r.y) && Number.isInteger(r.w) && Number.isInteger(r.h) && r.x >= 0 && r.y >= 0 && r.w >= 1 && r.h >= 1 && r.x + r.w <= SLOT_COLS && r.y + r.h <= SLOT_ROWS;
+}
+function slotCakisma(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+function slotHucreleri(s) {
+  const out = [];
+  for (let y = s.y;y < s.y + s.h; y++)
+    for (let x = s.x;x < s.x + s.w; x++)
+      out.push(`${x},${y}`);
+  return out;
+}
+function varsayilanYerlesim(n) {
+  const R = (x, y, w, h) => ({ x, y, w, h });
+  const sayi = Math.max(1, Math.min(16, n));
+  if (sayi === 1)
+    return [R(0, 0, 4, 4)];
+  if (sayi === 2)
+    return [R(0, 0, 2, 4), R(2, 0, 2, 4)];
+  if (sayi === 3)
+    return [R(0, 0, 2, 4), R(2, 0, 2, 2), R(2, 2, 2, 2)];
+  if (sayi === 4)
+    return [R(0, 0, 2, 2), R(2, 0, 2, 2), R(0, 2, 2, 2), R(2, 2, 2, 2)];
+  if (sayi === 5)
+    return [R(0, 0, 2, 4), R(2, 0, 2, 2), R(2, 2, 1, 2), R(3, 2, 1, 2)];
+  if (sayi === 6)
+    return [R(0, 0, 2, 2), R(2, 0, 2, 2), R(0, 2, 1, 2), R(1, 2, 1, 2), R(2, 2, 1, 2), R(3, 2, 1, 2)];
+  if (sayi === 7)
+    return [
+      R(0, 0, 2, 2),
+      R(0, 2, 2, 2),
+      R(2, 0, 1, 2),
+      R(3, 0, 1, 2),
+      R(2, 2, 1, 1),
+      R(2, 3, 1, 1),
+      R(3, 2, 1, 2)
+    ];
+  if (sayi === 8) {
+    const out = [];
+    for (let x = 0;x < 4; x++)
+      out.push(R(x, 0, 1, 2));
+    for (let x = 0;x < 4; x++)
+      out.push(R(x, 2, 1, 2));
+    return out;
+  }
+  if (sayi === 9) {
+    const out = [];
+    for (const y of [0, 2, 3]) {
+      for (const x of [0, 2, 3])
+        out.push(R(x, y, x === 0 ? 2 : 1, y === 0 ? 2 : 1));
+    }
+    return out;
+  }
+  if (sayi === 10) {
+    return [
+      R(0, 0, 2, 2),
+      R(2, 0, 1, 2),
+      R(3, 0, 1, 2),
+      R(0, 2, 2, 1),
+      R(2, 2, 1, 1),
+      R(3, 2, 1, 1),
+      R(0, 3, 1, 1),
+      R(1, 3, 1, 1),
+      R(2, 3, 1, 1),
+      R(3, 3, 1, 1)
+    ];
+  }
+  if (sayi === 11) {
+    const out = [R(0, 0, 2, 2), R(2, 0, 1, 2), R(3, 0, 1, 2)];
+    for (let x = 0;x < 4; x++)
+      out.push(R(x, 2, 1, 1));
+    for (let x = 0;x < 4; x++)
+      out.push(R(x, 3, 1, 1));
+    return out;
+  }
+  if (sayi === 12) {
+    const out = [];
+    for (let x = 0;x < 4; x++)
+      out.push(R(x, 0, 1, 2));
+    for (let x = 0;x < 4; x++)
+      out.push(R(x, 2, 1, 1));
+    for (let x = 0;x < 4; x++)
+      out.push(R(x, 3, 1, 1));
+    return out;
+  }
+  const hedef = sayi;
+  const sayaclar = [4, 0, 0, 0];
+  let kalan = hedef - 4;
+  for (let c = 1;c < 4 && kalan > 0; c++) {
+    const ver = Math.min(3, kalan);
+    sayaclar[c] = ver;
+    kalan -= ver;
+  }
+  for (let c = 1;c < 4 && kalan > 0; c++) {
+    while (kalan > 0 && (sayaclar[c] ?? 0) < 4) {
+      sayaclar[c] = (sayaclar[c] ?? 0) + 1;
+      kalan--;
+    }
+  }
+  const out = [];
+  for (let c = 0;c < 4; c++) {
+    const adet = sayaclar[c] ?? 0;
+    if (adet === 0)
+      continue;
+    if (adet === 4) {
+      for (let y = 0;y < 4; y++)
+        out.push(R(c, y, 1, 1));
+    } else if (adet === 3) {
+      out.push(R(c, 0, 1, 2), R(c, 2, 1, 1), R(c, 3, 1, 1));
+    } else if (adet === 2) {
+      out.push(R(c, 0, 1, 2), R(c, 2, 1, 2));
+    } else {
+      out.push(R(c, 0, 1, 4));
+    }
+  }
+  return out;
+}
+function yerlesimNormalle(slots) {
+  if (slots.length && slots.length <= 16 && slots.every((s) => slotGecerli(s))) {
+    const gecerli = slots;
+    let cakisma = false;
+    for (let i = 0;i < gecerli.length && !cakisma; i++) {
+      for (let j = i + 1;j < gecerli.length; j++) {
+        if (slotCakisma(gecerli[i], gecerli[j])) {
+          cakisma = true;
+          break;
+        }
+      }
+    }
+    if (!cakisma)
+      return gecerli.map((s) => ({ ...s }));
+  }
+  return varsayilanYerlesim(slots.length);
+}
+function enBuyukBosSlot(dolu) {
+  let enIyi = null;
+  for (let y = 0;y < SLOT_ROWS; y++) {
+    for (let x = 0;x < SLOT_COLS; x++) {
+      for (let h = 1;y + h <= SLOT_ROWS; h++) {
+        for (let w = 1;x + w <= SLOT_COLS; w++) {
+          let bos = true;
+          for (let yy = y;yy < y + h && bos; yy++) {
+            for (let xx = x;xx < x + w; xx++) {
+              if (dolu.has(`${xx},${yy}`)) {
+                bos = false;
+                break;
+              }
+            }
+          }
+          if (!bos)
+            continue;
+          if (!enIyi || w * h > enIyi.w * enIyi.h || w * h === enIyi.w * enIyi.h && w > enIyi.w) {
+            enIyi = { x, y, w, h };
+          }
+        }
+      }
+    }
+  }
+  return enIyi;
+}
 
 // apps/web/src/tabs/GrupTab.tsx
 var jsx_runtime42 = __toESM(require_jsx_runtime(), 1);
@@ -73749,18 +73923,26 @@ function BrowserGrupPane(props) {
 }
 function GrupTab(props) {
   const { t } = props;
-  const [paneler, setPaneler] = import_react58.useState(() => (props.ilkPaneler ?? []).filter((p) => grupPaneGecerliMi(p.tur)).map((p) => {
-    const pane = { id: p.id, tur: p.tur };
-    if (p.threadId)
-      pane.threadId = p.threadId;
-    return pane;
-  }));
+  const [paneler, setPaneler] = import_react58.useState(() => {
+    const ham = (props.ilkPaneler ?? []).filter((p) => grupPaneGecerliMi(p.tur)).map((p) => {
+      const pane = { id: p.id, tur: p.tur };
+      if (p.threadId)
+        pane.threadId = p.threadId;
+      if (slotGecerli(p.slot))
+        pane.slot = { ...p.slot };
+      return pane;
+    });
+    const slots = yerlesimNormalle(ham.map((p) => p.slot));
+    return ham.map((p, i) => ({ ...p, slot: slots[i] }));
+  });
   const [odak, setOdak] = import_react58.useState(() => paneler[0]?.id ?? "");
   const [menuAcik, setMenuAcik] = import_react58.useState(false);
   const [paneMenu, setPaneMenu] = import_react58.useState(null);
   const [editorIstek, setEditorIstek] = import_react58.useState(null);
   const [surukId, setSurukId] = import_react58.useState(null);
   const [browserIstek, setBrowserIstek] = import_react58.useState(null);
+  const [boyutOnizleme, setBoyutOnizleme] = import_react58.useState(null);
+  const izgaraRef = import_react58.useRef(null);
   const [ustHedef, setUstHedef] = import_react58.useState(null);
   const menuRef = import_react58.useRef(null);
   import_react58.useEffect(() => {
@@ -73771,6 +73953,8 @@ function GrupTab(props) {
       const pane = { id: p.id, tur: p.tur };
       if (p.threadId)
         pane.threadId = p.threadId;
+      if (p.slot)
+        pane.slot = { ...p.slot };
       return pane;
     }));
   }, [paneler]);
@@ -73849,13 +74033,83 @@ function GrupTab(props) {
       window.removeEventListener("sakai:grup-browser-git", tarayiciDinle);
     };
   }, [props.aktif, paneler, odak]);
+  function paneEkle(liste, yeni) {
+    const slots = liste.map((p) => p.slot);
+    const gecerli = slots.every((s) => slotGecerli(s));
+    const cakisiyor = gecerli && liste.some((a, i) => liste.slice(i + 1).some((b) => slotCakisma(a.slot, b.slot)));
+    if (!gecerli || cakisiyor) {
+      const def = varsayilanYerlesim(liste.length + 1);
+      return [...liste, yeni].map((p, i) => ({ ...p, slot: def[i] }));
+    }
+    const dolu = new Set;
+    for (const p of liste)
+      for (const c of slotHucreleri(p.slot))
+        dolu.add(c);
+    const bos = enBuyukBosSlot(dolu);
+    if (bos)
+      return [...liste, { ...yeni, slot: bos }];
+    const def = varsayilanYerlesim(liste.length + 1);
+    return [...liste, yeni].map((p, i) => ({ ...p, slot: def[i] }));
+  }
+  function adaySlotGecerli(rect, paneId) {
+    if (!slotGecerli(rect))
+      return false;
+    return !paneler.some((p) => p.id !== paneId && p.slot && slotCakisma(rect, p.slot));
+  }
+  function yenidenBoyutBasla(e, paneId, kenar) {
+    e.preventDefault();
+    e.stopPropagation();
+    const pane = paneler.find((p) => p.id === paneId);
+    const bas = pane?.slot;
+    const izgara = izgaraRef.current;
+    if (!bas || !izgara)
+      return;
+    const gr = izgara.getBoundingClientRect();
+    const basX = e.clientX;
+    const basY = e.clientY;
+    let son = bas;
+    const hareket = (ev) => {
+      const dc = Math.round((ev.clientX - basX) / (gr.width / SLOT_COLS));
+      const dr = Math.round((ev.clientY - basY) / (gr.height / SLOT_ROWS));
+      const aday = { ...bas };
+      if (kenar.includes("w")) {
+        const yeniX = Math.max(0, Math.min(bas.x + bas.w - 1, bas.x + dc));
+        aday.x = yeniX;
+        aday.w = bas.x + bas.w - yeniX;
+      } else if (kenar.includes("e")) {
+        aday.w = Math.max(1, Math.min(SLOT_COLS - bas.x, bas.w + dc));
+      }
+      if (kenar.includes("n")) {
+        const yeniY = Math.max(0, Math.min(bas.y + bas.h - 1, bas.y + dr));
+        aday.y = yeniY;
+        aday.h = bas.y + bas.h - yeniY;
+      } else if (kenar.includes("s")) {
+        aday.h = Math.max(1, Math.min(SLOT_ROWS - bas.y, bas.h + dr));
+      }
+      if (!adaySlotGecerli(aday, paneId))
+        return;
+      son = aday;
+      setBoyutOnizleme({ paneId, rect: aday });
+    };
+    const bitir = () => {
+      window.removeEventListener("pointermove", hareket);
+      window.removeEventListener("pointerup", bitir);
+      setBoyutOnizleme(null);
+      if (son.x !== bas.x || son.y !== bas.y || son.w !== bas.w || son.h !== bas.h) {
+        setPaneler((l) => l.map((p) => p.id === paneId ? { ...p, slot: son } : p));
+      }
+    };
+    setBoyutOnizleme({ paneId, rect: bas });
+    window.addEventListener("pointermove", hareket);
+    window.addEventListener("pointerup", bitir);
+  }
   function paneAc(tur) {
     if (paneler.length >= MAKS_PANE) {
       setMenuAcik(false);
       return;
     }
     const yeni = { id: yeniGrupPaneId(), tur };
-    setPaneler((l) => [...l, yeni]);
+    setPaneler((l) => paneEkle(l, yeni));
     setOdak(yeni.id);
     setMenuAcik(false);
   }
@@ -73874,8 +74128,9 @@ function GrupTab(props) {
     if (!hedef) {
       if (paneler.length >= MAKS_PANE)
         return;
-      hedef = { id: yeniGrupPaneId(), tur: "editor" };
-      setPaneler((l) => [...l, hedef]);
+      const yeniHedef = { id: yeniGrupPaneId(), tur: "editor" };
+      hedef = yeniHedef;
+      setPaneler((l) => paneEkle(l, yeniHedef));
     }
     setOdak(hedef.id);
     setEditorIstek({ path, n: Date.now() });
@@ -73884,16 +74139,13 @@ function GrupTab(props) {
     if (kaynakId === hedefId)
       return;
     setPaneler((l) => {
-      const from = l.findIndex((p) => p.id === kaynakId);
-      const to = l.findIndex((p) => p.id === hedefId);
-      if (from < 0 || to < 0)
+      const a = l.find((p) => p.id === kaynakId);
+      const b = l.find((p) => p.id === hedefId);
+      if (!a || !b)
         return l;
-      const kopya = [...l];
-      const [oge] = kopya.splice(from, 1);
-      if (!oge)
-        return l;
-      kopya.splice(to, 0, oge);
-      return kopya;
+      const aSlot = a.slot;
+      const bSlot = b.slot;
+      return l.map((p) => p.id === kaynakId ? { ...p, slot: bSlot ?? p.slot } : p.id === hedefId ? { ...p, slot: aSlot ?? p.slot } : p);
     });
   }
   const say = paneler.length;
@@ -74002,6 +74254,23 @@ function GrupTab(props) {
       })
     ]
   });
+  const etkinSlotlar = new Map;
+  for (const p of paneler) {
+    if (!p.slot)
+      continue;
+    etkinSlotlar.set(p.id, boyutOnizleme?.paneId === p.id ? boyutOnizleme.rect : p.slot);
+  }
+  const doluHucreler = new Set;
+  for (const slot of etkinSlotlar.values())
+    for (const c of slotHucreleri(slot))
+      doluHucreler.add(c);
+  const bosSlotlar = [];
+  for (let y = 0;y < SLOT_ROWS; y++) {
+    for (let x = 0;x < SLOT_COLS; x++) {
+      if (!doluHucreler.has(`${x},${y}`))
+        bosSlotlar.push({ x, y, w: 1, h: 1 });
+    }
+  }
   return /* @__PURE__ */ jsx_runtime42.jsxs("div", {
     className: "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg",
     children: [
@@ -74053,136 +74322,183 @@ function GrupTab(props) {
             }, tur))
           })
         ]
-      }) : /* @__PURE__ */ jsx_runtime42.jsx("div", {
+      }) : /* @__PURE__ */ jsx_runtime42.jsxs("div", {
+        ref: izgaraRef,
         className: "grid min-h-0 min-w-0 flex-1 gap-1.5 bg-bg p-1.5",
-        style: paneGridStil(say),
-        children: paneler.map((pane, idx) => {
-          const odakta = pane.id === odak;
-          const tutac = paneTutac(pane, odakta);
-          const kapatDugmesi = paneKapatDugmesi(pane);
-          return /* @__PURE__ */ jsx_runtime42.jsx("div", {
-            onPointerDownCapture: () => setOdak(pane.id),
-            onDragOver: (e) => {
-              if (e.dataTransfer.types.includes("text/sakai-term-tab") && pane.tur === "terminal") {
+        style: {
+          gridTemplateColumns: `repeat(${SLOT_COLS}, minmax(0, 1fr))`,
+          gridTemplateRows: `repeat(${SLOT_ROWS}, minmax(0, 1fr))`
+        },
+        children: [
+          bosSlotlar.map((s) => /* @__PURE__ */ jsx_runtime42.jsx("div", {
+            style: { gridColumn: `${s.x + 1} / span 1`, gridRow: `${s.y + 1} / span 1` },
+            className: "rounded-lg border border-dashed border-border/40"
+          }, `bos-${s.x}-${s.y}`)),
+          paneler.map((pane, idx) => {
+            const odakta = pane.id === odak;
+            const tutac = paneTutac(pane, odakta);
+            const kapatDugmesi = paneKapatDugmesi(pane);
+            const slot = etkinSlotlar.get(pane.id) ?? { x: 0, y: 0, w: 1, h: 1 };
+            return /* @__PURE__ */ jsx_runtime42.jsxs("div", {
+              "data-pane-id": pane.id,
+              style: { gridColumn: `${slot.x + 1} / span ${slot.w}`, gridRow: `${slot.y + 1} / span ${slot.h}` },
+              onPointerDownCapture: () => setOdak(pane.id),
+              onDragOver: (e) => {
+                if (e.dataTransfer.types.includes("text/sakai-term-tab") && pane.tur === "terminal") {
+                  e.preventDefault();
+                  return;
+                }
+                if (surukId)
+                  e.preventDefault();
+              },
+              onDrop: (e) => {
+                const termVeri = e.dataTransfer.getData("text/sakai-term-tab");
+                if (termVeri && pane.tur === "terminal") {
+                  e.preventDefault();
+                  try {
+                    const d = JSON.parse(termVeri);
+                    if (d.paneKey && d.id) {
+                      terminalTasi(d.paneKey, pane.id, d.id);
+                      setOdak(pane.id);
+                    }
+                  } catch {}
+                  return;
+                }
                 e.preventDefault();
-                return;
-              }
-              if (surukId)
-                e.preventDefault();
-            },
-            onDrop: (e) => {
-              const termVeri = e.dataTransfer.getData("text/sakai-term-tab");
-              if (termVeri && pane.tur === "terminal") {
-                e.preventDefault();
-                try {
-                  const d = JSON.parse(termVeri);
-                  if (d.paneKey && d.id) {
-                    terminalTasi(d.paneKey, pane.id, d.id);
-                    setOdak(pane.id);
-                  }
-                } catch {}
-                return;
-              }
-              e.preventDefault();
-              const kaynak = e.dataTransfer.getData("text/sakai-grup-pane") || surukId;
-              if (kaynak)
-                tasi(kaynak, pane.id);
-              setSurukId(null);
-            },
-            className: `relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-bg ${odakta ? "border-border-strong" : "border-border"} ${paneOzelSinif(idx, say)} ${say > 1 ? "" : "border-transparent"}`,
-            children: /* @__PURE__ */ jsx_runtime42.jsxs("div", {
-              className: "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
+                const kaynak = e.dataTransfer.getData("text/sakai-grup-pane") || surukId;
+                if (kaynak)
+                  tasi(kaynak, pane.id);
+                setSurukId(null);
+              },
+              className: `group/pane relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-bg ${odakta ? "border-border-strong" : "border-border"} ${say > 1 ? "" : "border-transparent"}`,
               children: [
-                pane.tur === "files" && /* @__PURE__ */ jsx_runtime42.jsx(FilesTab, {
-                  gateway: props.gateway,
-                  t,
-                  onOpenFile: dosyaAc,
-                  onKok: (k) => props.onKok?.(k),
-                  yerelArac: true,
-                  baslik: tutac,
-                  kapat: kapatDugmesi
+                /* @__PURE__ */ jsx_runtime42.jsxs("div", {
+                  className: "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
+                  children: [
+                    pane.tur === "files" && /* @__PURE__ */ jsx_runtime42.jsx(FilesTab, {
+                      gateway: props.gateway,
+                      t,
+                      onOpenFile: dosyaAc,
+                      onKok: (k) => props.onKok?.(k),
+                      yerelArac: true,
+                      baslik: tutac,
+                      kapat: kapatDugmesi
+                    }),
+                    pane.tur === "editor" && /* @__PURE__ */ jsx_runtime42.jsx(EditorPane, {
+                      t,
+                      aktif: props.aktif && odakta,
+                      istek: editorIstek,
+                      baslik: tutac,
+                      kapat: kapatDugmesi
+                    }),
+                    pane.tur === "terminal" && /* @__PURE__ */ jsx_runtime42.jsx(TerminalTab, {
+                      t,
+                      shell: props.shell,
+                      shells: props.shells,
+                      onShell: props.onShell,
+                      aktif: props.aktif && odakta,
+                      gomulu: true,
+                      baslik: tutac,
+                      kapat: kapatDugmesi,
+                      paneKey: pane.id
+                    }),
+                    pane.tur === "chat" && /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
+                      baslik: tutac,
+                      kapat: kapatDugmesi,
+                      icerik: /* @__PURE__ */ jsx_runtime42.jsx(ChatGrupPane, {
+                        t,
+                        gateway: props.gateway,
+                        ayar: props.ayar,
+                        modeller: props.modeller,
+                        onModel: props.onModel,
+                        onEvent: props.olay,
+                        onInfo: props.bilgiAyarla,
+                        onPick: props.secilenModelAyarla,
+                        onWhy: (mesajlar, index) => {
+                          props.whyAyarla({ mesajlar, index });
+                          props.openLogs();
+                        },
+                        onOpenLog: props.openLogs,
+                        onThreads: props.threadlerYukle,
+                        ilkThreadId: pane.threadId,
+                        onThreadId: (id) => setPaneler((l) => l.map((p) => p.id === pane.id ? { ...p, threadId: id } : p))
+                      })
+                    }),
+                    pane.tur === "browser" && /* @__PURE__ */ jsx_runtime42.jsx(BrowserGrupPane, {
+                      paneId: pane.id,
+                      t,
+                      aktif: props.aktif,
+                      onOdak: () => setOdak(pane.id),
+                      baslik: tutac,
+                      kapat: kapatDugmesi,
+                      istek: browserIstek?.paneId === pane.id ? browserIstek : undefined
+                    }),
+                    pane.tur === "studio" && /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
+                      baslik: tutac,
+                      kapat: kapatDugmesi,
+                      arac: /* @__PURE__ */ jsx_runtime42.jsx("div", {
+                        id: `gp-studio-${pane.id}`,
+                        className: "flex min-w-0 flex-1 items-center overflow-x-auto"
+                      }),
+                      icerik: /* @__PURE__ */ jsx_runtime42.jsx(StudioView, {
+                        gateway: props.gateway,
+                        t,
+                        aktif: props.aktif,
+                        gomulu: true,
+                        ustHedefId: `gp-studio-${pane.id}`
+                      })
+                    }),
+                    pane.tur === "docs" && /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
+                      baslik: tutac,
+                      kapat: kapatDugmesi,
+                      icerik: /* @__PURE__ */ jsx_runtime42.jsx(DocsTab, {
+                        dil: props.dil,
+                        aktif: props.aktif
+                      })
+                    }),
+                    DIGER_PANE_TURLERI.includes(pane.tur) && /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
+                      baslik: tutac,
+                      kapat: kapatDugmesi,
+                      icerik: props.digerPane?.(pane.tur)
+                    })
+                  ]
                 }),
-                pane.tur === "editor" && /* @__PURE__ */ jsx_runtime42.jsx(EditorPane, {
-                  t,
-                  aktif: props.aktif && odakta,
-                  istek: editorIstek,
-                  baslik: tutac,
-                  kapat: kapatDugmesi
-                }),
-                pane.tur === "terminal" && /* @__PURE__ */ jsx_runtime42.jsx(TerminalTab, {
-                  t,
-                  shell: props.shell,
-                  shells: props.shells,
-                  onShell: props.onShell,
-                  aktif: props.aktif && odakta,
-                  gomulu: true,
-                  baslik: tutac,
-                  kapat: kapatDugmesi,
-                  paneKey: pane.id
-                }),
-                pane.tur === "chat" && /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
-                  baslik: tutac,
-                  kapat: kapatDugmesi,
-                  icerik: /* @__PURE__ */ jsx_runtime42.jsx(ChatGrupPane, {
-                    t,
-                    gateway: props.gateway,
-                    ayar: props.ayar,
-                    modeller: props.modeller,
-                    onModel: props.onModel,
-                    onEvent: props.olay,
-                    onInfo: props.bilgiAyarla,
-                    onPick: props.secilenModelAyarla,
-                    onWhy: (mesajlar, index) => {
-                      props.whyAyarla({ mesajlar, index });
-                      props.openLogs();
-                    },
-                    onOpenLog: props.openLogs,
-                    onThreads: props.threadlerYukle,
-                    ilkThreadId: pane.threadId,
-                    onThreadId: (id) => setPaneler((l) => l.map((p) => p.id === pane.id ? { ...p, threadId: id } : p))
-                  })
-                }),
-                pane.tur === "browser" && /* @__PURE__ */ jsx_runtime42.jsx(BrowserGrupPane, {
-                  paneId: pane.id,
-                  t,
-                  aktif: props.aktif,
-                  onOdak: () => setOdak(pane.id),
-                  baslik: tutac,
-                  kapat: kapatDugmesi,
-                  istek: browserIstek?.paneId === pane.id ? browserIstek : undefined
-                }),
-                pane.tur === "studio" && /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
-                  baslik: tutac,
-                  kapat: kapatDugmesi,
-                  arac: /* @__PURE__ */ jsx_runtime42.jsx("div", {
-                    id: `gp-studio-${pane.id}`,
-                    className: "flex min-w-0 flex-1 items-center overflow-x-auto"
-                  }),
-                  icerik: /* @__PURE__ */ jsx_runtime42.jsx(StudioView, {
-                    gateway: props.gateway,
-                    t,
-                    aktif: props.aktif,
-                    gomulu: true,
-                    ustHedefId: `gp-studio-${pane.id}`
-                  })
-                }),
-                pane.tur === "docs" && /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
-                  baslik: tutac,
-                  kapat: kapatDugmesi,
-                  icerik: /* @__PURE__ */ jsx_runtime42.jsx(DocsTab, {
-                    dil: props.dil,
-                    aktif: props.aktif
-                  })
-                }),
-                DIGER_PANE_TURLERI.includes(pane.tur) && /* @__PURE__ */ jsx_runtime42.jsx(PaneKabuk, {
-                  baslik: tutac,
-                  kapat: kapatDugmesi,
-                  icerik: props.digerPane?.(pane.tur)
+                say > 1 && /* @__PURE__ */ jsx_runtime42.jsxs(jsx_runtime42.Fragment, {
+                  children: [
+                    /* @__PURE__ */ jsx_runtime42.jsx("div", {
+                      title: "Boyutlandır",
+                      onPointerDown: (e) => yenidenBoyutBasla(e, pane.id, "e"),
+                      className: "absolute bottom-0 right-0 top-0 z-30 w-1.5 cursor-ew-resize hover:bg-accent/40"
+                    }),
+                    /* @__PURE__ */ jsx_runtime42.jsx("div", {
+                      title: "Boyutlandır",
+                      onPointerDown: (e) => yenidenBoyutBasla(e, pane.id, "w"),
+                      className: "absolute bottom-0 left-0 top-0 z-30 w-1.5 cursor-ew-resize hover:bg-accent/40"
+                    }),
+                    /* @__PURE__ */ jsx_runtime42.jsx("div", {
+                      title: "Boyutlandır",
+                      onPointerDown: (e) => yenidenBoyutBasla(e, pane.id, "s"),
+                      className: "absolute bottom-0 left-0 right-0 z-30 h-1.5 cursor-ns-resize hover:bg-accent/40"
+                    }),
+                    /* @__PURE__ */ jsx_runtime42.jsx("div", {
+                      title: "Boyutlandır",
+                      onPointerDown: (e) => yenidenBoyutBasla(e, pane.id, "n"),
+                      className: "absolute left-0 right-0 top-0 z-30 h-1.5 cursor-ns-resize hover:bg-accent/40"
+                    }),
+                    /* @__PURE__ */ jsx_runtime42.jsx("div", {
+                      title: "Boyutlandır",
+                      onPointerDown: (e) => yenidenBoyutBasla(e, pane.id, "se"),
+                      className: "absolute bottom-0 right-0 z-40 size-3.5 cursor-nwse-resize",
+                      children: /* @__PURE__ */ jsx_runtime42.jsx("span", {
+                        className: "pointer-events-none absolute bottom-1 right-1 size-1.5 rounded-sm border-b border-r border-faint"
+                      })
+                    })
+                  ]
                 })
               ]
-            })
-          }, pane.id);
-        })
+            }, pane.id);
+          })
+        ]
       }),
       paneMenu && (() => {
         const hedef = paneler.find((p) => p.id === paneMenu.id);

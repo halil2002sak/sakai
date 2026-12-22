@@ -25,7 +25,7 @@ export type Sekme = {
   path?: string;
   url?: string;
   ad?: string;
-  panes?: { id: string; tur: string; threadId?: string }[];
+  panes?: { id: string; tur: string; threadId?: string; slot?: { x: number; y: number; w: number; h: number } }[];
 };
 
 export const TEKIL_TURLER: SekmeTuru[] = [
@@ -140,8 +140,24 @@ export function okuSekmeler(): { sekmeler: Sekme[]; aktifId: string } {
           .filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === "object")
           .filter((x) => typeof x.id === "string" && typeof x.tur === "string")
           .map((x) => {
-            const pane: { id: string; tur: string; threadId?: string } = { id: x.id as string, tur: x.tur as string };
+            const pane: {
+              id: string;
+              tur: string;
+              threadId?: string;
+              slot?: { x: number; y: number; w: number; h: number };
+            } = { id: x.id as string, tur: x.tur as string };
             if (typeof x.threadId === "string" && x.threadId) pane.threadId = x.threadId;
+            const sl = x.slot as Record<string, unknown> | undefined;
+            if (
+              sl &&
+              typeof sl === "object" &&
+              typeof sl.x === "number" &&
+              typeof sl.y === "number" &&
+              typeof sl.w === "number" &&
+              typeof sl.h === "number"
+            ) {
+              pane.slot = { x: sl.x, y: sl.y, w: sl.w, h: sl.h };
+            }
             return pane;
           });
       }

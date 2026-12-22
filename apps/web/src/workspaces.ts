@@ -53,8 +53,24 @@ function sekmeTemizle(v: unknown): Sekme[] {
         .filter((y): y is Record<string, unknown> => Boolean(y) && typeof y === "object")
         .filter((y) => typeof y.id === "string" && typeof y.tur === "string")
         .map((y) => {
-          const pane: { id: string; tur: string; threadId?: string } = { id: y.id as string, tur: y.tur as string };
+          const pane: {
+            id: string;
+            tur: string;
+            threadId?: string;
+            slot?: { x: number; y: number; w: number; h: number };
+          } = { id: y.id as string, tur: y.tur as string };
           if (typeof y.threadId === "string" && y.threadId) pane.threadId = y.threadId;
+          const sl = y.slot as Record<string, unknown> | undefined;
+          if (
+            sl &&
+            typeof sl === "object" &&
+            typeof sl.x === "number" &&
+            typeof sl.y === "number" &&
+            typeof sl.w === "number" &&
+            typeof sl.h === "number"
+          ) {
+            pane.slot = { x: sl.x, y: sl.y, w: sl.w, h: sl.h };
+          }
           return pane;
         });
     }
