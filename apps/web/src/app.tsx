@@ -2420,7 +2420,24 @@ export function App() {
         sekmeBaslik={sekmeBaslik}
         ustBar={ustBar}
         ustBarGizle={aktifSekme.tur === "group"}
-        ray={<AppRail ust={rayUst} alt={rayAlt} etiket={t("rail.apps")} />}
+        ray={
+          <AppRail
+            ust={rayUst}
+            alt={rayAlt}
+            etiket={t("rail.apps")}
+            baslik={
+              <button
+                type="button"
+                onClick={() => setPaletAcik(true)}
+                title={t("shell.commands")}
+                aria-label={t("shell.commands")}
+                className="grid size-9 place-items-center rounded-xl border border-transparent text-text transition-colors hover:border-border hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <LogoMark size={26} />
+              </button>
+            }
+          />
+        }
         icerik={icerik}
         durum={durumKontrol ? <div id="sakai-durum-cubugu" className="flex min-w-0 flex-1 items-center" /> : undefined}
         durumKontrol={durumKontrol}

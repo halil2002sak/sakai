@@ -58399,15 +58399,6 @@ function TabWorkbench(props) {
           /* @__PURE__ */ jsx_runtime25.jsxs("header", {
             className: "relative flex h-10 shrink-0 items-center gap-2 bg-bg pl-2 pr-1 [-webkit-app-region:drag]",
             children: [
-              /* @__PURE__ */ jsx_runtime25.jsx("button", {
-                type: "button",
-                onClick: props.onPalette,
-                title: t("shell.commands"),
-                className: "grid size-8 shrink-0 place-items-center rounded-lg text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [-webkit-app-region:no-drag]",
-                children: /* @__PURE__ */ jsx_runtime25.jsx(LogoMark, {
-                  size: 22
-                })
-              }),
               /* @__PURE__ */ jsx_runtime25.jsxs("div", {
                 className: "sekme-serit relative z-10 flex min-w-0 flex-1 items-end gap-0.5 self-stretch overflow-x-auto pt-2",
                 children: [
@@ -58580,6 +58571,17 @@ function AppRail(props) {
     "aria-label": props.etiket,
     className: "flex w-14 shrink-0 flex-col items-center gap-1 border-r border-border bg-bg py-2",
     children: [
+      props.baslik && /* @__PURE__ */ jsx_runtime26.jsxs(jsx_runtime26.Fragment, {
+        children: [
+          /* @__PURE__ */ jsx_runtime26.jsx("div", {
+            className: "flex w-full shrink-0 justify-center",
+            children: props.baslik
+          }),
+          /* @__PURE__ */ jsx_runtime26.jsx("span", {
+            className: "my-0.5 h-px w-6 shrink-0 bg-border"
+          })
+        ]
+      }),
       /* @__PURE__ */ jsx_runtime26.jsx("div", {
         className: "flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto overflow-x-hidden",
         children: props.ust.map((o) => /* @__PURE__ */ jsx_runtime26.jsx(RayDugme, {
@@ -76447,7 +76449,17 @@ function App() {
         ray: /* @__PURE__ */ jsx_runtime44.jsx(AppRail, {
           ust: rayUst,
           alt: rayAlt,
-          etiket: t("rail.apps")
+          etiket: t("rail.apps"),
+          baslik: /* @__PURE__ */ jsx_runtime44.jsx("button", {
+            type: "button",
+            onClick: () => setPaletAcik(true),
+            title: t("shell.commands"),
+            "aria-label": t("shell.commands"),
+            className: "grid size-9 place-items-center rounded-xl border border-transparent text-text transition-colors hover:border-border hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+            children: /* @__PURE__ */ jsx_runtime44.jsx(LogoMark, {
+              size: 26
+            })
+          })
         }),
         icerik,
         durum: durumKontrol ? /* @__PURE__ */ jsx_runtime44.jsx("div", {

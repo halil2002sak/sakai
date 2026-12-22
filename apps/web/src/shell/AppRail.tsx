@@ -33,12 +33,18 @@ function RayDugme({ oge }: { oge: RayOge }) {
   );
 }
 
-export function AppRail(props: { ust: RayOge[]; alt: RayOge[]; etiket: string }) {
+export function AppRail(props: { ust: RayOge[]; alt: RayOge[]; etiket: string; baslik?: ReactNode }) {
   return (
     <nav
       aria-label={props.etiket}
       className="flex w-14 shrink-0 flex-col items-center gap-1 border-r border-border bg-bg py-2"
     >
+      {props.baslik && (
+        <>
+          <div className="flex w-full shrink-0 justify-center">{props.baslik}</div>
+          <span className="my-0.5 h-px w-6 shrink-0 bg-border" />
+        </>
+      )}
       <div className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto overflow-x-hidden">
         {props.ust.map((o) => (
           <RayDugme key={o.id} oge={o} />
