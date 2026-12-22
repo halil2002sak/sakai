@@ -258,7 +258,7 @@ function RenkSecici(props: {
   );
 }
 
-export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { gateway: string; t: (k: string) => string; solAcik?: boolean; sagAcik?: boolean; aktif?: boolean; gomulu?: boolean }) {
+export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu, ustHedefId = "sakai-studio-ust" }: { gateway: string; t: (k: string) => string; solAcik?: boolean; sagAcik?: boolean; aktif?: boolean; gomulu?: boolean; ustHedefId?: string }) {
   const doc = useSyncExternalStore(studioDinle, studioAl, studioAl);
   const [arac, setArac] = useState<Arac>("select");
   const [seciliId, setSeciliId] = useState<string | null>(null);
@@ -351,7 +351,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
 
   useEffect(() => {
     const goster = aktif !== false;
-    setUstHedef(goster ? document.getElementById("sakai-studio-ust") : null);
+    setUstHedef(goster ? document.getElementById(ustHedefId) : null);
     if (gomulu) {
       setSolHedef(null);
       setSagHedef(null);
@@ -359,7 +359,7 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu }: { ga
       setSolHedef(goster && solAcik ? document.getElementById("sakai-sol-slot") : null);
       setSagHedef(goster && sagAcik ? document.getElementById("sakai-sag-slot") : null);
     }
-  }, [solAcik, sagAcik, aktif, gomulu]);
+  }, [solAcik, sagAcik, aktif, gomulu, ustHedefId]);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const basDocRef = useRef<StudioDoc | null>(null);
   const suruklemeRef = useRef<

@@ -30,6 +30,7 @@ export function buildCommands(c: KomutCtx): Komut[] {
     { id: "group-kod", label: `${t("tab.group")}: ${t("grup.tpl.kod")}`, hint: t("grup.tpl.kodDesc"), run: () => c.openGroup("kod") },
     { id: "group-arastirma", label: `${t("tab.group")}: ${t("grup.tpl.arastirma")}`, hint: t("grup.tpl.arastirmaDesc"), run: () => c.openGroup("arastirma") },
     { id: "group-sohbet", label: `${t("tab.group")}: ${t("grup.tpl.sohbet")}`, hint: t("grup.tpl.sohbetDesc"), run: () => c.openGroup("sohbet") },
+    { id: "group-bos", label: `${t("tab.group")}: ${t("grup.tpl.bos")}`, hint: t("grup.tpl.bosDesc"), run: () => c.openGroup("bos") },
     { id: "sessions", label: t("tab.sessions"), run: () => c.panelAc("sessions") },
     { id: "ide", label: t("tab.ide"), run: () => c.panelAc("ide") },
     { id: "studio", label: t("tab.studio"), run: () => c.panelAc("studio") },

@@ -92,6 +92,7 @@ const GRUP_SABLONLARI: { anahtar: string; panes: string[] }[] = [
   { anahtar: "kod", panes: ["files", "editor", "terminal"] },
   { anahtar: "arastirma", panes: ["chat", "browser"] },
   { anahtar: "sohbet", panes: ["chat", "files"] },
+  { anahtar: "bos", panes: [] },
 ];
 
 function MasaustuEkrani() {
@@ -1768,17 +1769,17 @@ export function App() {
                         ))}
                       </div>
                     </form>
-                    <section className="flex w-full max-w-[480px] flex-col gap-2">
+                    <section className="flex w-full max-w-[520px] flex-col gap-2">
                       <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
                         {t("grup.templates")}
                       </span>
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                      <div className="grid grid-cols-2 gap-2">
                         {GRUP_SABLONLARI.map((sablon) => (
                           <button
                             key={sablon.anahtar}
                             type="button"
                             onClick={() => openGroup(sablon.anahtar)}
-                            className="flex flex-col gap-0.5 rounded-xl border border-border bg-surface px-2.5 py-2 text-left transition-colors hover:border-border-strong hover:bg-surface-2"
+                            className="flex flex-col gap-0.5 rounded-xl border border-border bg-surface px-3 py-2 text-left transition-colors hover:border-border-strong hover:bg-surface-2"
                           >
                             <span className="text-[11.5px] font-medium text-text">{t(`grup.tpl.${sablon.anahtar}`)}</span>
                             <span className="text-[10.5px] leading-snug text-faint">
