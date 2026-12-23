@@ -8,10 +8,11 @@ use std::sync::Mutex;
 
 use capture::{resolve_ffmpeg, CaptureManager, CaptureState};
 use sakai_core::capture::{CaptureConfig, DeviceList};
+use sakai_core::vault::{self, VaultData, VaultEntry};
 use sakai_core::{files, paths::DataPaths, AppConfig, AppState};
 use sakai_gateway::{stream_chat, ChatMessage, ChatRequest, ChatStreamEvent, GatewayError, ModelInfo, Pool};
 use serde::Serialize;
-use tauri::Emitter;
+use tauri::{Emitter, Manager};
 use terminal::{ShellInfo, TerminalManager};
 
 struct Store {
@@ -23,6 +24,29 @@ struct Store {
 struct FileRoot(Mutex<PathBuf>);
 
 struct PoolsDir(PathBuf);
+
+struct VaultSession {
+    password: String,
+    data: VaultData,
+}
+
+struct VaultManager {
+    path: PathBuf,
+    session: Mutex<Option<VaultSession>>,
+}
+
+impl VaultManager {
+    fn new(path: PathBuf) -> Self {
+        Self { path, session: Mutex::new(None) }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct VaultStatus {
+    exists: bool,
+    unlocked: bool,
+}
 
 fn load_pool(dir: &Path) -> Result<Pool, GatewayError> {
     Pool::load(dir)
@@ -152,6 +176,89 @@ async fn files_rename(
 async fn files_delete(relative: String, file_root: tauri::State<'_, FileRoot>) -> Result<(), String> {
     let root = current_root(&file_root)?;
     files::delete(&root, &relative).await.map_err(|err| err.to_string())
+}
+
+// ----- vault -----
+
+#[tauri::command]
+fn vault_status(manager: tauri::State<'_, VaultManager>) -> VaultStatus {
+    let unlocked = manager.session.lock().map(|session| session.is_some()).unwrap_or(false);
+    VaultStatus { exists: vault::exists(&manager.path), unlocked }
+}
+
+#[tauri::command]
+async fn vault_setup(app: tauri::AppHandle, password: String) -> Result<Vec<VaultEntry>, String> {
+    if password.trim().len() < 4 {
+        return Err("master password must be at least 4 characters".into());
+    }
+    let manager = app.state::<VaultManager>();
+    if vault::exists(&manager.path) {
+        return Err("vault already exists".into());
+    }
+    let path = manager.path.clone();
+    let data = VaultData { version: 1, entries: Vec::new() };
+    let data_clone = data.clone();
+    let password_clone = password.clone();
+    tauri::async_runtime::spawn_blocking(move || vault::save(&path, &password_clone, &data_clone))
+        .await
+        .map_err(|err| err.to_string())?
+        .map_err(|err| err.to_string())?;
+    if let Ok(mut session) = app.state::<VaultManager>().session.lock() {
+        *session = Some(VaultSession { password, data });
+    }
+    Ok(Vec::new())
+}
+
+#[tauri::command]
+async fn vault_unlock(app: tauri::AppHandle, password: String) -> Result<Vec<VaultEntry>, String> {
+    let path = app.state::<VaultManager>().path.clone();
+    let password_clone = password.clone();
+    let data = tauri::async_runtime::spawn_blocking(move || vault::load(&path, &password_clone))
+        .await
+        .map_err(|err| err.to_string())?
+        .map_err(|err| err.to_string())?;
+    let entries = data.entries.clone();
+    if let Ok(mut session) = app.state::<VaultManager>().session.lock() {
+        *session = Some(VaultSession { password, data });
+    }
+    Ok(entries)
+}
+
+#[tauri::command]
+fn vault_lock(app: tauri::AppHandle) {
+    if let Ok(mut session) = app.state::<VaultManager>().session.lock() {
+        *session = None;
+    }
+}
+
+#[tauri::command]
+fn vault_entries(app: tauri::AppHandle) -> Result<Vec<VaultEntry>, String> {
+    let manager = app.state::<VaultManager>();
+    let session = manager.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+    let session = session.as_ref().ok_or_else(|| "vault is locked".to_string())?;
+    Ok(session.data.entries.clone())
+}
+
+#[tauri::command]
+async fn vault_save_entries(app: tauri::AppHandle, entries: Vec<VaultEntry>) -> Result<(), String> {
+    let (path, password, mut data) = {
+        let manager = app.state::<VaultManager>();
+        let session = manager.session.lock().map_err(|_| "vault lock poisoned".to_string())?;
+        let session = session.as_ref().ok_or_else(|| "vault is locked".to_string())?;
+        (manager.path.clone(), session.password.clone(), session.data.clone())
+    };
+    data.entries = entries;
+    let data_clone = data.clone();
+    tauri::async_runtime::spawn_blocking(move || vault::save(&path, &password, &data_clone))
+        .await
+        .map_err(|err| err.to_string())?
+        .map_err(|err| err.to_string())?;
+    if let Ok(mut session) = app.state::<VaultManager>().session.lock() {
+        if let Some(current) = session.as_mut() {
+            current.data = data;
+        }
+    }
+    Ok(())
 }
 
 // ----- capture -----
@@ -287,10 +394,12 @@ pub fn run() {
     }
 
     let recordings = store.paths.recordings_dir();
+    let vault_manager = VaultManager::new(store.paths.vault_file());
     let capture_manager = CaptureManager::new(recordings, resolve_ffmpeg());
 
     tauri::Builder::default()
         .manage(store)
+        .manage(vault_manager)
         .manage(FileRoot(Mutex::new(default_root)))
         .manage(PoolsDir(pools_dir))
         .manage(capture_manager)
@@ -320,7 +429,13 @@ pub fn run() {
             capture_state,
             capture_devices,
             capture_start,
-            capture_stop
+            capture_stop,
+            vault_status,
+            vault_setup,
+            vault_unlock,
+            vault_lock,
+            vault_entries,
+            vault_save_entries
         ])
         .run(tauri::generate_context!())
         .expect("failed to run Sakai");

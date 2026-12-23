@@ -5,6 +5,7 @@ pub mod config;
 pub mod files;
 pub mod paths;
 pub mod state;
+pub mod vault;
 
 pub use config::AppConfig;
 pub use paths::DataPaths;

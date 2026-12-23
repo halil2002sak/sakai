@@ -21,8 +21,29 @@ export type CaptureState = {
   dir: string;
 };
 export type DeviceList = { cameras: string[]; mics: string[] };
+export type VaultEntry = { id: string; title: string; username: string; password: string; url: string; notes: string };
+export type VaultStatus = { exists: boolean; unlocked: boolean };
 
 const chatDemoListeners = new Set<(event: ChatStreamEvent) => void>();
+
+const demoVaultKey = "sakai_v2_demo_vault";
+let demoVaultUnlocked = false;
+
+function readDemoVault(): VaultEntry[] {
+  try {
+    return JSON.parse(localStorage.getItem(demoVaultKey) ?? "[]") as VaultEntry[];
+  } catch {
+    return [];
+  }
+}
+
+function writeDemoVault(entries: VaultEntry[]): void {
+  try {
+    localStorage.setItem(demoVaultKey, JSON.stringify(entries));
+  } catch {
+    /* ignore */
+  }
+}
 
 function emitChatDemo(event: ChatStreamEvent): void {
   for (const listener of chatDemoListeners) listener(event);
@@ -254,6 +275,43 @@ export const bridge = {
         return () => chatDemoListeners.delete(handler);
       }
       return listen<ChatStreamEvent>("chat:event", (event) => handler(event.payload));
+    },
+  },
+
+  vault: {
+    async status(): Promise<VaultStatus> {
+      if (isTauriRuntime) return call<VaultStatus>("vault_status");
+      const exists = localStorage.getItem(demoVaultKey) !== null;
+      return { exists, unlocked: demoVaultUnlocked };
+    },
+    async setup(password: string): Promise<VaultEntry[]> {
+      if (isTauriRuntime) return call<VaultEntry[]>("vault_setup", { password });
+      demoVaultUnlocked = true;
+      writeDemoVault([]);
+      return [];
+    },
+    async unlock(password: string): Promise<VaultEntry[]> {
+      if (isTauriRuntime) return call<VaultEntry[]>("vault_unlock", { password });
+      demoVaultUnlocked = true;
+      return readDemoVault();
+    },
+    async lock(): Promise<void> {
+      if (isTauriRuntime) {
+        await call<void>("vault_lock");
+        return;
+      }
+      demoVaultUnlocked = false;
+    },
+    async entries(): Promise<VaultEntry[]> {
+      if (isTauriRuntime) return call<VaultEntry[]>("vault_entries");
+      return readDemoVault();
+    },
+    async saveEntries(entries: VaultEntry[]): Promise<void> {
+      if (isTauriRuntime) {
+        await call<void>("vault_save_entries", { entries });
+        return;
+      }
+      writeDemoVault(entries);
     },
   },
 
