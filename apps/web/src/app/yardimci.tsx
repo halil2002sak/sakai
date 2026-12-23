@@ -123,3 +123,11 @@ export function captureSureYaz(saniye: number): string {
   const iki = (n: number) => String(n).padStart(2, "0");
   return sa > 0 ? `${sa}:${iki(dk)}:${iki(sn)}` : `${iki(dk)}:${iki(sn)}`;
 }
+
+export function hostOf(u: string): string {
+  try {
+    return new URL(u).host.replace(/^www\./, "");
+  } catch {
+    return u;
+  }
+}

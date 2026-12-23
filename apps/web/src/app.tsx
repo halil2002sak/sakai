@@ -113,6 +113,10 @@ import { BosUst } from "./app/BosUst";
 import { DurumCubugu } from "./app/DurumCubugu";
 import { AyarlarGorunumu } from "./app/AyarlarGorunumu";
 import { useEskiTarayici } from "./app/useEskiTarayici";
+import { UstBar } from "./app/UstBar";
+import { DigerPane } from "./app/DigerPane";
+import { sekmeBaslikHesapla, sekmeIkonu } from "./app/sekme-gorunum";
+import { hostOf } from "./app/yardimci";
 
 function App() {
   const A = useAyarlar();
@@ -1289,322 +1293,58 @@ function App() {
     sekmeGuncelle(aktifSekme.id, { url, ad: "" });
   }
 
-  const hostOf = (u: string) => {
-    try {
-      return new URL(u).host.replace(/^www\./, "");
-    } catch {
-      return u;
-    }
+  const sekmeGorunumCtx = {
+    t,
+    threads,
+    editorDosyalar,
+    aktifEditorPath,
+    onizlemeDosyalar,
+    aktifOnizlemePath,
+    tarayiciSekmeler,
+    aktifTarayiciId,
   };
-
   function sekmeBaslik(s: Sekme): string {
-    if (s.tur === "chat") return threads.find((x) => x.id === s.threadId)?.title || t("tab.chat");
-    if (s.tur === "sessions") return t("tab.sessions");
-    if (s.tur === "group") {
-      const ps = s.panes ?? [];
-      if (!ps.length) return t("tab.blank");
-      if (ps.length === 1 && grupPaneGecerliMi(ps[0]!.tur) && ps[0]!.tur !== "empty") {
-        return paneEtiket(ps[0]!.tur, t);
-      }
-      return t("tab.group");
-    }
-    if (s.tur === "files") return t("tab.files");
-    if (s.tur === "editor") {
-      const f = editorDosyalar.find((x) => x.path === aktifEditorPath);
-      return f?.ad || t("tab.editor");
-    }
-    if (s.tur === "preview") {
-      const f = onizlemeDosyalar.find((x) => x.path === aktifOnizlemePath);
-      return f?.ad || t("tab.preview");
-    }
-    if (s.tur === "terminal") return t("tab.terminal");
-    if (s.tur === "studio") return t("tab.studio");
-    if (s.tur === "browser") {
-      const tb = tarayiciSekmeler.find((x) => x.id === aktifTarayiciId);
-      const p = tb?.panes.find((x) => x.id === tb.aktifPaneId) ?? tb?.panes[0];
-      return p?.ad || (p?.url ? hostOf(p.url) : "") || t("tab.browser");
-    }
-    if (s.tur === "models") return t("tab.models");
-    if (s.tur === "api") return t("tab.api");
-    if (s.tur === "profile") return t("tab.profile");
-    if (s.tur === "docs") return t("tab.docs");
-    if (s.tur === "logs") return t("tab.logs");
-    return t("tab.settings");
+    return sekmeBaslikHesapla(s, sekmeGorunumCtx);
   }
-
   function sekmeIkon(s: Sekme): ReactNode {
-    if (s.tur === "chat") return <MessageSquareIcon size="xs" />;
-    if (s.tur === "sessions") return <MessageSquareIcon size="xs" />;
-    if (s.tur === "group") {
-      const ps = s.panes ?? [];
-      if (ps.length === 1 && grupPaneGecerliMi(ps[0]!.tur) && ps[0]!.tur !== "empty") return paneIkon(ps[0]!.tur);
-      return <Grid2x2Icon size="xs" />;
-    }
-    if (s.tur === "files") return <FolderIcon size="xs" />;
-    if (s.tur === "editor") return <FileIcon size="xs" />;
-    if (s.tur === "preview") return <ImageIcon size="xs" />;
-    if (s.tur === "terminal") return <TerminalIcon size="xs" />;
-    if (s.tur === "studio") return <PaletteIcon size="xs" />;
-    if (s.tur === "browser") return <GlobeIcon size="xs" />;
-    if (s.tur === "models") return <CpuIcon size="xs" />;
-    if (s.tur === "api") return <KeyIcon size="xs" />;
-    if (s.tur === "profile") return <UserIcon size="xs" />;
-    if (s.tur === "docs") return <BookOpenIcon size="xs" />;
-    if (s.tur === "logs") return <HistoryIcon size="xs" />;
-    return <SettingsIcon size="xs" />;
+    return sekmeIkonu(s);
   }
-
-
 
   // --- aktif sekmeye ozel arac cubugu ---
-  let ustBar: ReactNode = null;
-  if (aktifSekme.tur === "chat") {
-    ustBar = (
-      <>
-        <IconButton
-          label={t("tab.sessions")}
-          size="sm"
-          variant="ghost"
-          aria-pressed={sekmeler.some((x) => x.tur === "sessions")}
-          className={`size-7 shrink-0 ${sekmeler.some((x) => x.tur === "sessions") ? "bg-surface-2 text-text" : ""}`}
-          onClick={() => sekmeAc("sessions")}
-        >
-          <PanelLeftIcon size="sm" />
-        </IconButton>
-        <span className="h-4 w-px shrink-0 bg-border" />
-        <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-text">
-          {threads.find((x) => x.id === aktifSekme.threadId)?.title || t("cmd.newChat")}
-        </span>
-        <IconButton label={t("cmd.newChat")} size="sm" variant="ghost" className="size-7 shrink-0" onClick={yeniSohbet}>
-          <PlusIcon size="sm" />
-        </IconButton>
-      </>
-    );
-  } else if (aktifSekme.tur === "sessions") {
-    ustBar = (
-      <>
-        <MessageSquareIcon size="xs" className="shrink-0 text-faint" />
-        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.sessions")}</span>
-        <span className="shrink-0 font-mono text-[10.5px] tabular-nums text-faint">{threads.length}</span>
-        <span className="flex-1" />
-      </>
-    );
-  } else if (aktifSekme.tur === "group") {
-    ustBar = null;
-  } else if (aktifSekme.tur === "files") {
-    ustBar = (
-      <>
-        <FolderIcon size="xs" className="shrink-0 text-faint" />
-        <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted">
-          {kokDizin || t("files.chooseHint")}
-        </span>
-        <IconButton
-          label={t("files.choose")}
-          size="sm"
-          variant="ghost"
-          className="size-7 shrink-0"
-          onClick={() => window.dispatchEvent(new Event("sakai:files-choose"))}
-        >
-          <FolderOpenIcon size="sm" />
-        </IconButton>
-        <IconButton
-          label={t("ide.refresh")}
-          size="sm"
-          variant="ghost"
-          className="size-7 shrink-0"
-          onClick={() => window.dispatchEvent(new Event("sakai:files-refresh"))}
-        >
-          <RotateCwIcon size="sm" />
-        </IconButton>
-        <IconButton
-          label={t("files.new")}
-          size="sm"
-          variant="ghost"
-          className="size-7 shrink-0"
-          onClick={() => window.dispatchEvent(new Event("sakai:files-new"))}
-        >
-          <PlusIcon size="sm" />
-        </IconButton>
-        <IconButton
-          label={t("files.newFolder")}
-          size="sm"
-          variant="ghost"
-          className="size-7 shrink-0"
-          onClick={() => window.dispatchEvent(new Event("sakai:files-new-folder"))}
-        >
-          <FolderPlusIcon size="sm" />
-        </IconButton>
-      </>
-    );
-  } else if (aktifSekme.tur === "editor") {
-    const kirli = Boolean(aktifEditorPath && kirliDosyalar[aktifEditorPath]);
-    ustBar = (
-      <>
-        <IcSekmeCubugu
-          ikon={<FileIcon size="xs" />}
-          sekmeler={editorDosyalar.map((f) => ({
-            id: f.path,
-            etiket: f.ad,
-            kirli: Boolean(kirliDosyalar[f.path]),
-            title: f.path,
-          }))}
-          aktifId={aktifEditorPath}
-          onSec={setAktifEditorPath}
-          onKapat={editorDosyaKapat}
-          kapatEtiket={t("action.close")}
-        />
-        {aktifEditorPath && (
-          <Button
-            variant={kirli ? "secondary" : "ghost"}
-            size="sm"
-            className="h-7 shrink-0 gap-1.5 text-[11px]"
-            disabled={!kirli}
-            onClick={() => window.dispatchEvent(new CustomEvent("sakai:editor-save", { detail: aktifEditorPath }))}
-          >
-            <SaveIcon size="xs" />
-            <span>{t("action.save")}</span>
-          </Button>
-        )}
-      </>
-    );
-  } else if (aktifSekme.tur === "terminal") {
-    ustBar = <div id="sakai-terminal-ust" className="flex min-w-0 flex-1 items-center" />;
-  } else if (aktifSekme.tur === "preview") {
-    ustBar = (
-      <IcSekmeCubugu
-        ikon={<ImageIcon size="xs" />}
-        sekmeler={onizlemeDosyalar.map((f) => ({ id: f.path, etiket: f.ad, title: f.path }))}
-        aktifId={aktifOnizlemePath}
-        onSec={setAktifOnizlemePath}
-        onKapat={onizlemeDosyaKapat}
-        kapatEtiket={t("action.close")}
-      />
-    );
-  } else if (aktifSekme.tur === "studio") {
-    ustBar = <div id="sakai-studio-ust" className="flex min-w-0 flex-1 items-center" />;
-  } else if (aktifSekme.tur === "browser") {
-    const aktifBrowserTab = tarayiciSekmeler.find((x) => x.id === aktifTarayiciId);
-    ustBar = (
-      <IcSekmeCubugu
-        ikon={<GlobeIcon size="xs" />}
-        sekmeler={tarayiciSekmeler.map((tb) => {
-          const p = tb.panes.find((x) => x.id === tb.aktifPaneId) ?? tb.panes[0];
-          return {
-            id: tb.id,
-            etiket: p?.ad || (p?.url ? hostOf(p.url) : t("tab.newBrowser")),
-            title: p?.url || t("tab.newBrowser"),
-          };
-        })}
-        aktifId={aktifTarayiciId}
-        onSec={setAktifTarayiciId}
-        onKapat={tarayiciKapat}
-        onEkle={tarayiciYeni}
-        kapatEtiket={t("action.close")}
-        ekleEtiket={t("tab.newBrowser")}
-        onSagTik={(id, x, y) => setTarayiciMenu({ tip: "tab", x, y, tabId: id })}
-        onTasi={(from, to) => tarayiciSekmeBirlestir(from, to)}
-        onBirak={(hedefId, e) => {
-          const paneVeri = e.dataTransfer.getData("text/sakai-pane");
-          if (paneVeri) {
-            try {
-              const d = JSON.parse(paneVeri) as { tabId?: string; paneId?: string };
-              if (d.tabId && d.paneId && d.tabId !== hedefId) tarayiciPaneTasi(d.tabId, d.paneId, hedefId);
-            } catch {
-              /* */
-            }
-            return;
-          }
-          const tabKaynak = e.dataTransfer.getData("text/sakai-inner-tab");
-          if (tabKaynak && tabKaynak !== hedefId) tarayiciSekmeBirlestir(tabKaynak, hedefId);
-        }}
-        ekstra={
-          <IconButton
-            label={t("browser.split")}
-            size="sm"
-            variant="ghost"
-            disabled={!aktifBrowserTab || aktifBrowserTab.panes.length >= MAKS_PANE}
-            className="size-7 shrink-0"
-            onClick={() => tarayiciBol(aktifTarayiciId)}
-          >
-            <Grid2x2Icon size="sm" />
-          </IconButton>
-        }
-      />
-    );
-  } else if (aktifSekme.tur === "logs") {
-    ustBar = (
-      <>
-        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.logs")}</span>
-        <span className="font-mono text-[10.5px] tabular-nums text-faint">{olaylar.length}</span>
-        <span className="flex-1" />
-        {gelistiriciModu() && (
-          <Segmented
-            size="sm"
-            value={logSekme}
-            options={[
-              { value: "etkinlik" as const, label: t("logs.tab.activity") },
-              { value: "gelistirici" as const, label: t("logs.tab.dev") },
-            ]}
-            onChange={setLogSekme}
-          />
-        )}
-        {(!gelistiriciModu() || logSekme === "etkinlik") && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 shrink-0 gap-1.5 text-[11px] text-muted hover:text-text"
-            onClick={() => setOlaylar([])}
-          >
-            <TrashIcon size="xs" />
-            <span>{t("action.clear")}</span>
-          </Button>
-        )}
-      </>
-    );
-  } else if (aktifSekme.tur === "models") {
-    ustBar = (
-      <>
-        <CpuIcon size="xs" className="shrink-0 text-faint" />
-        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.models")}</span>
-        <span className="shrink-0 font-mono text-[10.5px] tabular-nums text-faint">{modeller.length}</span>
-        <span className="flex-1" />
-      </>
-    );
-  } else if (aktifSekme.tur === "api") {
-    ustBar = (
-      <>
-        <KeyIcon size="xs" className="shrink-0 text-faint" />
-        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.api")}</span>
-        <span className="flex-1" />
-      </>
-    );
-  } else if (aktifSekme.tur === "profile") {
-    ustBar = (
-      <>
-        <UserIcon size="xs" className="shrink-0 text-faint" />
-        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.profile")}</span>
-        <span className="flex-1" />
-      </>
-    );
-  } else if (aktifSekme.tur === "docs") {
-    ustBar = (
-      <>
-        <BookOpenIcon size="xs" className="shrink-0 text-faint" />
-        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.docs")}</span>
-        <span className="flex-1" />
-      </>
-    );
-  } else if (aktifSekme.tur === "settings") {
-    ustBar = (
-      <>
-        <SettingsIcon size="xs" className="shrink-0 text-faint" />
-        <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.settings")}</span>
-        <span className="flex-1" />
-      </>
-    );
-  } else {
-    ustBar = null;
-  }
+  const ustBar = (
+    <UstBar
+      aktifSekme={aktifSekme}
+      t={t}
+      sekmeler={sekmeler}
+      threads={threads}
+      sekmeAc={sekmeAc}
+      yeniSohbet={yeniSohbet}
+      kokDizin={kokDizin}
+      editorDosyalar={editorDosyalar}
+      aktifEditorPath={aktifEditorPath}
+      kirliDosyalar={kirliDosyalar}
+      setAktifEditorPath={setAktifEditorPath}
+      editorDosyaKapat={editorDosyaKapat}
+      onizlemeDosyalar={onizlemeDosyalar}
+      aktifOnizlemePath={aktifOnizlemePath}
+      setAktifOnizlemePath={setAktifOnizlemePath}
+      onizlemeDosyaKapat={onizlemeDosyaKapat}
+      tarayiciSekmeler={tarayiciSekmeler}
+      aktifTarayiciId={aktifTarayiciId}
+      setAktifTarayiciId={setAktifTarayiciId}
+      tarayiciKapat={tarayiciKapat}
+      tarayiciYeni={tarayiciYeni}
+      setTarayiciMenu={setTarayiciMenu}
+      tarayiciSekmeBirlestir={tarayiciSekmeBirlestir}
+      tarayiciPaneTasi={tarayiciPaneTasi}
+      tarayiciBol={tarayiciBol}
+      olaylar={olaylar}
+      logSekme={logSekme}
+      setLogSekme={setLogSekme}
+      setOlaylar={setOlaylar}
+      modeller={modeller}
+    />
+  );
 
   // --- sekme icerikleri (hepsi mount kalir, yalniz aktif gorunur) ---
   function ayarlarGorunumu(): ReactNode {
@@ -1636,111 +1376,43 @@ function App() {
       />
     );
   }
-  function digerPaneIcerik(tur: GrupPaneTuru): ReactNode {
-    if (tur === "preview") {
-      return (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          {onizlemeDosyalar.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-              <ImageIcon size="lg" className="text-faint" />
-              <p className="max-w-[340px] text-[12px] leading-relaxed text-muted">{t("preview.noFiles")}</p>
-              <Button variant="primary" size="sm" className="gap-1.5" onClick={openFiles}>
-                <FolderOpenIcon size="sm" />
-                <span>{t("preview.openFiles")}</span>
-              </Button>
-            </div>
-          ) : (
-            onizlemeDosyalar.map((f) => (
-              <div
-                key={f.path}
-                className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${f.path === aktifOnizlemePath ? "flex" : "hidden"}`}
-              >
-                <PreviewTab t={t} path={f.path} onEdit={openEditor} onStudio={(p) => void openStudioFile(p)} />
-              </div>
-            ))
-          )}
-        </div>
-      );
-    }
-    if (tur === "sessions") {
-      return (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <SessionsView
-            threads={threads}
-            arsiv={arsiv}
-            onArsiv={setArsiv}
-            onOpen={sohbetAc}
-            onNew={yeniSohbet}
-            onDelete={(id) => void oturumSil(id)}
-            onRestore={(id) => void oturumGeriAl(id)}
-            t={t}
-          />
-        </div>
-      );
-    }
-    if (tur === "models") {
-      return (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <ModelsTab
-            gateway={gateway}
-            modeller={modeller}
-            model={model}
-            onModel={modelSec}
-            onChanged={() => setYenile((n) => n + 1)}
-            t={t}
-          />
-        </div>
-      );
-    }
-    if (tur === "api") {
-      return (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <ApiTab gateway={gateway} acik={acik} t={t} />
-        </div>
-      );
-    }
-    if (tur === "profile") {
-      return (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <ProfileTab
-            name={isim}
-            onName={isimAyarla}
-            avatar={avatar}
-            onAvatar={avatarAyarla}
-            lang={dil}
-            gateway={gateway}
-            version={SURUM}
-            sessions={threads.length}
-            messages={threads.reduce((a, x) => a + x.count, 0)}
-            models={modeller.length}
-            t={t}
-          />
-        </div>
-      );
-    }
-    if (tur === "logs") {
-      return (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <LogsView
-            olaylar={olaylar}
-            bilgi={bilgi}
-            why={why}
-            onCloseWhy={() => setWhy(null)}
-            onClear={() => setOlaylar([])}
-            sekme={logSekme}
-            onSekme={setLogSekme}
-            t={t}
-          />
-        </div>
-      );
-    }
-    if (tur === "settings") {
-      return (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{ayarlarGorunumu()}</div>
-      );
-    }
-    return null;
-  }
+  const digerPane = (tur: GrupPaneTuru) => (
+    <DigerPane
+      tur={tur}
+      t={t}
+      dil={dil}
+      gateway={gateway}
+      model={model}
+      modeller={modeller}
+      onModel={modelSec}
+      onYenile={() => setYenile((n) => n + 1)}
+      acik={acik}
+      onizlemeDosyalar={onizlemeDosyalar}
+      aktifOnizlemePath={aktifOnizlemePath}
+      onOpenFiles={openFiles}
+      onOpenEditor={openEditor}
+      onOpenStudioFile={(p) => void openStudioFile(p)}
+      threads={threads}
+      arsiv={arsiv}
+      onArsiv={setArsiv}
+      onSohbetAc={sohbetAc}
+      onYeniSohbet={yeniSohbet}
+      onOturumSil={(id) => void oturumSil(id)}
+      onOturumGeriAl={(id) => void oturumGeriAl(id)}
+      isim={isim}
+      onIsim={isimAyarla}
+      avatar={avatar}
+      onAvatar={avatarAyarla}
+      olaylar={olaylar}
+      bilgi={bilgi}
+      why={why}
+      onWhyKapat={() => setWhy(null)}
+      onOlaylariTemizle={() => setOlaylar([])}
+      logSekme={logSekme}
+      onLogSekme={setLogSekme}
+      ayarlarIcerik={ayarlarGorunumu()}
+    />
+  );
 
   const bosUst = (
     <BosUst t={t} isim={isim} anaSoru={anaSoru} onAnaSoru={setAnaSoru} onGonder={chatTaslakla} />
@@ -1796,7 +1468,7 @@ function App() {
                 whyAyarla={setWhy}
                 kokDizin={kokDizin}
                 onKok={(k) => setKokDizin(k)}
-                digerPane={digerPaneIcerik}
+                digerPane={digerPane}
                 ilkDuzen={s.layout}
                 duzeniKaydet={(layout) => {
                   alanSekmeGuncelle(alan.id, s.id, (mevcut) => {

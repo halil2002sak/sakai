@@ -16,7 +16,7 @@ function brandOku() {
 // then shows the app in a native window.
 
 const { app, BrowserWindow, Menu, Tray, WebContentsView, nativeImage, shell, dialog, nativeTheme, ipcMain, protocol, net: eNet, session, desktopCapturer, clipboard, screen } = require("electron");
-const { spawn, spawnSync } = require("node:child_process");
+const { execFile, spawn, spawnSync } = require("node:child_process");
 const net = require("node:net");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -494,20 +494,29 @@ function trayGoster(win) {
 }
 
 function windowsTaskbarDark() {
-  try {
-    const r = spawnSync(
-      "reg",
-      ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "/v", "AppsUseLightTheme"],
-      { windowsHide: true, encoding: "utf8" },
-    );
-    if (r.status === 0) return /AppsUseLightTheme\s+REG_DWORD\s+0x0\b/.test(r.stdout);
-  } catch {}
-  return true;
+  return new Promise((resolve) => {
+    try {
+      execFile(
+        "reg",
+        ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "/v", "AppsUseLightTheme"],
+        { windowsHide: true, encoding: "utf8", timeout: 4000 },
+        (err, stdout) => {
+          if (!err) {
+            resolve(/AppsUseLightTheme\s+REG_DWORD\s+0x0\b/.test(String(stdout || "")));
+            return;
+          }
+          resolve(true);
+        },
+      );
+    } catch {
+      resolve(true);
+    }
+  });
 }
 
-function trayImage() {
+function trayImage(koyu = true) {
   // Acik gorev cubugu -> koyu ikon; koyu gorev cubugu -> beyaz ikon.
-  const file = windowsTaskbarDark() ? "tray-dark.ico" : "tray-light.ico";
+  const file = koyu ? "tray-dark.ico" : "tray-light.ico";
   const img = nativeImage.createFromPath(path.join(__dirname, "tray", file));
   if (!img.isEmpty()) return img;
   return nativeImage.createFromPath(path.join(__dirname, "tray", "tray-idle.ico"));
@@ -516,7 +525,7 @@ function trayImage() {
 function createTray(win) {
   if (tray) return tray;
   try {
-    const img = trayImage();
+    const img = trayImage(true);
     tray = new Tray(img.isEmpty() ? path.join(__dirname, "icon.png") : img);
     tray.setToolTip(BRAND.name);
     tray.setContextMenu(
@@ -540,15 +549,25 @@ function createTray(win) {
     });
     tray.on("double-click", () => trayGoster(winRef));
     // Windows tema degisince tray ikonunu guncelle.
-    let sonKoyu = windowsTaskbarDark();
+    let sonKoyu = true;
+    let temaBekliyor = false;
+    const temaGuncelle = () => {
+      if (temaBekliyor) return;
+      temaBekliyor = true;
+      void windowsTaskbarDark().then((koyu) => {
+        temaBekliyor = false;
+        if (!tray || tray.isDestroyed()) return;
+        if (koyu !== sonKoyu) {
+          sonKoyu = koyu;
+          tray.setImage(trayImage(koyu));
+        }
+      });
+    };
+    temaGuncelle();
     const temaZamanlayici = setInterval(() => {
       if (!tray || tray.isDestroyed()) return clearInterval(temaZamanlayici);
-      const koyu = windowsTaskbarDark();
-      if (koyu !== sonKoyu) {
-        sonKoyu = koyu;
-        tray.setImage(trayImage());
-      }
-    }, 4000);
+      temaGuncelle();
+    }, 8000);
     log("tray ready");
   } catch (err) {
     log(`tray error: ${err && err.message}`);
@@ -617,8 +636,19 @@ ipcMain.handle("prefs:set", (_event, next) => {
 const pty = require("@homebridge/node-pty-prebuilt-multiarch");
 const terminaller = new Map();
 
+const komutVarOnbellek = new Map();
 function komutVar(exe) {
-  return spawnSync("where", [exe], { windowsHide: true }).status === 0;
+  const ad = String(exe);
+  if (komutVarOnbellek.has(ad)) return komutVarOnbellek.get(ad);
+  const p = new Promise((resolve) => {
+    try {
+      execFile("where", [ad], { windowsHide: true, timeout: 4000 }, (err) => resolve(!err));
+    } catch {
+      resolve(false);
+    }
+  });
+  komutVarOnbellek.set(ad, p);
+  return p;
 }
 
 const GIT_BASH = [
@@ -626,23 +656,35 @@ const GIT_BASH = [
   "C:\\Program Files (x86)\\Git\\bin\\bash.exe",
 ].find((p) => fs.existsSync(p));
 
-function shellListesi() {
-  const liste = [];
-  if (komutVar("pwsh")) liste.push({ id: "pwsh", ad: "PowerShell 7" });
-  if (komutVar("powershell")) liste.push({ id: "powershell", ad: "Windows PowerShell" });
-  liste.push({ id: "cmd", ad: "Command Prompt" });
-  if (GIT_BASH) liste.push({ id: "bash", ad: "Git Bash" });
-
-  const wsl = spawnSync("wsl", ["-l", "-q"], { encoding: "utf8", windowsHide: true });
-  if (wsl.status === 0 && String(wsl.stdout ?? "").trim()) {
-    liste.push({ id: "wsl", ad: "WSL" });
-  }
-  return liste;
+function wslVarMi() {
+  return new Promise((resolve) => {
+    try {
+      execFile("wsl", ["-l", "-q"], { encoding: "utf8", windowsHide: true, timeout: 5000 }, (err, stdout) => {
+        resolve(!err && Boolean(String(stdout ?? "").trim()));
+      });
+    } catch {
+      resolve(false);
+    }
+  });
 }
 
-const SHELLS = shellListesi();
+let shellSozu = null;
+function shellListesi() {
+  if (shellSozu) return shellSozu;
+  shellSozu = (async () => {
+    const [pwsh, powershell, wsl] = await Promise.all([komutVar("pwsh"), komutVar("powershell"), wslVarMi()]);
+    const liste = [];
+    if (pwsh) liste.push({ id: "pwsh", ad: "PowerShell 7" });
+    if (powershell) liste.push({ id: "powershell", ad: "Windows PowerShell" });
+    liste.push({ id: "cmd", ad: "Command Prompt" });
+    if (GIT_BASH) liste.push({ id: "bash", ad: "Git Bash" });
+    if (wsl) liste.push({ id: "wsl", ad: "WSL" });
+    return liste;
+  })();
+  return shellSozu;
+}
 
-function shellTanim(id) {
+async function shellTanim(id) {
   const gecmis = path.join(DATA, "pshistory.txt");
   const psArgs = [
     "-NoLogo",
@@ -660,18 +702,18 @@ function shellTanim(id) {
     case "bash":
       return GIT_BASH ? { exe: GIT_BASH, args: ["--login", "-i"] } : null;
     case "wsl":
-      return komutVar("wsl") ? { exe: "wsl.exe", args: [] } : null;
+      return (await komutVar("wsl")) ? { exe: "wsl.exe", args: [] } : null;
     case "pwsh":
-      return komutVar("pwsh") ? { exe: "pwsh.exe", args: psArgs } : null;
+      return (await komutVar("pwsh")) ? { exe: "pwsh.exe", args: psArgs } : null;
     default:
       return null;
   }
 }
 
-function terminalBaslat(id, cols, rows, shellId, cwd) {
+async function terminalBaslat(id, cols, rows, shellId, cwd) {
   if (terminaller.has(id)) return;
 
-  const tanim = shellTanim(String(shellId || "pwsh")) ?? shellTanim("cmd");
+  const tanim = (await shellTanim(String(shellId || "pwsh"))) ?? (await shellTanim("cmd"));
   if (!tanim) {
     if (winRef && !winRef.isDestroyed()) {
       winRef.webContents.send("term:data", id, `\r\n[terminal] kabuk bulunamadi\r\n`);
@@ -706,7 +748,7 @@ function terminalBaslat(id, cols, rows, shellId, cwd) {
   });
 }
 
-ipcMain.handle("term:shells", () => SHELLS);
+ipcMain.handle("term:shells", () => shellListesi());
 
 // --- tarayici eklentileri (paketlenmemis Chrome eklentileri) ---
 
@@ -919,8 +961,8 @@ ipcMain.handle("extensions:add", async () => {
     if (!eklentiKlasoruMu(dir)) {
       const ad = path.basename(dir).replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 40) || "eklenti";
       const hedef = path.join(HOME, "extensions", `local-${ad}-${Date.now().toString(36)}`);
-      fs.mkdirSync(path.dirname(hedef), { recursive: true });
-      fs.cpSync(dir, hedef, { recursive: true });
+      await fs.promises.mkdir(path.dirname(hedef), { recursive: true });
+      await fs.promises.cp(dir, hedef, { recursive: true });
       dir = hedef;
     }
     eklentiUyumlulastir(dir);
@@ -965,15 +1007,15 @@ ipcMain.handle("extensions:install-store", async (_e, girdi) => {
     }
     const buf = Buffer.from(await cevap.arrayBuffer());
     const dir = path.join(HOME, "extensions", id);
-    fs.rmSync(dir, { recursive: true, force: true });
+    await fs.promises.rm(dir, { recursive: true, force: true });
     try {
       crxCikar(buf, dir);
     } catch (e) {
-      fs.rmSync(dir, { recursive: true, force: true });
+      await fs.promises.rm(dir, { recursive: true, force: true });
       return { ok: false, error: e && e.message ? e.message : String(e), items: eklentiListesi() };
     }
     if (!fs.existsSync(path.join(dir, "manifest.json"))) {
-      fs.rmSync(dir, { recursive: true, force: true });
+      await fs.promises.rm(dir, { recursive: true, force: true });
       return { ok: false, error: "manifest.json bulunamadı", items: eklentiListesi() };
     }
     eklentiUyumlulastir(dir);
@@ -1763,9 +1805,13 @@ ipcMain.handle("graphic:save", async (_e, yol, icerik, onAd) => {
   }
 });
 
-ipcMain.on("term:create", (_event, id, cols, rows, shell, cwd) =>
-  terminalBaslat(String(id), cols, rows, shell, cwd),
-);
+ipcMain.on("term:create", (_event, id, cols, rows, shell, cwd) => {
+  void terminalBaslat(String(id), cols, rows, shell, cwd).catch((err) => {
+    if (winRef && !winRef.isDestroyed()) {
+      winRef.webContents.send("term:data", id, `\r\n[terminal] ${err && err.message ? err.message : err}\r\n`);
+    }
+  });
+});
 
 ipcMain.on("term:input", (_event, id, data) => {
   const proc = terminaller.get(String(id));
@@ -1855,7 +1901,7 @@ app.whenReady().then(() => {
         const u = new URL(req.url);
         const rel = decodeURIComponent(u.pathname.replace(/^\/+/, ""));
         const tam = kokIcinde(rel);
-        const st = fs.statSync(tam);
+        const st = await fs.promises.stat(tam);
         if (!st.isFile()) return new Response("not found", { status: 404 });
         const tip = medyaTipi(tam);
         const aralik = req.headers.get("range");
@@ -1926,8 +1972,14 @@ app.whenReady().then(() => {
       const kokK = win ? kokN.toLowerCase() : kokN;
       if (tamK !== kokK && !tamK.startsWith(kokK + path.sep)) return new Response("forbidden", { status: 403 });
       try {
-        return new Response(fs.readFileSync(tam), {
-          headers: { "content-type": tipOf(tam), ...(PAKET ? {} : { "cache-control": "no-store" }) },
+        const st = await fs.promises.stat(tam);
+        if (!st.isFile()) return new Response("not found", { status: 404 });
+        return new Response(Readable.toWeb(fs.createReadStream(tam)), {
+          headers: {
+            "content-type": tipOf(tam),
+            "content-length": String(st.size),
+            ...(PAKET ? {} : { "cache-control": "no-store" }),
+          },
         });
       } catch {
         return new Response("not found", { status: 404 });
