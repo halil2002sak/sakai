@@ -174,6 +174,8 @@ const tr: Record<string, string> = {
   "browser.vaultLocked": "Kasa kilitli; şifre doldurmak için Kasa uygulamasından aç.",
   "browser.desktopOnly": "Gömülü tarayıcı yalnızca masaüstü uygulamasında çalışır.",
   "browser.newTab": "Yeni sayfa",
+  "editor.hint": "Açmak için göreli dosya yolu yaz (ör. src/main.ts) veya Dosyalar uygulamasından dosya seç.",
+  "preview.hint": "Önizlemek için göreli dosya yolu yaz (ör. README.md).",
 };
 
 const en: Record<string, string> = {
@@ -350,6 +352,8 @@ const en: Record<string, string> = {
   "browser.vaultLocked": "Vault is locked; unlock it from the Vault app to autofill.",
   "browser.desktopOnly": "Embedded browser runs only in the desktop app.",
   "browser.newTab": "New page",
+  "editor.hint": "Type a relative file path (e.g. src/main.ts) to open, or pick a file from Files.",
+  "preview.hint": "Type a relative file path (e.g. README.md) to preview.",
 };
 
 const dictionaries: Record<Locale, Record<string, string>> = { tr, en };

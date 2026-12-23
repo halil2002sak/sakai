@@ -184,7 +184,7 @@ async fn files_delete(relative: String, file_root: tauri::State<'_, FileRoot>) -
 
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-fn browser_create(
+async fn browser_create(
     app: tauri::AppHandle,
     manager: tauri::State<'_, BrowserManager>,
     id: String,
@@ -198,7 +198,7 @@ fn browser_create(
 }
 
 #[tauri::command]
-fn browser_set_bounds(
+async fn browser_set_bounds(
     manager: tauri::State<'_, BrowserManager>,
     id: String,
     x: f64,
@@ -210,28 +210,29 @@ fn browser_set_bounds(
 }
 
 #[tauri::command]
-fn browser_visible(manager: tauri::State<'_, BrowserManager>, id: String, visible: bool) -> Result<(), String> {
+async fn browser_visible(manager: tauri::State<'_, BrowserManager>, id: String, visible: bool) -> Result<(), String> {
     manager.set_visible(&id, visible)
 }
 
 #[tauri::command]
-fn browser_navigate(manager: tauri::State<'_, BrowserManager>, id: String, url: String) -> Result<(), String> {
+async fn browser_navigate(manager: tauri::State<'_, BrowserManager>, id: String, url: String) -> Result<(), String> {
     manager.navigate(&id, &url)
 }
 
 #[tauri::command]
-fn browser_eval(manager: tauri::State<'_, BrowserManager>, id: String, script: String) -> Result<(), String> {
+async fn browser_eval(manager: tauri::State<'_, BrowserManager>, id: String, script: String) -> Result<(), String> {
     manager.eval(&id, &script)
 }
 
 #[tauri::command]
-fn browser_url(manager: tauri::State<'_, BrowserManager>, id: String) -> Result<String, String> {
+async fn browser_url(manager: tauri::State<'_, BrowserManager>, id: String) -> Result<String, String> {
     manager.current_url(&id)
 }
 
 #[tauri::command]
-fn browser_close(manager: tauri::State<'_, BrowserManager>, id: String) {
+async fn browser_close(manager: tauri::State<'_, BrowserManager>, id: String) -> Result<(), String> {
     manager.close(&id);
+    Ok(())
 }
 
 // ----- vault -----

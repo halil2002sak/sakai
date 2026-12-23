@@ -43,7 +43,8 @@ M1 — clean frontend shell + Tauri/core scaffold (done).
 - Studio: clean SVG canvas editor (rect/ellipse/text, drag, properties, SVG export).
 - Logs: in-memory event log store + `LogsApp`.
 - Browser: WebView2 child webview manager (`browser.rs`) + `BrowserApp` (address bar, history, bookmarks,
-  vault autofill via `eval`); needs final runtime verification of external URL loading.
+  vault autofill via `eval`); fixed main-thread deadlock by making browser commands async; external navigation verified via CDP (example.com -> example.org).
+- Editor and Preview modules implemented with async file service.
 - Legacy v1 removed from branch: Electron desktop, Bun gateway, packages, old tests, geo-core crate,
   old assets/docs. Repo now ~72 tracked files.
 - Tauri debug binary launched via WebView2 CDP: shell, split panes, command palette, Terminal PTY,
