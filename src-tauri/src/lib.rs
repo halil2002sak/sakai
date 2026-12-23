@@ -1,12 +1,17 @@
 //! Tauri desktop shell for Sakai v2.
 
+mod capture;
 mod terminal;
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use capture::{resolve_ffmpeg, CaptureManager, CaptureState};
+use sakai_core::capture::{CaptureConfig, DeviceList};
 use sakai_core::{files, paths::DataPaths, AppConfig, AppState};
+use sakai_gateway::{stream_chat, ChatMessage, ChatRequest, ChatStreamEvent, GatewayError, ModelInfo, Pool};
 use serde::Serialize;
+use tauri::Emitter;
 use terminal::{ShellInfo, TerminalManager};
 
 struct Store {
@@ -16,6 +21,12 @@ struct Store {
 }
 
 struct FileRoot(Mutex<PathBuf>);
+
+struct PoolsDir(PathBuf);
+
+fn load_pool(dir: &Path) -> Result<Pool, GatewayError> {
+    Pool::load(dir)
+}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -143,6 +154,82 @@ async fn files_delete(relative: String, file_root: tauri::State<'_, FileRoot>) -
     files::delete(&root, &relative).await.map_err(|err| err.to_string())
 }
 
+// ----- capture -----
+
+#[tauri::command]
+fn capture_state(manager: tauri::State<'_, CaptureManager>) -> CaptureState {
+    manager.state()
+}
+
+#[tauri::command]
+async fn capture_devices(manager: tauri::State<'_, CaptureManager>) -> Result<DeviceList, String> {
+    manager.devices().await
+}
+
+#[tauri::command]
+fn capture_start(
+    app: tauri::AppHandle,
+    manager: tauri::State<'_, CaptureManager>,
+    config: CaptureConfig,
+) -> Result<CaptureState, String> {
+    manager.start(&app, config)
+}
+
+#[tauri::command]
+fn capture_stop(app: tauri::AppHandle, manager: tauri::State<'_, CaptureManager>) -> Result<CaptureState, String> {
+    manager.stop(&app)
+}
+
+// ----- chat gateway -----
+
+#[tauri::command]
+async fn chat_models(pools: tauri::State<'_, PoolsDir>) -> Result<Vec<ModelInfo>, String> {
+    let pool = load_pool(&pools.0).map_err(|err| err.to_string())?;
+    Ok(pool.model_list())
+}
+
+#[tauri::command]
+async fn chat_stream(
+    app: tauri::AppHandle,
+    pools: tauri::State<'_, PoolsDir>,
+    request_id: String,
+    model_ref: String,
+    messages: Vec<ChatMessage>,
+    system: Option<String>,
+) -> Result<(), String> {
+    let pool = load_pool(&pools.0).map_err(|err| err.to_string())?;
+    let app_handle = app.clone();
+    let id = request_id.clone();
+    tauri::async_runtime::spawn(async move {
+        let emit = |kind: &str, text: Option<String>, error: Option<String>| {
+            let _ = app_handle.emit(
+                "chat:event",
+                ChatStreamEvent {
+                    request_id: id.clone(),
+                    kind: kind.to_string(),
+                    text,
+                    error,
+                },
+            );
+        };
+        let result = stream_chat(
+            &pool,
+            ChatRequest {
+                model_ref: &model_ref,
+                messages: &messages,
+                system: system.as_deref(),
+            },
+            |delta| emit("delta", Some(delta), None),
+        )
+        .await;
+        match result {
+            Ok(_) => emit("done", None, None),
+            Err(err) => emit("error", None, Some(err.to_string())),
+        }
+    });
+    Ok(())
+}
+
 // ----- terminal -----
 
 #[tauri::command]
@@ -189,10 +276,24 @@ pub fn run() {
         state: Mutex::new(state),
     };
     let default_root = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let mut pools_dir = std::env::var("SAKAI_POOLS")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| store.paths.root.join("pools"));
+    if !pools_dir.join("providers.json").is_file() {
+        let fallback = default_root.join("pools");
+        if fallback.join("providers.json").is_file() {
+            pools_dir = fallback;
+        }
+    }
+
+    let recordings = store.paths.recordings_dir();
+    let capture_manager = CaptureManager::new(recordings, resolve_ffmpeg());
 
     tauri::Builder::default()
         .manage(store)
         .manage(FileRoot(Mutex::new(default_root)))
+        .manage(PoolsDir(pools_dir))
+        .manage(capture_manager)
         .manage(TerminalManager::default())
         .invoke_handler(tauri::generate_handler![
             app_info,
@@ -213,7 +314,13 @@ pub fn run() {
             term_create,
             term_write,
             term_resize,
-            term_close
+            term_close,
+            chat_models,
+            chat_stream,
+            capture_state,
+            capture_devices,
+            capture_start,
+            capture_stop
         ])
         .run(tauri::generate_context!())
         .expect("failed to run Sakai");

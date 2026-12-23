@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/sakai-core", "src-tauri"]
+members = ["crates/sakai-core", "crates/sakai-gateway", "src-tauri"]
 exclude = ["crates/geo-core"]
 
 [workspace.package]

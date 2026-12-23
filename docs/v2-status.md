@@ -26,13 +26,22 @@ M1 — clean frontend shell + Tauri/core scaffold (done).
   (xterm + fit addon, shell selector, event bridge, desktop-only notice in browser).
 - `bunx tsc`, Vite build, cargo tests/check pass.
 
+## Done (M4-M5)
+
+- `crates/sakai-gateway`: provider pool loader (~/.sakai/pools compatible), OpenAI-compatible streaming chat,
+  Tauri commands `chat_models` / `chat_stream` with `chat:event` events; `ChatApp` streaming UI + model selector.
+- `sakai-core::capture`: pure FFmpeg arg builder + device parser + Twitch/Kick stream URL normalization;
+  tests for layout, mirror, silent audio, SRT and URL handling.
+- Tauri capture manager (`capture.rs`): sidecar spawn, stderr log tail, graceful `q` stop + timeout taskkill,
+  `capture:state` events, commands `capture_state/devices/start/stop`.
+- `CaptureApp`: record/live modes, device pickers, mirror, URL/key, elapsed timer, status/errors.
+- `cargo test -p sakai-core -p sakai-gateway`, `cargo check -p sakai`, web tsconfig + Vite build pass.
+
 ## In progress / next
 
-1. Embedded gateway crate (axum) + ChatApp streaming with provider pool + tool loop.
-2. Capture (FFmpeg sidecar) module.
-3. Browser/Vault/filter + Studio + Logs/Preview modules.
-4. Remove legacy v1 code (apps/desktop Electron, apps/gateway Bun, packages, old tests) once v2 modules cover them.
-5. Packaging + README v2.
+1. Browser/Vault/filter + Studio + Logs/Preview/Editor modules.
+2. Remove legacy v1 code (apps/desktop Electron, apps/gateway Bun, packages, old tests) once v2 modules cover them.
+3. Run Tauri app, packaging + README v2.
 
 ## Known risks / notes
 

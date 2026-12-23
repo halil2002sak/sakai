@@ -7,6 +7,26 @@ export type FileEntry = { name: string; path: string; isDir: boolean };
 export type ShellInfo = { id: string; name: string };
 export type TerminalDataEvent = { id: string; data: string };
 export type TerminalExitEvent = { id: string };
+export type ChatModel = { ref: string; provider: string; native: string; caps: string[]; tags: string[] };
+export type ChatMessage = { role: "user" | "assistant"; text: string };
+export type ChatStreamEvent = { requestId: string; kind: "delta" | "done" | "error"; text?: string; error?: string };
+export type CaptureMode = "record" | "stream";
+export type CaptureConfig = { mode: CaptureMode; camera: string; mic: string; url: string; key: string; mirror: boolean };
+export type CaptureState = {
+  active: boolean;
+  mode: CaptureMode | null;
+  startedAt: number;
+  file: string;
+  error: string;
+  dir: string;
+};
+export type DeviceList = { cameras: string[]; mics: string[] };
+
+const chatDemoListeners = new Set<(event: ChatStreamEvent) => void>();
+
+function emitChatDemo(event: ChatStreamEvent): void {
+  for (const listener of chatDemoListeners) listener(event);
+}
 
 export const isTauriRuntime = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -173,6 +193,67 @@ export const bridge = {
     async onExit(handler: (event: TerminalExitEvent) => void): Promise<UnlistenFn> {
       if (!isTauriRuntime) return () => {};
       return listen<TerminalExitEvent>("terminal:exit", (event) => handler(event.payload));
+    },
+  },
+
+  capture: {
+    async state(): Promise<CaptureState> {
+      if (isTauriRuntime) return call<CaptureState>("capture_state");
+      return { active: false, mode: null, startedAt: 0, file: "", error: "", dir: "~/.sakai/recordings" };
+    },
+    async devices(): Promise<DeviceList> {
+      if (isTauriRuntime) return call<DeviceList>("capture_devices");
+      return { cameras: [], mics: [] };
+    },
+    async start(config: CaptureConfig): Promise<CaptureState> {
+      if (isTauriRuntime) return call<CaptureState>("capture_start", { config });
+      throw new Error("Capture runs only in the desktop app.");
+    },
+    async stop(): Promise<CaptureState> {
+      if (isTauriRuntime) return call<CaptureState>("capture_stop");
+      return { active: false, mode: null, startedAt: 0, file: "", error: "", dir: "~/.sakai/recordings" };
+    },
+    async onState(handler: (state: CaptureState) => void): Promise<UnlistenFn> {
+      if (!isTauriRuntime) return () => {};
+      return listen<CaptureState>("capture:state", (event) => handler(event.payload));
+    },
+  },
+
+  chat: {
+    async models(): Promise<ChatModel[]> {
+      if (isTauriRuntime) return call<ChatModel[]>("chat_models");
+      return [{ ref: "demo/local", provider: "demo", native: "demo", caps: ["text", "stream"], tags: ["demo"] }];
+    },
+    async stream(
+      requestId: string,
+      modelRef: string,
+      messages: ChatMessage[],
+      system?: string,
+    ): Promise<void> {
+      if (isTauriRuntime) {
+        await call<void>("chat_stream", { requestId, modelRef, messages, system: system ?? null });
+        return;
+      }
+      const last = messages[messages.length - 1]?.text ?? "";
+      const reply = `Sakai v2 demo yanıtı: "${last.slice(0, 80)}" — masaüstü uygulamasında gerçek model kullanılır.`;
+      const words = reply.split(" ");
+      let index = 0;
+      const tick = () => {
+        if (index >= words.length) {
+          emitChatDemo({ requestId, kind: "done" });
+          return;
+        }
+        emitChatDemo({ requestId, kind: "delta", text: `${index === 0 ? "" : " "}${words[index++]}` });
+        window.setTimeout(tick, 35);
+      };
+      window.setTimeout(tick, 160);
+    },
+    async onEvent(handler: (event: ChatStreamEvent) => void): Promise<UnlistenFn> {
+      if (!isTauriRuntime) {
+        chatDemoListeners.add(handler);
+        return () => chatDemoListeners.delete(handler);
+      }
+      return listen<ChatStreamEvent>("chat:event", (event) => handler(event.payload));
     },
   },
 
