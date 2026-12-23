@@ -37,11 +37,25 @@ M1 — clean frontend shell + Tauri/core scaffold (done).
 - `CaptureApp`: record/live modes, device pickers, mirror, URL/key, elapsed timer, status/errors.
 - `cargo test -p sakai-core -p sakai-gateway`, `cargo check -p sakai`, web tsconfig + Vite build pass.
 
-## In progress / next
+## Done (M6-M8)
 
-1. Browser/Vault/filter + Studio + Logs/Preview/Editor modules.
-2. Remove legacy v1 code (apps/desktop Electron, apps/gateway Bun, packages, old tests) once v2 modules cover them.
-3. Run Tauri app, packaging + README v2.
+- Vault: Argon2id + AES-256-GCM encrypted local vault (`~/.sakai/vault.json`), Tauri commands, `VaultApp`.
+- Studio: clean SVG canvas editor (rect/ellipse/text, drag, properties, SVG export).
+- Logs: in-memory event log store + `LogsApp`.
+- Browser: WebView2 child webview manager (`browser.rs`) + `BrowserApp` (address bar, history, bookmarks,
+  vault autofill via `eval`); needs final runtime verification of external URL loading.
+- Legacy v1 removed from branch: Electron desktop, Bun gateway, packages, old tests, geo-core crate,
+  old assets/docs. Repo now ~72 tracked files.
+- Tauri debug binary launched via WebView2 CDP: shell, split panes, command palette, Terminal PTY,
+  Files, Capture devices, Vault setup and module switching verified.
+- README and package.json rewritten for v2; `bun run check` = cargo tests + cargo check + TS + Vite build.
+
+## Next
+
+1. Verify/fix Browser child webview external navigation (currently creates child webview but stays about:blank in debug run).
+2. Add editor/preview polish, gateway tool loop + streaming markdown, capture preview.
+3. Tauri packaging (`bun run tauri:build`), bundle FFmpeg sidecar/pools, release notes.
+4. Push `clean-rewrite`, then merge to main when packaging is verified.
 
 ## Known risks / notes
 
