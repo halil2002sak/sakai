@@ -1,0 +1,51 @@
+import {
+  Eye,
+  FileText,
+  FolderOpen,
+  Globe,
+  History,
+  House,
+  Lock,
+  MessageSquare,
+  Palette,
+  Settings,
+  Terminal,
+  Video,
+} from "lucide-react";
+import { HomeApp } from "./HomeApp";
+import { PlaceholderApp } from "./PlaceholderApp";
+import { SettingsApp } from "./SettingsApp";
+import type { AppModuleDef, AppProps } from "./types";
+
+function make(id: string, icon: AppModuleDef["icon"], titleKey: string, descriptionKey: string): AppModuleDef {
+  const module: AppModuleDef = {
+    id,
+    icon,
+    titleKey,
+    descriptionKey,
+    component: (props: AppProps) => <PlaceholderApp {...props} module={module} />,
+  };
+  return module;
+}
+
+export const APP_MODULES: AppModuleDef[] = [
+  { id: "home", icon: House, titleKey: "module.home.title", descriptionKey: "module.home.desc", component: HomeApp },
+  make("chat", MessageSquare, "module.chat.title", "module.chat.desc"),
+  make("browser", Globe, "module.browser.title", "module.browser.desc"),
+  make("terminal", Terminal, "module.terminal.title", "module.terminal.desc"),
+  make("files", FolderOpen, "module.files.title", "module.files.desc"),
+  make("editor", FileText, "module.editor.title", "module.editor.desc"),
+  make("capture", Video, "module.capture.title", "module.capture.desc"),
+  make("studio", Palette, "module.studio.title", "module.studio.desc"),
+  make("vault", Lock, "module.vault.title", "module.vault.desc"),
+  make("preview", Eye, "module.preview.title", "module.preview.desc"),
+  make("logs", History, "module.logs.title", "module.logs.desc"),
+  { id: "settings", icon: Settings, titleKey: "module.settings.title", descriptionKey: "module.settings.desc", component: SettingsApp },
+];
+
+const byId = new Map(APP_MODULES.map((module) => [module.id, module]));
+
+export function getModule(id: string): AppModuleDef | undefined {
+  return byId.get(id);
+}
+

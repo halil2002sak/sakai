@@ -1,0 +1,38 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Sakai",
+  "version": "2.0.0",
+  "identifier": "com.sakai.desktop",
+  "build": {
+    "beforeDevCommand": "bunx vite --config apps/web/vite.config.ts",
+    "devUrl": "http://127.0.0.1:5173",
+    "beforeBuildCommand": "bunx vite build --config apps/web/vite.config.ts",
+    "frontendDist": "../apps/web/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Sakai",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 900,
+        "minHeight": 600,
+        "decorations": false,
+        "transparent": false,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": false,
+    "targets": "all",
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ]
+  }
+}

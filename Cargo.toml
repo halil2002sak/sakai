@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = ["crates/sakai-core", "src-tauri"]
+exclude = ["crates/geo-core"]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2021"
+license = "MIT"

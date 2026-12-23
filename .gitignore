@@ -46,3 +46,6 @@ rewrite/sakai/*.zip
 rewrite/*.out
 tmp-*
 crates/**/target/
+apps/web/dist/
+src-tauri/gen/
+/target/
