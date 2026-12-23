@@ -32044,6 +32044,9 @@ var en = {
   "grup.move.down": "Move down",
   "grup.empty": "This workbench has no panes yet. Pick an app below to add the first pane.",
   "grup.closePane": "Close pane",
+  "grup.addTab": "Add tab",
+  "grup.closeTab": "Close tab",
+  "grup.allAppsOpen": "All apps are already open in this pane.",
   "grup.editorEmpty": "Open a file from the Files pane to edit it here.",
   "grup.templates": "Workbench templates",
   "grup.tpl.kod": "Code",
@@ -32818,6 +32821,9 @@ var tr = {
   "grup.move.down": "Aşağı taşı",
   "grup.empty": "Bu tezgahta henüz pane yok. İlk paneyi eklemek için aşağıdan bir uygulama seç.",
   "grup.closePane": "Paneyi kapat",
+  "grup.addTab": "Sekme ekle",
+  "grup.closeTab": "Sekmeyi kapat",
+  "grup.allAppsOpen": "Bu panede zaten tüm uygulamalar açık.",
   "grup.editorEmpty": "Buradan düzenlemek için Dosyalar panesinden bir dosya aç.",
   "grup.templates": "Tezgah şablonları",
   "grup.tpl.kod": "Kod",
@@ -59678,6 +59684,15 @@ function okuSekmeler() {
           const pane = { id: x.id, tur: x.tur };
           if (typeof x.threadId === "string" && x.threadId)
             pane.threadId = x.threadId;
+          if (typeof x.aktifTabId === "string" && x.aktifTabId)
+            pane.aktifTabId = x.aktifTabId;
+          if (Array.isArray(x.tabs)) {
+            pane.tabs = x.tabs.filter((t) => Boolean(t) && typeof t === "object").filter((t) => typeof t.id === "string" && typeof t.tur === "string").map((t) => ({
+              id: t.id,
+              tur: t.tur,
+              ...typeof t.threadId === "string" && t.threadId ? { threadId: t.threadId } : {}
+            }));
+          }
           const sl = x.slot;
           if (sl && typeof sl === "object" && typeof sl.x === "number" && typeof sl.y === "number" && typeof sl.w === "number" && typeof sl.h === "number") {
             pane.slot = { x: sl.x, y: sl.y, w: sl.w, h: sl.h };
@@ -59798,6 +59813,17 @@ function sekmeTemizle(v) {
         const pane = { id: y.id, tur: y.tur };
         if (typeof y.threadId === "string" && y.threadId)
           pane.threadId = y.threadId;
+        if (typeof y.aktifTabId === "string" && y.aktifTabId)
+          pane.aktifTabId = y.aktifTabId;
+        if (Array.isArray(y.tabs)) {
+          const tabs = y.tabs.filter((t) => Boolean(t) && typeof t === "object").filter((t) => typeof t.id === "string" && typeof t.tur === "string").map((t) => ({
+            id: t.id,
+            tur: t.tur,
+            ...typeof t.threadId === "string" && t.threadId ? { threadId: t.threadId } : {}
+          }));
+          if (tabs.length)
+            pane.tabs = tabs;
+        }
         const sl = y.slot;
         if (sl && typeof sl === "object" && typeof sl.x === "number" && typeof sl.y === "number" && typeof sl.w === "number" && typeof sl.h === "number") {
           pane.slot = { x: sl.x, y: sl.y, w: sl.w, h: sl.h };
@@ -75046,6 +75072,15 @@ function duzenGeometri(d) {
 
 // apps/web/src/tabs/GrupTab.tsx
 var jsx_runtime43 = __toESM(require_jsx_runtime(), 1);
+function paneTablar(pane) {
+  if (pane.tabs?.length)
+    return pane.tabs;
+  return [{ id: pane.id, tur: pane.tur, ...pane.threadId ? { threadId: pane.threadId } : {} }];
+}
+function paneAktifTab(pane) {
+  const tabs = paneTablar(pane);
+  return tabs.find((t) => t.id === pane.aktifTabId) ?? tabs[0];
+}
 var PANE_TURLERI = [
   "files",
   "editor",
@@ -75375,6 +75410,17 @@ function GrupTab(props) {
         pane.threadId = p.threadId;
       if (slotGecerli(p.slot))
         pane.slot = { ...p.slot };
+      if (Array.isArray(p.tabs)) {
+        const tabs = p.tabs.filter((t) => t && typeof t.id === "string" && grupPaneGecerliMi(String(t.tur)) && t.tur !== "empty").map((t) => ({ id: t.id, tur: t.tur, ...t.threadId ? { threadId: t.threadId } : {} }));
+        if (tabs.length) {
+          const aktif = tabs.find((t) => t.id === p.aktifTabId) ?? tabs[0];
+          pane.tabs = tabs;
+          pane.aktifTabId = aktif.id;
+          pane.tur = aktif.tur;
+          if (aktif.threadId)
+            pane.threadId = aktif.threadId;
+        }
+      }
       return pane;
     });
     if (!ham.length)
@@ -75396,6 +75442,7 @@ function GrupTab(props) {
   });
   const [odak, setOdak] = import_react59.useState(() => paneler[0]?.id ?? "");
   const [paneMenu, setPaneMenu] = import_react59.useState(null);
+  const [tabMenu, setTabMenu] = import_react59.useState(null);
   const [editorIstek, setEditorIstek] = import_react59.useState(null);
   const [surukId, setSurukId] = import_react59.useState(null);
   const [browserIstek, setBrowserIstek] = import_react59.useState(null);
@@ -75413,6 +75460,38 @@ function GrupTab(props) {
   import_react59.useEffect(() => {
     ustKatmanAyarla(`pane-menu-${props.tabId}`, Boolean(paneMenu));
   }, [paneMenu, props.tabId]);
+  import_react59.useEffect(() => {
+    ustKatmanAyarla(`pane-tab-menu-${props.tabId}`, Boolean(tabMenu));
+  }, [tabMenu, props.tabId]);
+  import_react59.useEffect(() => {
+    if (!props.aktif)
+      setTabMenu(null);
+  }, [props.aktif]);
+  import_react59.useEffect(() => {
+    if (!tabMenu)
+      return;
+    const kapat = (e) => {
+      if (e.button === 2)
+        return;
+      const el = document.querySelector("[data-pane-tab-menu]");
+      if (el && e.target instanceof Node && el.contains(e.target))
+        return;
+      setTabMenu(null);
+    };
+    const tus = (e) => {
+      if (e.key === "Escape")
+        setTabMenu(null);
+    };
+    const blur = () => setTabMenu(null);
+    window.addEventListener("pointerdown", kapat, true);
+    window.addEventListener("keydown", tus);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("pointerdown", kapat, true);
+      window.removeEventListener("keydown", tus);
+      window.removeEventListener("blur", blur);
+    };
+  }, [tabMenu]);
   import_react59.useEffect(() => {
     if (!paneMenu)
       return;
@@ -75445,6 +75524,11 @@ function GrupTab(props) {
         pane.threadId = p.threadId;
       if (p.slot)
         pane.slot = { ...p.slot };
+      if (p.tabs?.length) {
+        pane.tabs = p.tabs.map((t) => ({ id: t.id, tur: t.tur, ...t.threadId ? { threadId: t.threadId } : {} }));
+        if (p.aktifTabId)
+          pane.aktifTabId = p.aktifTabId;
+      }
       return pane;
     }));
   }, [paneler]);
@@ -75454,6 +75538,59 @@ function GrupTab(props) {
   function paneUygulamaAc(paneId, tur) {
     setPaneler((l) => l.map((p) => p.id === paneId ? { ...p, tur } : p));
     setOdak(paneId);
+  }
+  function paneTabDurum(pane, tabs, aktifId) {
+    const aktif = tabs.find((t) => t.id === aktifId) ?? tabs[0];
+    return {
+      ...pane,
+      tabs,
+      aktifTabId: aktif.id,
+      tur: aktif.tur,
+      threadId: aktif.threadId
+    };
+  }
+  function paneTabSec(paneId, tabId) {
+    setPaneler((l) => l.map((p) => {
+      if (p.id !== paneId)
+        return p;
+      const tabs = paneTablar(p);
+      if (!tabs.some((t) => t.id === tabId))
+        return p;
+      if (!p.tabs?.length)
+        return p;
+      return paneTabDurum(p, tabs, tabId);
+    }));
+    setOdak(paneId);
+  }
+  function paneTabEkle(paneId, tur) {
+    setPaneler((l) => l.map((p) => {
+      if (p.id !== paneId)
+        return p;
+      if (p.tur === "empty" && !p.tabs?.length)
+        return { ...p, tur };
+      const mevcut = paneTablar(p);
+      const vars = mevcut.find((t) => t.tur === tur);
+      if (vars)
+        return p.tabs?.length ? paneTabDurum(p, mevcut, vars.id) : p;
+      const yeni = { id: yeniGrupPaneId(), tur };
+      return paneTabDurum(p, [...mevcut, yeni], yeni.id);
+    }));
+    setOdak(paneId);
+  }
+  function paneTabKapat(paneId, tabId) {
+    setPaneler((l) => l.map((p) => {
+      if (p.id !== paneId)
+        return p;
+      const tabs = paneTablar(p);
+      if (tabs.length <= 1)
+        return p;
+      const idx = tabs.findIndex((t) => t.id === tabId);
+      if (idx < 0)
+        return p;
+      const kalan = tabs.filter((t) => t.id !== tabId);
+      const aktif = p.aktifTabId === tabId ? kalan[Math.min(idx, kalan.length - 1)] ?? kalan[0] : kalan.find((t) => t.id === p.aktifTabId) ?? kalan[0];
+      return paneTabDurum(p, kalan, aktif.id);
+    }));
   }
   function ilkPaneAc(tur) {
     const id = yeniGrupPaneId();
@@ -75603,10 +75740,191 @@ function GrupTab(props) {
       t("grup.panes")
     ]
   }) : null;
+  function paneTabIcerigi(pane, tab, tutac, kapatDugmesi, aktifMi, odakta) {
+    const tur = tab.tur;
+    const etkin = props.aktif && odakta && aktifMi;
+    if (tur === "empty") {
+      return /* @__PURE__ */ jsx_runtime43.jsx(PaneKabuk, {
+        baslik: tutac,
+        kapat: kapatDugmesi,
+        icerik: /* @__PURE__ */ jsx_runtime43.jsx("div", {
+          className: "flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-3",
+          children: /* @__PURE__ */ jsx_runtime43.jsxs("div", {
+            className: "m-auto flex w-full max-w-[540px] flex-col gap-2",
+            children: [
+              /* @__PURE__ */ jsx_runtime43.jsx("span", {
+                className: "text-center text-[11px] text-faint",
+                children: t("grup.pickApp")
+              }),
+              /* @__PURE__ */ jsx_runtime43.jsx("div", {
+                className: "grid grid-cols-2 gap-1.5 sm:grid-cols-3",
+                children: PANE_TURLERI.map((x) => /* @__PURE__ */ jsx_runtime43.jsxs("button", {
+                  type: "button",
+                  onClick: () => paneUygulamaAc(pane.id, x),
+                  className: "flex items-center gap-2 rounded-md border border-border bg-surface px-2 py-1.5 text-left text-[11px] text-muted transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text",
+                  children: [
+                    /* @__PURE__ */ jsx_runtime43.jsx("span", {
+                      className: "grid size-6 shrink-0 place-items-center rounded border border-border bg-bg-2 text-faint",
+                      children: paneIkon(x)
+                    }),
+                    /* @__PURE__ */ jsx_runtime43.jsx("span", {
+                      className: "min-w-0 flex-1 truncate",
+                      children: paneEtiket(x, t)
+                    })
+                  ]
+                }, x))
+              })
+            ]
+          })
+        })
+      });
+    }
+    if (tur === "files") {
+      return /* @__PURE__ */ jsx_runtime43.jsx(FilesTab, {
+        gateway: props.gateway,
+        t,
+        onOpenFile: dosyaAc,
+        onKok: (k) => props.onKok?.(k),
+        yerelArac: true,
+        baslik: tutac,
+        kapat: kapatDugmesi
+      });
+    }
+    if (tur === "editor") {
+      return /* @__PURE__ */ jsx_runtime43.jsx(EditorPane, {
+        t,
+        aktif: etkin,
+        istek: editorIstek,
+        baslik: tutac,
+        kapat: kapatDugmesi,
+        onOpenFiles: props.onOpenFiles
+      });
+    }
+    if (tur === "terminal") {
+      return /* @__PURE__ */ jsx_runtime43.jsx(TerminalTab, {
+        t,
+        shell: props.shell,
+        shells: props.shells,
+        onShell: props.onShell,
+        aktif: etkin,
+        gomulu: true,
+        baslik: tutac,
+        kapat: kapatDugmesi,
+        paneKey: pane.id
+      });
+    }
+    if (tur === "chat") {
+      return /* @__PURE__ */ jsx_runtime43.jsx(PaneKabuk, {
+        baslik: tutac,
+        kapat: kapatDugmesi,
+        arac: /* @__PURE__ */ jsx_runtime43.jsx("span", {
+          className: "text-[10.5px] font-medium text-muted",
+          children: paneEtiket(tur, t)
+        }),
+        icerik: /* @__PURE__ */ jsx_runtime43.jsx(ChatGrupPane, {
+          t,
+          gateway: props.gateway,
+          ayar: props.ayar,
+          modeller: props.modeller,
+          onModel: props.onModel,
+          onEvent: props.olay,
+          onInfo: props.bilgiAyarla,
+          onPick: props.secilenModelAyarla,
+          onWhy: (mesajlar, index) => {
+            props.whyAyarla({ mesajlar, index });
+            props.openLogs();
+          },
+          onOpenLog: props.openLogs,
+          onThreads: props.threadlerYukle,
+          ilkThreadId: tab.threadId,
+          onThreadId: (id) => setPaneler((l) => l.map((p) => {
+            if (p.id !== pane.id)
+              return p;
+            if (p.tabs?.length) {
+              const tabs = p.tabs.map((x) => x.id === tab.id ? { ...x, threadId: id } : x);
+              return p.aktifTabId === tab.id ? { ...p, tabs, threadId: id } : { ...p, tabs };
+            }
+            return { ...p, threadId: id };
+          }))
+        })
+      });
+    }
+    if (tur === "browser") {
+      return /* @__PURE__ */ jsx_runtime43.jsx(BrowserGrupPane, {
+        paneId: pane.id,
+        t,
+        aktif: props.aktif && aktifMi,
+        onOdak: () => setOdak(pane.id),
+        baslik: tutac,
+        kapat: kapatDugmesi,
+        istek: browserIstek?.paneId === pane.id ? browserIstek : undefined
+      });
+    }
+    if (tur === "capture") {
+      return /* @__PURE__ */ jsx_runtime43.jsx(PaneKabuk, {
+        baslik: tutac,
+        kapat: kapatDugmesi,
+        arac: /* @__PURE__ */ jsx_runtime43.jsx("span", {
+          className: "text-[10.5px] font-medium text-muted",
+          children: paneEtiket(tur, t)
+        }),
+        icerik: /* @__PURE__ */ jsx_runtime43.jsx(CaptureTab, {
+          t,
+          aktif: etkin
+        })
+      });
+    }
+    if (tur === "studio") {
+      return /* @__PURE__ */ jsx_runtime43.jsx(PaneKabuk, {
+        baslik: tutac,
+        kapat: kapatDugmesi,
+        arac: /* @__PURE__ */ jsx_runtime43.jsx("div", {
+          id: `gp-studio-${pane.id}`,
+          className: "flex min-w-0 flex-1 items-center overflow-x-auto"
+        }),
+        icerik: /* @__PURE__ */ jsx_runtime43.jsx(StudioView, {
+          gateway: props.gateway,
+          t,
+          aktif: props.aktif && aktifMi,
+          gomulu: true,
+          ustHedefId: `gp-studio-${pane.id}`
+        })
+      });
+    }
+    if (tur === "docs") {
+      return /* @__PURE__ */ jsx_runtime43.jsx(PaneKabuk, {
+        baslik: tutac,
+        kapat: kapatDugmesi,
+        arac: /* @__PURE__ */ jsx_runtime43.jsx("span", {
+          className: "text-[10.5px] font-medium text-muted",
+          children: paneEtiket(tur, t)
+        }),
+        icerik: /* @__PURE__ */ jsx_runtime43.jsx(DocsTab, {
+          dil: props.dil,
+          aktif: props.aktif && aktifMi
+        })
+      });
+    }
+    if (DIGER_PANE_TURLERI.includes(tur)) {
+      return /* @__PURE__ */ jsx_runtime43.jsx(PaneKabuk, {
+        baslik: tutac,
+        kapat: kapatDugmesi,
+        arac: /* @__PURE__ */ jsx_runtime43.jsx("span", {
+          className: "text-[10.5px] font-medium text-muted",
+          children: paneEtiket(tur, t)
+        }),
+        icerik: props.digerPane?.(tur)
+      });
+    }
+    return null;
+  }
   function paneKutusu(pane) {
     const odakta = pane.id === odak;
     const tutac = paneTutac(pane, odakta);
     const kapatDugmesi = paneKapatDugmesi(pane);
+    const tablar = paneTablar(pane);
+    const aktifTab = paneAktifTab(pane);
+    const aktifTur = aktifTab.tur;
     return /* @__PURE__ */ jsx_runtime43.jsx("div", {
       "data-pane-id": pane.id,
       onPointerDownCapture: () => setOdak(pane.id),
@@ -75623,7 +75941,7 @@ function GrupTab(props) {
           setPaneMenu({ x: e.clientX, y: e.clientY, id: pane.id });
       },
       onDragOver: (e) => {
-        if (e.dataTransfer.types.includes("text/sakai-term-tab") && pane.tur === "terminal") {
+        if (e.dataTransfer.types.includes("text/sakai-term-tab") && aktifTur === "terminal") {
           e.preventDefault();
           return;
         }
@@ -75634,7 +75952,7 @@ function GrupTab(props) {
       },
       onDrop: (e) => {
         const termVeri = e.dataTransfer.getData("text/sakai-term-tab");
-        if (termVeri && pane.tur === "terminal") {
+        if (termVeri && aktifTur === "terminal") {
           e.preventDefault();
           try {
             const d = JSON.parse(termVeri);
@@ -75658,150 +75976,67 @@ function GrupTab(props) {
       children: /* @__PURE__ */ jsx_runtime43.jsxs("div", {
         className: "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
         children: [
-          pane.tur === "empty" && /* @__PURE__ */ jsx_runtime43.jsx(PaneKabuk, {
-            baslik: tutac,
-            kapat: kapatDugmesi,
-            icerik: /* @__PURE__ */ jsx_runtime43.jsx("div", {
-              className: "flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-3",
-              children: /* @__PURE__ */ jsx_runtime43.jsxs("div", {
-                className: "m-auto flex w-full max-w-[540px] flex-col gap-2",
-                children: [
-                  /* @__PURE__ */ jsx_runtime43.jsx("span", {
-                    className: "text-center text-[11px] text-faint",
-                    children: t("grup.pickApp")
-                  }),
-                  /* @__PURE__ */ jsx_runtime43.jsx("div", {
-                    className: "grid grid-cols-2 gap-1.5 sm:grid-cols-3",
-                    children: PANE_TURLERI.map((tur) => /* @__PURE__ */ jsx_runtime43.jsxs("button", {
+          /* @__PURE__ */ jsx_runtime43.jsxs("div", {
+            className: "flex h-7 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border bg-bg-2 px-1",
+            children: [
+              tablar.map((tab) => {
+                const secili = tab.id === aktifTab.id;
+                return /* @__PURE__ */ jsx_runtime43.jsxs("div", {
+                  className: `flex h-5 shrink-0 items-center gap-0.5 rounded-md border px-1 text-[10.5px] transition-colors ${secili ? "border-border bg-surface text-text" : "border-transparent text-muted hover:bg-surface-2 hover:text-text"}`,
+                  children: [
+                    /* @__PURE__ */ jsx_runtime43.jsxs("button", {
                       type: "button",
-                      onClick: () => paneUygulamaAc(pane.id, tur),
-                      className: "flex items-center gap-2 rounded-md border border-border bg-surface px-2 py-1.5 text-left text-[11px] text-muted transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text",
+                      title: paneEtiket(tab.tur, t),
+                      onClick: () => paneTabSec(pane.id, tab.id),
+                      className: "flex h-full min-w-0 max-w-[140px] items-center gap-1",
                       children: [
                         /* @__PURE__ */ jsx_runtime43.jsx("span", {
-                          className: "grid size-6 shrink-0 place-items-center rounded border border-border bg-bg-2 text-faint",
-                          children: paneIkon(tur)
+                          className: "shrink-0 text-faint",
+                          children: paneIkon(tab.tur)
                         }),
                         /* @__PURE__ */ jsx_runtime43.jsx("span", {
-                          className: "min-w-0 flex-1 truncate",
-                          children: paneEtiket(tur, t)
+                          className: "truncate",
+                          children: paneEtiket(tab.tur, t)
                         })
                       ]
-                    }, tur))
-                  })
-                ]
+                    }),
+                    tablar.length > 1 && /* @__PURE__ */ jsx_runtime43.jsx("button", {
+                      type: "button",
+                      title: t("grup.closeTab"),
+                      "aria-label": t("grup.closeTab"),
+                      onClick: (e) => {
+                        e.stopPropagation();
+                        paneTabKapat(pane.id, tab.id);
+                      },
+                      className: "grid size-4 shrink-0 place-items-center rounded text-faint transition-colors hover:bg-bg-2 hover:text-text",
+                      children: /* @__PURE__ */ jsx_runtime43.jsx(XIcon, {
+                        size: 9
+                      })
+                    })
+                  ]
+                }, tab.id);
+              }),
+              /* @__PURE__ */ jsx_runtime43.jsx("button", {
+                type: "button",
+                title: t("grup.addTab"),
+                "aria-label": t("grup.addTab"),
+                onClick: (e) => {
+                  const r = e.currentTarget.getBoundingClientRect();
+                  setTabMenu({ paneId: pane.id, x: r.left, y: r.bottom + 2 });
+                },
+                className: "grid size-5 shrink-0 place-items-center rounded text-muted transition-colors hover:bg-surface-2 hover:text-text",
+                children: /* @__PURE__ */ jsx_runtime43.jsx(PlusIcon, {
+                  size: 11
+                })
               })
-            })
+            ]
           }),
-          pane.tur === "files" && /* @__PURE__ */ jsx_runtime43.jsx(FilesTab, {
-            gateway: props.gateway,
-            t,
-            onOpenFile: dosyaAc,
-            onKok: (k) => props.onKok?.(k),
-            yerelArac: true,
-            baslik: tutac,
-            kapat: kapatDugmesi
-          }),
-          pane.tur === "editor" && /* @__PURE__ */ jsx_runtime43.jsx(EditorPane, {
-            t,
-            aktif: props.aktif && odakta,
-            istek: editorIstek,
-            baslik: tutac,
-            kapat: kapatDugmesi,
-            onOpenFiles: props.onOpenFiles
-          }),
-          pane.tur === "terminal" && /* @__PURE__ */ jsx_runtime43.jsx(TerminalTab, {
-            t,
-            shell: props.shell,
-            shells: props.shells,
-            onShell: props.onShell,
-            aktif: props.aktif && odakta,
-            gomulu: true,
-            baslik: tutac,
-            kapat: kapatDugmesi,
-            paneKey: pane.id
-          }),
-          pane.tur === "chat" && /* @__PURE__ */ jsx_runtime43.jsx(PaneKabuk, {
-            baslik: tutac,
-            kapat: kapatDugmesi,
-            arac: /* @__PURE__ */ jsx_runtime43.jsx("span", {
-              className: "text-[10.5px] font-medium text-muted",
-              children: paneEtiket(pane.tur, t)
-            }),
-            icerik: /* @__PURE__ */ jsx_runtime43.jsx(ChatGrupPane, {
-              t,
-              gateway: props.gateway,
-              ayar: props.ayar,
-              modeller: props.modeller,
-              onModel: props.onModel,
-              onEvent: props.olay,
-              onInfo: props.bilgiAyarla,
-              onPick: props.secilenModelAyarla,
-              onWhy: (mesajlar, index) => {
-                props.whyAyarla({ mesajlar, index });
-                props.openLogs();
-              },
-              onOpenLog: props.openLogs,
-              onThreads: props.threadlerYukle,
-              ilkThreadId: pane.threadId,
-              onThreadId: (id) => setPaneler((l) => l.map((p) => p.id === pane.id ? { ...p, threadId: id } : p))
-            })
-          }),
-          pane.tur === "browser" && /* @__PURE__ */ jsx_runtime43.jsx(BrowserGrupPane, {
-            paneId: pane.id,
-            t,
-            aktif: props.aktif,
-            onOdak: () => setOdak(pane.id),
-            baslik: tutac,
-            kapat: kapatDugmesi,
-            istek: browserIstek?.paneId === pane.id ? browserIstek : undefined
-          }),
-          pane.tur === "capture" && /* @__PURE__ */ jsx_runtime43.jsx(PaneKabuk, {
-            baslik: tutac,
-            kapat: kapatDugmesi,
-            arac: /* @__PURE__ */ jsx_runtime43.jsx("span", {
-              className: "text-[10.5px] font-medium text-muted",
-              children: paneEtiket(pane.tur, t)
-            }),
-            icerik: /* @__PURE__ */ jsx_runtime43.jsx(CaptureTab, {
-              t,
-              aktif: props.aktif && odakta
-            })
-          }),
-          pane.tur === "studio" && /* @__PURE__ */ jsx_runtime43.jsx(PaneKabuk, {
-            baslik: tutac,
-            kapat: kapatDugmesi,
-            arac: /* @__PURE__ */ jsx_runtime43.jsx("div", {
-              id: `gp-studio-${pane.id}`,
-              className: "flex min-w-0 flex-1 items-center overflow-x-auto"
-            }),
-            icerik: /* @__PURE__ */ jsx_runtime43.jsx(StudioView, {
-              gateway: props.gateway,
-              t,
-              aktif: props.aktif,
-              gomulu: true,
-              ustHedefId: `gp-studio-${pane.id}`
-            })
-          }),
-          pane.tur === "docs" && /* @__PURE__ */ jsx_runtime43.jsx(PaneKabuk, {
-            baslik: tutac,
-            kapat: kapatDugmesi,
-            arac: /* @__PURE__ */ jsx_runtime43.jsx("span", {
-              className: "text-[10.5px] font-medium text-muted",
-              children: paneEtiket(pane.tur, t)
-            }),
-            icerik: /* @__PURE__ */ jsx_runtime43.jsx(DocsTab, {
-              dil: props.dil,
-              aktif: props.aktif
-            })
-          }),
-          DIGER_PANE_TURLERI.includes(pane.tur) && /* @__PURE__ */ jsx_runtime43.jsx(PaneKabuk, {
-            baslik: tutac,
-            kapat: kapatDugmesi,
-            arac: /* @__PURE__ */ jsx_runtime43.jsx("span", {
-              className: "text-[10.5px] font-medium text-muted",
-              children: paneEtiket(pane.tur, t)
-            }),
-            icerik: props.digerPane?.(pane.tur)
+          /* @__PURE__ */ jsx_runtime43.jsx("div", {
+            className: "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
+            children: tablar.map((tab) => /* @__PURE__ */ jsx_runtime43.jsx("div", {
+              className: `min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${tab.id === aktifTab.id ? "flex" : "hidden"}`,
+              children: paneTabIcerigi(pane, tab, tutac, kapatDugmesi, tab.id === aktifTab.id, odakta)
+            }, tab.id))
           })
         ]
       })
@@ -75881,6 +76116,55 @@ function GrupTab(props) {
           }, `${a.yol.join(".")}:${a.idx}`))
         ]
       }),
+      tabMenu && (() => {
+        const pane = paneler.find((p) => p.id === tabMenu.paneId);
+        if (!pane)
+          return null;
+        const mevcutTurler = new Set(paneTablar(pane).map((t) => t.tur));
+        const secenekler = PANE_TURLERI.filter((x) => !mevcutTurler.has(x));
+        const sol = Math.max(8, Math.min(tabMenu.x, window.innerWidth - 232));
+        const ust = Math.max(8, Math.min(tabMenu.y, window.innerHeight - 330));
+        return import_react_dom5.createPortal(/* @__PURE__ */ jsx_runtime43.jsxs("div", {
+          "data-pane-tab-menu": true,
+          onContextMenu: (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setTabMenu(null);
+          },
+          className: "fixed z-[120] flex max-h-[320px] w-56 flex-col gap-1 overflow-y-auto rounded-lg border border-border bg-surface p-1.5 text-text",
+          style: { left: sol, top: ust },
+          children: [
+            /* @__PURE__ */ jsx_runtime43.jsx("span", {
+              className: "px-1 pb-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
+              children: t("grup.addTab")
+            }),
+            secenekler.length === 0 ? /* @__PURE__ */ jsx_runtime43.jsx("span", {
+              className: "px-2 py-2 text-[11px] text-faint",
+              children: t("grup.allAppsOpen")
+            }) : /* @__PURE__ */ jsx_runtime43.jsx("div", {
+              className: "grid grid-cols-2 gap-1",
+              children: secenekler.map((tur) => /* @__PURE__ */ jsx_runtime43.jsxs("button", {
+                type: "button",
+                onClick: () => {
+                  paneTabEkle(pane.id, tur);
+                  setTabMenu(null);
+                },
+                className: "flex min-w-0 items-center gap-1.5 rounded-md border border-border bg-bg-2 px-1.5 py-1.5 text-left text-[10.5px] text-muted transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text",
+                children: [
+                  /* @__PURE__ */ jsx_runtime43.jsx("span", {
+                    className: "grid size-5 shrink-0 place-items-center rounded border border-border bg-surface text-faint",
+                    children: paneIkon(tur)
+                  }),
+                  /* @__PURE__ */ jsx_runtime43.jsx("span", {
+                    className: "min-w-0 flex-1 truncate",
+                    children: paneEtiket(tur, t)
+                  })
+                ]
+              }, tur))
+            })
+          ]
+        }), document.body);
+      })(),
       paneMenu && (() => {
         const hedef = paneler.find((p) => p.id === paneMenu.id);
         if (!hedef)
@@ -76395,7 +76679,7 @@ function PreviewTab(props) {
 
 // apps/web/src/app.tsx
 var jsx_runtime46 = __toESM(require_jsx_runtime(), 1);
-var SURUM = "v1.1.2";
+var SURUM = "v1.1.3";
 var GRUP_SABLONLARI = [
   { anahtar: "kod", panes: ["files", "editor", "terminal"] },
   { anahtar: "arastirma", panes: ["chat", "browser"] },

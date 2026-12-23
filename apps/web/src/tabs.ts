@@ -26,7 +26,14 @@ export type Sekme = {
   path?: string;
   url?: string;
   ad?: string;
-  panes?: { id: string; tur: string; threadId?: string; slot?: { x: number; y: number; w: number; h: number } }[];
+  panes?: {
+    id: string;
+    tur: string;
+    threadId?: string;
+    slot?: { x: number; y: number; w: number; h: number };
+    tabs?: { id: string; tur: string; threadId?: string }[];
+    aktifTabId?: string;
+  }[];
   layout?: Duzen;
 };
 
@@ -148,8 +155,21 @@ export function okuSekmeler(): { sekmeler: Sekme[]; aktifId: string } {
               tur: string;
               threadId?: string;
               slot?: { x: number; y: number; w: number; h: number };
+              tabs?: { id: string; tur: string; threadId?: string }[];
+              aktifTabId?: string;
             } = { id: x.id as string, tur: x.tur as string };
             if (typeof x.threadId === "string" && x.threadId) pane.threadId = x.threadId;
+            if (typeof x.aktifTabId === "string" && x.aktifTabId) pane.aktifTabId = x.aktifTabId;
+            if (Array.isArray(x.tabs)) {
+              pane.tabs = (x.tabs as unknown[])
+                .filter((t): t is Record<string, unknown> => Boolean(t) && typeof t === "object")
+                .filter((t) => typeof t.id === "string" && typeof t.tur === "string")
+                .map((t) => ({
+                  id: t.id as string,
+                  tur: t.tur as string,
+                  ...(typeof t.threadId === "string" && t.threadId ? { threadId: t.threadId } : {}),
+                }));
+            }
             const sl = x.slot as Record<string, unknown> | undefined;
             if (
               sl &&

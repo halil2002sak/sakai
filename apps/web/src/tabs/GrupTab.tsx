@@ -75,7 +75,36 @@ export type GrupPaneTuru =
   | "settings"
   | "empty";
 
-export type GrupPane = { id: string; tur: GrupPaneTuru; threadId?: string; slot?: PaneSlot };
+export type PaneTab = { id: string; tur: GrupPaneTuru; threadId?: string };
+
+export type GrupPane = {
+  id: string;
+  tur: GrupPaneTuru;
+  threadId?: string;
+  slot?: PaneSlot;
+  /** Pane icindeki uygulama sekmeleri; yoksa tek implicit sekme pane.id/pane.tur. */
+  tabs?: PaneTab[];
+  aktifTabId?: string;
+};
+
+export function paneTablar(pane: GrupPane): PaneTab[] {
+  if (pane.tabs?.length) return pane.tabs;
+  return [{ id: pane.id, tur: pane.tur, ...(pane.threadId ? { threadId: pane.threadId } : {}) }];
+}
+
+export function paneAktifTab(pane: GrupPane): PaneTab {
+  const tabs = paneTablar(pane);
+  return tabs.find((t) => t.id === pane.aktifTabId) ?? tabs[0]!;
+}
+
+type IlkPane = {
+  id: string;
+  tur: string;
+  threadId?: string;
+  slot?: PaneSlot;
+  tabs?: { id: string; tur: string; threadId?: string }[];
+  aktifTabId?: string;
+};
 
 const PANE_TURLERI: GrupPaneTuru[] = [
   "files",
@@ -383,9 +412,9 @@ function BrowserGrupPane(props: {
 
 export function GrupTab(props: {
   tabId: string;
-  ilkPaneler?: { id: string; tur: string; threadId?: string; slot?: PaneSlot }[];
+  ilkPaneler?: IlkPane[];
   aktif: boolean;
-  paneleriKaydet: (panes: { id: string; tur: string; threadId?: string; slot?: PaneSlot }[]) => void;
+  paneleriKaydet: (panes: IlkPane[]) => void;
   t: (k: string) => string;
   dil: Dil;
   gateway: string;
@@ -418,6 +447,18 @@ export function GrupTab(props: {
         const pane: GrupPane = { id: p.id, tur: p.tur as GrupPaneTuru };
         if (p.threadId) pane.threadId = p.threadId;
         if (slotGecerli(p.slot)) pane.slot = { ...p.slot };
+        if (Array.isArray(p.tabs)) {
+          const tabs: PaneTab[] = p.tabs
+            .filter((t) => t && typeof t.id === "string" && grupPaneGecerliMi(String(t.tur)) && t.tur !== "empty")
+            .map((t) => ({ id: t.id, tur: t.tur as GrupPaneTuru, ...(t.threadId ? { threadId: t.threadId } : {}) }));
+          if (tabs.length) {
+            const aktif = tabs.find((t) => t.id === p.aktifTabId) ?? tabs[0]!;
+            pane.tabs = tabs;
+            pane.aktifTabId = aktif.id;
+            pane.tur = aktif.tur;
+            if (aktif.threadId) pane.threadId = aktif.threadId;
+          }
+        }
         return pane;
       });
     if (!ham.length) return [];
@@ -438,6 +479,7 @@ export function GrupTab(props: {
   });
   const [odak, setOdak] = useState(() => paneler[0]?.id ?? "");
   const [paneMenu, setPaneMenu] = useState<{ x: number; y: number; id: string } | null>(null);
+  const [tabMenu, setTabMenu] = useState<{ paneId: string; x: number; y: number } | null>(null);
   const [editorIstek, setEditorIstek] = useState<{ path: string; n: number } | null>(null);
   const [surukId, setSurukId] = useState<string | null>(null);
   const [browserIstek, setBrowserIstek] = useState<{ paneId: string; url: string; n: number } | null>(null);
@@ -458,6 +500,36 @@ export function GrupTab(props: {
   useEffect(() => {
     ustKatmanAyarla(`pane-menu-${props.tabId}`, Boolean(paneMenu));
   }, [paneMenu, props.tabId]);
+
+  useEffect(() => {
+    ustKatmanAyarla(`pane-tab-menu-${props.tabId}`, Boolean(tabMenu));
+  }, [tabMenu, props.tabId]);
+
+  useEffect(() => {
+    if (!props.aktif) setTabMenu(null);
+  }, [props.aktif]);
+
+  useEffect(() => {
+    if (!tabMenu) return;
+    const kapat = (e: PointerEvent) => {
+      if (e.button === 2) return;
+      const el = document.querySelector("[data-pane-tab-menu]");
+      if (el && e.target instanceof Node && el.contains(e.target)) return;
+      setTabMenu(null);
+    };
+    const tus = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setTabMenu(null);
+    };
+    const blur = () => setTabMenu(null);
+    window.addEventListener("pointerdown", kapat, true);
+    window.addEventListener("keydown", tus);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("pointerdown", kapat, true);
+      window.removeEventListener("keydown", tus);
+      window.removeEventListener("blur", blur);
+    };
+  }, [tabMenu]);
 
   useEffect(() => {
     if (!paneMenu) return;
@@ -484,9 +556,13 @@ export function GrupTab(props: {
   useEffect(() => {
     props.paneleriKaydet(
       paneler.map((p) => {
-        const pane: { id: string; tur: string; threadId?: string; slot?: PaneSlot } = { id: p.id, tur: p.tur };
+        const pane: IlkPane = { id: p.id, tur: p.tur };
         if (p.threadId) pane.threadId = p.threadId;
         if (p.slot) pane.slot = { ...p.slot };
+        if (p.tabs?.length) {
+          pane.tabs = p.tabs.map((t) => ({ id: t.id, tur: t.tur, ...(t.threadId ? { threadId: t.threadId } : {}) }));
+          if (p.aktifTabId) pane.aktifTabId = p.aktifTabId;
+        }
         return pane;
       }),
     );
@@ -501,6 +577,63 @@ export function GrupTab(props: {
   function paneUygulamaAc(paneId: string, tur: GrupPaneTuru) {
     setPaneler((l) => l.map((p) => (p.id === paneId ? { ...p, tur } : p)));
     setOdak(paneId);
+  }
+
+  function paneTabDurum(pane: GrupPane, tabs: PaneTab[], aktifId: string): GrupPane {
+    const aktif = tabs.find((t) => t.id === aktifId) ?? tabs[0]!;
+    return {
+      ...pane,
+      tabs,
+      aktifTabId: aktif.id,
+      tur: aktif.tur,
+      threadId: aktif.threadId,
+    };
+  }
+
+  function paneTabSec(paneId: string, tabId: string) {
+    setPaneler((l) =>
+      l.map((p) => {
+        if (p.id !== paneId) return p;
+        const tabs = paneTablar(p);
+        if (!tabs.some((t) => t.id === tabId)) return p;
+        if (!p.tabs?.length) return p;
+        return paneTabDurum(p, tabs, tabId);
+      }),
+    );
+    setOdak(paneId);
+  }
+
+  function paneTabEkle(paneId: string, tur: GrupPaneTuru) {
+    setPaneler((l) =>
+      l.map((p) => {
+        if (p.id !== paneId) return p;
+        if (p.tur === "empty" && !p.tabs?.length) return { ...p, tur };
+        const mevcut = paneTablar(p);
+        const vars = mevcut.find((t) => t.tur === tur);
+        if (vars) return p.tabs?.length ? paneTabDurum(p, mevcut, vars.id) : p;
+        const yeni: PaneTab = { id: yeniGrupPaneId(), tur };
+        return paneTabDurum(p, [...mevcut, yeni], yeni.id);
+      }),
+    );
+    setOdak(paneId);
+  }
+
+  function paneTabKapat(paneId: string, tabId: string) {
+    setPaneler((l) =>
+      l.map((p) => {
+        if (p.id !== paneId) return p;
+        const tabs = paneTablar(p);
+        if (tabs.length <= 1) return p;
+        const idx = tabs.findIndex((t) => t.id === tabId);
+        if (idx < 0) return p;
+        const kalan = tabs.filter((t) => t.id !== tabId);
+        const aktif =
+          p.aktifTabId === tabId
+            ? (kalan[Math.min(idx, kalan.length - 1)] ?? kalan[0]!)
+            : (kalan.find((t) => t.id === p.aktifTabId) ?? kalan[0]!);
+        return paneTabDurum(p, kalan, aktif.id);
+      }),
+    );
   }
 
   function ilkPaneAc(tur: GrupPaneTuru) {
@@ -655,10 +788,201 @@ export function GrupTab(props: {
     </span>
   ) : null;
 
+  function paneTabIcerigi(
+    pane: GrupPane,
+    tab: PaneTab,
+    tutac: ReactNode,
+    kapatDugmesi: ReactNode,
+    aktifMi: boolean,
+    odakta: boolean,
+  ): ReactNode {
+    const tur = tab.tur;
+    const etkin = props.aktif && odakta && aktifMi;
+    if (tur === "empty") {
+      return (
+        <PaneKabuk
+          baslik={tutac}
+          kapat={kapatDugmesi}
+          icerik={
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-3">
+              <div className="m-auto flex w-full max-w-[540px] flex-col gap-2">
+                <span className="text-center text-[11px] text-faint">{t("grup.pickApp")}</span>
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                  {PANE_TURLERI.map((x) => (
+                    <button
+                      key={x}
+                      type="button"
+                      onClick={() => paneUygulamaAc(pane.id, x)}
+                      className="flex items-center gap-2 rounded-md border border-border bg-surface px-2 py-1.5 text-left text-[11px] text-muted transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text"
+                    >
+                      <span className="grid size-6 shrink-0 place-items-center rounded border border-border bg-bg-2 text-faint">
+                        {paneIkon(x)}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate">{paneEtiket(x, t)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          }
+        />
+      );
+    }
+    if (tur === "files") {
+      return (
+        <FilesTab
+          gateway={props.gateway}
+          t={t}
+          onOpenFile={dosyaAc}
+          onKok={(k) => props.onKok?.(k)}
+          yerelArac
+          baslik={tutac}
+          kapat={kapatDugmesi}
+        />
+      );
+    }
+    if (tur === "editor") {
+      return (
+        <EditorPane
+          t={t}
+          aktif={etkin}
+          istek={editorIstek}
+          baslik={tutac}
+          kapat={kapatDugmesi}
+          onOpenFiles={props.onOpenFiles}
+        />
+      );
+    }
+    if (tur === "terminal") {
+      return (
+        <TerminalTab
+          t={t}
+          shell={props.shell}
+          shells={props.shells}
+          onShell={props.onShell}
+          aktif={etkin}
+          gomulu
+          baslik={tutac}
+          kapat={kapatDugmesi}
+          paneKey={pane.id}
+        />
+      );
+    }
+    if (tur === "chat") {
+      return (
+        <PaneKabuk
+          baslik={tutac}
+          kapat={kapatDugmesi}
+          arac={<span className="text-[10.5px] font-medium text-muted">{paneEtiket(tur, t)}</span>}
+          icerik={
+            <ChatGrupPane
+              t={t}
+              gateway={props.gateway}
+              ayar={props.ayar}
+              modeller={props.modeller}
+              onModel={props.onModel}
+              onEvent={props.olay}
+              onInfo={props.bilgiAyarla}
+              onPick={props.secilenModelAyarla}
+              onWhy={(mesajlar, index) => {
+                props.whyAyarla({ mesajlar, index });
+                props.openLogs();
+              }}
+              onOpenLog={props.openLogs}
+              onThreads={props.threadlerYukle}
+              ilkThreadId={tab.threadId}
+              onThreadId={(id) =>
+                setPaneler((l) =>
+                  l.map((p) => {
+                    if (p.id !== pane.id) return p;
+                    if (p.tabs?.length) {
+                      const tabs = p.tabs.map((x) => (x.id === tab.id ? { ...x, threadId: id } : x));
+                      return p.aktifTabId === tab.id
+                        ? { ...p, tabs, threadId: id }
+                        : { ...p, tabs };
+                    }
+                    return { ...p, threadId: id };
+                  }),
+                )
+              }
+            />
+          }
+        />
+      );
+    }
+    if (tur === "browser") {
+      return (
+        <BrowserGrupPane
+          paneId={pane.id}
+          t={t}
+          aktif={props.aktif && aktifMi}
+          onOdak={() => setOdak(pane.id)}
+          baslik={tutac}
+          kapat={kapatDugmesi}
+          istek={browserIstek?.paneId === pane.id ? browserIstek : undefined}
+        />
+      );
+    }
+    if (tur === "capture") {
+      return (
+        <PaneKabuk
+          baslik={tutac}
+          kapat={kapatDugmesi}
+          arac={<span className="text-[10.5px] font-medium text-muted">{paneEtiket(tur, t)}</span>}
+          icerik={<CaptureTab t={t} aktif={etkin} />}
+        />
+      );
+    }
+    if (tur === "studio") {
+      return (
+        <PaneKabuk
+          baslik={tutac}
+          kapat={kapatDugmesi}
+          arac={
+            <div id={`gp-studio-${pane.id}`} className="flex min-w-0 flex-1 items-center overflow-x-auto" />
+          }
+          icerik={
+            <StudioView
+              gateway={props.gateway}
+              t={t}
+              aktif={props.aktif && aktifMi}
+              gomulu
+              ustHedefId={`gp-studio-${pane.id}`}
+            />
+          }
+        />
+      );
+    }
+    if (tur === "docs") {
+      return (
+        <PaneKabuk
+          baslik={tutac}
+          kapat={kapatDugmesi}
+          arac={<span className="text-[10.5px] font-medium text-muted">{paneEtiket(tur, t)}</span>}
+          icerik={<DocsTab dil={props.dil} aktif={props.aktif && aktifMi} />}
+        />
+      );
+    }
+    if (DIGER_PANE_TURLERI.includes(tur)) {
+      return (
+        <PaneKabuk
+          baslik={tutac}
+          kapat={kapatDugmesi}
+          arac={<span className="text-[10.5px] font-medium text-muted">{paneEtiket(tur, t)}</span>}
+          icerik={props.digerPane?.(tur)}
+        />
+      );
+    }
+    return null;
+  }
+
   function paneKutusu(pane: GrupPane): ReactNode {
     const odakta = pane.id === odak;
     const tutac = paneTutac(pane, odakta);
     const kapatDugmesi = paneKapatDugmesi(pane);
+    const tablar = paneTablar(pane);
+    const aktifTab = paneAktifTab(pane);
+    const aktifTur = aktifTab.tur;
     return (
       <div
         key={pane.id}
@@ -674,7 +998,7 @@ export function GrupTab(props: {
           else setPaneMenu({ x: e.clientX, y: e.clientY, id: pane.id });
         }}
         onDragOver={(e) => {
-          if (e.dataTransfer.types.includes("text/sakai-term-tab") && pane.tur === "terminal") {
+          if (e.dataTransfer.types.includes("text/sakai-term-tab") && aktifTur === "terminal") {
             e.preventDefault();
             return;
           }
@@ -685,7 +1009,7 @@ export function GrupTab(props: {
         }}
         onDrop={(e) => {
           const termVeri = e.dataTransfer.getData("text/sakai-term-tab");
-          if (termVeri && pane.tur === "terminal") {
+          if (termVeri && aktifTur === "terminal") {
             e.preventDefault();
             try {
               const d = JSON.parse(termVeri) as { paneKey?: string; id?: string };
@@ -710,148 +1034,71 @@ export function GrupTab(props: {
           odakta ? "outline outline-1 -outline-offset-1 outline-accent/70" : ""
         } ${surukId === pane.id ? "opacity-50" : ""}`}
       >
-                    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                      {pane.tur === "empty" && (
-                        <PaneKabuk
-                          baslik={tutac}
-                          kapat={kapatDugmesi}
-                          icerik={
-                            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-3">
-                              <div className="m-auto flex w-full max-w-[540px] flex-col gap-2">
-                                <span className="text-center text-[11px] text-faint">{t("grup.pickApp")}</span>
-                                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                                  {PANE_TURLERI.map((tur) => (
-                                    <button
-                                      key={tur}
-                                      type="button"
-                                      onClick={() => paneUygulamaAc(pane.id, tur)}
-                                      className="flex items-center gap-2 rounded-md border border-border bg-surface px-2 py-1.5 text-left text-[11px] text-muted transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text"
-                                    >
-                                      <span className="grid size-6 shrink-0 place-items-center rounded border border-border bg-bg-2 text-faint">
-                                        {paneIkon(tur)}
-                                      </span>
-                                      <span className="min-w-0 flex-1 truncate">{paneEtiket(tur, t)}</span>
-                                    </button>
-                                  ))}
-                                </div>
-                              </div>
-                            </div>
-                          }
-                        />
-                      )}
-                      {pane.tur === "files" && (
-                        <FilesTab
-                          gateway={props.gateway}
-                          t={t}
-                          onOpenFile={dosyaAc}
-                          onKok={(k) => props.onKok?.(k)}
-                          yerelArac
-                          baslik={tutac}
-                          kapat={kapatDugmesi}
-                        />
-                      )}
-                      {pane.tur === "editor" && (
-                        <EditorPane t={t} aktif={props.aktif && odakta} istek={editorIstek} baslik={tutac} kapat={kapatDugmesi} onOpenFiles={props.onOpenFiles} />
-                      )}
-                      {pane.tur === "terminal" && (
-                        <TerminalTab
-                          t={t}
-                          shell={props.shell}
-                          shells={props.shells}
-                          onShell={props.onShell}
-                          aktif={props.aktif && odakta}
-                          gomulu
-                          baslik={tutac}
-                          kapat={kapatDugmesi}
-                          paneKey={pane.id}
-                        />
-                      )}
-                      {pane.tur === "chat" && (
-                        <PaneKabuk
-                          baslik={tutac}
-                          kapat={kapatDugmesi}
-                          arac={<span className="text-[10.5px] font-medium text-muted">{paneEtiket(pane.tur, t)}</span>}
-                          icerik={
-                            <ChatGrupPane
-                          t={t}
-                          gateway={props.gateway}
-                          ayar={props.ayar}
-                          modeller={props.modeller}
-                          onModel={props.onModel}
-                          onEvent={props.olay}
-                          onInfo={props.bilgiAyarla}
-                          onPick={props.secilenModelAyarla}
-                          onWhy={(mesajlar, index) => {
-                            props.whyAyarla({ mesajlar, index });
-                            props.openLogs();
-                          }}
-                          onOpenLog={props.openLogs}
-                          onThreads={props.threadlerYukle}
-                              ilkThreadId={pane.threadId}
-                              onThreadId={(id) =>
-                                setPaneler((l) => l.map((p) => (p.id === pane.id ? { ...p, threadId: id } : p)))
-                              }
-                            />
-                          }
-                        />
-                      )}
-                      {pane.tur === "browser" && (
-                        <BrowserGrupPane
-                          paneId={pane.id}
-                          t={t}
-                          aktif={props.aktif}
-                          onOdak={() => setOdak(pane.id)}
-                          baslik={tutac}
-                          kapat={kapatDugmesi}
-                          istek={browserIstek?.paneId === pane.id ? browserIstek : undefined}
-                        />
-                      )}
-                      {pane.tur === "capture" && (
-                        <PaneKabuk
-                          baslik={tutac}
-                          kapat={kapatDugmesi}
-                          arac={<span className="text-[10.5px] font-medium text-muted">{paneEtiket(pane.tur, t)}</span>}
-                          icerik={<CaptureTab t={t} aktif={props.aktif && odakta} />}
-                        />
-                      )}
-                      {pane.tur === "studio" && (
-                        <PaneKabuk
-                          baslik={tutac}
-                          kapat={kapatDugmesi}
-                          arac={
-                            <div
-                              id={`gp-studio-${pane.id}`}
-                              className="flex min-w-0 flex-1 items-center overflow-x-auto"
-                            />
-                          }
-                          icerik={
-                            <StudioView
-                              gateway={props.gateway}
-                              t={t}
-                              aktif={props.aktif}
-                              gomulu
-                              ustHedefId={`gp-studio-${pane.id}`}
-                            />
-                          }
-                        />
-                      )}
-                      {pane.tur === "docs" && (
-                        <PaneKabuk
-                          baslik={tutac}
-                          kapat={kapatDugmesi}
-                          arac={<span className="text-[10.5px] font-medium text-muted">{paneEtiket(pane.tur, t)}</span>}
-                          icerik={<DocsTab dil={props.dil} aktif={props.aktif} />}
-                        />
-                      )}
-                      {DIGER_PANE_TURLERI.includes(pane.tur) && (
-                        <PaneKabuk
-                      baslik={tutac}
-                      kapat={kapatDugmesi}
-                      arac={<span className="text-[10.5px] font-medium text-muted">{paneEtiket(pane.tur, t)}</span>}
-                      icerik={props.digerPane?.(pane.tur)}
-                    />
-                      )}
-                    </div>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <div className="flex h-7 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border bg-bg-2 px-1">
+            {tablar.map((tab) => {
+              const secili = tab.id === aktifTab.id;
+              return (
+                <div
+                  key={tab.id}
+                  className={`flex h-5 shrink-0 items-center gap-0.5 rounded-md border px-1 text-[10.5px] transition-colors ${
+                    secili
+                      ? "border-border bg-surface text-text"
+                      : "border-transparent text-muted hover:bg-surface-2 hover:text-text"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    title={paneEtiket(tab.tur, t)}
+                    onClick={() => paneTabSec(pane.id, tab.id)}
+                    className="flex h-full min-w-0 max-w-[140px] items-center gap-1"
+                  >
+                    <span className="shrink-0 text-faint">{paneIkon(tab.tur)}</span>
+                    <span className="truncate">{paneEtiket(tab.tur, t)}</span>
+                  </button>
+                  {tablar.length > 1 && (
+                    <button
+                      type="button"
+                      title={t("grup.closeTab")}
+                      aria-label={t("grup.closeTab")}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        paneTabKapat(pane.id, tab.id);
+                      }}
+                      className="grid size-4 shrink-0 place-items-center rounded text-faint transition-colors hover:bg-bg-2 hover:text-text"
+                    >
+                      <XIcon size={9} />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            <button
+              type="button"
+              title={t("grup.addTab")}
+              aria-label={t("grup.addTab")}
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                setTabMenu({ paneId: pane.id, x: r.left, y: r.bottom + 2 });
+              }}
+              className="grid size-5 shrink-0 place-items-center rounded text-muted transition-colors hover:bg-surface-2 hover:text-text"
+            >
+              <PlusIcon size={11} />
+            </button>
+          </div>
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+            {tablar.map((tab) => (
+              <div
+                key={tab.id}
+                className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
+                  tab.id === aktifTab.id ? "flex" : "hidden"
+                }`}
+              >
+                {paneTabIcerigi(pane, tab, tutac, kapatDugmesi, tab.id === aktifTab.id, odakta)}
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
@@ -932,6 +1179,54 @@ export function GrupTab(props: {
           ))}
         </div>
       )}
+
+      {tabMenu && (() => {
+        const pane = paneler.find((p) => p.id === tabMenu.paneId);
+        if (!pane) return null;
+        const mevcutTurler = new Set(paneTablar(pane).map((t) => t.tur));
+        const secenekler = PANE_TURLERI.filter((x) => !mevcutTurler.has(x));
+        const sol = Math.max(8, Math.min(tabMenu.x, window.innerWidth - 232));
+        const ust = Math.max(8, Math.min(tabMenu.y, window.innerHeight - 330));
+        return createPortal(
+          <div
+            data-pane-tab-menu
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setTabMenu(null);
+            }}
+            className="fixed z-[120] flex max-h-[320px] w-56 flex-col gap-1 overflow-y-auto rounded-lg border border-border bg-surface p-1.5 text-text"
+            style={{ left: sol, top: ust }}
+          >
+            <span className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
+              {t("grup.addTab")}
+            </span>
+            {secenekler.length === 0 ? (
+              <span className="px-2 py-2 text-[11px] text-faint">{t("grup.allAppsOpen")}</span>
+            ) : (
+              <div className="grid grid-cols-2 gap-1">
+                {secenekler.map((tur) => (
+                  <button
+                    key={tur}
+                    type="button"
+                    onClick={() => {
+                      paneTabEkle(pane.id, tur);
+                      setTabMenu(null);
+                    }}
+                    className="flex min-w-0 items-center gap-1.5 rounded-md border border-border bg-bg-2 px-1.5 py-1.5 text-left text-[10.5px] text-muted transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text"
+                  >
+                    <span className="grid size-5 shrink-0 place-items-center rounded border border-border bg-surface text-faint">
+                      {paneIkon(tur)}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">{paneEtiket(tur, t)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>,
+          document.body,
+        );
+      })()}
 
       {paneMenu && (() => {
         const hedef = paneler.find((p) => p.id === paneMenu.id);
