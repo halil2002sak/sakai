@@ -1,6 +1,7 @@
 {
   "name": "sakai",
   "private": true,
+  "license": "MIT",
   "main": "apps/desktop/electron/main.cjs",
   "version": "1.2.0",
   "type": "module",
