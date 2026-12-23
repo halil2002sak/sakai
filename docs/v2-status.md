@@ -63,3 +63,11 @@ M1 — clean frontend shell + Tauri/core scaffold (done).
 - Browser embedding: Tauri/WebView2 multiwebview support must be verified; fallback is separate WebView windows per browser pane/content.
 - Old v1 code stays on `main` / backup branches; remove legacy files only when v2 reaches parity.
 - `monocolor` was an external `file:../monocolor` dependency; v2 must own its design primitives.
+
+
+## Session checkpoint (rewrite core complete)
+
+- Tüm modüller gerçek bileşenlerle kayıtlı: Home, Chat, Browser, Terminal, Files, Editor, Capture, Studio, Vault, Preview, Logs, Settings.
+- Browser WebView2 child webview deadlock'u async komutlarla çözüldü; dış URL gezinmesi CDP ile doğrulandı.
+- `bun run check` yeşil (Rust testleri + cargo check + TS + Vite build); `clean-rewrite` GitHub'a push edildi.
+- Kalan: Tauri release paketleme + FFmpeg/pools resource bundle; tasarım cilalama turu (kullanıcıyla birlikte).
