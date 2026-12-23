@@ -23,6 +23,7 @@ export type CaptureState = {
 export type DeviceList = { cameras: string[]; mics: string[] };
 export type VaultEntry = { id: string; title: string; username: string; password: string; url: string; notes: string };
 export type VaultStatus = { exists: boolean; unlocked: boolean };
+export type BrowserEvent = { id: string; url: string };
 
 const chatDemoListeners = new Set<(event: ChatStreamEvent) => void>();
 
@@ -275,6 +276,35 @@ export const bridge = {
         return () => chatDemoListeners.delete(handler);
       }
       return listen<ChatStreamEvent>("chat:event", (event) => handler(event.payload));
+    },
+  },
+
+  browser: {
+    async create(id: string, url: string, x: number, y: number, width: number, height: number): Promise<void> {
+      if (isTauriRuntime) await call<void>("browser_create", { id, url, x, y, width, height });
+    },
+    async setBounds(id: string, x: number, y: number, width: number, height: number): Promise<void> {
+      if (isTauriRuntime) await call<void>("browser_set_bounds", { id, x, y, width, height });
+    },
+    async visible(id: string, visible: boolean): Promise<void> {
+      if (isTauriRuntime) await call<void>("browser_visible", { id, visible });
+    },
+    async navigate(id: string, url: string): Promise<void> {
+      if (isTauriRuntime) await call<void>("browser_navigate", { id, url });
+    },
+    async eval(id: string, script: string): Promise<void> {
+      if (isTauriRuntime) await call<void>("browser_eval", { id, script });
+    },
+    async url(id: string): Promise<string> {
+      if (isTauriRuntime) return call<string>("browser_url", { id });
+      return "";
+    },
+    async close(id: string): Promise<void> {
+      if (isTauriRuntime) await call<void>("browser_close", { id });
+    },
+    async onEvent(handler: (event: BrowserEvent) => void): Promise<UnlistenFn> {
+      if (!isTauriRuntime) return () => {};
+      return listen<BrowserEvent>("browser:event", (event) => handler(event.payload));
     },
   },
 

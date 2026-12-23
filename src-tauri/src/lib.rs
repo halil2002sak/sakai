@@ -1,11 +1,13 @@
 //! Tauri desktop shell for Sakai v2.
 
+mod browser;
 mod capture;
 mod terminal;
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use browser::BrowserManager;
 use capture::{resolve_ffmpeg, CaptureManager, CaptureState};
 use sakai_core::capture::{CaptureConfig, DeviceList};
 use sakai_core::vault::{self, VaultData, VaultEntry};
@@ -176,6 +178,60 @@ async fn files_rename(
 async fn files_delete(relative: String, file_root: tauri::State<'_, FileRoot>) -> Result<(), String> {
     let root = current_root(&file_root)?;
     files::delete(&root, &relative).await.map_err(|err| err.to_string())
+}
+
+// ----- embedded browser -----
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+fn browser_create(
+    app: tauri::AppHandle,
+    manager: tauri::State<'_, BrowserManager>,
+    id: String,
+    url: String,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+) -> Result<(), String> {
+    manager.create(&app, &id, &url, x, y, width, height)
+}
+
+#[tauri::command]
+fn browser_set_bounds(
+    manager: tauri::State<'_, BrowserManager>,
+    id: String,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+) -> Result<(), String> {
+    manager.set_bounds(&id, x, y, width, height)
+}
+
+#[tauri::command]
+fn browser_visible(manager: tauri::State<'_, BrowserManager>, id: String, visible: bool) -> Result<(), String> {
+    manager.set_visible(&id, visible)
+}
+
+#[tauri::command]
+fn browser_navigate(manager: tauri::State<'_, BrowserManager>, id: String, url: String) -> Result<(), String> {
+    manager.navigate(&id, &url)
+}
+
+#[tauri::command]
+fn browser_eval(manager: tauri::State<'_, BrowserManager>, id: String, script: String) -> Result<(), String> {
+    manager.eval(&id, &script)
+}
+
+#[tauri::command]
+fn browser_url(manager: tauri::State<'_, BrowserManager>, id: String) -> Result<String, String> {
+    manager.current_url(&id)
+}
+
+#[tauri::command]
+fn browser_close(manager: tauri::State<'_, BrowserManager>, id: String) {
+    manager.close(&id);
 }
 
 // ----- vault -----
@@ -403,6 +459,7 @@ pub fn run() {
         .manage(FileRoot(Mutex::new(default_root)))
         .manage(PoolsDir(pools_dir))
         .manage(capture_manager)
+        .manage(BrowserManager::default())
         .manage(TerminalManager::default())
         .invoke_handler(tauri::generate_handler![
             app_info,
@@ -435,7 +492,14 @@ pub fn run() {
             vault_unlock,
             vault_lock,
             vault_entries,
-            vault_save_entries
+            vault_save_entries,
+            browser_create,
+            browser_set_bounds,
+            browser_visible,
+            browser_navigate,
+            browser_eval,
+            browser_url,
+            browser_close
         ])
         .run(tauri::generate_context!())
         .expect("failed to run Sakai");

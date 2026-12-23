@@ -1486,3 +1486,106 @@ textarea:focus-visible {
   background: var(--surface);
   padding: 10px;
 }
+
+/* ---------- browser ---------- */
+
+.browser-app {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.browser-toolbar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  padding: 5px 8px;
+}
+
+.browser-address-wrap {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+  padding: 0 8px;
+}
+
+.browser-address-wrap:focus-within {
+  border-color: var(--border-strong);
+}
+
+.browser-address {
+  height: 28px;
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 11.5px;
+  outline: none;
+}
+
+.browser-address::placeholder {
+  color: var(--faint);
+}
+
+.browser-stage {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.browser-stage iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #ffffff;
+}
+
+.browser-subbar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  padding: 4px 10px;
+  color: var(--faint);
+  font-size: 10.5px;
+  overflow: hidden;
+}
+
+.browser-chip {
+  display: inline-flex;
+  max-width: 220px;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-2);
+  padding: 2px 8px;
+  color: var(--muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.browser-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}

@@ -161,6 +161,19 @@ const tr: Record<string, string> = {
   "studio.layers": "Katmanlar",
   "studio.properties": "Özellikler",
   "studio.empty": "Şekil eklemek için araç çubuğunu kullan.",
+  "browser.address": "Adres",
+  "browser.go": "Git",
+  "browser.back": "Geri",
+  "browser.forward": "İleri",
+  "browser.reload": "Yenile",
+  "browser.bookmark": "Yer işareti",
+  "browser.bookmarks": "Yer işaretleri",
+  "browser.history": "Geçmiş",
+  "browser.historyEmpty": "Henüz gezinme yok.",
+  "browser.vaultFill": "Kasadan doldur",
+  "browser.vaultLocked": "Kasa kilitli; şifre doldurmak için Kasa uygulamasından aç.",
+  "browser.desktopOnly": "Gömülü tarayıcı yalnızca masaüstü uygulamasında çalışır.",
+  "browser.newTab": "Yeni sayfa",
 };
 
 const en: Record<string, string> = {
@@ -324,6 +337,19 @@ const en: Record<string, string> = {
   "studio.layers": "Layers",
   "studio.properties": "Properties",
   "studio.empty": "Use the toolbar to add shapes.",
+  "browser.address": "Address",
+  "browser.go": "Go",
+  "browser.back": "Back",
+  "browser.forward": "Forward",
+  "browser.reload": "Reload",
+  "browser.bookmark": "Bookmark",
+  "browser.bookmarks": "Bookmarks",
+  "browser.history": "History",
+  "browser.historyEmpty": "No browsing history yet.",
+  "browser.vaultFill": "Fill from vault",
+  "browser.vaultLocked": "Vault is locked; unlock it from the Vault app to autofill.",
+  "browser.desktopOnly": "Embedded browser runs only in the desktop app.",
+  "browser.newTab": "New page",
 };
 
 const dictionaries: Record<Locale, Record<string, string>> = { tr, en };
