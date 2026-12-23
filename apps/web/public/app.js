@@ -31304,7 +31304,7 @@ var APP_DESCRIPTION = `${APP_NAME} - local model gateway`;
 var APP_DATA_FILE = brand_default.dbFile;
 
 // apps/web/src/app.tsx
-var import_react67 = __toESM(require_react(), 1);
+var import_react68 = __toESM(require_react(), 1);
 var import_client = __toESM(require_client(), 1);
 
 // apps/web/src/win.ts
@@ -77069,161 +77069,9 @@ function AyarlarGorunumu(props) {
   });
 }
 
-// apps/web/src/app.tsx
-var jsx_runtime50 = __toESM(require_jsx_runtime(), 1);
-function App() {
-  const A = useAyarlar();
-  const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, model, setModel } = A;
-  const [gateway, setGateway] = import_react67.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
-  const [acik, setAcik] = import_react67.useState(false);
-  const [modeller, setModeller] = import_react67.useState([]);
-  const [calismaIlk] = import_react67.useState(() => okuCalismaAlani());
-  const [calismaAlanlari, setCalismaAlanlari] = import_react67.useState(calismaIlk.alanlar);
-  const [calismaGruplari, setCalismaGruplari] = import_react67.useState(calismaIlk.gruplar);
-  const [aktifCalismaId, setAktifCalismaId] = import_react67.useState(calismaIlk.aktifId);
-  const [ziyaretEdilen, setZiyaretEdilen] = import_react67.useState(() => new Set([aktifCalismaId]));
-  import_react67.useEffect(() => {
-    setZiyaretEdilen((eski) => {
-      if (eski.has(aktifCalismaId))
-        return eski;
-      const yeni = new Set(eski);
-      yeni.add(aktifCalismaId);
-      return yeni;
-    });
-  }, [aktifCalismaId]);
-  const alanlarRef = import_react67.useRef(calismaAlanlari);
-  alanlarRef.current = calismaAlanlari;
-  const gruplarRef = import_react67.useRef(calismaGruplari);
-  gruplarRef.current = calismaGruplari;
-  const aktifAlanRef = import_react67.useRef(aktifCalismaId);
-  aktifAlanRef.current = aktifCalismaId;
-  const [tabState, setTabState] = import_react67.useState(() => {
-    const a = calismaIlk.alanlar.find((x) => x.id === calismaIlk.aktifId) ?? calismaIlk.alanlar[0];
-    return { sekmeler: a.sekmeler, aktifId: a.aktifId };
-  });
-  const tabsRef = import_react67.useRef(tabState);
-  tabsRef.current = tabState;
-  const sekmeler = tabState.sekmeler;
-  const aktifId = tabState.aktifId;
-  const aktifSekme = sekmeler.find((s) => s.id === aktifId) ?? sekmeler[0];
-  const aktifCalismaAlani = calismaAlanlari.find((a) => a.id === aktifCalismaId);
-  import_react67.useEffect(() => {
-    const alan = calismaAlanlari.find((a) => a.id === aktifCalismaId);
-    const ad = alan?.ad ?? "";
-    if (aktifSekme.tur === "group") {
-      aiKapsamAyarla({
-        workspaceId: aktifCalismaId,
-        workspaceAd: ad,
-        workbenchId: aktifSekme.id,
-        panes: (aktifSekme.panes ?? []).map((p) => ({ id: p.id, tur: p.tur }))
-      });
-    } else if (grupPaneGecerliMi(aktifSekme.tur)) {
-      aiKapsamAyarla({
-        workspaceId: aktifCalismaId,
-        workspaceAd: ad,
-        workbenchId: aktifSekme.id,
-        panes: [{ id: aktifSekme.id, tur: aktifSekme.tur }]
-      });
-    } else {
-      aiKapsamAyarla({ workspaceId: aktifCalismaId, workspaceAd: ad, workbenchId: aktifSekme.id, panes: [] });
-    }
-  }, [aktifCalismaId, calismaAlanlari, aktifSekme.id, aktifSekme.tur, aktifSekme.panes]);
-  const [kirliDosyalar, setKirliDosyalar] = import_react67.useState({});
-  const [kokDizin, setKokDizin] = import_react67.useState(() => localStorage.getItem("sakai_klasor") ?? "");
-  const [logSekme, setLogSekme] = import_react67.useState("etkinlik");
-  import_react67.useEffect(() => {
-    if (!modeller.length)
-      return;
-    if (model !== "auto" && !modeller.some((m) => m.ref === model)) {
-      setModel("auto");
-      localStorage.setItem("sakai_model", "auto");
-    }
-  }, [modeller, model, setModel]);
-  import_react67.useEffect(() => {
-    document.title = APP_NAME;
-    if (gelistiriciModu())
-      devYakala();
-    wasmHazirla();
-    winApi()?.api?.key?.().then((k) => {
-      if (k)
-        anahtarAyarla(k);
-    }).catch(() => {});
-  }, []);
-  const [isim, setIsim] = import_react67.useState(() => localStorage.getItem("sakai_isim") ?? "");
-  function isimAyarla(v) {
-    setIsim(v);
-    localStorage.setItem("sakai_isim", v);
-  }
-  function avatarAyarla(v) {
-    setAvatar(v);
-    if (v)
-      localStorage.setItem("sakai_avatar", v);
-    else
-      localStorage.removeItem("sakai_avatar");
-  }
-  const [olaylar, setOlaylar] = import_react67.useState(() => {
-    const kayit = oku("sakai_olaylar", []);
-    return Array.isArray(kayit) ? kayit.filter((x) => typeof x === "string").slice(0, 200) : [];
-  });
-  const [bilgi, setBilgi] = import_react67.useState("");
-  const [secilenModel, setSecilenModel] = import_react67.useState("");
-  const [why, setWhy] = import_react67.useState(null);
-  const [shell, setShell] = import_react67.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
-  const [shells, setShells] = import_react67.useState([]);
-  const [arsiv, setArsiv] = import_react67.useState(false);
-  const [infoAcik, setInfoAcik] = import_react67.useState(false);
-  const [onay, setOnay] = import_react67.useState(null);
-  const [gezinti, setGezinti] = import_react67.useState(() => oku("sakai_gezinti", []));
-  const [paletAcik, setPaletAcik] = import_react67.useState(false);
-  const [ayarBolum, setAyarBolum] = import_react67.useState("general");
-  const [yenile, setYenile] = import_react67.useState(0);
-  const [avatar, setAvatar] = import_react67.useState(() => localStorage.getItem("sakai_avatar") ?? "");
-  const [yakala, setYakala] = import_react67.useState(null);
-  const [yakalaSon, setYakalaSon] = import_react67.useState(null);
-  const yakalaOnceki = import_react67.useRef(false);
-  const yakalaZaman = import_react67.useRef(null);
-  const [welcome, setWelcome] = import_react67.useState(() => !localStorage.getItem("sakai_welcome_done"));
-  import_react67.useEffect(() => {
-    ustKatmanAyarla("app-dialog", Boolean(paletAcik || onay || infoAcik));
-  }, [paletAcik, onay, infoAcik]);
-  import_react67.useEffect(() => {
-    const cap = winApi()?.capture;
-    if (!cap)
-      return;
-    let iptal = false;
-    const zamanTemizle = () => {
-      if (yakalaZaman.current !== null) {
-        window.clearTimeout(yakalaZaman.current);
-        yakalaZaman.current = null;
-      }
-    };
-    cap.state().then((s) => {
-      if (!iptal) {
-        setYakala(s);
-        yakalaOnceki.current = Boolean(s.active);
-      }
-    }).catch(() => {});
-    const off = cap.onState((s) => {
-      setYakala(s);
-      if (yakalaOnceki.current && !s.active) {
-        setYakalaSon({ mode: s.mode, ...s.error ? { error: s.error } : {} });
-        zamanTemizle();
-        yakalaZaman.current = window.setTimeout(() => setYakalaSon(null), 4500);
-      }
-      yakalaOnceki.current = Boolean(s.active);
-    });
-    return () => {
-      iptal = true;
-      off();
-      zamanTemizle();
-    };
-  }, []);
-  const [anaSoru, setAnaSoru] = import_react67.useState("");
-  const [chatTaslak, setChatTaslak] = import_react67.useState("");
-  const [editorDosyalar, setEditorDosyalar] = import_react67.useState(() => dosyaListesiOku("sakai_editor_dosyalar"));
-  const [aktifEditorPath, setAktifEditorPath] = import_react67.useState(() => localStorage.getItem("sakai_editor_aktif") ?? "");
-  const [onizlemeDosyalar, setOnizlemeDosyalar] = import_react67.useState(() => dosyaListesiOku("sakai_onizleme_dosyalar"));
-  const [aktifOnizlemePath, setAktifOnizlemePath] = import_react67.useState(() => localStorage.getItem("sakai_onizleme_aktif") ?? "");
+// apps/web/src/app/useEskiTarayici.ts
+var import_react67 = __toESM(require_react(), 1);
+function useEskiTarayici(sekmeAc, browserSekmesiVar) {
   const [tarayiciIlk] = import_react67.useState(() => tarayiciVerisiOku());
   const [tarayiciSekmeler, setTarayiciSekmeler] = import_react67.useState(tarayiciIlk.tabs);
   const [aktifTarayiciId, setAktifTarayiciId] = import_react67.useState(tarayiciIlk.aktifId);
@@ -77232,35 +77080,6 @@ function App() {
   tarayiciRef.current = tarayiciSekmeler;
   const aktifTarayiciRef = import_react67.useRef(aktifTarayiciId);
   aktifTarayiciRef.current = aktifTarayiciId;
-  const t = import_react67.useMemo(() => ceviri(dil), [dil]);
-  import_react67.useEffect(() => {
-    yaz2("sakai_editor_dosyalar", editorDosyalar);
-    localStorage.setItem("sakai_editor_aktif", aktifEditorPath);
-  }, [editorDosyalar, aktifEditorPath]);
-  import_react67.useEffect(() => {
-    if (!editorDosyalar.length) {
-      if (aktifEditorPath)
-        setAktifEditorPath("");
-      return;
-    }
-    if (!editorDosyalar.some((f) => f.path === aktifEditorPath)) {
-      setAktifEditorPath(editorDosyalar[editorDosyalar.length - 1].path);
-    }
-  }, [editorDosyalar, aktifEditorPath]);
-  import_react67.useEffect(() => {
-    yaz2("sakai_onizleme_dosyalar", onizlemeDosyalar);
-    localStorage.setItem("sakai_onizleme_aktif", aktifOnizlemePath);
-  }, [onizlemeDosyalar, aktifOnizlemePath]);
-  import_react67.useEffect(() => {
-    if (!onizlemeDosyalar.length) {
-      if (aktifOnizlemePath)
-        setAktifOnizlemePath("");
-      return;
-    }
-    if (!onizlemeDosyalar.some((f) => f.path === aktifOnizlemePath)) {
-      setAktifOnizlemePath(onizlemeDosyalar[onizlemeDosyalar.length - 1].path);
-    }
-  }, [onizlemeDosyalar, aktifOnizlemePath]);
   import_react67.useEffect(() => {
     yaz2("sakai_tarayici_sekmeler", tarayiciSekmeler);
     localStorage.setItem("sakai_tarayici_aktif", aktifTarayiciId);
@@ -77298,7 +77117,478 @@ function App() {
       window.removeEventListener("blur", blur);
     };
   }, [tarayiciMenu]);
-  import_react67.useEffect(() => {
+  function tarayiciYaz(liste) {
+    tarayiciRef.current = liste;
+    setTarayiciSekmeler(liste);
+  }
+  function openBrowser(url) {
+    const temiz = (url ?? "").trim();
+    const prev = tarayiciRef.current;
+    let liste = prev;
+    let hedefSekme = null;
+    let hedefPaneId = "";
+    if (temiz) {
+      const aktifSekme = prev.find((t) => t.id === aktifTarayiciRef.current);
+      const bosPane = aktifSekme?.panes.find((p) => p.id === aktifSekme.aktifPaneId && !p.url);
+      if (aktifSekme && bosPane) {
+        hedefSekme = {
+          ...aktifSekme,
+          panes: aktifSekme.panes.map((p) => p.id === bosPane.id ? { ...p, url: temiz, ad: "" } : p)
+        };
+        liste = prev.map((t) => t.id === aktifSekme.id ? hedefSekme : t);
+        hedefPaneId = bosPane.id;
+      } else {
+        const varOlan = prev.flatMap((t) => t.panes.map((p) => ({ t, p }))).find(({ p }) => p.url === temiz);
+        if (varOlan) {
+          hedefPaneId = varOlan.p.id;
+          if (varOlan.t.aktifPaneId !== varOlan.p.id) {
+            hedefSekme = { ...varOlan.t, aktifPaneId: varOlan.p.id };
+            liste = prev.map((t) => t.id === varOlan.t.id ? hedefSekme : t);
+          } else {
+            hedefSekme = varOlan.t;
+          }
+        }
+      }
+    } else if (browserSekmesiVar() && prev.length > 0) {
+      sekmeAc("browser");
+      return;
+    }
+    if (!hedefSekme) {
+      const pane = { id: yeniTarayiciPaneId(), url: temiz, ad: "" };
+      hedefSekme = { id: yeniTarayiciSekmeId(), panes: [pane], aktifPaneId: pane.id };
+      hedefPaneId = pane.id;
+      liste = [...prev, hedefSekme];
+    }
+    tarayiciYaz(liste);
+    tarayiciRef.current = liste;
+    aktifTarayiciRef.current = hedefSekme.id;
+    setAktifTarayiciId(hedefSekme.id);
+    sekmeAc("browser");
+    if (hedefPaneId) {
+      const t = tarayiciRef.current.find((x) => x.id === hedefSekme.id);
+      if (t && t.aktifPaneId !== hedefPaneId) {
+        tarayiciYaz(tarayiciRef.current.map((x) => x.id === t.id ? { ...x, aktifPaneId: hedefPaneId } : x));
+      }
+    }
+  }
+  function tarayiciYeni() {
+    const yeni = yeniTarayiciSekme();
+    tarayiciYaz([...tarayiciRef.current, yeni]);
+    setAktifTarayiciId(yeni.id);
+    aktifTarayiciRef.current = yeni.id;
+  }
+  function tarayiciYeniUrl(url) {
+    const temiz = url.trim();
+    if (!/^https?:\/\//i.test(temiz))
+      return;
+    const pane = { id: yeniTarayiciPaneId(), url: temiz, ad: "" };
+    const yeni = { id: yeniTarayiciSekmeId(), panes: [pane], aktifPaneId: pane.id };
+    tarayiciYaz([...tarayiciRef.current, yeni]);
+    aktifTarayiciRef.current = yeni.id;
+    setAktifTarayiciId(yeni.id);
+    sekmeAc("browser");
+  }
+  function tarayiciKapat(id) {
+    const prev = tarayiciRef.current;
+    const idx = prev.findIndex((t) => t.id === id);
+    if (idx < 0)
+      return;
+    const kalan = prev.filter((t) => t.id !== id);
+    tarayiciYaz(kalan);
+    if (aktifTarayiciRef.current === id) {
+      const yeniAktif = kalan[Math.min(idx, kalan.length - 1)]?.id ?? "";
+      aktifTarayiciRef.current = yeniAktif;
+      setAktifTarayiciId(yeniAktif);
+    }
+  }
+  function tarayiciGuncelle(paneId, url, ad) {
+    let degisti = false;
+    const guncel = tarayiciRef.current;
+    const yeni = guncel.map((t) => {
+      const idx = t.panes.findIndex((p) => p.id === paneId);
+      if (idx < 0)
+        return t;
+      const p = t.panes[idx];
+      if (p.url === url && p.ad === ad)
+        return t;
+      degisti = true;
+      return { ...t, panes: t.panes.map((x) => x.id === paneId ? { ...x, url, ad } : x) };
+    });
+    if (!degisti)
+      return;
+    tarayiciRef.current = yeni;
+    setTarayiciSekmeler(yeni);
+  }
+  function tarayiciPaneOdakla(tabId, paneId) {
+    const guncel = tarayiciRef.current;
+    let yeni = guncel;
+    const t = guncel.find((x) => x.id === tabId);
+    if (t && t.aktifPaneId !== paneId) {
+      yeni = guncel.map((x) => x.id === tabId ? { ...x, aktifPaneId: paneId } : x);
+      tarayiciRef.current = yeni;
+      setTarayiciSekmeler(yeni);
+    }
+    if (aktifTarayiciRef.current !== tabId) {
+      aktifTarayiciRef.current = tabId;
+      setAktifTarayiciId(tabId);
+    }
+  }
+  function tarayiciBol(tabId) {
+    const guncel = tarayiciRef.current;
+    const t = guncel.find((x) => x.id === tabId);
+    if (!t || t.panes.length >= MAKS_PANE)
+      return;
+    const pane = { id: yeniTarayiciPaneId(), url: "", ad: "" };
+    tarayiciYaz(guncel.map((x) => x.id === tabId ? { ...x, panes: [...x.panes, pane], aktifPaneId: pane.id } : x));
+  }
+  function tarayiciPaneKapat(tabId, paneId) {
+    const guncel = tarayiciRef.current;
+    const t = guncel.find((x) => x.id === tabId);
+    if (!t)
+      return;
+    if (t.panes.length <= 1) {
+      tarayiciKapat(tabId);
+      return;
+    }
+    const idx = t.panes.findIndex((p) => p.id === paneId);
+    if (idx < 0)
+      return;
+    const kalan = t.panes.filter((p) => p.id !== paneId);
+    const aktifPaneId = t.aktifPaneId === paneId ? kalan[Math.min(idx, kalan.length - 1)]?.id ?? kalan[0].id : t.aktifPaneId;
+    tarayiciYaz(guncel.map((x) => x.id === tabId ? { ...x, panes: kalan, aktifPaneId } : x));
+  }
+  function tarayiciSekmeBirlestir(kaynakId, hedefId) {
+    if (kaynakId === hedefId)
+      return;
+    const liste = tarayiciRef.current;
+    const kaynak = liste.find((t) => t.id === kaynakId);
+    const hedef = liste.find((t) => t.id === hedefId);
+    if (!kaynak || !hedef)
+      return;
+    const bos = MAKS_PANE - hedef.panes.length;
+    if (bos <= 0)
+      return;
+    const tasinacak = kaynak.panes.slice(0, bos);
+    const kalan = kaynak.panes.slice(bos);
+    const yeniHedef = {
+      ...hedef,
+      panes: [...hedef.panes, ...tasinacak],
+      aktifPaneId: tasinacak[tasinacak.length - 1]?.id ?? hedef.aktifPaneId
+    };
+    const yeniListe = liste.map((t) => {
+      if (t.id === hedefId)
+        return yeniHedef;
+      if (t.id === kaynakId && kalan.length) {
+        return {
+          ...kaynak,
+          panes: kalan,
+          aktifPaneId: kalan.some((p) => p.id === kaynak.aktifPaneId) ? kaynak.aktifPaneId : kalan[0].id
+        };
+      }
+      return t;
+    }).filter((t) => !(t.id === kaynakId && !kalan.length));
+    tarayiciYaz(yeniListe);
+    aktifTarayiciRef.current = hedefId;
+    setAktifTarayiciId(hedefId);
+  }
+  function tarayiciPaneTasi(kaynakTabId, paneId, hedefTabId) {
+    if (kaynakTabId === hedefTabId)
+      return;
+    const liste = tarayiciRef.current;
+    const kaynak = liste.find((t) => t.id === kaynakTabId);
+    const hedef = liste.find((t) => t.id === hedefTabId);
+    if (!kaynak || !hedef || hedef.panes.length >= MAKS_PANE)
+      return;
+    const idx = kaynak.panes.findIndex((p) => p.id === paneId);
+    if (idx < 0)
+      return;
+    const pane = kaynak.panes[idx];
+    const yeniHedef = { ...hedef, panes: [...hedef.panes, pane], aktifPaneId: pane.id };
+    if (kaynak.panes.length <= 1) {
+      const yeniListe = liste.filter((t) => t.id !== kaynakTabId).map((t) => t.id === hedefTabId ? yeniHedef : t);
+      tarayiciYaz(yeniListe);
+    } else {
+      const kalan = kaynak.panes.filter((p) => p.id !== paneId);
+      const yeniKaynak = {
+        ...kaynak,
+        panes: kalan,
+        aktifPaneId: kaynak.aktifPaneId === paneId ? kalan[Math.min(idx, kalan.length - 1)]?.id ?? kalan[0].id : kaynak.aktifPaneId
+      };
+      tarayiciYaz(liste.map((t) => t.id === kaynakTabId ? yeniKaynak : t.id === hedefTabId ? yeniHedef : t));
+    }
+    aktifTarayiciRef.current = hedefTabId;
+    setAktifTarayiciId(hedefTabId);
+  }
+  function tarayiciPaneAyir(tabId, paneId) {
+    const liste = tarayiciRef.current;
+    const t = liste.find((x) => x.id === tabId);
+    if (!t || t.panes.length <= 1)
+      return;
+    const idx = t.panes.findIndex((p) => p.id === paneId);
+    if (idx < 0)
+      return;
+    const pane = t.panes[idx];
+    const kalan = t.panes.filter((p) => p.id !== paneId);
+    const yeniTab = { id: yeniTarayiciSekmeId(), panes: [pane], aktifPaneId: pane.id };
+    const yeniKaynak = {
+      ...t,
+      panes: kalan,
+      aktifPaneId: t.aktifPaneId === paneId ? kalan[Math.min(idx, kalan.length - 1)]?.id ?? kalan[0].id : t.aktifPaneId
+    };
+    const yeniListe = liste.map((x) => x.id === tabId ? yeniKaynak : x);
+    const sira = yeniListe.findIndex((x) => x.id === tabId);
+    yeniListe.splice(sira + 1, 0, yeniTab);
+    tarayiciYaz(yeniListe);
+    aktifTarayiciRef.current = yeniTab.id;
+    setAktifTarayiciId(yeniTab.id);
+  }
+  function tarayiciDigerPaneleriKapat(tabId, paneId) {
+    const liste = tarayiciRef.current;
+    const t = liste.find((x) => x.id === tabId);
+    if (!t || t.panes.length <= 1)
+      return;
+    const pane = t.panes.find((p) => p.id === paneId);
+    if (!pane)
+      return;
+    tarayiciYaz(liste.map((x) => x.id === tabId ? { ...x, panes: [pane], aktifPaneId: pane.id } : x));
+  }
+  function tarayiciDigerSekmeleriKapat(id) {
+    const hedef = tarayiciRef.current.find((t) => t.id === id);
+    if (!hedef)
+      return;
+    tarayiciYaz([hedef]);
+    aktifTarayiciRef.current = id;
+    setAktifTarayiciId(id);
+  }
+  return {
+    tarayiciSekmeler,
+    setTarayiciSekmeler,
+    aktifTarayiciId,
+    setAktifTarayiciId,
+    tarayiciMenu,
+    setTarayiciMenu,
+    openBrowser,
+    tarayiciYeni,
+    tarayiciYeniUrl,
+    tarayiciKapat,
+    tarayiciGuncelle,
+    tarayiciPaneOdakla,
+    tarayiciBol,
+    tarayiciPaneKapat,
+    tarayiciSekmeBirlestir,
+    tarayiciPaneTasi,
+    tarayiciPaneAyir,
+    tarayiciDigerPaneleriKapat,
+    tarayiciDigerSekmeleriKapat
+  };
+}
+
+// apps/web/src/app.tsx
+var jsx_runtime50 = __toESM(require_jsx_runtime(), 1);
+function App() {
+  const A = useAyarlar();
+  const { dil, setDil, ai, setAi, ozelTemalar, setOzelTemalar, temaId, setTemaId, temalar, aktifTema, model, setModel } = A;
+  const [gateway, setGateway] = import_react68.useState(() => localStorage.getItem("sakai_url") || VARSAYILAN);
+  const [acik, setAcik] = import_react68.useState(false);
+  const [modeller, setModeller] = import_react68.useState([]);
+  const [calismaIlk] = import_react68.useState(() => okuCalismaAlani());
+  const [calismaAlanlari, setCalismaAlanlari] = import_react68.useState(calismaIlk.alanlar);
+  const [calismaGruplari, setCalismaGruplari] = import_react68.useState(calismaIlk.gruplar);
+  const [aktifCalismaId, setAktifCalismaId] = import_react68.useState(calismaIlk.aktifId);
+  const [ziyaretEdilen, setZiyaretEdilen] = import_react68.useState(() => new Set([aktifCalismaId]));
+  import_react68.useEffect(() => {
+    setZiyaretEdilen((eski) => {
+      if (eski.has(aktifCalismaId))
+        return eski;
+      const yeni = new Set(eski);
+      yeni.add(aktifCalismaId);
+      return yeni;
+    });
+  }, [aktifCalismaId]);
+  const alanlarRef = import_react68.useRef(calismaAlanlari);
+  alanlarRef.current = calismaAlanlari;
+  const gruplarRef = import_react68.useRef(calismaGruplari);
+  gruplarRef.current = calismaGruplari;
+  const aktifAlanRef = import_react68.useRef(aktifCalismaId);
+  aktifAlanRef.current = aktifCalismaId;
+  const [tabState, setTabState] = import_react68.useState(() => {
+    const a = calismaIlk.alanlar.find((x) => x.id === calismaIlk.aktifId) ?? calismaIlk.alanlar[0];
+    return { sekmeler: a.sekmeler, aktifId: a.aktifId };
+  });
+  const tabsRef = import_react68.useRef(tabState);
+  tabsRef.current = tabState;
+  const sekmeler = tabState.sekmeler;
+  const aktifId = tabState.aktifId;
+  const aktifSekme = sekmeler.find((s) => s.id === aktifId) ?? sekmeler[0];
+  const aktifCalismaAlani = calismaAlanlari.find((a) => a.id === aktifCalismaId);
+  import_react68.useEffect(() => {
+    const alan = calismaAlanlari.find((a) => a.id === aktifCalismaId);
+    const ad = alan?.ad ?? "";
+    if (aktifSekme.tur === "group") {
+      aiKapsamAyarla({
+        workspaceId: aktifCalismaId,
+        workspaceAd: ad,
+        workbenchId: aktifSekme.id,
+        panes: (aktifSekme.panes ?? []).map((p) => ({ id: p.id, tur: p.tur }))
+      });
+    } else if (grupPaneGecerliMi(aktifSekme.tur)) {
+      aiKapsamAyarla({
+        workspaceId: aktifCalismaId,
+        workspaceAd: ad,
+        workbenchId: aktifSekme.id,
+        panes: [{ id: aktifSekme.id, tur: aktifSekme.tur }]
+      });
+    } else {
+      aiKapsamAyarla({ workspaceId: aktifCalismaId, workspaceAd: ad, workbenchId: aktifSekme.id, panes: [] });
+    }
+  }, [aktifCalismaId, calismaAlanlari, aktifSekme.id, aktifSekme.tur, aktifSekme.panes]);
+  const [kirliDosyalar, setKirliDosyalar] = import_react68.useState({});
+  const [kokDizin, setKokDizin] = import_react68.useState(() => localStorage.getItem("sakai_klasor") ?? "");
+  const [logSekme, setLogSekme] = import_react68.useState("etkinlik");
+  import_react68.useEffect(() => {
+    if (!modeller.length)
+      return;
+    if (model !== "auto" && !modeller.some((m) => m.ref === model)) {
+      setModel("auto");
+      localStorage.setItem("sakai_model", "auto");
+    }
+  }, [modeller, model, setModel]);
+  import_react68.useEffect(() => {
+    document.title = APP_NAME;
+    if (gelistiriciModu())
+      devYakala();
+    wasmHazirla();
+    winApi()?.api?.key?.().then((k) => {
+      if (k)
+        anahtarAyarla(k);
+    }).catch(() => {});
+  }, []);
+  const [isim, setIsim] = import_react68.useState(() => localStorage.getItem("sakai_isim") ?? "");
+  function isimAyarla(v) {
+    setIsim(v);
+    localStorage.setItem("sakai_isim", v);
+  }
+  function avatarAyarla(v) {
+    setAvatar(v);
+    if (v)
+      localStorage.setItem("sakai_avatar", v);
+    else
+      localStorage.removeItem("sakai_avatar");
+  }
+  const [olaylar, setOlaylar] = import_react68.useState(() => {
+    const kayit = oku("sakai_olaylar", []);
+    return Array.isArray(kayit) ? kayit.filter((x) => typeof x === "string").slice(0, 200) : [];
+  });
+  const [bilgi, setBilgi] = import_react68.useState("");
+  const [secilenModel, setSecilenModel] = import_react68.useState("");
+  const [why, setWhy] = import_react68.useState(null);
+  const [shell, setShell] = import_react68.useState(() => localStorage.getItem("sakai_shell") ?? "pwsh");
+  const [shells, setShells] = import_react68.useState([]);
+  const [arsiv, setArsiv] = import_react68.useState(false);
+  const [infoAcik, setInfoAcik] = import_react68.useState(false);
+  const [onay, setOnay] = import_react68.useState(null);
+  const [gezinti, setGezinti] = import_react68.useState(() => oku("sakai_gezinti", []));
+  const [paletAcik, setPaletAcik] = import_react68.useState(false);
+  const [ayarBolum, setAyarBolum] = import_react68.useState("general");
+  const [yenile, setYenile] = import_react68.useState(0);
+  const [avatar, setAvatar] = import_react68.useState(() => localStorage.getItem("sakai_avatar") ?? "");
+  const [yakala, setYakala] = import_react68.useState(null);
+  const [yakalaSon, setYakalaSon] = import_react68.useState(null);
+  const yakalaOnceki = import_react68.useRef(false);
+  const yakalaZaman = import_react68.useRef(null);
+  const [welcome, setWelcome] = import_react68.useState(() => !localStorage.getItem("sakai_welcome_done"));
+  import_react68.useEffect(() => {
+    ustKatmanAyarla("app-dialog", Boolean(paletAcik || onay || infoAcik));
+  }, [paletAcik, onay, infoAcik]);
+  import_react68.useEffect(() => {
+    const cap = winApi()?.capture;
+    if (!cap)
+      return;
+    let iptal = false;
+    const zamanTemizle = () => {
+      if (yakalaZaman.current !== null) {
+        window.clearTimeout(yakalaZaman.current);
+        yakalaZaman.current = null;
+      }
+    };
+    cap.state().then((s) => {
+      if (!iptal) {
+        setYakala(s);
+        yakalaOnceki.current = Boolean(s.active);
+      }
+    }).catch(() => {});
+    const off = cap.onState((s) => {
+      setYakala(s);
+      if (yakalaOnceki.current && !s.active) {
+        setYakalaSon({ mode: s.mode, ...s.error ? { error: s.error } : {} });
+        zamanTemizle();
+        yakalaZaman.current = window.setTimeout(() => setYakalaSon(null), 4500);
+      }
+      yakalaOnceki.current = Boolean(s.active);
+    });
+    return () => {
+      iptal = true;
+      off();
+      zamanTemizle();
+    };
+  }, []);
+  const [anaSoru, setAnaSoru] = import_react68.useState("");
+  const [chatTaslak, setChatTaslak] = import_react68.useState("");
+  const [editorDosyalar, setEditorDosyalar] = import_react68.useState(() => dosyaListesiOku("sakai_editor_dosyalar"));
+  const [aktifEditorPath, setAktifEditorPath] = import_react68.useState(() => localStorage.getItem("sakai_editor_aktif") ?? "");
+  const [onizlemeDosyalar, setOnizlemeDosyalar] = import_react68.useState(() => dosyaListesiOku("sakai_onizleme_dosyalar"));
+  const [aktifOnizlemePath, setAktifOnizlemePath] = import_react68.useState(() => localStorage.getItem("sakai_onizleme_aktif") ?? "");
+  const {
+    tarayiciSekmeler,
+    setTarayiciSekmeler,
+    aktifTarayiciId,
+    setAktifTarayiciId,
+    tarayiciMenu,
+    setTarayiciMenu,
+    openBrowser,
+    tarayiciYeni,
+    tarayiciYeniUrl,
+    tarayiciKapat,
+    tarayiciGuncelle,
+    tarayiciPaneOdakla,
+    tarayiciBol,
+    tarayiciPaneKapat,
+    tarayiciSekmeBirlestir,
+    tarayiciPaneTasi,
+    tarayiciPaneAyir,
+    tarayiciDigerPaneleriKapat,
+    tarayiciDigerSekmeleriKapat
+  } = useEskiTarayici(sekmeAc, () => tabsRef.current.sekmeler.some((s) => s.tur === "browser"));
+  const t = import_react68.useMemo(() => ceviri(dil), [dil]);
+  import_react68.useEffect(() => {
+    yaz2("sakai_editor_dosyalar", editorDosyalar);
+    localStorage.setItem("sakai_editor_aktif", aktifEditorPath);
+  }, [editorDosyalar, aktifEditorPath]);
+  import_react68.useEffect(() => {
+    if (!editorDosyalar.length) {
+      if (aktifEditorPath)
+        setAktifEditorPath("");
+      return;
+    }
+    if (!editorDosyalar.some((f) => f.path === aktifEditorPath)) {
+      setAktifEditorPath(editorDosyalar[editorDosyalar.length - 1].path);
+    }
+  }, [editorDosyalar, aktifEditorPath]);
+  import_react68.useEffect(() => {
+    yaz2("sakai_onizleme_dosyalar", onizlemeDosyalar);
+    localStorage.setItem("sakai_onizleme_aktif", aktifOnizlemePath);
+  }, [onizlemeDosyalar, aktifOnizlemePath]);
+  import_react68.useEffect(() => {
+    if (!onizlemeDosyalar.length) {
+      if (aktifOnizlemePath)
+        setAktifOnizlemePath("");
+      return;
+    }
+    if (!onizlemeDosyalar.some((f) => f.path === aktifOnizlemePath)) {
+      setAktifOnizlemePath(onizlemeDosyalar[onizlemeDosyalar.length - 1].path);
+    }
+  }, [onizlemeDosyalar, aktifOnizlemePath]);
+  import_react68.useEffect(() => {
     let iptal = false;
     winApi()?.term.shells().then((l) => {
       if (!iptal)
@@ -77308,7 +77598,7 @@ function App() {
       iptal = true;
     };
   }, []);
-  import_react67.useEffect(() => {
+  import_react68.useEffect(() => {
     if (!shells.length)
       return;
     if (!shells.some((s) => s.id === shell)) {
@@ -77317,7 +77607,7 @@ function App() {
       localStorage.setItem("sakai_shell", ilk);
     }
   }, [shells, shell]);
-  import_react67.useEffect(() => {
+  import_react68.useEffect(() => {
     yaz2("sakai_olaylar", olaylar);
   }, [olaylar]);
   function olay(yazi) {
@@ -77785,249 +78075,6 @@ function App() {
       uygulamaAc("studio");
     } catch {}
   }
-  function tarayiciYaz(liste) {
-    tarayiciRef.current = liste;
-    setTarayiciSekmeler(liste);
-  }
-  function openBrowser(url) {
-    const temiz = (url ?? "").trim();
-    const prev = tarayiciRef.current;
-    let liste = prev;
-    let hedefSekme = null;
-    let hedefPaneId = "";
-    if (temiz) {
-      const aktifSekme = prev.find((t) => t.id === aktifTarayiciRef.current);
-      const bosPane = aktifSekme?.panes.find((p) => p.id === aktifSekme.aktifPaneId && !p.url);
-      if (aktifSekme && bosPane) {
-        hedefSekme = {
-          ...aktifSekme,
-          panes: aktifSekme.panes.map((p) => p.id === bosPane.id ? { ...p, url: temiz, ad: "" } : p)
-        };
-        liste = prev.map((t) => t.id === aktifSekme.id ? hedefSekme : t);
-        hedefPaneId = bosPane.id;
-      } else {
-        const varOlan = prev.flatMap((t) => t.panes.map((p) => ({ t, p }))).find(({ p }) => p.url === temiz);
-        if (varOlan) {
-          hedefPaneId = varOlan.p.id;
-          if (varOlan.t.aktifPaneId !== varOlan.p.id) {
-            hedefSekme = { ...varOlan.t, aktifPaneId: varOlan.p.id };
-            liste = prev.map((t) => t.id === varOlan.t.id ? hedefSekme : t);
-          } else {
-            hedefSekme = varOlan.t;
-          }
-        }
-      }
-    } else if (tabsRef.current.sekmeler.some((s) => s.tur === "browser") && prev.length > 0) {
-      sekmeAc("browser");
-      return;
-    }
-    if (!hedefSekme) {
-      const pane = { id: yeniTarayiciPaneId(), url: temiz, ad: "" };
-      hedefSekme = { id: yeniTarayiciSekmeId(), panes: [pane], aktifPaneId: pane.id };
-      hedefPaneId = pane.id;
-      liste = [...prev, hedefSekme];
-    }
-    tarayiciYaz(liste);
-    tarayiciRef.current = liste;
-    aktifTarayiciRef.current = hedefSekme.id;
-    setAktifTarayiciId(hedefSekme.id);
-    sekmeAc("browser");
-    if (hedefPaneId) {
-      const t = tarayiciRef.current.find((x) => x.id === hedefSekme.id);
-      if (t && t.aktifPaneId !== hedefPaneId) {
-        tarayiciYaz(tarayiciRef.current.map((x) => x.id === t.id ? { ...x, aktifPaneId: hedefPaneId } : x));
-      }
-    }
-  }
-  function tarayiciYeni() {
-    const yeni = yeniTarayiciSekme();
-    tarayiciYaz([...tarayiciRef.current, yeni]);
-    setAktifTarayiciId(yeni.id);
-    aktifTarayiciRef.current = yeni.id;
-  }
-  function tarayiciYeniUrl(url) {
-    const temiz = url.trim();
-    if (!/^https?:\/\//i.test(temiz))
-      return;
-    const pane = { id: yeniTarayiciPaneId(), url: temiz, ad: "" };
-    const yeni = { id: yeniTarayiciSekmeId(), panes: [pane], aktifPaneId: pane.id };
-    tarayiciYaz([...tarayiciRef.current, yeni]);
-    aktifTarayiciRef.current = yeni.id;
-    setAktifTarayiciId(yeni.id);
-    sekmeAc("browser");
-  }
-  function tarayiciKapat(id) {
-    const prev = tarayiciRef.current;
-    const idx = prev.findIndex((t) => t.id === id);
-    if (idx < 0)
-      return;
-    const kalan = prev.filter((t) => t.id !== id);
-    tarayiciYaz(kalan);
-    if (aktifTarayiciRef.current === id) {
-      const yeniAktif = kalan[Math.min(idx, kalan.length - 1)]?.id ?? "";
-      aktifTarayiciRef.current = yeniAktif;
-      setAktifTarayiciId(yeniAktif);
-    }
-  }
-  function tarayiciGuncelle(paneId, url, ad) {
-    let degisti = false;
-    const guncel = tarayiciRef.current;
-    const yeni = guncel.map((t) => {
-      const idx = t.panes.findIndex((p) => p.id === paneId);
-      if (idx < 0)
-        return t;
-      const p = t.panes[idx];
-      if (p.url === url && p.ad === ad)
-        return t;
-      degisti = true;
-      return { ...t, panes: t.panes.map((x) => x.id === paneId ? { ...x, url, ad } : x) };
-    });
-    if (!degisti)
-      return;
-    tarayiciRef.current = yeni;
-    setTarayiciSekmeler(yeni);
-  }
-  function tarayiciPaneOdakla(tabId, paneId) {
-    const guncel = tarayiciRef.current;
-    let yeni = guncel;
-    const t = guncel.find((x) => x.id === tabId);
-    if (t && t.aktifPaneId !== paneId) {
-      yeni = guncel.map((x) => x.id === tabId ? { ...x, aktifPaneId: paneId } : x);
-      tarayiciRef.current = yeni;
-      setTarayiciSekmeler(yeni);
-    }
-    if (aktifTarayiciRef.current !== tabId) {
-      aktifTarayiciRef.current = tabId;
-      setAktifTarayiciId(tabId);
-    }
-  }
-  function tarayiciBol(tabId) {
-    const guncel = tarayiciRef.current;
-    const t = guncel.find((x) => x.id === tabId);
-    if (!t || t.panes.length >= MAKS_PANE)
-      return;
-    const pane = { id: yeniTarayiciPaneId(), url: "", ad: "" };
-    tarayiciYaz(guncel.map((x) => x.id === tabId ? { ...x, panes: [...x.panes, pane], aktifPaneId: pane.id } : x));
-  }
-  function tarayiciPaneKapat(tabId, paneId) {
-    const guncel = tarayiciRef.current;
-    const t = guncel.find((x) => x.id === tabId);
-    if (!t)
-      return;
-    if (t.panes.length <= 1) {
-      tarayiciKapat(tabId);
-      return;
-    }
-    const idx = t.panes.findIndex((p) => p.id === paneId);
-    if (idx < 0)
-      return;
-    const kalan = t.panes.filter((p) => p.id !== paneId);
-    const aktifPaneId = t.aktifPaneId === paneId ? kalan[Math.min(idx, kalan.length - 1)]?.id ?? kalan[0].id : t.aktifPaneId;
-    tarayiciYaz(guncel.map((x) => x.id === tabId ? { ...x, panes: kalan, aktifPaneId } : x));
-  }
-  function tarayiciSekmeBirlestir(kaynakId, hedefId) {
-    if (kaynakId === hedefId)
-      return;
-    const liste = tarayiciRef.current;
-    const kaynak = liste.find((t) => t.id === kaynakId);
-    const hedef = liste.find((t) => t.id === hedefId);
-    if (!kaynak || !hedef)
-      return;
-    const bos = MAKS_PANE - hedef.panes.length;
-    if (bos <= 0)
-      return;
-    const tasinacak = kaynak.panes.slice(0, bos);
-    const kalan = kaynak.panes.slice(bos);
-    const yeniHedef = {
-      ...hedef,
-      panes: [...hedef.panes, ...tasinacak],
-      aktifPaneId: tasinacak[tasinacak.length - 1]?.id ?? hedef.aktifPaneId
-    };
-    const yeniListe = liste.map((t) => {
-      if (t.id === hedefId)
-        return yeniHedef;
-      if (t.id === kaynakId && kalan.length) {
-        return {
-          ...kaynak,
-          panes: kalan,
-          aktifPaneId: kalan.some((p) => p.id === kaynak.aktifPaneId) ? kaynak.aktifPaneId : kalan[0].id
-        };
-      }
-      return t;
-    }).filter((t) => !(t.id === kaynakId && !kalan.length));
-    tarayiciYaz(yeniListe);
-    aktifTarayiciRef.current = hedefId;
-    setAktifTarayiciId(hedefId);
-  }
-  function tarayiciPaneTasi(kaynakTabId, paneId, hedefTabId) {
-    if (kaynakTabId === hedefTabId)
-      return;
-    const liste = tarayiciRef.current;
-    const kaynak = liste.find((t) => t.id === kaynakTabId);
-    const hedef = liste.find((t) => t.id === hedefTabId);
-    if (!kaynak || !hedef || hedef.panes.length >= MAKS_PANE)
-      return;
-    const idx = kaynak.panes.findIndex((p) => p.id === paneId);
-    if (idx < 0)
-      return;
-    const pane = kaynak.panes[idx];
-    const yeniHedef = { ...hedef, panes: [...hedef.panes, pane], aktifPaneId: pane.id };
-    if (kaynak.panes.length <= 1) {
-      const yeniListe = liste.filter((t) => t.id !== kaynakTabId).map((t) => t.id === hedefTabId ? yeniHedef : t);
-      tarayiciYaz(yeniListe);
-    } else {
-      const kalan = kaynak.panes.filter((p) => p.id !== paneId);
-      const yeniKaynak = {
-        ...kaynak,
-        panes: kalan,
-        aktifPaneId: kaynak.aktifPaneId === paneId ? kalan[Math.min(idx, kalan.length - 1)]?.id ?? kalan[0].id : kaynak.aktifPaneId
-      };
-      tarayiciYaz(liste.map((t) => t.id === kaynakTabId ? yeniKaynak : t.id === hedefTabId ? yeniHedef : t));
-    }
-    aktifTarayiciRef.current = hedefTabId;
-    setAktifTarayiciId(hedefTabId);
-  }
-  function tarayiciPaneAyir(tabId, paneId) {
-    const liste = tarayiciRef.current;
-    const t = liste.find((x) => x.id === tabId);
-    if (!t || t.panes.length <= 1)
-      return;
-    const idx = t.panes.findIndex((p) => p.id === paneId);
-    if (idx < 0)
-      return;
-    const pane = t.panes[idx];
-    const kalan = t.panes.filter((p) => p.id !== paneId);
-    const yeniTab = { id: yeniTarayiciSekmeId(), panes: [pane], aktifPaneId: pane.id };
-    const yeniKaynak = {
-      ...t,
-      panes: kalan,
-      aktifPaneId: t.aktifPaneId === paneId ? kalan[Math.min(idx, kalan.length - 1)]?.id ?? kalan[0].id : t.aktifPaneId
-    };
-    const yeniListe = liste.map((x) => x.id === tabId ? yeniKaynak : x);
-    const sira = yeniListe.findIndex((x) => x.id === tabId);
-    yeniListe.splice(sira + 1, 0, yeniTab);
-    tarayiciYaz(yeniListe);
-    aktifTarayiciRef.current = yeniTab.id;
-    setAktifTarayiciId(yeniTab.id);
-  }
-  function tarayiciDigerPaneleriKapat(tabId, paneId) {
-    const liste = tarayiciRef.current;
-    const t = liste.find((x) => x.id === tabId);
-    if (!t || t.panes.length <= 1)
-      return;
-    const pane = t.panes.find((p) => p.id === paneId);
-    if (!pane)
-      return;
-    tarayiciYaz(liste.map((x) => x.id === tabId ? { ...x, panes: [pane], aktifPaneId: pane.id } : x));
-  }
-  function tarayiciDigerSekmeleriKapat(id) {
-    const hedef = tarayiciRef.current.find((t) => t.id === id);
-    if (!hedef)
-      return;
-    tarayiciYaz([hedef]);
-    aktifTarayiciRef.current = id;
-    setAktifTarayiciId(id);
-  }
   function openLogs() {
     uygulamaAc("logs");
   }
@@ -78177,7 +78224,7 @@ function App() {
   const T = useThreads(gateway, arsiv, olay);
   const threads = T.threads;
   const threadlerYukle = T.yukle;
-  import_react67.useEffect(() => {
+  import_react68.useEffect(() => {
     let iptal = false;
     async function dene() {
       const ok = await saglik(gateway);
@@ -78191,7 +78238,7 @@ function App() {
       clearInterval(z);
     };
   }, [gateway]);
-  import_react67.useEffect(() => {
+  import_react68.useEffect(() => {
     let iptal = false;
     async function yukle() {
       try {
@@ -78210,7 +78257,7 @@ function App() {
       iptal = true;
     };
   }, [gateway, yenile]);
-  import_react67.useEffect(() => {
+  import_react68.useEffect(() => {
     const a = winApi();
     const root = localStorage.getItem("sakai_klasor");
     if (!root || !a)
@@ -78220,7 +78267,7 @@ function App() {
       setKokDizin("");
     });
   }, [gateway]);
-  import_react67.useEffect(() => {
+  import_react68.useEffect(() => {
     const eslesir = (p, path) => Boolean(p) && (p === path || p.startsWith(path + "/"));
     const silindi = (e) => {
       const path = e.detail?.path;
@@ -78286,7 +78333,7 @@ function App() {
       window.removeEventListener("sakai:file-renamed", yenidenAd);
     };
   }, []);
-  import_react67.useEffect(() => {
+  import_react68.useEffect(() => {
     if (!ai)
       return;
     let iptal = false;
@@ -78394,7 +78441,7 @@ function App() {
   }
   const etkinModel = model === "auto" || modeller.some((m) => m.ref === model) ? model : "auto";
   const ayar = { model: etkinModel, instructions: SAKAI_BILGI, isim };
-  const komutlar = import_react67.useMemo(() => {
+  const komutlar = import_react68.useMemo(() => {
     const liste = buildCommands({
       t,
       dil,

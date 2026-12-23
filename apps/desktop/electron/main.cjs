@@ -1043,17 +1043,45 @@ function captureYayinla() {
 }
 
 function captureCihazlari() {
-  try {
-    const r = spawnSync(
-      ffmpegYolu(),
-      ["-hide_banner", "-list_devices", "true", "-f", "dshow", "-i", "dummy"],
-      { encoding: "utf8", windowsHide: true, timeout: 12000 },
-    );
-    const metin = `${r.stdout ?? ""}\n${r.stderr ?? ""}`;
-    return cihazlariAyristir(metin);
-  } catch (e) {
-    return { cameras: [], mics: [], error: e && e.message ? e.message : String(e) };
-  }
+  return new Promise((resolve) => {
+    let stdout = "";
+    let stderr = "";
+    let bitti = false;
+    let proc;
+    const bitir = (hata) => {
+      if (bitti) return;
+      bitti = true;
+      if (zaman) clearTimeout(zaman);
+      if (hata && !stdout && !stderr) {
+        resolve({ cameras: [], mics: [], error: hata });
+        return;
+      }
+      resolve(cihazlariAyristir(`${stdout}\n${stderr}`));
+    };
+    const zaman = setTimeout(() => {
+      try {
+        proc.kill();
+      } catch {}
+      bitir();
+    }, 12000);
+    try {
+      proc = spawn(ffmpegYolu(), ["-hide_banner", "-list_devices", "true", "-f", "dshow", "-i", "dummy"], {
+        windowsHide: true,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+    } catch (e) {
+      bitir(e && e.message ? e.message : String(e));
+      return;
+    }
+    proc.stdout.on("data", (d) => {
+      stdout += String(d);
+    });
+    proc.stderr.on("data", (d) => {
+      stderr += String(d);
+    });
+    proc.on("error", (e) => bitir(e && e.message ? e.message : String(e)));
+    proc.on("close", () => bitir());
+  });
 }
 
 async function captureEkranlar() {
@@ -1159,26 +1187,26 @@ ipcMain.handle("capture:open-folder", async () => {
 
 // --- gateway koprusu: renderer dogrudan HTTP yapmaz, istek buradan 8520'ye gider ---
 
-function gwAnahtar() {
+async function gwAnahtar() {
   try {
     const kk = process.env.SAKAI_POOLS || POOLS;
-    return JSON.parse(fs.readFileSync(path.join(kk, "api-key.json"), "utf8")).anahtar || "";
+    return JSON.parse(await fs.promises.readFile(path.join(kk, "api-key.json"), "utf8")).anahtar || "";
   } catch { return ""; }
 }
 
-function gwIcJeton() {
+async function gwIcJeton() {
   try {
     const kk = process.env.SAKAI_POOLS || POOLS;
-    return JSON.parse(fs.readFileSync(path.join(kk, "internal-token.json"), "utf8")).jeton || "";
+    return JSON.parse(await fs.promises.readFile(path.join(kk, "internal-token.json"), "utf8")).jeton || "";
   } catch { return ""; }
 }
 
 ipcMain.handle("gw:istek", async (event, istek) => {
-  const anahtar = gwAnahtar();
+  const anahtar = await gwAnahtar();
   const hedef = new URL(`${GATEWAY_URL}${istek.yol}`);
   const basliklar = { ...(istek.headers || {}) };
   if (anahtar) basliklar.authorization = `Bearer ${anahtar}`;
-  const ic = gwIcJeton();
+  const ic = await gwIcJeton();
   if (ic) basliklar["x-sakai-internal"] = ic;
   if (istek.body) basliklar["content-length"] = Buffer.byteLength(istek.body);
   const mod = require("node:http");
@@ -1204,10 +1232,10 @@ ipcMain.handle("gw:istek", async (event, istek) => {
   });
 });
 
-ipcMain.handle("api:key", () => {
+ipcMain.handle("api:key", async () => {
   try {
     const kok = process.env.SAKAI_POOLS || POOLS;
-    return JSON.parse(fs.readFileSync(path.join(kok, "api-key.json"), "utf8")).anahtar || "";
+    return JSON.parse(await fs.promises.readFile(path.join(kok, "api-key.json"), "utf8")).anahtar || "";
   } catch { return ""; }
 });
 
@@ -1603,18 +1631,19 @@ ipcMain.handle("files:choose", async () => {
   return dosyaKok;
 });
 
-ipcMain.handle("files:setRoot", (_event, p) => {
+ipcMain.handle("files:setRoot", async (_event, p) => {
   const tam = path.resolve(String(p || ""));
-  if (!fs.existsSync(tam) || !fs.statSync(tam).isDirectory()) throw new Error("klasor yok");
+  const st = await fs.promises.stat(tam).catch(() => null);
+  if (!st || !st.isDirectory()) throw new Error("klasor yok");
   dosyaKok = tam;
   return tam;
 });
 
-ipcMain.handle("files:list", (_event, rel) => {
+ipcMain.handle("files:list", async (_event, rel) => {
   const tam = kokIcinde(rel);
   const taban = String(rel || "").replace(/\\/g, "/");
-  return fs
-    .readdirSync(tam, { withFileTypes: true })
+  const kayitlar = await fs.promises.readdir(tam, { withFileTypes: true });
+  return kayitlar
     .filter((d) => d.name !== "node_modules" && d.name !== ".git")
     .map((d) => ({
       ad: d.name,
@@ -1624,54 +1653,58 @@ ipcMain.handle("files:list", (_event, rel) => {
     .sort((a, b) => Number(b.klasor) - Number(a.klasor) || a.ad.localeCompare(b.ad));
 });
 
-ipcMain.handle("files:read", (_event, rel) => {
+ipcMain.handle("files:read", async (_event, rel) => {
   const tam = kokIcinde(rel);
-  const st = fs.statSync(tam);
+  const st = await fs.promises.stat(tam);
   if (st.size > 2_000_000) throw new Error("dosya 2 MB'tan buyuk");
-  const buf = fs.readFileSync(tam);
+  const buf = await fs.promises.readFile(tam);
   if (buf.includes(0)) throw new Error("ikili dosya");
   return buf.toString("utf8");
 });
 
-ipcMain.handle("files:write", (_event, rel, icerik) => {
+ipcMain.handle("files:write", async (_event, rel, icerik) => {
   const tam = kokIcinde(rel);
-  fs.writeFileSync(tam, String(icerik ?? ""), "utf8");
+  await fs.promises.writeFile(tam, String(icerik ?? ""), "utf8");
   return true;
 });
 
-ipcMain.handle("files:new", (_event, rel) => {
+ipcMain.handle("files:new", async (_event, rel) => {
   const tam = kokIcinde(rel);
-  if (fs.existsSync(tam)) throw new Error("dosya zaten var");
-  fs.mkdirSync(path.dirname(tam), { recursive: true });
-  fs.writeFileSync(tam, "", "utf8");
+  const varMi = await fs.promises.stat(tam).catch(() => null);
+  if (varMi) throw new Error("dosya zaten var");
+  await fs.promises.mkdir(path.dirname(tam), { recursive: true });
+  await fs.promises.writeFile(tam, "", "utf8");
   return true;
 });
 
-ipcMain.handle("files:mkdir", (_event, rel) => {
+ipcMain.handle("files:mkdir", async (_event, rel) => {
   const tam = kokIcinde(rel);
-  if (fs.existsSync(tam)) throw new Error("klasor zaten var");
-  fs.mkdirSync(tam, { recursive: true });
+  const varMi = await fs.promises.stat(tam).catch(() => null);
+  if (varMi) throw new Error("klasor zaten var");
+  await fs.promises.mkdir(tam, { recursive: true });
   return true;
 });
 
-ipcMain.handle("files:rename", (_event, rel, yeniAd) => {
+ipcMain.handle("files:rename", async (_event, rel, yeniAd) => {
   const tam = kokIcinde(rel);
   const ad = String(yeniAd ?? "").trim();
   if (!ad || ad === "." || ad === ".." || /[\\/:*?"<>|]/.test(ad)) throw new Error("gecersiz ad");
   const kok = path.resolve(dosyaKok);
   const hedef = path.join(path.dirname(tam), ad);
   if (hedef !== kok && !hedef.startsWith(kok + path.sep)) throw new Error("yol klasor disinda");
-  if (fs.existsSync(hedef)) throw new Error("hedef zaten var");
-  fs.renameSync(tam, hedef);
+  const varMi = await fs.promises.stat(hedef).catch(() => null);
+  if (varMi) throw new Error("hedef zaten var");
+  await fs.promises.rename(tam, hedef);
   return path.relative(kok, hedef).replace(/\\/g, "/");
 });
 
-ipcMain.handle("files:delete", (_event, rel) => {
+ipcMain.handle("files:delete", async (_event, rel) => {
   const tam = kokIcinde(rel);
   const kok = path.resolve(dosyaKok);
   if (tam === kok) throw new Error("kok klasor silinemez");
-  if (!fs.existsSync(tam)) throw new Error("dosya yok");
-  fs.rmSync(tam, { recursive: true, force: true });
+  const varMi = await fs.promises.stat(tam).catch(() => null);
+  if (!varMi) throw new Error("dosya yok");
+  await fs.promises.rm(tam, { recursive: true, force: true });
   return true;
 });
 
@@ -1702,9 +1735,9 @@ ipcMain.handle("graphic:open", async () => {
     });
     if (sonuc.canceled || !sonuc.filePaths[0]) return null;
     const tam = sonuc.filePaths[0];
-    const st = fs.statSync(tam);
+    const st = await fs.promises.stat(tam);
     if (st.size > 5_000_000) throw new Error("dosya 5 MB'tan buyuk");
-    return { path: tam, ad: path.basename(tam), icerik: fs.readFileSync(tam, "utf8") };
+    return { path: tam, ad: path.basename(tam), icerik: await fs.promises.readFile(tam, "utf8") };
   } catch (e) {
     return { hata: e && e.message ? e.message : "acilamadi" };
   }
@@ -1722,8 +1755,8 @@ ipcMain.handle("graphic:save", async (_e, yol, icerik, onAd) => {
       if (sonuc.canceled || !sonuc.filePath) return null;
       hedef = sonuc.filePath;
     }
-    fs.mkdirSync(path.dirname(hedef), { recursive: true });
-    fs.writeFileSync(hedef, String(icerik ?? ""), "utf8");
+    await fs.promises.mkdir(path.dirname(hedef), { recursive: true });
+    await fs.promises.writeFile(hedef, String(icerik ?? ""), "utf8");
     return { path: hedef, ad: path.basename(hedef) };
   } catch (e) {
     return { hata: e && e.message ? e.message : "kaydedilemedi" };

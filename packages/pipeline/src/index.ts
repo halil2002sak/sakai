@@ -270,17 +270,23 @@ export async function runOnce(deps: Deps, req: SakaiRequest): Promise<SakaiRespo
     }
 
     mesajlar = [...mesajlar, { role: "assistant", content: cevap.content }];
-    for (const c of cagrilar) {
-      const izinli = aracIzinliMi(istek, c.name);
-      const basla = Date.now();
-      const sonuc = izinli ? await aracCalistir(deps, c.name, c.args) : { metin: `Arac izinli degil: ${c.name}`, hata: true };
+    // Ayni turda donen arac cagrilari paralel calisir; sonuclar model sirasina gore eklenir.
+    const sonuclar = await Promise.all(
+      cagrilar.map(async (c) => {
+        const izinli = aracIzinliMi(istek, c.name);
+        const basla = Date.now();
+        const sonuc = izinli ? await aracCalistir(deps, c.name, c.args) : { metin: `Arac izinli degil: ${c.name}`, hata: true };
+        return { c, sonuc, ms: Date.now() - basla };
+      }),
+    );
+    for (const { c, sonuc, ms } of sonuclar) {
       izler.push({
         id: c.id,
         name: c.name,
         args: c.args,
         output: sonuc.metin,
         ...(sonuc.hata ? { isError: true } : {}),
-        ms: Date.now() - basla,
+        ms,
       });
       mesajlar.push({ role: "tool", callId: c.id, content: [{ type: "text", text: sonuc.metin }] });
     }
@@ -441,23 +447,35 @@ export async function* runStream(deps: Deps, req: SakaiRequest): AsyncGenerator<
         ...cagrilar.map((c) => ({ type: "toolCall" as const, id: c.id, name: c.name, args: c.args })),
       ];
       mesajlar = [...mesajlar, { role: "assistant", content: asistanIcerik }];
-      for (let i = 0; i < cagrilar.length; i++) {
-        const c = cagrilar[i]!;
+      // Ayni turdaki arac cagrilari paralel baslar; sonuc olaylari tamamlanma sirasiyla akar.
+      const sonuclar: ({ metin: string; hata: boolean } | undefined)[] = new Array(cagrilar.length);
+      const isler = cagrilar.map(async (c, i) => {
         const izinli = aracIzinliMi(istek, c.name);
         const basla = Date.now();
         const sonuc = izinli ? await aracCalistir(deps, c.name, c.args) : { metin: `Arac izinli degil: ${c.name}`, hata: true };
         const sure = Date.now() - basla;
+        sonuclar[i] = sonuc;
+        return { i, c, sonuc, sure };
+      });
+      const bekleyen = new Map(isler.map((p, i) => [i, p]));
+      while (bekleyen.size > 0) {
+        const r = await Promise.race([...bekleyen.values()]);
+        bekleyen.delete(r.i);
         yield {
           type: "tool",
           phase: "result",
-          index: i,
-          id: c.id,
-          name: c.name,
-          args: c.args,
-          output: sonuc.metin,
-          ...(sonuc.hata ? { isError: true } : {}),
-          ms: sure,
+          index: r.i,
+          id: r.c.id,
+          name: r.c.name,
+          args: r.c.args,
+          output: r.sonuc.metin,
+          ...(r.sonuc.hata ? { isError: true } : {}),
+          ms: r.sure,
         };
+      }
+      for (let i = 0; i < cagrilar.length; i++) {
+        const c = cagrilar[i]!;
+        const sonuc = sonuclar[i]!;
         mesajlar.push({ role: "tool", callId: c.id, content: [{ type: "text", text: sonuc.metin }] });
       }
     }

@@ -315,4 +315,96 @@ describe("arac dongusu (Sakai uygulamalari)", () => {
     expect(cagri).toBe(0);
     expect(metin(r)).toBe("duz cevap");
   });
+
+  test("runOnce: ayni turdaki arac cagrilari paralel calisir, sonuclar sirayla eklenir", async () => {
+    const govdeler: Record<string, unknown>[] = [];
+    let n = 0;
+    const f = (async (_u: string | URL | Request, init?: RequestInit) => {
+      govdeler.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      n++;
+      if (n === 1) {
+        return Response.json({
+          id: "r1",
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content: null,
+                tool_calls: [
+                  { id: "c1", type: "function", function: { name: "files_list", arguments: '{"x":"1"}' } },
+                  { id: "c2", type: "function", function: { name: "files_list", arguments: '{"x":"2"}' } },
+                ],
+              },
+              finish_reason: "tool_calls",
+            },
+          ],
+          usage: { prompt_tokens: 1, completion_tokens: 1 },
+        });
+      }
+      return cevap("tamam", 1, 1);
+    }) as unknown as typeof fetch;
+    let aktif = 0;
+    let enFazla = 0;
+    const r = await runOnce(
+      {
+        ...deps(f, aracliModel),
+        tools: [arac],
+        runTool: async (_ad, args) => {
+          aktif++;
+          enFazla = Math.max(enFazla, aktif);
+          await new Promise((x) => setTimeout(x, 30));
+          aktif--;
+          return `sonuc-${(args as { x?: string }).x ?? "?"}`;
+        },
+      },
+      temel,
+    );
+    expect(enFazla).toBe(2);
+    expect(r.tools?.length).toBe(2);
+    const ikinci = govdeler[1]?.messages as { role: string; tool_call_id?: string; content?: string }[];
+    const aracMesajlari = ikinci.filter((m) => m.role === "tool");
+    expect(aracMesajlari.map((m) => m.tool_call_id)).toEqual(["c1", "c2"]);
+    expect(aracMesajlari.map((m) => m.content)).toEqual(["sonuc-1", "sonuc-2"]);
+  });
+
+  test("runStream: paralel arac sonuclari olay olarak akar", async () => {
+    let n = 0;
+    const f = (async () => {
+      n++;
+      if (n === 1) {
+        const sse =
+          'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c1","function":{"name":"files_list","arguments":"{}"}},{"index":1,"id":"c2","function":{"name":"files_list","arguments":"{}"}}]}}]}\n\n' +
+          'data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":1,"completion_tokens":1}}\n\n' +
+          "data: [DONE]\n\n";
+        return new Response(sse, { headers: { "content-type": "text/event-stream" } });
+      }
+      const sse =
+        'data: {"choices":[{"delta":{"content":"bitti"}}]}\n\n' +
+        'data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1}}\n\n' +
+        "data: [DONE]\n\n";
+      return new Response(sse, { headers: { "content-type": "text/event-stream" } });
+    }) as unknown as typeof fetch;
+    let aktif = 0;
+    let enFazla = 0;
+    const olaylar = [];
+    for await (const ev of runStream(
+      {
+        ...deps(f, aracliModel),
+        tools: [arac],
+        runTool: async (_ad, _args) => {
+          aktif++;
+          enFazla = Math.max(enFazla, aktif);
+          await new Promise((x) => setTimeout(x, 25));
+          aktif--;
+          return "x";
+        },
+      },
+      { ...temel, stream: true },
+    )) {
+      olaylar.push(ev);
+    }
+    expect(enFazla).toBe(2);
+    expect(olaylar.filter((e) => e.type === "tool" && e.phase === "result").length).toBe(2);
+    expect(olaylar.filter((e) => e.type === "done").length).toBe(1);
+  });
 });
