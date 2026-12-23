@@ -53,6 +53,7 @@ import { winApi } from "./win";
 import { Secim } from "./ui";
 import { tonPaleti } from "./theme";
 import { booleanHesapla, type BooleanIslem } from "./studio-boolean";
+import { ustKatmanAyarla } from "./overlay-layer";
 
 type Arac = "select" | "rect" | "ellipse" | "line" | "text" | "pen";
 const IZGARA = 20;
@@ -327,6 +328,10 @@ export function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu, ustHed
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
   }, []);
+
+  useEffect(() => {
+    ustKatmanAyarla("studio-menu", Boolean(ctxMenu));
+  }, [ctxMenu]);
 
   useEffect(() => {
     if (!ctxMenu) return;

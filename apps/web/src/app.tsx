@@ -62,6 +62,7 @@ import { wasmHazirla } from "./geometri4/core/wasm";
 import { SAKAI_BILGI } from "./knowledge";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
 import { winApi, type CaptureState, type ShellDef } from "./win";
+import { ustKatmanAyarla } from "./overlay-layer";
 import { type Gezinti } from "./shell/types";
 import { oku, yaz, saat } from "./shell/storage";
 import { buildCommands } from "./shell/komutlar";
@@ -324,6 +325,10 @@ function App() {
   const yakalaOnceki = useRef(false);
   const yakalaZaman = useRef<number | null>(null);
   const [welcome, setWelcome] = useState(() => !localStorage.getItem("sakai_welcome_done"));
+  useEffect(() => {
+    ustKatmanAyarla("app-dialog", Boolean(paletAcik || onay || infoAcik));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paletAcik, onay, infoAcik]);
 
   useEffect(() => {
     const cap = winApi()?.capture;

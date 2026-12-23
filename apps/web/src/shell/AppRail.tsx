@@ -1,6 +1,7 @@
 // shell/AppRail.tsx - Discord tarzi sol ray: ustte logo, ortada calisma alanlari (klasorlenebilir), altta profil.
 import { useEffect, useRef, useState, type DragEvent as ReactDragEvent, type ReactNode } from "react";
 import { PlusIcon, UserIcon, XIcon } from "monocolor/react";
+import { ustKatmanAyarla } from "../overlay-layer";
 
 export type RailAlan = { id: string; ad: string };
 export type RailGrup = { id: string; ad: string; uyeler: string[] };
@@ -84,6 +85,9 @@ export function AppRail(props: {
   const [grupAcik, setGrupAcik] = useState<{ id: string; x: number; y: number } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; alanId: string } | null>(null);
   const [ayar, setAyar] = useState<{ id: string; ad: string } | null>(null);
+  useEffect(() => {
+    ustKatmanAyarla("rail-menu", Boolean(menu || grupAcik || ayar));
+  }, [menu, grupAcik, ayar]);
   const grupRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 

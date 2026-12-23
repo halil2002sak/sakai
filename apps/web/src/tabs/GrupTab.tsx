@@ -55,6 +55,7 @@ import { terminalTasi } from "../terminal-sessions";
 import { aiKapsamOdakAyarla } from "../ai-scope";
 import { PaneKabuk } from "./pane-kabuk";
 import { Btn } from "../ui";
+import { ustKatmanAyarla } from "../overlay-layer";
 
 export type GrupPaneTuru =
   | "files"
@@ -455,6 +456,10 @@ export function GrupTab(props: {
   }, [duzen]);
 
   useEffect(() => {
+    ustKatmanAyarla(`pane-menu-${props.tabId}`, Boolean(paneMenu));
+  }, [paneMenu, props.tabId]);
+
+  useEffect(() => {
     if (!paneMenu) return;
     const kapat = (e: PointerEvent) => {
       if (e.button === 2) return;
@@ -661,7 +666,7 @@ export function GrupTab(props: {
         onPointerDownCapture={() => setOdak(pane.id)}
         onContextMenu={(e) => {
           const hedef = e.target instanceof HTMLElement ? e.target : null;
-          if (hedef?.closest("input, textarea, [contenteditable='true'], .xterm, canvas, select, [data-studio-ctx]")) return;
+          if (hedef?.closest("input, textarea, [contenteditable='true'], canvas, select, [data-studio-ctx]")) return;
           e.preventDefault();
           e.stopPropagation();
           setOdak(pane.id);
@@ -933,7 +938,7 @@ export function GrupTab(props: {
         if (!hedef) return null;
         const sol = Math.max(8, Math.min(paneMenu.x, window.innerWidth - 200));
         const ust = Math.max(8, Math.min(paneMenu.y, window.innerHeight - 300));
-        return (
+        return createPortal(
           <div
             data-pane-menu
             onContextMenu={(e) => {
@@ -941,7 +946,7 @@ export function GrupTab(props: {
               e.stopPropagation();
               setPaneMenu(null);
             }}
-            className="fixed z-[80] w-48 rounded-lg border border-border bg-surface p-1 text-text"
+            className="fixed z-[120] w-48 rounded-lg border border-border bg-surface p-1 text-text"
             style={{ left: sol, top: ust }}
           >
             <button
@@ -987,7 +992,8 @@ export function GrupTab(props: {
             >
               {t("browser.closePane")}
             </button>
-          </div>
+          </div>,
+          document.body,
         );
       })()}
     </div>

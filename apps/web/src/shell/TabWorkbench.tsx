@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { PlusIcon, XIcon } from "monocolor/react";
 import { PencereKontrol } from "./PencereKontrol";
 import type { Sekme } from "../tabs";
+import { ustKatmanAyarla } from "../overlay-layer";
 
 export function TabWorkbench(props: {
   t: (k: string) => string;
@@ -28,6 +29,9 @@ export function TabWorkbench(props: {
   const { t } = props;
   const [menu, setMenu] = useState<{ x: number; y: number; id: string } | null>(null);
   const [surukId, setSurukId] = useState<string | null>(null);
+  useEffect(() => {
+    ustKatmanAyarla("tab-menu", Boolean(menu));
+  }, [menu]);
 
   useEffect(() => {
     if (!menu) return;

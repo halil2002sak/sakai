@@ -23,6 +23,7 @@ import {
 } from "monocolor/react";
 import { winApi } from "./win";
 import { Btn, Input } from "./ui";
+import { ustKatmanVarMi } from "./overlay-layer";
 
 type Kisayol = { url: string; ad: string };
 
@@ -82,6 +83,12 @@ export function BrowserView(props: {
     }
   });
   const [eklentiAcik, setEklentiAcik] = useState(false);
+  const [ustKatman, setUstKatman] = useState(() => ustKatmanVarMi());
+  useEffect(() => {
+    const dinle = (e: Event) => setUstKatman(Boolean((e as CustomEvent<boolean>).detail));
+    window.addEventListener("sakai:ust-katman", dinle);
+    return () => window.removeEventListener("sakai:ust-katman", dinle);
+  }, []);
   const [eklentiler, setEklentiler] = useState<
     {
       id: string;
@@ -348,9 +355,9 @@ export function BrowserView(props: {
   // native view konumu + gorunurluk (ResizeObserver ile pencere/duzen degisimlerini izler)
   useLayoutEffect(() => {
     if (!wc) return;
-    if (props.aktif === false || !props.url || eklentiAcik) wc.visible(id, false);
+    if (props.aktif === false || !props.url || eklentiAcik || ustKatman) wc.visible(id, false);
     const gonder = () => {
-      if (props.aktif === false || !props.url || eklentiAcik) {
+      if (props.aktif === false || !props.url || eklentiAcik || ustKatman) {
         wc.visible(id, false);
         return;
       }
@@ -388,7 +395,7 @@ export function BrowserView(props: {
       window.removeEventListener("sakai:layout-degisti", gonder);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wc, id, props.aktif, props.url, bulAcik, eklentiAcik]);
+  }, [wc, id, props.aktif, props.url, bulAcik, eklentiAcik, ustKatman]);
 
   // sayfada bulma
   useEffect(() => {

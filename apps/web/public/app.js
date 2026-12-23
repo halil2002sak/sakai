@@ -48315,6 +48315,21 @@ function SettingsView(props) {
 // apps/web/src/browser.tsx
 var import_react17 = __toESM(require_react(), 1);
 var import_react_dom2 = __toESM(require_react_dom(), 1);
+
+// apps/web/src/overlay-layer.ts
+var katmanlar = new Set;
+function ustKatmanAyarla(id, acik) {
+  if (acik)
+    katmanlar.add(id);
+  else
+    katmanlar.delete(id);
+  window.dispatchEvent(new CustomEvent("sakai:ust-katman", { detail: katmanlar.size > 0 }));
+}
+function ustKatmanVarMi() {
+  return katmanlar.size > 0;
+}
+
+// apps/web/src/browser.tsx
 var jsx_runtime15 = __toESM(require_jsx_runtime(), 1);
 function gez(v) {
   const ham = v.trim();
@@ -48361,6 +48376,12 @@ function BrowserView(props) {
     }
   });
   const [eklentiAcik, setEklentiAcik] = import_react17.useState(false);
+  const [ustKatman, setUstKatman] = import_react17.useState(() => ustKatmanVarMi());
+  import_react17.useEffect(() => {
+    const dinle = (e) => setUstKatman(Boolean(e.detail));
+    window.addEventListener("sakai:ust-katman", dinle);
+    return () => window.removeEventListener("sakai:ust-katman", dinle);
+  }, []);
   const [eklentiler, setEklentiler] = import_react17.useState([]);
   const [eklentiHata, setEklentiHata] = import_react17.useState("");
   const [eklentiMesgul, setEklentiMesgul] = import_react17.useState(false);
@@ -48614,10 +48635,10 @@ function BrowserView(props) {
   import_react17.useLayoutEffect(() => {
     if (!wc)
       return;
-    if (props.aktif === false || !props.url || eklentiAcik)
+    if (props.aktif === false || !props.url || eklentiAcik || ustKatman)
       wc.visible(id, false);
     const gonder = () => {
-      if (props.aktif === false || !props.url || eklentiAcik) {
+      if (props.aktif === false || !props.url || eklentiAcik || ustKatman) {
         wc.visible(id, false);
         return;
       }
@@ -48655,7 +48676,7 @@ function BrowserView(props) {
       window.removeEventListener("resize", gonder);
       window.removeEventListener("sakai:layout-degisti", gonder);
     };
-  }, [wc, id, props.aktif, props.url, bulAcik, eklentiAcik]);
+  }, [wc, id, props.aktif, props.url, bulAcik, eklentiAcik, ustKatman]);
   import_react17.useEffect(() => {
     if (!bulAcik || !wc)
       return;
@@ -56250,6 +56271,9 @@ function StudioView({ gateway, t, solAcik, sagAcik, aktif, gomulu, ustHedefId = 
     return () => el.removeEventListener("wheel", wheel);
   }, []);
   import_react27.useEffect(() => {
+    ustKatmanAyarla("studio-menu", Boolean(ctxMenu));
+  }, [ctxMenu]);
+  import_react27.useEffect(() => {
     if (!ctxMenu)
       return;
     const kapat = (e) => {
@@ -58758,6 +58782,9 @@ function TabWorkbench(props) {
   const [menu, setMenu] = import_react35.useState(null);
   const [surukId, setSurukId] = import_react35.useState(null);
   import_react35.useEffect(() => {
+    ustKatmanAyarla("tab-menu", Boolean(menu));
+  }, [menu]);
+  import_react35.useEffect(() => {
     if (!menu)
       return;
     const kapat = (e) => {
@@ -59002,6 +59029,9 @@ function AppRail(props) {
   const [grupAcik, setGrupAcik] = import_react37.useState(null);
   const [menu, setMenu] = import_react37.useState(null);
   const [ayar, setAyar] = import_react37.useState(null);
+  import_react37.useEffect(() => {
+    ustKatmanAyarla("rail-menu", Boolean(menu || grupAcik || ayar));
+  }, [menu, grupAcik, ayar]);
   const grupRef = import_react37.useRef(null);
   const menuRef = import_react37.useRef(null);
   import_react37.useEffect(() => {
@@ -75358,6 +75388,9 @@ function GrupTab(props) {
     window.dispatchEvent(new Event("sakai:layout-degisti"));
   }, [duzen]);
   import_react59.useEffect(() => {
+    ustKatmanAyarla(`pane-menu-${props.tabId}`, Boolean(paneMenu));
+  }, [paneMenu, props.tabId]);
+  import_react59.useEffect(() => {
     if (!paneMenu)
       return;
     const kapat = (e) => {
@@ -75556,7 +75589,7 @@ function GrupTab(props) {
       onPointerDownCapture: () => setOdak(pane.id),
       onContextMenu: (e) => {
         const hedef = e.target instanceof HTMLElement ? e.target : null;
-        if (hedef?.closest("input, textarea, [contenteditable='true'], .xterm, canvas, select, [data-studio-ctx]"))
+        if (hedef?.closest("input, textarea, [contenteditable='true'], canvas, select, [data-studio-ctx]"))
           return;
         e.preventDefault();
         e.stopPropagation();
@@ -75831,14 +75864,14 @@ function GrupTab(props) {
           return null;
         const sol = Math.max(8, Math.min(paneMenu.x, window.innerWidth - 200));
         const ust = Math.max(8, Math.min(paneMenu.y, window.innerHeight - 300));
-        return /* @__PURE__ */ jsx_runtime43.jsxs("div", {
+        return import_react_dom5.createPortal(/* @__PURE__ */ jsx_runtime43.jsxs("div", {
           "data-pane-menu": true,
           onContextMenu: (e) => {
             e.preventDefault();
             e.stopPropagation();
             setPaneMenu(null);
           },
-          className: "fixed z-[80] w-48 rounded-lg border border-border bg-surface p-1 text-text",
+          className: "fixed z-[120] w-48 rounded-lg border border-border bg-surface p-1 text-text",
           style: { left: sol, top: ust },
           children: [
             /* @__PURE__ */ jsx_runtime43.jsx("button", {
@@ -75881,7 +75914,7 @@ function GrupTab(props) {
               children: t("browser.closePane")
             })
           ]
-        });
+        }), document.body);
       })()
     ]
   });
@@ -76563,6 +76596,9 @@ function App() {
   const yakalaOnceki = import_react65.useRef(false);
   const yakalaZaman = import_react65.useRef(null);
   const [welcome, setWelcome] = import_react65.useState(() => !localStorage.getItem("sakai_welcome_done"));
+  import_react65.useEffect(() => {
+    ustKatmanAyarla("app-dialog", Boolean(paletAcik || onay || infoAcik));
+  }, [paletAcik, onay, infoAcik]);
   import_react65.useEffect(() => {
     const cap = winApi()?.capture;
     if (!cap)
