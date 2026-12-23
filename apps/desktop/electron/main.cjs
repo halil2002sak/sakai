@@ -700,6 +700,16 @@ ipcMain.handle("term:shells", () => SHELLS);
 // --- tarayici eklentileri (paketlenmemis Chrome eklentileri) ---
 
 const { crxCikar, magazaIdAl } = require("./crx.cjs");
+const { eklentiUyumlulastir } = require("./extensions-compat.cjs");
+
+function eklentiKlasoruMu(dir) {
+  try {
+    const kok = path.resolve(HOME, "extensions") + path.sep;
+    return path.resolve(dir).startsWith(kok);
+  } catch {
+    return false;
+  }
+}
 const EKLENTI_DOSYA = path.join(HOME, "extensions.json");
 
 function eklentiYollariOku() {
@@ -785,7 +795,7 @@ function eklentiDegistiYayinla() {
 }
 
 let eklentiPopup = null;
-function eklentiPopupAc(id, x, y) {
+function eklentiPopupAc(id, x, y, browserId) {
   try {
     const ext = session.defaultSession.extensions.getExtension(String(id));
     if (!ext) return { ok: false, error: "Eklenti bulunamadı" };
@@ -800,6 +810,16 @@ function eklentiPopupAc(id, x, y) {
     const ana = winRef && !winRef.isDestroyed() ? winRef.getBounds() : { x: 100, y: 100, width: 1200, height: 800 };
     const sol = Math.max(ana.x + 8, Math.min(Math.round(ana.x + (Number(x) || 120) - 24), ana.x + ana.width - genislik - 8));
     const ust = Math.max(ana.y + 8, Math.min(Math.round(ana.y + (Number(y) || 60) + 6), ana.y + ana.height - yukseklik - 8));
+    let sayfaUrl = "";
+    let sayfaBaslik = "";
+    try {
+      const bt = browserId ? tarayicilar.get(String(browserId)) : null;
+      const bwc = bt?.view?.webContents;
+      if (bwc && !bwc.isDestroyed()) {
+        sayfaUrl = bwc.getURL();
+        sayfaBaslik = bwc.getTitle();
+      }
+    } catch {}
     const pop = new BrowserWindow({
       width: genislik,
       height: yukseklik,
@@ -815,10 +835,15 @@ function eklentiPopupAc(id, x, y) {
       show: false,
       backgroundColor: "#202124",
       webPreferences: {
-        contextIsolation: true,
+        preload: path.join(__dirname, "ext-popup-preload.cjs"),
+        contextIsolation: false,
         nodeIntegration: false,
-        sandbox: true,
+        sandbox: false,
         spellcheck: true,
+        additionalArguments: [
+          `--sakai-tab-url=${encodeURIComponent(sayfaUrl)}`,
+          `--sakai-tab-title=${encodeURIComponent(sayfaBaslik)}`,
+        ],
       },
     });
     pop.once("ready-to-show", () => pop.show());
@@ -852,6 +877,7 @@ async function eklentileriYukle() {
   for (const dir of yollar) {
     try {
       if (!fs.existsSync(path.join(dir, "manifest.json"))) continue;
+      if (eklentiKlasoruMu(dir)) eklentiUyumlulastir(dir);
       const varOlan = session.defaultSession.extensions
         .getAllExtensions()
         .find((e) => path.resolve(e.path).toLowerCase() === path.resolve(dir).toLowerCase());
@@ -879,6 +905,7 @@ ipcMain.handle("extensions:add", async () => {
     if (!fs.existsSync(path.join(dir, "manifest.json"))) {
       return { ok: false, error: "manifest.json bulunamadı", items: eklentiListesi() };
     }
+    if (eklentiKlasoruMu(dir)) eklentiUyumlulastir(dir);
     const varOlan = session.defaultSession.extensions
       .getAllExtensions()
       .find((e) => path.resolve(e.path).toLowerCase() === path.resolve(dir).toLowerCase());
@@ -931,6 +958,7 @@ ipcMain.handle("extensions:install-store", async (_e, girdi) => {
       fs.rmSync(dir, { recursive: true, force: true });
       return { ok: false, error: "manifest.json bulunamadı", items: eklentiListesi() };
     }
+    eklentiUyumlulastir(dir);
     for (const e of session.defaultSession.extensions.getAllExtensions()) {
       if (e.id === id || path.resolve(e.path).toLowerCase() === path.resolve(dir).toLowerCase()) {
         try {
@@ -964,7 +992,7 @@ ipcMain.handle("extensions:remove", (_e, id) => {
   return eklentiListesi();
 });
 
-ipcMain.handle("extensions:open-popup", (_e, id, x, y) => eklentiPopupAc(id, x, y));
+ipcMain.handle("extensions:open-popup", (_e, id, x, y, browserId) => eklentiPopupAc(id, x, y, browserId));
 
 // --- capture (ekran kaydi + canli yayin, ffmpeg sidecar) ---
 

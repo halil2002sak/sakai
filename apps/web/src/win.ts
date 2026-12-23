@@ -61,7 +61,7 @@ export type WinApi = {
     add: () => Promise<{ ok: boolean; canceled?: boolean; error?: string; items: ExtensionInfo[] }>;
     installStore: (girdi: string) => Promise<{ ok: boolean; error?: string; items: ExtensionInfo[] }>;
     remove: (id: string) => Promise<ExtensionInfo[]>;
-    openPopup: (id: string, x: number, y: number) => Promise<{ ok: boolean; error?: string }>;
+    openPopup: (id: string, x: number, y: number, browserId?: string) => Promise<{ ok: boolean; error?: string }>;
     onChanged: (cb: (items: ExtensionInfo[]) => void) => () => void;
   };
   capture?: {

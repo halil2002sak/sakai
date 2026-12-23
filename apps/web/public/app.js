@@ -48539,7 +48539,7 @@ function BrowserView(props) {
     return off;
   }, []);
   async function eklentiAc(id, x, y) {
-    const r = await winApi()?.extensions?.openPopup(id, x, y);
+    const r = await winApi()?.extensions?.openPopup(id, x, y, props.id);
     if (r && !r.ok) {
       setEklentiHata(`${t("browser.extFail")} ${r.error ?? ""}`.trim());
       setEklentiAcik(true);

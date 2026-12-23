@@ -30,7 +30,7 @@ contextBridge.exposeInMainWorld("sakaiWin", {
     add: () => ipcRenderer.invoke("extensions:add"),
     installStore: (girdi) => ipcRenderer.invoke("extensions:install-store", girdi),
     remove: (id) => ipcRenderer.invoke("extensions:remove", id),
-    openPopup: (id, x, y) => ipcRenderer.invoke("extensions:open-popup", id, x, y),
+    openPopup: (id, x, y, browserId) => ipcRenderer.invoke("extensions:open-popup", id, x, y, browserId),
     onChanged: (cb) => {
       const h = (_e, items) => cb(items);
       ipcRenderer.on("extensions:changed", h);
