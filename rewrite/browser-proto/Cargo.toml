@@ -1,9 +1,0 @@
-[package]
-name = "browser-proto"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-
-[dependencies]
-iced = { version = "0.13", features = ["tokio"] }
-wry = "0.47"
