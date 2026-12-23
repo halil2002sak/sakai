@@ -31933,7 +31933,7 @@ var en = {
   "capture.openFolder": "Open folder",
   "capture.quality": "720p · 30 fps",
   "capture.refresh": "Refresh devices",
-  "capture.streamHint": "Works with YouTube, Twitch, Kick and any RTMP, RTMPS or SRT server.",
+  "capture.streamHint": "Works with YouTube, Twitch, Kick and any RTMP, RTMPS or SRT server. For Twitch, enter the server (…/app/) and stream key separately or paste the full URL.",
   "capture.needUrl": "Enter a valid stream URL (rtmp://, rtmps:// or srt://).",
   "capture.error": "Capture error",
   "capture.desktopOnly": "Capture works in the desktop app.",
@@ -32710,7 +32710,7 @@ var tr = {
   "capture.openFolder": "Klasörü aç",
   "capture.quality": "720p · 30 fps",
   "capture.refresh": "Cihazları yenile",
-  "capture.streamHint": "YouTube, Twitch, Kick ve her RTMP, RTMPS veya SRT sunucusuyla çalışır.",
+  "capture.streamHint": "YouTube, Twitch, Kick ve her RTMP, RTMPS veya SRT sunucusuyla çalışır. Twitch'te sunucuyu (…/app/) ve yayın anahtarını ayrı girin ya da tam adresi yapıştırın.",
   "capture.needUrl": "Geçerli bir yayın adresi gir (rtmp://, rtmps:// veya srt://).",
   "capture.error": "Capture hatası",
   "capture.desktopOnly": "Capture masaüstü uygulamasında çalışır.",
@@ -76709,7 +76709,7 @@ function PreviewTab(props) {
 
 // apps/web/src/app.tsx
 var jsx_runtime46 = __toESM(require_jsx_runtime(), 1);
-var SURUM = "v1.1.7";
+var SURUM = "v1.1.8";
 var GRUP_SABLONLARI = [
   { anahtar: "kod", panes: ["files", "editor", "terminal"] },
   { anahtar: "arastirma", panes: ["chat", "browser"] },

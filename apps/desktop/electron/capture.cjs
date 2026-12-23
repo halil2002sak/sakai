@@ -19,6 +19,36 @@ function zamanDamgasi(d) {
   return `${d.getFullYear()}${iki(d.getMonth() + 1)}${iki(d.getDate())}-${iki(d.getHours())}${iki(d.getMinutes())}${iki(d.getSeconds())}`;
 }
 
+/** Yayin adresi + anahtari birlestirir. Twitch baglanti adresleri /app/<anahtar> bekler. */
+function yayinHedefi(url, key) {
+  const hamUrl = String(url ?? "").trim();
+  const hamKey = String(key ?? "").trim();
+  if (!/^(rtmps?|srt):\/\//i.test(hamUrl)) {
+    throw new Error("Yayın adresi rtmp://, rtmps:// veya srt:// ile başlamalı");
+  }
+  if (/^srt:/i.test(hamUrl)) {
+    return hamKey ? `${hamUrl.replace(/\/+$/, "")}/${hamKey}` : hamUrl;
+  }
+  const m = /^(rtmps?):\/\/([^/?#]+)([^?#]*)/i.exec(hamUrl);
+  if (!m) return hamKey ? `${hamUrl.replace(/\/+$/, "")}/${hamKey}` : hamUrl;
+  const proto = m[1].toLowerCase();
+  const authority = m[2];
+  const path = (m[3] || "").replace(/\/+$/, "");
+  const host = authority.replace(/:\d+$/, "").toLowerCase();
+  const twitch = host === "live-api-s.twitch.com" || /(^|\.)live-video\.net$/.test(host) || /(^|\.)twitch\.tv$/.test(host);
+  if (!twitch) return hamKey ? `${hamUrl.replace(/\/+$/, "")}/${hamKey}` : hamUrl;
+  const port = proto === "rtmps" && !/:\d+$/.test(authority) ? ":443" : "";
+  const base = `${proto}://${authority}${port}`;
+  const parcalar = path.split("/").filter(Boolean);
+  let stream = hamKey;
+  if (parcalar[0] === "app") {
+    if (!stream && parcalar.length > 1) stream = parcalar.slice(1).join("/");
+  } else if (parcalar.length > 0 && !stream) {
+    stream = parcalar.join("/");
+  }
+  return stream ? `${base}/app/${stream}` : `${base}/app/`;
+}
+
 /**
  * Kayit veya yayin icin ffmpeg komutunu kurar.
  * Kamera varsa solda dikey 2:3 (480x720), sagda ekran (1280x720) -> toplam 1760x720 (22:9), aralarinda bosluk yok.
@@ -69,10 +99,7 @@ function argumanlariKur(cfg, kayitDir) {
   if (micIdx >= 0) args.push("-c:a", "aac", "-b:a", "128k", "-ar", "44100");
 
   if (mod === "stream") {
-    const url = String(cfg?.url ?? "").trim();
-    const key = String(cfg?.key ?? "").trim();
-    if (!/^(rtmps?|srt):\/\//i.test(url)) throw new Error("Yayın adresi rtmp://, rtmps:// veya srt:// ile başlamalı");
-    const hedef = key ? `${url.replace(/\/+$/, "")}/${key}` : url;
+    const hedef = yayinHedefi(cfg?.url, cfg?.key);
     args.push(
       "-b:v",
       "3500k",
@@ -94,4 +121,4 @@ function argumanlariKur(cfg, kayitDir) {
   return { args, file: dosya, mode: mod };
 }
 
-module.exports = { cihazlariAyristir, argumanlariKur };
+module.exports = { cihazlariAyristir, argumanlariKur, yayinHedefi };

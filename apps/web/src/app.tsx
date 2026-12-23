@@ -98,7 +98,7 @@ import type { Panel, PanelKind } from "./canvas-state";
 import { MAKS_PANE, paneGridStil, paneOzelSinif } from "./pane-grid";
 import { duzenDogrula, duzenPaneEkle, type Duzen } from "./workbench-duzen";
 
-const SURUM = "v1.1.7";
+const SURUM = "v1.1.8";
 
 const GRUP_SABLONLARI: { anahtar: string; panes: string[] }[] = [
   { anahtar: "kod", panes: ["files", "editor", "terminal"] },

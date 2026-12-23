@@ -65,4 +65,21 @@ describe("capture ffmpeg", () => {
     expect(srt.args.slice(-2)).toEqual(["mpegts", "srt://host:9000?mode=caller"]);
     expect(() => argumanlariKur({ mode: "stream", url: "https://example.com" }, "C:/tmp")).toThrow();
   });
+
+  test("normalizes Twitch ingest URLs to /app/<stream-key> over rtmps 443", () => {
+    const host = "rtmps://fa723fc1b171.global-contribute.live-video.net";
+    const beklenen = `${host}:443/app/sk_test`;
+    for (const cfg of [
+      { url: `${host}/`, key: "sk_test" },
+      { url: `${host}/app/`, key: "sk_test" },
+      { url: `${host}/app`, key: "sk_test" },
+      { url: `${host}/sk_test` },
+      { url: `${host}/app/sk_test` },
+    ]) {
+      expect(argumanlariKur({ mode: "stream", ...cfg }, "C:/tmp").file).toBe(beklenen);
+    }
+    expect(argumanlariKur({ mode: "stream", url: "rtmps://live-api-s.twitch.com", key: "live_x" }, "C:/tmp").file).toBe(
+      "rtmps://live-api-s.twitch.com:443/app/live_x",
+    );
+  });
 });
