@@ -4,6 +4,7 @@ import { IconButton } from "../design/primitives";
 import { APP_MODULES, getModule } from "../modules/registry";
 import { PlaceholderApp } from "../modules/PlaceholderApp";
 import { useSettings } from "../state/settings";
+import { useOverlayLayer } from "../state/overlay";
 import { shellStore } from "../state/shellStore";
 import type { Pane as PaneModel, SplitDirection } from "../state/types";
 
@@ -19,6 +20,7 @@ export function PaneView(props: {
   const { t } = useSettings();
   const [menu, setMenu] = useState<MenuState>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  useOverlayLayer(Boolean(menu));
 
   useEffect(() => {
     if (!menu) return;
@@ -135,6 +137,7 @@ export function PaneView(props: {
                   paneId={pane.id}
                   paneTabId={paneTab.id}
                   tab={paneTab}
+                  active={active}
                 />
               ) : (
                 <PlaceholderApp
@@ -143,6 +146,7 @@ export function PaneView(props: {
                   paneId={pane.id}
                   paneTabId={paneTab.id}
                   tab={paneTab}
+                  active={active}
                   module={{
                     id: paneTab.app,
                     icon: getModule("home")!.icon,

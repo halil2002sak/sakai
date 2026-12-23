@@ -444,8 +444,14 @@ pub fn run() {
         .map(PathBuf::from)
         .unwrap_or_else(|_| store.paths.root.join("pools"));
     if !pools_dir.join("providers.json").is_file() {
-        let fallback = default_root.join("pools");
-        if fallback.join("providers.json").is_file() {
+        let candidates = [
+            default_root.join("pools"),
+            std::env::current_exe()
+                .ok()
+                .and_then(|exe| exe.parent().map(|dir| dir.join("pools")))
+                .unwrap_or_default(),
+        ];
+        if let Some(fallback) = candidates.into_iter().find(|dir| dir.join("providers.json").is_file()) {
             pools_dir = fallback;
         }
     }

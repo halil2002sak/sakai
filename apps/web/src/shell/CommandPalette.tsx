@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentType } from "react"
 import { Command, Search } from "lucide-react";
 import { APP_MODULES } from "../modules/registry";
 import { useSettings } from "../state/settings";
+import { useOverlayLayer } from "../state/overlay";
 import { shellStore, useShellState } from "../state/shellStore";
 
 type Item =
@@ -15,6 +16,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  useOverlayLayer(true);
 
   useEffect(() => {
     inputRef.current?.focus();

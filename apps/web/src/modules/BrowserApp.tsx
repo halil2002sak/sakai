@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Globe, Lock, RotateCw, Star } from "lucide-react";
 import { bridge, isTauriRuntime, type VaultEntry } from "../bridge/tauri";
 import { IconButton } from "../design/primitives";
+import { useOverlayOpen } from "../state/overlay";
 import { useSettings } from "../state/settings";
 import type { AppProps } from "./types";
 
@@ -61,8 +62,9 @@ function fillScript(entry: VaultEntry): string {
   })()`;
 }
 
-export function BrowserApp({ workspaceId, paneTabId }: AppProps) {
+export function BrowserApp({ workspaceId, paneTabId, active }: AppProps) {
   const { t } = useSettings();
+  const overlayOpen = useOverlayOpen();
   const sessionId = useMemo(() => `vb-${workspaceId}-${paneTabId}`, [workspaceId, paneTabId]);
   const initialUrl = useMemo(() => localStorage.getItem(URL_KEY) || "https://example.com", []);
   const [input, setInput] = useState(initialUrl);
@@ -155,6 +157,40 @@ export function BrowserApp({ workspaceId, paneTabId }: AppProps) {
       }
     };
   }, [sessionId, initialUrl, pushHistory]);
+
+  // Hide the native child webview when the pane tab is inactive or a DOM overlay is open.
+  useEffect(() => {
+    if (!isTauriRuntime) return;
+    const stage = stageRef.current;
+    if (!stage) return;
+    let cancelled = false;
+    const update = () => {
+      if (cancelled) return;
+      if (!active || overlayOpen) {
+        void bridge.browser.visible(sessionId, false).catch(() => {});
+        return;
+      }
+      const rect = stage.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) {
+        void bridge.browser.visible(sessionId, false).catch(() => {});
+        return;
+      }
+      void bridge.browser
+        .setBounds(sessionId, rect.left, rect.top, rect.width, rect.height)
+        .then(() => bridge.browser.visible(sessionId, true))
+        .catch(() => {});
+    };
+    const frame = requestAnimationFrame(update);
+    const observer = new ResizeObserver(update);
+    observer.observe(stage);
+    window.addEventListener("resize", update);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [active, overlayOpen, sessionId]);
 
   // Refresh vault state so matching credentials can be offered as autofill.
   useEffect(() => {

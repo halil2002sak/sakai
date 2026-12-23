@@ -1,20 +1,27 @@
 import { useEffect, useRef, useState } from "react";
+import DOMPurify from "dompurify";
+import { marked } from "marked";
 import { RefreshCw, SendHorizontal } from "lucide-react";
 import { bridge, type ChatModel } from "../bridge/tauri";
 import { Button, IconButton } from "../design/primitives";
 import { useSettings } from "../state/settings";
-import { newId } from "../state/shellStore";
+import { newId, shellStore } from "../state/shellStore";
 import type { AppProps } from "./types";
 
 type Message = { role: "user" | "assistant"; text: string };
 
 const MODEL_KEY = "sakai_v2_model";
 
-export function ChatApp(_props: AppProps) {
+export function ChatApp(props: AppProps) {
   const { t } = useSettings();
+  const persisted = Array.isArray(props.tab.payload.messages)
+    ? (props.tab.payload.messages as Message[]).filter(
+        (item) => item && (item.role === "user" || item.role === "assistant") && typeof item.text === "string",
+      )
+    : [];
   const [models, setModels] = useState<ChatModel[]>([]);
   const [modelRef, setModelRef] = useState(() => localStorage.getItem(MODEL_KEY) ?? "");
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<Message[]>(persisted);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -72,6 +79,16 @@ export function ChatApp(_props: AppProps) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (busy) return;
+    if (messages.length === 0) return;
+    shellStore.updateTabPayload(props.workspaceId, props.tabId, props.paneId, props.paneTabId, {
+      ...props.tab.payload,
+      messages,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy]);
 
   useEffect(() => {
     const node = listRef.current;
@@ -149,9 +166,20 @@ export function ChatApp(_props: AppProps) {
                 <span className="chat-msg__label">
                   {message.role === "user" ? t("chat.you") : t("chat.assistant")}
                 </span>
-                <div className="chat-msg__bubble">
-                  {message.text || (busy && message.role === "assistant" ? "…" : "")}
-                </div>
+                {message.role === "assistant" ? (
+                  message.text ? (
+                    <div
+                      className="chat-msg__bubble chat-markdown"
+                      dangerouslySetInnerHTML={{
+                        __html: DOMPurify.sanitize(String(marked.parse(message.text, { async: false }))),
+                      }}
+                    />
+                  ) : (
+                    <div className="chat-msg__bubble">{busy ? "…" : ""}</div>
+                  )
+                ) : (
+                  <div className="chat-msg__bubble">{message.text}</div>
+                )}
               </div>
             ))}
             {error && <div className="chat-error">{error}</div>}

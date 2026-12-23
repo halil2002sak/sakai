@@ -8,6 +8,7 @@ export type AppProps = {
   paneId: string;
   paneTabId: string;
   tab: PaneTab;
+  active: boolean;
 };
 
 export type AppModuleDef = {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { bridge, type CaptureState } from "../bridge/tauri";
 import { shellStore, useShellState } from "../state/shellStore";
 import { CommandPalette } from "./CommandPalette";
 import { PaneTree } from "./PaneTree";
@@ -9,9 +10,21 @@ import { TopBar } from "./TopBar";
 export function AppShell() {
   const state = useShellState();
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [capture, setCapture] = useState<CaptureState | null>(null);
 
   useEffect(() => {
     void shellStore.hydrate();
+    void bridge.capture.state().then(setCapture).catch(() => {});
+    let dispose: (() => void) | null = null;
+    let cancelled = false;
+    void bridge.capture.onState(setCapture).then((off) => {
+      if (cancelled) off();
+      else dispose = off;
+    });
+    return () => {
+      cancelled = true;
+      dispose?.();
+    };
   }, []);
 
   useEffect(() => {
@@ -47,7 +60,7 @@ export function AppShell() {
             />
           </div>
         </main>
-        <StatusBar />
+        <StatusBar capture={capture} />
       </div>
       {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
     </div>

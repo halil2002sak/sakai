@@ -26,7 +26,11 @@ fn parse_target(raw: &str) -> Result<Url, String> {
     } else {
         format!("https://{trimmed}")
     };
-    Url::parse(&candidate).map_err(|err| format!("invalid URL: {err}"))
+    let url = Url::parse(&candidate).map_err(|err| format!("invalid URL: {err}"))?;
+    if url.scheme() != "http" && url.scheme() != "https" {
+        return Err("only http and https URLs are allowed".into());
+    }
+    Ok(url)
 }
 
 fn label_for(id: &str) -> String {
