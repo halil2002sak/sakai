@@ -23,20 +23,8 @@ import { StudioApp } from "./StudioApp";
 import { VaultApp } from "./VaultApp";
 import { HomeApp } from "./HomeApp";
 import { TerminalApp } from "./TerminalApp";
-import { PlaceholderApp } from "./PlaceholderApp";
 import { SettingsApp } from "./SettingsApp";
-import type { AppModuleDef, AppProps } from "./types";
-
-function make(id: string, icon: AppModuleDef["icon"], titleKey: string, descriptionKey: string): AppModuleDef {
-  const module: AppModuleDef = {
-    id,
-    icon,
-    titleKey,
-    descriptionKey,
-    component: (props: AppProps) => <PlaceholderApp {...props} module={module} />,
-  };
-  return module;
-}
+import type { AppModuleDef } from "./types";
 
 export const APP_MODULES: AppModuleDef[] = [
   { id: "home", icon: House, titleKey: "module.home.title", descriptionKey: "module.home.desc", component: HomeApp },
