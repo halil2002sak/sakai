@@ -19,7 +19,7 @@ function zamanDamgasi(d) {
   return `${d.getFullYear()}${iki(d.getMonth() + 1)}${iki(d.getDate())}-${iki(d.getHours())}${iki(d.getMinutes())}${iki(d.getSeconds())}`;
 }
 
-/** Yayin adresi + anahtari birlestirir. Twitch baglanti adresleri /app/<anahtar> bekler. */
+/** Yayin adresi + anahtari birlestirir. Twitch/Kick (live-video.net) baglanti adresleri /app/<anahtar> bekler. */
 function yayinHedefi(url, key) {
   const hamUrl = String(url ?? "").trim();
   const hamKey = String(key ?? "").trim();
