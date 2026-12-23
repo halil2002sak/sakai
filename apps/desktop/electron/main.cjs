@@ -15,7 +15,7 @@ function brandOku() {
 // Starts the local gateway and web server if they are not running,
 // then shows the app in a native window.
 
-const { app, BrowserWindow, Menu, Tray, WebContentsView, nativeImage, shell, dialog, nativeTheme, ipcMain, protocol, net: eNet, session, desktopCapturer, clipboard } = require("electron");
+const { app, BrowserWindow, Menu, Tray, WebContentsView, nativeImage, shell, dialog, nativeTheme, ipcMain, protocol, net: eNet, session, desktopCapturer, clipboard, screen } = require("electron");
 const { spawn, spawnSync } = require("node:child_process");
 const net = require("node:net");
 const fs = require("node:fs");
@@ -1201,6 +1201,178 @@ ipcMain.handle("api:key", () => {
 
 const tarayicilar = new Map();
 
+// --- tarayici sag tik menusu: ayri kucuk pencere (native Menu WebContentsView'i beyazlatmasin) ---
+let tarayiciMenuWin = null;
+let tarayiciMenuBaglam = null;
+let tarayiciMenuVeri = { items: [], colors: {} };
+let sonTemaRenkleri = { panel: "#141414", text: "#f9f9f9", muted: "#a3a3a3", border: "#383838", hover: "#1f1f1f" };
+
+async function tarayiciTemaRenkleri() {
+  try {
+    if (!winRef || winRef.isDestroyed()) return sonTemaRenkleri;
+    const r = await winRef.webContents.executeJavaScript(`(() => {
+      const s = getComputedStyle(document.documentElement);
+      const g = (n, d) => s.getPropertyValue(n).trim() || d;
+      return { panel: g("--panel", "#141414"), text: g("--text", "#f9f9f9"), muted: g("--muted", "#a3a3a3"), border: g("--line", "#383838"), hover: g("--panel-2", "#1f1f1f") };
+    })()`);
+    if (r && typeof r === "object") sonTemaRenkleri = r;
+  } catch {}
+  return sonTemaRenkleri;
+}
+
+function tarayiciMenuKapat() {
+  const w = tarayiciMenuWin;
+  tarayiciMenuWin = null;
+  tarayiciMenuBaglam = null;
+  if (w && !w.isDestroyed()) {
+    try {
+      w.close();
+    } catch {}
+  }
+}
+
+function tarayiciMenuOgeleri(wc, p) {
+  const o = [];
+  if (p.linkURL) {
+    o.push({ id: "link-yeni", label: "Bağlantıyı yeni sekmede aç" });
+    o.push({ id: "link-kopya", label: "Bağlantı adresini kopyala" });
+    o.push({ separator: true });
+  }
+  if (p.mediaType === "image" && p.srcURL && /^https?:/i.test(p.srcURL)) {
+    o.push({ id: "resim-yeni", label: "Resmi yeni sekmede aç" });
+    o.push({ id: "resim-kopya", label: "Resim adresini kopyala" });
+    o.push({ separator: true });
+  }
+  if (p.isEditable) {
+    o.push({ id: "kes", label: "Kes", enabled: Boolean(p.editFlags?.canCut) });
+    o.push({ id: "kopyala", label: "Kopyala", enabled: Boolean(p.editFlags?.canCopy) });
+    o.push({ id: "yapistir", label: "Yapıştır", enabled: Boolean(p.editFlags?.canPaste) });
+    o.push({ id: "tumunu-sec", label: "Tümünü seç", enabled: Boolean(p.editFlags?.canSelectAll) });
+    o.push({ separator: true });
+  } else if (p.selectionText) {
+    o.push({ id: "secim-kopya", label: "Kopyala" });
+    o.push({ separator: true });
+  }
+  o.push({ id: "geri", label: "Geri", enabled: wc.navigationHistory.canGoBack() });
+  o.push({ id: "ileri", label: "İleri", enabled: wc.navigationHistory.canGoForward() });
+  o.push({ id: "yenile", label: "Yenile" });
+  o.push({ separator: true });
+  o.push({ id: "adres-kopya", label: "Sayfa adresini kopyala" });
+  return o;
+}
+
+async function tarayiciMenuAc(anahtar, wc, p) {
+  try {
+    tarayiciMenuKapat();
+    const items = tarayiciMenuOgeleri(wc, p);
+    const colors = await tarayiciTemaRenkleri();
+    const genislik = 220;
+    const yukseklik = 10 + items.reduce((a, it) => a + (it.separator ? 9 : 26), 0);
+    const cur = screen.getCursorScreenPoint();
+    const wa = screen.getDisplayNearestPoint(cur).workArea;
+    const sol = Math.max(wa.x + 4, Math.min(cur.x, wa.x + wa.width - genislik - 4));
+    const ust = Math.max(wa.y + 4, Math.min(cur.y, wa.y + wa.height - yukseklik - 4));
+    tarayiciMenuVeri = { items, colors };
+    tarayiciMenuBaglam = { anahtar, wc, p };
+    const mw = new BrowserWindow({
+      width: genislik,
+      height: yukseklik,
+      x: sol,
+      y: ust,
+      parent: winRef && !winRef.isDestroyed() ? winRef : undefined,
+      frame: false,
+      transparent: true,
+      show: false,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      hasShadow: true,
+      backgroundColor: "#00000000",
+      webPreferences: {
+        preload: path.join(__dirname, "browser-menu-preload.cjs"),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: false,
+      },
+    });
+    tarayiciMenuWin = mw;
+    mw.once("ready-to-show", () => {
+      if (!mw.isDestroyed()) mw.show();
+    });
+    mw.on("blur", () => tarayiciMenuKapat());
+    mw.on("closed", () => {
+      if (tarayiciMenuWin === mw) {
+        tarayiciMenuWin = null;
+        tarayiciMenuBaglam = null;
+      }
+    });
+    void mw.loadFile(path.join(__dirname, "browser-menu.html")).catch(() => tarayiciMenuKapat());
+  } catch (err) {
+    log(`baglam menusu hata: ${err && err.message ? err.message : err}`);
+  }
+}
+
+function tarayiciMenuSec(id) {
+  const b = tarayiciMenuBaglam;
+  tarayiciMenuKapat();
+  if (!b) return;
+  const { anahtar, wc, p } = b;
+  try {
+    if (wc.isDestroyed()) return;
+    switch (id) {
+      case "link-yeni":
+        if (p.linkURL) tarayiciYayin(anahtar, { tip: "yeni-sekme", url: p.linkURL });
+        break;
+      case "link-kopya":
+        if (p.linkURL) clipboard.writeText(p.linkURL);
+        break;
+      case "resim-yeni":
+        if (p.srcURL) tarayiciYayin(anahtar, { tip: "yeni-sekme", url: p.srcURL });
+        break;
+      case "resim-kopya":
+        if (p.srcURL) clipboard.writeText(p.srcURL);
+        break;
+      case "kes":
+        wc.cut();
+        break;
+      case "kopyala":
+        wc.copy();
+        break;
+      case "yapistir":
+        wc.paste();
+        break;
+      case "tumunu-sec":
+        wc.selectAll();
+        break;
+      case "secim-kopya":
+        if (p.selectionText) clipboard.writeText(p.selectionText);
+        break;
+      case "geri":
+        wc.navigationHistory.goBack();
+        break;
+      case "ileri":
+        wc.navigationHistory.goForward();
+        break;
+      case "yenile":
+        wc.reload();
+        break;
+      case "adres-kopya":
+        clipboard.writeText(wc.getURL() || p.pageURL || "");
+        break;
+    }
+  } catch (err) {
+    log(`baglam menusu eylem hatasi: ${err && err.message ? err.message : err}`);
+  }
+}
+
+ipcMain.on("browser-menu:state", (event) => {
+  event.returnValue = tarayiciMenuVeri;
+});
+ipcMain.on("browser-menu:sec", (_e, id) => tarayiciMenuSec(String(id)));
+ipcMain.on("browser-menu:kapat", () => tarayiciMenuKapat());
+
 function tarayiciYayin(id, veri) {
   if (winRef && !winRef.isDestroyed()) winRef.webContents.send("browser:olay", { id: String(id), ...veri });
 }
@@ -1235,44 +1407,7 @@ function tarayiciAl(id, url) {
     if (!/^https?:\/\//i.test(u)) e.preventDefault();
   });
   wc.on("context-menu", (_e, p) => {
-    try {
-      const sablon = [];
-      if (p.linkURL) {
-        sablon.push({
-          label: "Bağlantıyı yeni sekmede aç",
-          click: () => tarayiciYayin(anahtar, { tip: "yeni-sekme", url: p.linkURL }),
-        });
-        sablon.push({ label: "Bağlantı adresini kopyala", click: () => clipboard.writeText(p.linkURL) });
-        sablon.push({ type: "separator" });
-      }
-      if (p.mediaType === "image" && p.srcURL && /^https?:/i.test(p.srcURL)) {
-        sablon.push({
-          label: "Resmi yeni sekmede aç",
-          click: () => tarayiciYayin(anahtar, { tip: "yeni-sekme", url: p.srcURL }),
-        });
-        sablon.push({ label: "Resim adresini kopyala", click: () => clipboard.writeText(p.srcURL) });
-        sablon.push({ type: "separator" });
-      }
-      if (p.isEditable) {
-        sablon.push({ label: "Kes", enabled: Boolean(p.editFlags?.canCut), click: () => wc.cut() });
-        sablon.push({ label: "Kopyala", enabled: Boolean(p.editFlags?.canCopy), click: () => wc.copy() });
-        sablon.push({ label: "Yapıştır", enabled: Boolean(p.editFlags?.canPaste), click: () => wc.paste() });
-        sablon.push({ label: "Tümünü seç", enabled: Boolean(p.editFlags?.canSelectAll), click: () => wc.selectAll() });
-        sablon.push({ type: "separator" });
-      } else if (p.selectionText) {
-        sablon.push({ label: "Kopyala", click: () => clipboard.writeText(p.selectionText) });
-        sablon.push({ type: "separator" });
-      }
-      sablon.push({ label: "Geri", enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() });
-      sablon.push({ label: "İleri", enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() });
-      sablon.push({ label: "Yenile", click: () => wc.reload() });
-      sablon.push({ type: "separator" });
-      sablon.push({ label: "Sayfa adresini kopyala", click: () => clipboard.writeText(wc.getURL() || p.pageURL || "") });
-      const menu = Menu.buildFromTemplate(sablon);
-      menu.popup({ window: winRef && !winRef.isDestroyed() ? winRef : undefined });
-    } catch (err) {
-      log(`baglam menusu hata: ${err && err.message ? err.message : err}`);
-    }
+    void tarayiciMenuAc(anahtar, wc, p);
   });
   wc.on("did-start-loading", () => tarayiciYayin(anahtar, { tip: "yukleniyor", yukleniyor: true }));
   wc.on("did-stop-loading", () => tarayiciYayin(anahtar, { tip: "yukleniyor", yukleniyor: false, ...durum() }));
