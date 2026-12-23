@@ -39,3 +39,9 @@ pools/workspace.json
 data/engine/
 data/models/
 pools/engine.json
+
+# legacy build artifacts / temp files
+rewrite/dist/*.exe
+rewrite/sakai/*.zip
+rewrite/*.out
+tmp-*
