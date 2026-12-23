@@ -5,6 +5,7 @@ import type { Mesaj } from "./api";
 import { DevModeView } from "./devmode";
 import { Bolum, Sayfa } from "./layout";
 import { Btn, Segmented } from "./ui";
+import { gelistiriciModu } from "./win";
 
 function NedenSatir(props: { etiket: string; children: ReactNode }) {
   return (
@@ -95,6 +96,7 @@ export function LogsView(props: {
   t: (k: string) => string;
 }) {
   const { t } = props;
+  const devMode = gelistiriciModu();
 
   if (props.why) {
     return (
@@ -113,16 +115,18 @@ export function LogsView(props: {
         aciklama={t("home.hint.logs")}
         sag={
           <div className="flex flex-wrap items-center gap-2">
-            <Segmented
-              size="sm"
-              value={props.sekme}
-              options={[
-                { value: "etkinlik" as const, label: t("logs.tab.activity") },
-                { value: "gelistirici" as const, label: t("logs.tab.dev") },
-              ]}
-              onChange={props.onSekme}
-            />
-            {props.sekme === "etkinlik" && toplam > 0 && (
+            {devMode && (
+              <Segmented
+                size="sm"
+                value={props.sekme}
+                options={[
+                  { value: "etkinlik" as const, label: t("logs.tab.activity") },
+                  { value: "gelistirici" as const, label: t("logs.tab.dev") },
+                ]}
+                onChange={props.onSekme}
+              />
+            )}
+            {(!devMode || props.sekme === "etkinlik") && toplam > 0 && (
               <Btn variant="ghost" size="sm" onClick={props.onClear}>
                 <TrashIcon size="xs" />
                 <span>{t("action.clear")}</span>
@@ -131,7 +135,7 @@ export function LogsView(props: {
           </div>
         }
       >
-        {props.sekme === "gelistirici" ? (
+        {devMode && props.sekme === "gelistirici" ? (
           <DevModeView t={t} />
         ) : (
           <>

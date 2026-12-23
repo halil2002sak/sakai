@@ -25,6 +25,8 @@ const { Readable } = require("node:stream");
 const BRAND = brandOku();
 
 const PAKET = app.isPackaged;
+// Gelistirici modu: yalnizca --dev bayragi veya SAKAI_DEV=1 ile acilirsa etkin.
+const GELISTIRICI = process.env.SAKAI_DEV === "1" || process.argv.includes("--dev");
 const KAYNAK = PAKET ? process.resourcesPath : path.resolve(__dirname, "..", "..", "..");
 const APP_DIR = PAKET ? path.dirname(process.execPath) : KAYNAK;
 const WEB_URL = "http://127.0.0.1:8522";
@@ -556,14 +558,19 @@ function createTray(win) {
 }
 
 function buildMenu() {
-  const template = [
-    {
-      label: "View",
-      submenu: [
+  const gelistiriciOgeleri = GELISTIRICI
+    ? [
         { role: "reload" },
         { role: "forceReload" },
         { role: "toggleDevTools" },
         { type: "separator" },
+      ]
+    : [];
+  const template = [
+    {
+      label: "View",
+      submenu: [
+        ...gelistiriciOgeleri,
         { role: "resetZoom" },
         { role: "zoomIn" },
         { role: "zoomOut" },
@@ -574,6 +581,10 @@ function buildMenu() {
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
+
+ipcMain.on("app:dev-mode", (event) => {
+  event.returnValue = GELISTIRICI;
+});
 
 ipcMain.on("win:minimize", () => {
   BrowserWindow.getFocusedWindow()?.minimize();

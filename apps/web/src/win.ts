@@ -38,6 +38,7 @@ export type WinApi = {
   toggleMax: () => void;
   close: () => void;
   isMax: () => Promise<boolean>;
+  devMode?: boolean;
   onState: (cb: (max: boolean) => void) => () => void;
   prefs: {
     get: () => Promise<Prefs>;
@@ -146,4 +147,9 @@ declare global {
 
 export function winApi(): WinApi | null {
   return window.sakaiWin ?? null;
+}
+
+/** Uygulama gelistirici modunda mi acildi? (--dev veya SAKAI_DEV=1) */
+export function gelistiriciModu(): boolean {
+  return Boolean(window.sakaiWin?.devMode);
 }

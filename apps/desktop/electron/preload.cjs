@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld("sakaiWin", {
   toggleMax: () => ipcRenderer.send("win:toggle-max"),
   close: () => ipcRenderer.send("win:close"),
   isMax: () => ipcRenderer.invoke("win:is-max"),
+  devMode: Boolean(ipcRenderer.sendSync("app:dev-mode")),
   prefs: {
     get: () => ipcRenderer.invoke("prefs:get"),
     set: (next) => ipcRenderer.invoke("prefs:set", next),

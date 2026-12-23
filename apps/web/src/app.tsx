@@ -61,7 +61,7 @@ import { devYakala } from "./devmode";
 import { wasmHazirla } from "./geometri4/core/wasm";
 import { SAKAI_BILGI } from "./knowledge";
 import { ConfirmDialog, InfoDialog, type Onay } from "./info";
-import { winApi, type CaptureState, type ShellDef } from "./win";
+import { gelistiriciModu, winApi, type CaptureState, type ShellDef } from "./win";
 import { ustKatmanAyarla } from "./overlay-layer";
 import { type Gezinti } from "./shell/types";
 import { oku, yaz, saat } from "./shell/storage";
@@ -97,127 +97,21 @@ import { PreviewTab } from "./tabs/PreviewTab";
 import type { Panel, PanelKind } from "./canvas-state";
 import { MAKS_PANE, paneGridStil, paneOzelSinif } from "./pane-grid";
 import { duzenDogrula, duzenPaneEkle, type Duzen } from "./workbench-duzen";
-
-const SURUM = "v1.1.10";
-
-const GRUP_SABLONLARI: { anahtar: string; panes: string[] }[] = [
-  { anahtar: "kod", panes: ["files", "editor", "terminal"] },
-  { anahtar: "arastirma", panes: ["chat", "browser"] },
-  { anahtar: "sohbet", panes: ["chat", "files"] },
-  { anahtar: "bos", panes: [] },
-];
-
-function MasaustuEkrani() {
-  const dil = oku<Dil>("sakai_lang", "tr");
-  const t = ceviri(dil);
-  return (
-    <div className="masaustu-ekran">
-      <div className="masaustu-kutu">
-        <div className="masaustu-ad">{APP_NAME}</div>
-        <p>{t("app.desktopOnly")}</p>
-        <p className="masaustu-not">{t("app.desktopOnlyHint")}</p>
-      </div>
-    </div>
-  );
-}
-
-function dosyaListesiOku(anahtar: string): { path: string; ad: string }[] {
-  try {
-    const j = JSON.parse(localStorage.getItem(anahtar) || "[]") as unknown;
-    if (!Array.isArray(j)) return [];
-    return j
-      .filter((f): f is { path: string; ad?: string } => Boolean(f) && typeof (f as { path?: unknown }).path === "string")
-      .map((f) => ({ path: f.path, ad: typeof f.ad === "string" && f.ad ? f.ad : (f.path.split("/").pop() ?? f.path) }));
-  } catch {
-    return [];
-  }
-}
-
-type TarayiciPane = { id: string; url: string; ad: string };
-type TarayiciSekme = { id: string; panes: TarayiciPane[]; aktifPaneId: string };
-
-function yeniTarayiciPaneId(): string {
-  return `br-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-}
-
-function yeniTarayiciSekmeId(): string {
-  return `bt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-}
-
-function yeniTarayiciSekme(): TarayiciSekme {
-  const pane: TarayiciPane = { id: yeniTarayiciPaneId(), url: "", ad: "" };
-  return { id: yeniTarayiciSekmeId(), panes: [pane], aktifPaneId: pane.id };
-}
-
-function tarayiciVerisiOku(): { tabs: TarayiciSekme[]; aktifId: string } {
-  try {
-    const ham = localStorage.getItem("sakai_tarayici_sekmeler");
-    if (!ham) return { tabs: [], aktifId: "" };
-    const j = JSON.parse(ham) as unknown;
-    if (!Array.isArray(j)) return { tabs: [], aktifId: "" };
-    const tabs: TarayiciSekme[] = [];
-    const paneEsleme = new Map<string, string>();
-    const kullanilanPane = new Set<string>();
-    const tekilPane = (id: string) => {
-      let p = id || yeniTarayiciPaneId();
-      while (kullanilanPane.has(p)) p = yeniTarayiciPaneId();
-      kullanilanPane.add(p);
-      return p;
-    };
-    for (let i = 0; i < j.length; i++) {
-      const x = j[i] as Record<string, unknown> | null;
-      if (!x || typeof x !== "object") continue;
-      if (Array.isArray(x.panes)) {
-        const panes: TarayiciPane[] = [];
-        for (const hamPane of x.panes) {
-          const p = hamPane as Record<string, unknown> | null;
-          if (!p || typeof p !== "object") continue;
-          panes.push({
-            id: tekilPane(typeof p.id === "string" ? p.id : ""),
-            url: typeof p.url === "string" ? p.url : "",
-            ad: typeof p.ad === "string" ? p.ad : "",
-          });
-        }
-        if (!panes.length) continue;
-        let tid = typeof x.id === "string" && x.id ? x.id : yeniTarayiciSekmeId();
-        while (tabs.some((t) => t.id === tid)) tid = yeniTarayiciSekmeId();
-        const aktifPaneId =
-          typeof x.aktifPaneId === "string" && panes.some((p) => p.id === x.aktifPaneId)
-            ? x.aktifPaneId
-            : panes[0]!.id;
-        tabs.push({ id: tid, panes, aktifPaneId });
-      } else if (typeof x.url === "string" || typeof x.id === "string") {
-        // Eski duz sayfa kaydi -> tek panelli sekme
-        const paneId = tekilPane(typeof x.id === "string" ? x.id : "");
-        const pane: TarayiciPane = {
-          id: paneId,
-          url: typeof x.url === "string" ? x.url : "",
-          ad: typeof x.ad === "string" ? x.ad : "",
-        };
-        let tabId = `bt-${paneId}`;
-        while (tabs.some((t) => t.id === tabId)) tabId = yeniTarayiciSekmeId();
-        tabs.push({ id: tabId, panes: [pane], aktifPaneId: paneId });
-        paneEsleme.set(paneId, tabId);
-      }
-    }
-    const hamAktif = localStorage.getItem("sakai_tarayici_aktif") ?? "";
-    const eslenen = paneEsleme.get(hamAktif);
-    const hedef = eslenen ?? hamAktif;
-    const aktifId = tabs.some((t) => t.id === hedef) ? hedef : (tabs[tabs.length - 1]?.id ?? "");
-    return { tabs, aktifId };
-  } catch {
-    return { tabs: [], aktifId: "" };
-  }
-}
-
-export function captureSureYaz(saniye: number): string {
-  const s = Math.max(0, Math.floor(saniye));
-  const sa = Math.floor(s / 3600);
-  const dk = Math.floor((s % 3600) / 60);
-  const sn = s % 60;
-  const iki = (n: number) => String(n).padStart(2, "0");
-  return sa > 0 ? `${sa}:${iki(dk)}:${iki(sn)}` : `${iki(dk)}:${iki(sn)}`;
-}
+import {
+  SURUM,
+  GRUP_SABLONLARI,
+  MasaustuEkrani,
+  dosyaListesiOku,
+  yeniTarayiciPaneId,
+  yeniTarayiciSekmeId,
+  yeniTarayiciSekme,
+  tarayiciVerisiOku,
+  type TarayiciPane,
+  type TarayiciSekme,
+} from "./app/yardimci";
+import { BosUst } from "./app/BosUst";
+import { DurumCubugu } from "./app/DurumCubugu";
+import { AyarlarGorunumu } from "./app/AyarlarGorunumu";
 
 function App() {
   const A = useAyarlar();
@@ -229,6 +123,16 @@ function App() {
   const [calismaAlanlari, setCalismaAlanlari] = useState<CalismaAlani[]>(calismaIlk.alanlar);
   const [calismaGruplari, setCalismaGruplari] = useState<CalismaAlaniGrup[]>(calismaIlk.gruplar);
   const [aktifCalismaId, setAktifCalismaId] = useState(calismaIlk.aktifId);
+  // Ziyaret edilen calisma alanlari mount edilmis kalir; boylece gecislerde uygulama durumu sifirlanmaz.
+  const [ziyaretEdilen, setZiyaretEdilen] = useState<Set<string>>(() => new Set([aktifCalismaId]));
+  useEffect(() => {
+    setZiyaretEdilen((eski) => {
+      if (eski.has(aktifCalismaId)) return eski;
+      const yeni = new Set(eski);
+      yeni.add(aktifCalismaId);
+      return yeni;
+    });
+  }, [aktifCalismaId]);
   const alanlarRef = useRef(calismaAlanlari);
   alanlarRef.current = calismaAlanlari;
   const gruplarRef = useRef(calismaGruplari);
@@ -281,7 +185,7 @@ function App() {
 
   useEffect(() => {
     document.title = APP_NAME;
-    devYakala();
+    if (gelistiriciModu()) devYakala();
     void wasmHazirla();
     void winApi()
       ?.api?.key?.()
@@ -322,7 +226,6 @@ function App() {
   const [avatar, setAvatar] = useState(() => localStorage.getItem("sakai_avatar") ?? "");
   const [yakala, setYakala] = useState<CaptureState | null>(null);
   const [yakalaSon, setYakalaSon] = useState<{ mode: "record" | "stream" | null; error?: string } | null>(null);
-  const [yakalaSimdi, setYakalaSimdi] = useState(() => Date.now());
   const yakalaOnceki = useRef(false);
   const yakalaZaman = useRef<number | null>(null);
   const [welcome, setWelcome] = useState(() => !localStorage.getItem("sakai_welcome_done"));
@@ -367,12 +270,6 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    if (!yakala?.active) return;
-    setYakalaSimdi(Date.now());
-    const id = window.setInterval(() => setYakalaSimdi(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [yakala?.active]);
   const [anaSoru, setAnaSoru] = useState("");
   const [chatTaslak, setChatTaslak] = useState("");
   const [editorDosyalar, setEditorDosyalar] = useState(() => dosyaListesiOku("sakai_editor_dosyalar"));
@@ -604,6 +501,25 @@ function App() {
       a.id === aktifAlan ? { ...a, sekmeler: sirali.sekmeler, aktifId: sirali.aktifId } : a,
     );
     alanlariKaydet(yeniAlanlar, gruplarRef.current, aktifAlan);
+  }
+
+  /** Belirli bir calisma alanindaki sekmeyi gunceller (aktif olmayan alanlarin arka plan olaylari dahil). */
+  function alanSekmeGuncelle(alanId: string, sekmeId: string, guncelle: (s: Sekme) => Sekme) {
+    const alanlar = alanlarRef.current;
+    const alan = alanlar.find((a) => a.id === alanId);
+    if (!alan) return;
+    const eski = alan.sekmeler.find((x) => x.id === sekmeId);
+    if (!eski) return;
+    const yeniSekme = guncelle(eski);
+    if (yeniSekme === eski || JSON.stringify(yeniSekme) === JSON.stringify(eski)) return;
+    const yeniSekmeler = alan.sekmeler.map((x) => (x.id === sekmeId ? yeniSekme : x));
+    if (alanId === aktifAlanRef.current) {
+      const next = { sekmeler: yeniSekmeler, aktifId: alan.aktifId };
+      tabsRef.current = next;
+      setTabState(next);
+    }
+    const yeniAlanlar = alanlar.map((a) => (a.id === alanId ? { ...a, sekmeler: yeniSekmeler } : a));
+    alanlariKaydet(yeniAlanlar, gruplarRef.current, aktifAlanRef.current);
   }
 
   function sekmeAc(tur: SekmeTuru, ek: Partial<Sekme> = {}): string {
@@ -1898,16 +1814,18 @@ function App() {
         <span className="shrink-0 text-[12px] font-medium text-text">{t("tab.logs")}</span>
         <span className="font-mono text-[10.5px] tabular-nums text-faint">{olaylar.length}</span>
         <span className="flex-1" />
-        <Segmented
-          size="sm"
-          value={logSekme}
-          options={[
-            { value: "etkinlik" as const, label: t("logs.tab.activity") },
-            { value: "gelistirici" as const, label: t("logs.tab.dev") },
-          ]}
-          onChange={setLogSekme}
-        />
-        {logSekme === "etkinlik" && (
+        {gelistiriciModu() && (
+          <Segmented
+            size="sm"
+            value={logSekme}
+            options={[
+              { value: "etkinlik" as const, label: t("logs.tab.activity") },
+              { value: "gelistirici" as const, label: t("logs.tab.dev") },
+            ]}
+            onChange={setLogSekme}
+          />
+        )}
+        {(!gelistiriciModu() || logSekme === "etkinlik") && (
           <Button
             variant="ghost"
             size="sm"
@@ -1966,75 +1884,33 @@ function App() {
   }
 
   // --- sekme icerikleri (hepsi mount kalir, yalniz aktif gorunur) ---
-  const bolumler: [AyarBolum, string][] = [
-    ["general", "settings.general"],
-    ["appearance", "theme.title"],
-    ["advanced", "settings.advanced"],
-  ];
-
   function ayarlarGorunumu(): ReactNode {
     return (
-      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-        <aside className="flex w-[200px] shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border bg-surface p-3">
-          <span className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
-            {t("settings.title")}
-          </span>
-          {bolumler.map(([bolum, anahtar]) => {
-            const secili = ayarBolum === bolum;
-            return (
-              <button
-                key={bolum}
-                type="button"
-                onClick={() => setAyarBolum(bolum)}
-                className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] transition-colors ${
-                  secili ? "bg-surface-2 font-medium text-text" : "text-muted hover:bg-surface-2 hover:text-text"
-                }`}
-              >
-                <span className={`size-1.5 shrink-0 rounded-full ${secili ? "bg-accent" : "bg-border"}`} />
-                {t(anahtar)}
-              </button>
-            );
-          })}
-        </aside>
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <SettingsView
-            gateway={gateway}
-            onGateway={kaydetAdres}
-            lang={dil}
-            onLang={dilSec}
-            ai={ai}
-            onAi={aiAyarla}
-            shell={shell}
-            shells={shells}
-            onShell={(v) => {
-              setShell(v);
-              localStorage.setItem("sakai_shell", v);
-            }}
-            version={SURUM}
-            bolum={ayarBolum}
-            onReplayWelcome={kurulumTekrar}
-            themes={
-              <ThemesView
-                temalar={temalar}
-                aktifId={aktifTema.id}
-                duzenle
-                onSec={temaSec}
-                onKaydet={temaKaydet}
-                onSil={(id) =>
-                  setOnay({
-                    baslik: t("theme.deleteAsk"),
-                    onay: t("theme.delete"),
-                    tehlike: true,
-                    onYes: () => temaSil(id),
-                  })
-                }
-                t={t}
-              />
-            }
-            t={t}
-          />
-        </div>
-      </div>
+      <AyarlarGorunumu
+        t={t}
+        ayarBolum={ayarBolum}
+        onAyarBolum={setAyarBolum}
+        gateway={gateway}
+        onGateway={kaydetAdres}
+        dil={dil}
+        onDil={dilSec}
+        ai={ai}
+        onAi={aiAyarla}
+        shell={shell}
+        shells={shells}
+        onShell={(v) => {
+          setShell(v);
+          localStorage.setItem("sakai_shell", v);
+        }}
+        surum={SURUM}
+        onKurulumTekrar={kurulumTekrar}
+        temalar={temalar}
+        aktifTema={aktifTema}
+        onTemaSec={temaSec}
+        onTemaKaydet={temaKaydet}
+        onTemaSil={temaSil}
+        onOnay={setOnay}
+      />
     );
   }
   function digerPaneIcerik(tur: GrupPaneTuru): ReactNode {
@@ -2143,64 +2019,23 @@ function App() {
     return null;
   }
 
-  const saatSimdi = new Date().getHours();
-  const anahtar = saatSimdi < 5 ? "night" : saatSimdi < 12 ? "morning" : saatSimdi < 18 ? "afternoon" : saatSimdi < 23 ? "evening" : "night";
-  const selam = `${t(`home.${anahtar}`)}${isim ? `, ${isim}` : ""}`;
   const bosUst = (
-    <div className="flex w-full max-w-[480px] flex-col items-center gap-4 text-center">
-      <span className="text-text">
-        <LogoMark size={44} />
-      </span>
-      <h1 className="text-[20px] font-semibold tracking-tight text-text">{selam}</h1>
-      <form
-        className="flex w-full flex-col gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const m = anaSoru.trim();
-          if (!m) return;
-          setAnaSoru("");
-          chatTaslakla(m);
-        }}
-      >
-        <div className="flex h-11 items-center gap-2 rounded-xl border border-border bg-surface pl-3.5 pr-2 transition-colors focus-within:border-border-strong">
-          <Input
-            value={anaSoru}
-            onChange={(e) => setAnaSoru(e.target.value)}
-            placeholder={t("home.prompt")}
-            aria-label={t("home.prompt")}
-            className="h-9 border-0 bg-transparent px-0 text-sm focus:border-transparent"
-          />
-          <IconButton
-            type="submit"
-            variant="primary"
-            size="sm"
-            label={t("home.start")}
-            disabled={!ai || !anaSoru.trim()}
-            className="size-7 shrink-0 rounded-lg"
-          >
-            <ArrowUpIcon size="xs" />
-          </IconButton>
-        </div>
-        <div className="flex flex-wrap items-center justify-center gap-1">
-          {[1, 2, 3].map((i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => chatTaslakla(t(`scenario.${i}.prompt`))}
-              className="rounded-md px-2 py-1 text-[10.5px] text-faint transition-colors hover:bg-surface-2 hover:text-muted"
-            >
-              {t(`scenario.${i}.ad`)}
-            </button>
-          ))}
-        </div>
-      </form>
-    </div>
+    <BosUst t={t} isim={isim} anaSoru={anaSoru} onAnaSoru={setAnaSoru} onGonder={chatTaslakla} />
   );
 
   const icerik = (
     <>
-      {sekmeler.map((s) => {
-        const gorunur = s.id === aktifId;
+      {calismaAlanlari
+        .filter((a) => ziyaretEdilen.has(a.id))
+        .map((alan) => {
+          const alanAktif = alan.id === aktifCalismaId;
+          return (
+            <div
+              key={alan.id}
+              className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${alanAktif ? "flex" : "hidden"}`}
+            >
+              {alan.sekmeler.map((s) => {
+        const gorunur = alanAktif && s.id === alan.aktifId;
         const sinif = `min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${gorunur ? "flex" : "hidden"}`;
         if (s.tur === "group") {
           return (
@@ -2210,14 +2045,11 @@ function App() {
                 ilkPaneler={s.panes}
                 aktif={gorunur}
                 paneleriKaydet={(panes) => {
-                  const cur = tabsRef.current;
-                  const mevcut = cur.sekmeler.find((x) => x.id === s.id);
-                  if (!mevcut) return;
-                  if (JSON.stringify(mevcut.panes ?? []) === JSON.stringify(panes)) return;
-                  yazTab({
-                    sekmeler: cur.sekmeler.map((x) => (x.id === s.id ? { ...x, panes } : x)),
-                    aktifId: cur.aktifId,
-                  });
+                  alanSekmeGuncelle(alan.id, s.id, (mevcut) =>
+                    JSON.stringify(mevcut.panes ?? []) === JSON.stringify(panes)
+                      ? mevcut
+                      : { ...mevcut, panes },
+                  );
                 }}
                 t={t}
                 dil={dil}
@@ -2244,17 +2076,10 @@ function App() {
                 digerPane={digerPaneIcerik}
                 ilkDuzen={s.layout}
                 duzeniKaydet={(layout) => {
-                  const cur = tabsRef.current;
-                  const mevcut = cur.sekmeler.find((x) => x.id === s.id);
-                  if (!mevcut) return;
-                  if (JSON.stringify(mevcut.layout ?? null) === JSON.stringify(layout)) return;
-                  yazTab({
-                    sekmeler: cur.sekmeler.map((x) => {
-                      if (x.id !== s.id) return x;
-                      const { layout: _eski, ...kalan } = x;
-                      return layout ? { ...kalan, layout } : kalan;
-                    }),
-                    aktifId: cur.aktifId,
+                  alanSekmeGuncelle(alan.id, s.id, (mevcut) => {
+                    if (JSON.stringify(mevcut.layout ?? null) === JSON.stringify(layout)) return mevcut;
+                    const { layout: _eski, ...kalan } = mevcut;
+                    return layout ? { ...kalan, layout } : kalan;
                   });
                 }}
                 bosUst={bosUst}
@@ -2285,15 +2110,11 @@ function App() {
                 <ChatPane
                   gateway={gateway}
                   threadId={s.threadId ?? ""}
-                  taslak={s.id === aktifId ? chatTaslak : undefined}
+                  taslak={alanAktif && s.id === alan.aktifId ? chatTaslak : undefined}
                   ayar={ayar}
                   t={t}
                   onThread={(id) => {
-                    const cur = tabsRef.current;
-                    yazTab({
-                      sekmeler: cur.sekmeler.map((x) => (x.id === s.id ? { ...x, threadId: id } : x)),
-                      aktifId: cur.aktifId,
-                    });
+                    alanSekmeGuncelle(alan.id, s.id, (mevcut) => ({ ...mevcut, threadId: id }));
                     threadlerYukle();
                   }}
                   onThreads={threadlerYukle}
@@ -2592,7 +2413,10 @@ function App() {
           <div key={s.id} className={sinif}>
 {ayarlarGorunumu()}          </div>
         );
-      })}
+              })}
+            </div>
+          );
+        })}
     </>
   );
 
@@ -2616,58 +2440,16 @@ function App() {
 
   const durumKontrol = false;
   const durumCubugu = (
-    <>
-      <span className="inline-flex min-w-0 shrink-0 items-center gap-1.5">
-        <span className={`size-1.5 shrink-0 rounded-full ${acik ? "bg-accent" : "bg-faint"}`} />
-        <span className="max-w-[160px] truncate font-medium text-muted">
-          {aktifCalismaAlani?.ad ?? t("workspace.defaultName")}
-        </span>
-      </span>
-      <span className="h-3 w-px shrink-0 bg-border" />
-      <span className="min-w-0 flex-1 truncate">{sekmeBaslik(aktifSekme)}</span>
-      {aktifSekme.tur === "group" && (aktifSekme.panes ?? []).length > 0 && (
-        <>
-          <span className="shrink-0 font-mono tabular-nums text-faint">
-            {(aktifSekme.panes ?? []).length} {t("grup.panes")}
-          </span>
-          <span className="h-3 w-px shrink-0 bg-border" />
-        </>
-      )}
-      {yakala?.active && (
-        <>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[10px] font-medium text-text">
-            <span className={`size-1.5 rounded-full ${yakala.mode === "stream" ? "bg-bad" : "bg-accent"}`} />
-            <span>{yakala.mode === "stream" ? t("capture.live") : t("capture.recording")}</span>
-            <span className="font-mono tabular-nums text-muted">
-              {captureSureYaz(yakala.startedAt ? (yakalaSimdi - yakala.startedAt) / 1000 : 0)}
-            </span>
-          </span>
-          <span className="h-3 w-px shrink-0 bg-border" />
-        </>
-      )}
-      {!yakala?.active && yakalaSon && (
-        <>
-          <span
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-medium ${
-              yakalaSon.error ? "border-bad/30 bg-bad/10 text-bad" : "border-border bg-surface-2 text-muted"
-            }`}
-            title={yakalaSon.error}
-          >
-            {yakalaSon.error
-              ? `${t("capture.error")}: ${yakalaSon.error.split(/\r?\n/).filter(Boolean).pop() ?? yakalaSon.error}`
-              : yakalaSon.mode === "stream"
-                ? t("capture.stoppedStream")
-                : t("capture.saved")}
-          </span>
-          <span className="h-3 w-px shrink-0 bg-border" />
-        </>
-      )}
-      <span className="inline-flex shrink-0 items-center gap-1.5">
-        <span className="max-w-[220px] truncate font-mono" title={model}>
-          {model}
-        </span>
-      </span>
-    </>
+    <DurumCubugu
+      t={t}
+      acik={acik}
+      calismaAlaniAd={aktifCalismaAlani?.ad ?? ""}
+      aktifSekme={aktifSekme}
+      aktifSekmeBaslik={sekmeBaslik(aktifSekme)}
+      yakala={yakala}
+      yakalaSon={yakalaSon}
+      model={model}
+    />
   );
 
   return (

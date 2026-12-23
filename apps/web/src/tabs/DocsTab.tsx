@@ -3,6 +3,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import { BookOpenIcon, CodeIcon, ExternalLinkIcon, SearchIcon } from "monocolor/react";
 import type { Dil } from "../i18n";
 import { Bolum, Kart, Sayfa } from "../layout";
+import { gelistiriciModu } from "../win";
 
 function Kod({ children }: { children: string }) {
   return (
@@ -16,6 +17,7 @@ type Dokuman = { id: string; baslik: string; icerik: ReactNode };
 
 export function DocsTab(props: { dil: Dil; aktif?: boolean }) {
   const tr = props.dil === "tr";
+  const devMode = gelistiriciModu();
   const [arama, setArama] = useState("");
   const [secili, setSecili] = useState("overview");
   const kapRef = useRef<HTMLDivElement | null>(null);
@@ -560,8 +562,8 @@ logs_read, sakai_info`}</Kod>
   const filtre = (d: Dokuman) =>
     !arama.trim() || d.baslik.toLowerCase().includes(arama.trim().toLowerCase());
   const kGorunen = kullanici.filter(filtre);
-  const gGorunen = gelistirici.filter(filtre);
-  const tumu = [...kullanici, ...gelistirici];
+  const gGorunen = devMode ? gelistirici.filter(filtre) : [];
+  const tumu = devMode ? [...kullanici, ...gelistirici] : [...kullanici];
   const aktifDokuman = tumu.find((d) => d.id === secili) ?? kullanici[0]!;
 
   return (
@@ -597,25 +599,29 @@ logs_read, sakai_info`}</Kod>
                 {d.baslik}
               </button>
             ))}
-            <div className="mt-3 flex items-center gap-2 px-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
-              <CodeIcon size="xs" />
-              {tr ? "Geliştirici / API" : "Developer / API"}
-            </div>
-            {gGorunen.map((d) => (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => {
-                  setSecili(d.id);
-                  kapRef.current?.scrollTo({ top: 0 });
-                }}
-                className={`rounded-md px-2 py-1.5 text-left text-[11.5px] transition-colors ${
-                  secili === d.id ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
-                }`}
-              >
-                {d.baslik}
-              </button>
-            ))}
+            {devMode && (
+              <>
+                <div className="mt-3 flex items-center gap-2 px-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
+                  <CodeIcon size="xs" />
+                  {tr ? "Geliştirici / API" : "Developer / API"}
+                </div>
+                {gGorunen.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => {
+                      setSecili(d.id);
+                      kapRef.current?.scrollTo({ top: 0 });
+                    }}
+                    className={`rounded-md px-2 py-1.5 text-left text-[11.5px] transition-colors ${
+                      secili === d.id ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
+                    }`}
+                  >
+                    {d.baslik}
+                  </button>
+                ))}
+              </>
+            )}
           </nav>
         </aside>
 
@@ -624,7 +630,7 @@ logs_read, sakai_info`}</Kod>
             <Kart className="!p-5">
               <Bolum
                 baslik={aktifDokuman.baslik}
-                aciklama={tr ? "Sakai v1 kullanım ve geliştirici dokümantasyonu." : "Sakai v1 user and developer documentation."}
+                aciklama={devMode ? (tr ? "Sakai v1 kullanım ve geliştirici dokümantasyonu." : "Sakai v1 user and developer documentation.") : (tr ? "Sakai v1 kullanım dokümantasyonu." : "Sakai v1 user documentation.")}
               >
                 <div className="flex flex-col gap-3 text-[12.5px] leading-relaxed text-text [&_code]:rounded [&_code]:bg-bg-2 [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_code]:text-muted">
                   {aktifDokuman.icerik}

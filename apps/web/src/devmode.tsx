@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 
 import { Btn, Segmented } from "./ui";
+import { gelistiriciModu } from "./win";
 export type DevOlay = { t: number; seviye: "hata" | "uyari" | "bilgi"; kaynak: string; mesaj: string };
 
 const GLOBAL_OLAYLAR: DevOlay[] = [];
@@ -50,14 +51,10 @@ export function DevModeView(props: { t: (k: string) => string }) {
   const { t } = props;
   const [olaylar, setOlaylar] = useState<DevOlay[]>(() => [...GLOBAL_OLAYLAR]);
   const [filtre, setFiltre] = useState<"hepsi" | "hata" | "uyari" | "bilgi">("hepsi");
-  const [dev, setDev] = useState(false);
+  const dev = gelistiriciModu();
   useEffect(() => {
     const yenile = () => setOlaylar([...GLOBAL_OLAYLAR]);
     DINLEYENLER.add(yenile);
-    void fetch("/__dev")
-      .then((r) => (r.ok ? r.json() : { dev: false }))
-      .then((j) => setDev(Boolean(j?.dev)))
-      .catch(() => {});
     return () => {
       DINLEYENLER.delete(yenile);
     };
