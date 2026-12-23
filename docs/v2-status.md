@@ -17,12 +17,22 @@ M1 — clean frontend shell + Tauri/core scaffold (done).
   Rust-bridge with localStorage fallback. Typecheck + Vite build pass.
 - Tauri config has dev/build hooks and window permissions.
 
+## Done (M2-M3 start)
+
+- `sakai-core::files`: safe relative path resolution + async list/read/write/create/rename/delete (tests).
+- Tauri commands: files root/list/read/write/create/rename/delete; terminal PTY manager (portable-pty, shells,
+  create/write/resize/close, events `terminal:data`/`terminal:exit`).
+- Frontend modules: `FilesApp` (browse/edit/save/create/delete; browser fallback demo fs), `TerminalApp`
+  (xterm + fit addon, shell selector, event bridge, desktop-only notice in browser).
+- `bunx tsc`, Vite build, cargo tests/check pass.
+
 ## In progress / next
 
-1. Rust core commands: async files, app data, vault (encrypted), terminal PTY.
-2. Real modules: terminal, files, editor; capture; gateway/chat; browser; studio.
-3. Remove legacy v1 code (apps/desktop Electron, apps/gateway Bun, packages, old tests) once v2 modules cover them.
-4. Packaging + README v2.
+1. Embedded gateway crate (axum) + ChatApp streaming with provider pool + tool loop.
+2. Capture (FFmpeg sidecar) module.
+3. Browser/Vault/filter + Studio + Logs/Preview modules.
+4. Remove legacy v1 code (apps/desktop Electron, apps/gateway Bun, packages, old tests) once v2 modules cover them.
+5. Packaging + README v2.
 
 ## Known risks / notes
 

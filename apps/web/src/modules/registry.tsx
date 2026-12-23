@@ -12,7 +12,9 @@ import {
   Terminal,
   Video,
 } from "lucide-react";
+import { FilesApp } from "./FilesApp";
 import { HomeApp } from "./HomeApp";
+import { TerminalApp } from "./TerminalApp";
 import { PlaceholderApp } from "./PlaceholderApp";
 import { SettingsApp } from "./SettingsApp";
 import type { AppModuleDef, AppProps } from "./types";
@@ -32,8 +34,8 @@ export const APP_MODULES: AppModuleDef[] = [
   { id: "home", icon: House, titleKey: "module.home.title", descriptionKey: "module.home.desc", component: HomeApp },
   make("chat", MessageSquare, "module.chat.title", "module.chat.desc"),
   make("browser", Globe, "module.browser.title", "module.browser.desc"),
-  make("terminal", Terminal, "module.terminal.title", "module.terminal.desc"),
-  make("files", FolderOpen, "module.files.title", "module.files.desc"),
+  { id: "terminal", icon: Terminal, titleKey: "module.terminal.title", descriptionKey: "module.terminal.desc", component: TerminalApp },
+  { id: "files", icon: FolderOpen, titleKey: "module.files.title", descriptionKey: "module.files.desc", component: FilesApp },
   make("editor", FileText, "module.editor.title", "module.editor.desc"),
   make("capture", Video, "module.capture.title", "module.capture.desc"),
   make("studio", Palette, "module.studio.title", "module.studio.desc"),

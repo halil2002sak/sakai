@@ -1,6 +1,7 @@
-//! Core building blocks for Sakai v2: paths, config, persisted UI state.
+//! Core building blocks for Sakai v2: paths, config, persisted UI state, files.
 
 pub mod config;
+pub mod files;
 pub mod paths;
 pub mod state;
 
