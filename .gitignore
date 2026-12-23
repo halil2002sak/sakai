@@ -45,3 +45,4 @@ rewrite/dist/*.exe
 rewrite/sakai/*.zip
 rewrite/*.out
 tmp-*
+crates/**/target/

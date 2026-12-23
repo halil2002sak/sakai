@@ -49,7 +49,7 @@ Masaüstü: çerçevesiz pencere, bilgi/onay pencereleri.
 
 **Tray ikonu eklendi (15.12.2026):** pencere kapatılınca tepside kalır; tepsi menüsünde "sakai'yi Aç" ve "Çıkış" var; tek tık göster/gizle.
 Not: Windows 11 yeni tray ikonlarını varsayılan olarak gizli simgeler (^) alanına koyar; ikonu oradan görev çubuğuna sürükleyebilir ya da Ayarlar → Kişiselleştirme → Görev çubuğu → Diğer sistem tepsisi simgeleri → sakai/Electron'dan açabilirsin.
-**Önemli:** Tray ikonunun görünmemesinin asıl nedeni Electron sürümü değildi; `C:\Users\h2002s\Workspace` klasörüne **Düşük Bütünlük Düzeyi (Low Integrity)** etiketi verilmişti ve oradan çalışan Electron Windows tepsisine ikon ekleyemiyordu. Etiket `icacls` ile Orta (Medium) yapılınca düzeldi. Electron güncel sürüm (`^45.7.0`) ile çalışıyor. Workspace altında tray sorunu görülürse ilk bu etiketi kontrol et.
+**Önemli:** Tray ikonunun görünmemesinin asıl nedeni Electron sürümü değildi; `<workspace>` klasörüne **Düşük Bütünlük Düzeyi (Low Integrity)** etiketi verilmişti ve oradan çalışan Electron Windows tepsisine ikon ekleyemiyordu. Etiket `icacls` ile Orta (Medium) yapılınca düzeldi. Electron güncel sürüm (`^45.7.0`) ile çalışıyor. Workspace altında tray sorunu görülürse ilk bu etiketi kontrol et.
 Ayrıca `winRef` atanmamış olduğu için bozuk olan terminal/dosya IPC bağlantısı düzeltildi.
 
 **Kalan eksikler:** kurulum paketi/ikon, otomatik güncelleme, ajan/akış çalıştırıcı (v1.1).

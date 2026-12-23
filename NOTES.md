@@ -5,7 +5,7 @@
 
 ## 2026-12-16 — durum
 
-**Proje:** `C:/Users/h2002s/Workspace/projects/sakai` (tek doğru proje, baştan başlama yok).
+**Proje:** `<proje>` (tek doğru proje, baştan başlama yok).
 **Dev:** `bun run dev` → gateway 8520 + web 8522 (`data/desktop/dev.log`). Aç: `http://127.0.0.1:8522/`.
 **Doğrulama:** `bunx tsc --noEmit` temiz, `bun test` 50/50, `bun run apps/web/build.ts` (Tailwind + bundle).
 
