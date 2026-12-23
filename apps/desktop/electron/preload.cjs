@@ -82,6 +82,7 @@ contextBridge.exposeInMainWorld("sakaiWin", {
     find: (id, metin, opts) => ipcRenderer.invoke("browser:find", id, metin, opts),
     stopFind: (id, action) => ipcRenderer.invoke("browser:stopfind", id, action),
     state: (id) => ipcRenderer.invoke("browser:state", id),
+    snapshot: (id) => ipcRenderer.invoke("browser:snapshot", id),
     bounds: (id, b) => ipcRenderer.send("browser:bounds", id, b),
     visible: (id, v) => ipcRenderer.send("browser:visible", id, v),
     destroy: (id) => ipcRenderer.invoke("browser:destroy", id),

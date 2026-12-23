@@ -1,5 +1,6 @@
 // browser.tsx - gomulu tarayici: Electron'da WebContentsView (native view), tarayicida iframe yedegi.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { createPortal } from "react-dom";
 import {
   ArrowLeftIcon,
@@ -84,6 +85,7 @@ export function BrowserView(props: {
   });
   const [eklentiAcik, setEklentiAcik] = useState(false);
   const [ustKatman, setUstKatman] = useState(() => ustKatmanVarMi());
+  const [onizleme, setOnizleme] = useState<string | null>(null);
   useEffect(() => {
     const dinle = (e: Event) => setUstKatman(Boolean((e as CustomEvent<boolean>).detail));
     window.addEventListener("sakai:ust-katman", dinle);
@@ -352,15 +354,42 @@ export function BrowserView(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wc, id, props.url]);
 
+  // Ust katman (menu/modal) acilinca native view'i gizlemeden once sayfanin anlik goruntusunu al;
+  // boylece menu arkasinda sayfa gorunur kalir, beyaz bosluk olusmaz.
+  useEffect(() => {
+    if (!wc) return;
+    if (!ustKatman) {
+      setOnizleme(null);
+      return;
+    }
+    if (props.aktif === false || !props.url || eklentiAcik) return;
+    let iptal = false;
+    void wc.snapshot(id).then((veri) => {
+      if (iptal) return;
+      if (veri) {
+        flushSync(() => setOnizleme(veri));
+        wc.visible(id, false);
+      } else {
+        wc.visible(id, false);
+      }
+    });
+    return () => {
+      iptal = true;
+    };
+  }, [wc, id, ustKatman, props.aktif, props.url, eklentiAcik]);
+
   // native view konumu + gorunurluk (ResizeObserver ile pencere/duzen degisimlerini izler)
   useLayoutEffect(() => {
     if (!wc) return;
-    if (props.aktif === false || !props.url || eklentiAcik || ustKatman) wc.visible(id, false);
+    const gizli = props.aktif === false || !props.url || eklentiAcik;
+    if (gizli) wc.visible(id, false);
     const gonder = () => {
-      if (props.aktif === false || !props.url || eklentiAcik || ustKatman) {
+      if (gizli) {
         wc.visible(id, false);
         return;
       }
+      // Ust katman acikken native view'i snapshot efekti snapshot sonrasi gizler.
+      if (ustKatman) return;
       const el = kapRef.current;
       if (!el) {
         wc.visible(id, false);
@@ -797,7 +826,20 @@ export function BrowserView(props: {
         </div>
       ) : props.url ? (
         chromium ? (
-          <div ref={kapRef} className="min-h-0 min-w-0 flex-1 bg-white-6" />
+          <div
+            ref={kapRef}
+            className="min-h-0 min-w-0 flex-1 bg-bg"
+            style={
+              onizleme
+                ? {
+                    backgroundImage: `url(${onizleme})`,
+                    backgroundSize: "100% 100%",
+                    backgroundPosition: "center",
+                    backgroundRepeat: "no-repeat",
+                  }
+                : undefined
+            }
+          />
         ) : (
           <iframe
             key={anahtar}

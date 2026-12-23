@@ -100,6 +100,7 @@ export type WinApi = {
     zoom: (id: string, n: number) => Promise<boolean>;
     find: (id: string, text: string, opts?: { forward?: boolean; findNext?: boolean }) => Promise<boolean>;
     stopFind: (id: string, action?: "clearSelection" | "keepSelection") => Promise<boolean>;
+    snapshot: (id: string) => Promise<string>;
     state: (id: string) => Promise<{
       url: string;
       ad: string;

@@ -53,7 +53,7 @@ import {
 } from "../workbench-duzen";
 import { terminalTasi } from "../terminal-sessions";
 import { aiKapsamOdakAyarla } from "../ai-scope";
-import { PaneKabuk, PaneSekmeContext } from "./pane-kabuk";
+import { PaneKabuk } from "./pane-kabuk";
 import { Btn } from "../ui";
 import { ustKatmanAyarla } from "../overlay-layer";
 
@@ -1090,20 +1090,21 @@ export function GrupTab(props: {
           odakta ? "outline outline-1 -outline-offset-1 outline-accent/70" : ""
         } ${surukId === pane.id ? "opacity-50" : ""}`}
       >
-        <PaneSekmeContext.Provider value={() => paneSekmeCubugu(pane, tablar, aktifTab)}>
-          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-            {tablar.map((tab) => (
-              <div
-                key={tab.id}
-                className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
-                  tab.id === aktifTab.id ? "flex" : "hidden"
-                }`}
-              >
-                {paneTabIcerigi(pane, tab, tutac, kapatDugmesi, tab.id === aktifTab.id, odakta)}
-              </div>
-            ))}
-          </div>
-        </PaneSekmeContext.Provider>
+        <div className="flex h-7 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border bg-bg-2 px-1">
+          {paneSekmeCubugu(pane, tablar, aktifTab)}
+        </div>
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          {tablar.map((tab) => (
+            <div
+              key={tab.id}
+              className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
+                tab.id === aktifTab.id ? "flex" : "hidden"
+              }`}
+            >
+              {paneTabIcerigi(pane, tab, tutac, kapatDugmesi, tab.id === aktifTab.id, odakta)}
+            </div>
+          ))}
+        </div>
       </div>
     );
   }

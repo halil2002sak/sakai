@@ -1518,6 +1518,20 @@ ipcMain.handle("browser:stopfind", (_e, id, action) => {
   if (t) t.view.webContents.stopFindInPage(action === "keepSelection" ? "keepSelection" : "clearSelection");
   return true;
 });
+ipcMain.handle("browser:snapshot", async (_e, id) => {
+  const t = tarayicilar.get(String(id));
+  if (!t || t.view.webContents.isDestroyed()) return "";
+  try {
+    const img = await t.view.webContents.capturePage();
+    if (img.isEmpty()) return "";
+    const size = img.getSize();
+    const kucuk = size.width > 1600 ? img.resize({ width: 1600, quality: "good" }) : img;
+    const jpeg = kucuk.toJPEG(78);
+    return jpeg.length ? `data:image/jpeg;base64,${jpeg.toString("base64")}` : "";
+  } catch {
+    return "";
+  }
+});
 ipcMain.handle("browser:state", (_e, id) => {
   const t = tarayicilar.get(String(id));
   if (!t) return null;
