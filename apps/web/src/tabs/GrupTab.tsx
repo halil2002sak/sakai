@@ -375,7 +375,7 @@ function ChatGrupPane(props: {
 }
 
 function BrowserGrupPane(props: {
-  paneId: string;
+  kimlik: string;
   t: (k: string) => string;
   aktif: boolean;
   onOdak: () => void;
@@ -387,7 +387,7 @@ function BrowserGrupPane(props: {
   useEffect(() => {
     if (props.istek?.url) setUrl(props.istek.url);
   }, [props.istek?.n, props.istek?.url]);
-  const aracId = `gp-browser-${props.paneId}`;
+  const aracId = `gp-browser-${props.kimlik}`;
   return (
     <PaneKabuk
       baslik={props.baslik}
@@ -395,7 +395,7 @@ function BrowserGrupPane(props: {
       arac={<div id={aracId} className="flex min-w-0 flex-1 items-center" />}
       icerik={
         <BrowserView
-          id={`gp-${props.paneId}`}
+          id={`gp-${props.kimlik}`}
           url={url}
           aktif={props.aktif}
           onOdak={props.onOdak}
@@ -609,8 +609,6 @@ export function GrupTab(props: {
         if (p.id !== paneId) return p;
         if (p.tur === "empty" && !p.tabs?.length) return { ...p, tur };
         const mevcut = paneTablar(p);
-        const vars = mevcut.find((t) => t.tur === tur);
-        if (vars) return p.tabs?.length ? paneTabDurum(p, mevcut, vars.id) : p;
         const yeni: PaneTab = { id: yeniGrupPaneId(), tur };
         return paneTabDurum(p, [...mevcut, yeni], yeni.id);
       }),
@@ -864,7 +862,7 @@ export function GrupTab(props: {
           gomulu
           baslik={tutac}
           kapat={kapatDugmesi}
-          paneKey={pane.id}
+          paneKey={tab.id}
         />
       );
     }
@@ -913,7 +911,7 @@ export function GrupTab(props: {
     if (tur === "browser") {
       return (
         <BrowserGrupPane
-          paneId={pane.id}
+          kimlik={tab.id}
           t={t}
           aktif={props.aktif && aktifMi}
           onOdak={() => setOdak(pane.id)}
@@ -1189,8 +1187,7 @@ export function GrupTab(props: {
       {tabMenu && (() => {
         const pane = paneler.find((p) => p.id === tabMenu.paneId);
         if (!pane) return null;
-        const mevcutTurler = new Set(paneTablar(pane).map((t) => t.tur));
-        const secenekler = PANE_TURLERI.filter((x) => !mevcutTurler.has(x));
+        const secenekler = PANE_TURLERI;
         const sol = Math.max(8, Math.min(tabMenu.x, window.innerWidth - 232));
         const ust = Math.max(8, Math.min(tabMenu.y, window.innerHeight - 330));
         return createPortal(
@@ -1207,28 +1204,24 @@ export function GrupTab(props: {
             <span className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-faint">
               {t("grup.addTab")}
             </span>
-            {secenekler.length === 0 ? (
-              <span className="px-2 py-2 text-[11px] text-faint">{t("grup.allAppsOpen")}</span>
-            ) : (
-              <div className="grid grid-cols-2 gap-1">
-                {secenekler.map((tur) => (
-                  <button
-                    key={tur}
-                    type="button"
-                    onClick={() => {
-                      paneTabEkle(pane.id, tur);
-                      setTabMenu(null);
-                    }}
-                    className="flex min-w-0 items-center gap-1.5 rounded-md border border-border bg-bg-2 px-1.5 py-1.5 text-left text-[10.5px] text-muted transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text"
-                  >
-                    <span className="grid size-5 shrink-0 place-items-center rounded border border-border bg-surface text-faint">
-                      {paneIkon(tur)}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate">{paneEtiket(tur, t)}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="grid grid-cols-2 gap-1">
+              {secenekler.map((tur) => (
+                <button
+                  key={tur}
+                  type="button"
+                  onClick={() => {
+                    paneTabEkle(pane.id, tur);
+                    setTabMenu(null);
+                  }}
+                  className="flex min-w-0 items-center gap-1.5 rounded-md border border-border bg-bg-2 px-1.5 py-1.5 text-left text-[10.5px] text-muted transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text"
+                >
+                  <span className="grid size-5 shrink-0 place-items-center rounded border border-border bg-surface text-faint">
+                    {paneIkon(tur)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">{paneEtiket(tur, t)}</span>
+                </button>
+              ))}
+            </div>
           </div>,
           document.body,
         );

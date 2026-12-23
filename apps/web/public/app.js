@@ -75415,7 +75415,7 @@ function BrowserGrupPane(props) {
     if (props.istek?.url)
       setUrl(props.istek.url);
   }, [props.istek?.n, props.istek?.url]);
-  const aracId = `gp-browser-${props.paneId}`;
+  const aracId = `gp-browser-${props.kimlik}`;
   return /* @__PURE__ */ jsx_runtime43.jsx(PaneKabuk, {
     baslik: props.baslik,
     kapat: props.kapat,
@@ -75424,7 +75424,7 @@ function BrowserGrupPane(props) {
       className: "flex min-w-0 flex-1 items-center"
     }),
     icerik: /* @__PURE__ */ jsx_runtime43.jsx(BrowserView, {
-      id: `gp-${props.paneId}`,
+      id: `gp-${props.kimlik}`,
       url,
       aktif: props.aktif,
       onOdak: props.onOdak,
@@ -75604,9 +75604,6 @@ function GrupTab(props) {
       if (p.tur === "empty" && !p.tabs?.length)
         return { ...p, tur };
       const mevcut = paneTablar(p);
-      const vars = mevcut.find((t) => t.tur === tur);
-      if (vars)
-        return p.tabs?.length ? paneTabDurum(p, mevcut, vars.id) : p;
       const yeni = { id: yeniGrupPaneId(), tur };
       return paneTabDurum(p, [...mevcut, yeni], yeni.id);
     }));
@@ -75845,7 +75842,7 @@ function GrupTab(props) {
         gomulu: true,
         baslik: tutac,
         kapat: kapatDugmesi,
-        paneKey: pane.id
+        paneKey: tab.id
       });
     }
     if (tur === "chat") {
@@ -75886,7 +75883,7 @@ function GrupTab(props) {
     }
     if (tur === "browser") {
       return /* @__PURE__ */ jsx_runtime43.jsx(BrowserGrupPane, {
-        paneId: pane.id,
+        kimlik: tab.id,
         t,
         aktif: props.aktif && aktifMi,
         onOdak: () => setOdak(pane.id),
@@ -76157,8 +76154,7 @@ function GrupTab(props) {
         const pane = paneler.find((p) => p.id === tabMenu.paneId);
         if (!pane)
           return null;
-        const mevcutTurler = new Set(paneTablar(pane).map((t) => t.tur));
-        const secenekler = PANE_TURLERI.filter((x) => !mevcutTurler.has(x));
+        const secenekler = PANE_TURLERI;
         const sol = Math.max(8, Math.min(tabMenu.x, window.innerWidth - 232));
         const ust = Math.max(8, Math.min(tabMenu.y, window.innerHeight - 330));
         return import_react_dom6.createPortal(/* @__PURE__ */ jsx_runtime43.jsxs("div", {
@@ -76175,10 +76171,7 @@ function GrupTab(props) {
               className: "px-1 pb-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-faint",
               children: t("grup.addTab")
             }),
-            secenekler.length === 0 ? /* @__PURE__ */ jsx_runtime43.jsx("span", {
-              className: "px-2 py-2 text-[11px] text-faint",
-              children: t("grup.allAppsOpen")
-            }) : /* @__PURE__ */ jsx_runtime43.jsx("div", {
+            /* @__PURE__ */ jsx_runtime43.jsx("div", {
               className: "grid grid-cols-2 gap-1",
               children: secenekler.map((tur) => /* @__PURE__ */ jsx_runtime43.jsxs("button", {
                 type: "button",
@@ -76716,7 +76709,7 @@ function PreviewTab(props) {
 
 // apps/web/src/app.tsx
 var jsx_runtime46 = __toESM(require_jsx_runtime(), 1);
-var SURUM = "v1.1.6";
+var SURUM = "v1.1.7";
 var GRUP_SABLONLARI = [
   { anahtar: "kod", panes: ["files", "editor", "terminal"] },
   { anahtar: "arastirma", panes: ["chat", "browser"] },
