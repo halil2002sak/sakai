@@ -53,7 +53,7 @@ import {
 } from "../workbench-duzen";
 import { terminalTasi } from "../terminal-sessions";
 import { aiKapsamOdakAyarla } from "../ai-scope";
-import { PaneKabuk } from "./pane-kabuk";
+import { PaneKabuk, PaneSekmeContext } from "./pane-kabuk";
 import { Btn } from "../ui";
 import { ustKatmanAyarla } from "../overlay-layer";
 
@@ -976,6 +976,62 @@ export function GrupTab(props: {
     return null;
   }
 
+  function paneSekmeCubugu(pane: GrupPane, tablar: PaneTab[], aktifTab: PaneTab): ReactNode {
+    return (
+      <>
+        {tablar.map((tab) => {
+          const secili = tab.id === aktifTab.id;
+          return (
+            <div
+              key={tab.id}
+              className={`flex h-6 shrink-0 items-center gap-0.5 rounded-md border px-1 text-[10.5px] transition-colors ${
+                secili
+                  ? "border-border bg-bg-2 text-text"
+                  : "border-transparent text-muted hover:bg-bg-2 hover:text-text"
+              }`}
+            >
+              <button
+                type="button"
+                title={paneEtiket(tab.tur, t)}
+                onClick={() => paneTabSec(pane.id, tab.id)}
+                className="flex h-full min-w-0 max-w-[120px] items-center gap-1"
+              >
+                <span className="shrink-0 text-faint">{paneIkon(tab.tur)}</span>
+                <span className="truncate">{paneEtiket(tab.tur, t)}</span>
+              </button>
+              {tablar.length > 1 && (
+                <button
+                  type="button"
+                  title={t("grup.closeTab")}
+                  aria-label={t("grup.closeTab")}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    paneTabKapat(pane.id, tab.id);
+                  }}
+                  className="grid size-4 shrink-0 place-items-center rounded text-faint transition-colors hover:bg-surface-2 hover:text-text"
+                >
+                  <XIcon size={9} />
+                </button>
+              )}
+            </div>
+          );
+        })}
+        <button
+          type="button"
+          title={t("grup.addTab")}
+          aria-label={t("grup.addTab")}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setTabMenu({ paneId: pane.id, x: r.left, y: r.bottom + 2 });
+          }}
+          className="grid size-6 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-bg-2 hover:text-text"
+        >
+          <PlusIcon size={12} />
+        </button>
+      </>
+    );
+  }
+
   function paneKutusu(pane: GrupPane): ReactNode {
     const odakta = pane.id === odak;
     const tutac = paneTutac(pane, odakta);
@@ -1034,58 +1090,7 @@ export function GrupTab(props: {
           odakta ? "outline outline-1 -outline-offset-1 outline-accent/70" : ""
         } ${surukId === pane.id ? "opacity-50" : ""}`}
       >
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <div className="flex h-7 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border bg-bg-2 px-1">
-            {tablar.map((tab) => {
-              const secili = tab.id === aktifTab.id;
-              return (
-                <div
-                  key={tab.id}
-                  className={`flex h-5 shrink-0 items-center gap-0.5 rounded-md border px-1 text-[10.5px] transition-colors ${
-                    secili
-                      ? "border-border bg-surface text-text"
-                      : "border-transparent text-muted hover:bg-surface-2 hover:text-text"
-                  }`}
-                >
-                  <button
-                    type="button"
-                    title={paneEtiket(tab.tur, t)}
-                    onClick={() => paneTabSec(pane.id, tab.id)}
-                    className="flex h-full min-w-0 max-w-[140px] items-center gap-1"
-                  >
-                    <span className="shrink-0 text-faint">{paneIkon(tab.tur)}</span>
-                    <span className="truncate">{paneEtiket(tab.tur, t)}</span>
-                  </button>
-                  {tablar.length > 1 && (
-                    <button
-                      type="button"
-                      title={t("grup.closeTab")}
-                      aria-label={t("grup.closeTab")}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        paneTabKapat(pane.id, tab.id);
-                      }}
-                      className="grid size-4 shrink-0 place-items-center rounded text-faint transition-colors hover:bg-bg-2 hover:text-text"
-                    >
-                      <XIcon size={9} />
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-            <button
-              type="button"
-              title={t("grup.addTab")}
-              aria-label={t("grup.addTab")}
-              onClick={(e) => {
-                const r = e.currentTarget.getBoundingClientRect();
-                setTabMenu({ paneId: pane.id, x: r.left, y: r.bottom + 2 });
-              }}
-              className="grid size-5 shrink-0 place-items-center rounded text-muted transition-colors hover:bg-surface-2 hover:text-text"
-            >
-              <PlusIcon size={11} />
-            </button>
-          </div>
+        <PaneSekmeContext.Provider value={() => paneSekmeCubugu(pane, tablar, aktifTab)}>
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             {tablar.map((tab) => (
               <div
@@ -1098,7 +1103,7 @@ export function GrupTab(props: {
               </div>
             ))}
           </div>
-        </div>
+        </PaneSekmeContext.Provider>
       </div>
     );
   }
