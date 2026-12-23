@@ -3,7 +3,7 @@ import { APP_NAME } from "../brand";
 import { ceviri, type Dil } from "../i18n";
 import { oku } from "../shell/storage";
 
-export const SURUM = "v1.1.10";
+export const SURUM = "v1.2.0";
 
 export const GRUP_SABLONLARI: { anahtar: string; panes: string[] }[] = [
   { anahtar: "kod", panes: ["files", "editor", "terminal"] },

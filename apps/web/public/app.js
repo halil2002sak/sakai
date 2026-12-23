@@ -74280,7 +74280,7 @@ function WelcomeScreen(props) {
 
 // apps/web/src/app/yardimci.tsx
 var jsx_runtime34 = __toESM(require_jsx_runtime(), 1);
-var SURUM = "v1.1.10";
+var SURUM = "v1.2.0";
 var GRUP_SABLONLARI = [
   { anahtar: "kod", panes: ["files", "editor", "terminal"] },
   { anahtar: "arastirma", panes: ["chat", "browser"] },
