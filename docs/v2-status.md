@@ -71,3 +71,10 @@ M1 — clean frontend shell + Tauri/core scaffold (done).
 - Browser WebView2 child webview deadlock'u async komutlarla çözüldü; dış URL gezinmesi CDP ile doğrulandı.
 - `bun run check` yeşil (Rust testleri + cargo check + TS + Vite build); `clean-rewrite` GitHub'a push edildi.
 - Kalan: Tauri release paketleme + FFmpeg/pools resource bundle; tasarım cilalama turu (kullanıcıyla birlikte).
+
+
+## Packaging + pre-design checklist
+
+- `bun run tauri:build` passed; NSIS installer: `target/release/bundle/nsis/Sakai_2.0.0_x64-setup.exe` (63.5 MiB), FFmpeg + pools resources bundled.
+- Browser: http/https restriction, overlay/tab visibility handling; Chat: markdown + persisted messages; Capture status indicator; workspace rename/delete.
+- Still optional polish before design: capture preview, provider management UI, tool-calling loop, syntax highlighting, file rename dialog.

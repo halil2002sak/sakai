@@ -148,7 +148,7 @@ export function Rail({ onOpenPalette }: { onOpenPalette: () => void }) {
         <div className="palette-backdrop" onPointerDown={(event) => event.target === event.currentTarget && setDeleteId(null)}>
           <div className="card card__pad" style={{ width: 340, display: "flex", flexDirection: "column", gap: 10 }}>
             <div style={{ fontWeight: 600 }}>{t("shell.workspace.delete")}</div>
-            <div style={{ color: "var(--muted)", fontSize: 11.5 }}>{t("vault.encryptionHint")}</div>
+            <div style={{ color: "var(--muted)", fontSize: 11.5 }}>{t("shell.workspace.deleteHint")}</div>
             <div style={{ display: "flex", gap: 8 }}>
               <Button
                 variant="primary"
@@ -157,7 +157,7 @@ export function Rail({ onOpenPalette }: { onOpenPalette: () => void }) {
                   setDeleteId(null);
                 }}
               >
-                {t("common.close")}
+                {t("common.delete")}
               </Button>
               <Button variant="ghost" onClick={() => setDeleteId(null)}>
                 {t("common.cancel")}

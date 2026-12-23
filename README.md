@@ -24,7 +24,7 @@ Sadece arayüzü tarayıcıda görmek için: `bun run web:dev` (masaüstü komut
 ## Derleme
 
 ```bash
-bun run tauri:build   # src-tauri/target/release altında paket çıktısı
+bun run tauri:build   # installer: target/release/bundle/nsis/Sakai_<sürüm>_x64-setup.exe
 ```
 
 ## Veri klasörü
