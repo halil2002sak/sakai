@@ -59,8 +59,6 @@ export function CaptureTab(props: { t: (k: string) => string; aktif: boolean }) 
   const [kameraHata, setKameraHata] = useState(false);
   const [simdi, setSimdi] = useState(() => Date.now());
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const aktifRef = useRef(false);
-  aktifRef.current = durum.active;
   const kameraDurdurRef = useRef<(() => void) | null>(null);
 
   async function cihazlariYukle() {
@@ -136,13 +134,8 @@ export function CaptureTab(props: { t: (k: string) => string; aktif: boolean }) 
     if (durum.active) setHata("");
   }, [durum.active]);
 
-  // Pane kapanirsa arkada kalmasin: aktif kayit/yayini durdur.
-  useEffect(() => {
-    return () => {
-      if (aktifRef.current) void api?.stop();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // Kayit/yayin ana surecte calisir; sekme veya calisma alani degisse de devam eder.
+  // Durdurma yalnizca kullanici "Durdur" dediginde veya uygulama kapanirken yapilir.
 
   // sure sayaci
   useEffect(() => {

@@ -1094,7 +1094,11 @@ function captureBaslat(cfg) {
   };
   proc.on("error", (e) => bitir(e && e.message ? e.message : "ffmpeg başlatılamadı"));
   proc.on("exit", (code) => {
-    const hata = captureDurduruluyor || code === 0 ? "" : captureLog.slice(-3).join(" | ") || `ffmpeg exit ${code}`;
+    let hata = captureDurduruluyor || code === 0 ? "" : captureLog.slice(-3).join(" | ") || `ffmpeg exit ${code}`;
+    if (hata && plan.mode === "stream" && /Error opening output|I\/O error|End of file/i.test(captureLog.join("\n"))) {
+      hata =
+        "Yayın sunucusu bağlantıyı kabul etmedi: yayın anahtarı geçersiz, sıfırlanmış veya başka bir cihazda kullanımda olabilir. Kick/Twitch panelinden güncel anahtarı kopyalayıp ağ bağlantınızla birlikte tekrar deneyin.";
+    }
     bitir(hata);
   });
   return { ok: true, file: plan.file };

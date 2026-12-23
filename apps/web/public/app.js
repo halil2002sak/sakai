@@ -70751,7 +70751,7 @@ ${code >= 0 ? `[exit ${code}]` : "[closed]"}\r
     children: [
       /* @__PURE__ */ jsx_runtime32.jsx("div", {
         ref: kapRef,
-        className: "min-h-0 flex-1 overflow-hidden bg-bg px-3 pb-2 pt-2.5 [&_.xterm]:h-full"
+        className: "min-h-0 flex-1 overflow-hidden bg-bg [&_.xterm]:h-full [&_.xterm]:pb-2 [&_.xterm]:pl-3 [&_.xterm]:pr-3 [&_.xterm]:pt-2.5"
       }),
       cikti !== null && /* @__PURE__ */ jsx_runtime32.jsxs("div", {
         className: "absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2.5 rounded-lg border border-border-strong bg-surface-2 px-3 py-2 text-[11.5px] text-muted",
@@ -74130,8 +74130,6 @@ function CaptureTab(props) {
   const [kameraHata, setKameraHata] = import_react57.useState(false);
   const [simdi, setSimdi] = import_react57.useState(() => Date.now());
   const videoRef = import_react57.useRef(null);
-  const aktifRef = import_react57.useRef(false);
-  aktifRef.current = durum.active;
   const kameraDurdurRef = import_react57.useRef(null);
   async function cihazlariYukle() {
     if (!api)
@@ -74203,12 +74201,6 @@ function CaptureTab(props) {
     if (durum.active)
       setHata("");
   }, [durum.active]);
-  import_react57.useEffect(() => {
-    return () => {
-      if (aktifRef.current)
-        api?.stop();
-    };
-  }, []);
   import_react57.useEffect(() => {
     if (!durum.active)
       return;
@@ -76709,7 +76701,7 @@ function PreviewTab(props) {
 
 // apps/web/src/app.tsx
 var jsx_runtime46 = __toESM(require_jsx_runtime(), 1);
-var SURUM = "v1.1.9";
+var SURUM = "v1.1.10";
 var GRUP_SABLONLARI = [
   { anahtar: "kod", panes: ["files", "editor", "terminal"] },
   { anahtar: "arastirma", panes: ["chat", "browser"] },

@@ -74,6 +74,10 @@ function argumanlariKur(cfg, kayitDir) {
   if (mic) {
     args.push("-f", "dshow", "-rtbufsize", "32M", "-i", `audio=${mic}`);
     micIdx = idx++;
+  } else if (mod === "stream") {
+    // Yayinda mikrofon yoksa sessiz stereo/48k ses ekle (Kick/Twitch uyumlulugu).
+    args.push("-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000");
+    micIdx = idx++;
   }
 
   let graph;
@@ -96,10 +100,11 @@ function argumanlariKur(cfg, kayitDir) {
   args.push("-filter_complex", graph, "-map", "[v]");
   if (micIdx >= 0) args.push("-map", `${micIdx}:a:0`);
   args.push("-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-r", "30", "-g", "60");
-  if (micIdx >= 0) args.push("-c:a", "aac", "-b:a", "128k", "-ar", "44100");
+  if (micIdx >= 0) args.push("-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2");
 
   if (mod === "stream") {
     const hedef = yayinHedefi(cfg?.url, cfg?.key);
+    const srt = /^srt:/i.test(hedef);
     args.push(
       "-b:v",
       "3500k",
@@ -109,10 +114,9 @@ function argumanlariKur(cfg, kayitDir) {
       "7000k",
       "-tune",
       "zerolatency",
-      "-f",
-      /^srt:/i.test(hedef) ? "mpegts" : "flv",
-      hedef,
     );
+    if (!srt) args.push("-rtmp_live", "live");
+    args.push("-f", srt ? "mpegts" : "flv", hedef);
     return { args, file: hedef, mode: mod };
   }
 

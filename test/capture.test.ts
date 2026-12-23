@@ -82,4 +82,22 @@ describe("capture ffmpeg", () => {
       "rtmps://live-api-s.twitch.com:443/app/live_x",
     );
   });
+
+  test("stream adds silent stereo 48k audio when no mic and live rtmp flag", () => {
+    const plan = argumanlariKur({ mode: "stream", url: "rtmps://live.example.com/app/", key: "abc" }, "C:/tmp");
+    expect(plan.args).toContain("anullsrc=channel_layout=stereo:sample_rate=48000");
+    expect(plan.args).toContain("-rtmp_live");
+    expect(plan.args.slice(plan.args.indexOf("-c:a"), plan.args.indexOf("-c:a") + 6)).toEqual([
+      "-c:a",
+      "aac",
+      "-b:a",
+      "128k",
+      "-ar",
+      "48000",
+    ]);
+    expect(plan.args).toContain("-ac");
+    const srt = argumanlariKur({ mode: "stream", url: "srt://host:9000?mode=caller" }, "C:/tmp");
+    expect(srt.args).not.toContain("-rtmp_live");
+    expect(srt.args.slice(-2)).toEqual(["mpegts", "srt://host:9000?mode=caller"]);
+  });
 });
