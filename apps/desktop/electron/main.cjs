@@ -901,11 +901,18 @@ ipcMain.handle("extensions:add", async () => {
     if (secim.canceled || !secim.filePaths[0]) {
       return { ok: false, canceled: true, items: eklentiListesi() };
     }
-    const dir = secim.filePaths[0];
+    let dir = secim.filePaths[0];
     if (!fs.existsSync(path.join(dir, "manifest.json"))) {
       return { ok: false, error: "manifest.json bulunamadı", items: eklentiListesi() };
     }
-    if (eklentiKlasoruMu(dir)) eklentiUyumlulastir(dir);
+    if (!eklentiKlasoruMu(dir)) {
+      const ad = path.basename(dir).replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 40) || "eklenti";
+      const hedef = path.join(HOME, "extensions", `local-${ad}-${Date.now().toString(36)}`);
+      fs.mkdirSync(path.dirname(hedef), { recursive: true });
+      fs.cpSync(dir, hedef, { recursive: true });
+      dir = hedef;
+    }
+    eklentiUyumlulastir(dir);
     const varOlan = session.defaultSession.extensions
       .getAllExtensions()
       .find((e) => path.resolve(e.path).toLowerCase() === path.resolve(dir).toLowerCase());
