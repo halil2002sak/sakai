@@ -13,6 +13,14 @@ function argAl(onek) {
 const sayfaUrl = argAl("--sakai-tab-url=");
 const sayfaBaslik = argAl("--sakai-tab-title=");
 
+try {
+  const { sakaiPolyfill } = require("./ext-polyfill.js");
+  sakaiPolyfill(globalThis.chrome);
+  sakaiPolyfill(globalThis.browser);
+} catch {
+  /* polyfill yuklenemedi */
+}
+
 function kur() {
   const c = globalThis.chrome;
   if (!c || !c.tabs || typeof c.tabs.query !== "function" || c.tabs.__sakaiPatch) return false;
