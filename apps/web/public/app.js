@@ -58781,6 +58781,7 @@ function TabWorkbench(props) {
   const { t } = props;
   const [menu, setMenu] = import_react35.useState(null);
   const [surukId, setSurukId] = import_react35.useState(null);
+  const [birlesHedef, setBirlesHedef] = import_react35.useState(null);
   import_react35.useEffect(() => {
     ustKatmanAyarla("tab-menu", Boolean(menu));
   }, [menu]);
@@ -58855,16 +58856,38 @@ function TabWorkbench(props) {
                         e.dataTransfer.effectAllowed = "move";
                         setSurukId(s.id);
                       },
-                      onDragEnd: () => setSurukId(null),
-                      onDragOver: (e) => e.preventDefault(),
+                      onDragEnd: () => {
+                        setSurukId(null);
+                        setBirlesHedef(null);
+                      },
+                      onDragOver: (e) => {
+                        e.preventDefault();
+                        const r = e.currentTarget.getBoundingClientRect();
+                        const oran = r.width > 0 ? (e.clientX - r.left) / r.width : 0.5;
+                        const orta = oran > 0.3 && oran < 0.7;
+                        e.dataTransfer.dropEffect = orta ? "link" : "move";
+                        setBirlesHedef(orta && surukId && surukId !== s.id ? s.id : null);
+                      },
+                      onDragLeave: () => {
+                        if (birlesHedef === s.id)
+                          setBirlesHedef(null);
+                      },
                       onDrop: (e) => {
                         e.preventDefault();
-                        const from = e.dataTransfer.getData("text/plain");
-                        if (from && from !== s.id)
-                          props.onTasi(from, s.id);
+                        const from = e.dataTransfer.getData("text/plain") || surukId;
+                        const r = e.currentTarget.getBoundingClientRect();
+                        const oran = r.width > 0 ? (e.clientX - r.left) / r.width : 0.5;
+                        const orta = oran > 0.3 && oran < 0.7;
+                        setBirlesHedef(null);
                         setSurukId(null);
+                        if (!from || from === s.id)
+                          return;
+                        if (orta && props.onBirlestir)
+                          props.onBirlestir(from, s.id);
+                        else
+                          props.onTasi(from, s.id);
                       },
-                      className: `group flex h-8 min-w-0 max-w-[210px] shrink-0 cursor-pointer items-center gap-1.5 rounded-t-lg border border-b-0 px-2.5 text-[12px] transition-colors [-webkit-app-region:no-drag] ${surukId === s.id ? "opacity-50" : ""} ${aktif ? "border-border bg-surface text-text" : "border-transparent bg-transparent text-muted hover:bg-surface-2 hover:text-text"}`,
+                      className: `group flex h-8 min-w-0 max-w-[210px] shrink-0 cursor-pointer items-center gap-1.5 rounded-t-lg border border-b-0 px-2.5 text-[12px] transition-colors [-webkit-app-region:no-drag] ${surukId === s.id ? "opacity-50" : ""} ${birlesHedef === s.id ? "outline outline-1 -outline-offset-1 outline-accent bg-surface-2" : ""} ${aktif ? "border-border bg-surface text-text" : "border-transparent bg-transparent text-muted hover:bg-surface-2 hover:text-text"}`,
                       children: [
                         /* @__PURE__ */ jsx_runtime25.jsx("span", {
                           className: "shrink-0 text-faint",
@@ -76372,7 +76395,7 @@ function PreviewTab(props) {
 
 // apps/web/src/app.tsx
 var jsx_runtime46 = __toESM(require_jsx_runtime(), 1);
-var SURUM = "v1.1.1";
+var SURUM = "v1.1.2";
 var GRUP_SABLONLARI = [
   { anahtar: "kod", panes: ["files", "editor", "terminal"] },
   { anahtar: "arastirma", panes: ["chat", "browser"] },
@@ -76971,6 +76994,76 @@ function App() {
       return;
     liste.splice(toIdx, 0, oge);
     yazTab({ sekmeler: liste, aktifId: cur.aktifId });
+  }
+  function panellerIcinDuzen(paneller, kayitli) {
+    if (!paneller.length)
+      return null;
+    const idler = new Set(paneller.map((p) => p.id));
+    const dogru = duzenDogrula(kayitli, idler);
+    if (dogru)
+      return dogru;
+    let d = { tip: "pane", paneId: paneller[0].id };
+    for (let i = 1;i < paneller.length; i++) {
+      d = duzenPaneEkle(d, paneller[i - 1].id, paneller[i].id, "sag");
+    }
+    return d;
+  }
+  function duzenIdYenile(d, harita) {
+    if (d.tip === "pane")
+      return { ...d, paneId: harita.get(d.paneId) ?? d.paneId };
+    return { ...d, cocuklar: d.cocuklar.map((c) => ({ ...c, duzen: duzenIdYenile(c.duzen, harita) })) };
+  }
+  function sekmeBirlestir(fromId, toId) {
+    if (fromId === toId)
+      return;
+    const cur = tabsRef.current;
+    const kaynak = cur.sekmeler.find((s) => s.id === fromId);
+    const hedef = cur.sekmeler.find((s) => s.id === toId);
+    if (!kaynak || !hedef)
+      return;
+    if (kaynak.tur !== "group" || hedef.tur !== "group")
+      return;
+    const kaynakPaneller = kaynak.panes ?? [];
+    const hedefPaneller = hedef.panes ?? [];
+    if (!kaynakPaneller.length)
+      return;
+    if (hedefPaneller.length + kaynakPaneller.length > MAKS_PANE)
+      return;
+    const kullanilan = new Set(hedefPaneller.map((p) => p.id));
+    const harita = new Map;
+    const eklenecek = kaynakPaneller.map((p) => {
+      let id = p.id;
+      if (kullanilan.has(id)) {
+        id = yeniGrupPaneId();
+        while (kullanilan.has(id))
+          id = yeniGrupPaneId();
+        harita.set(p.id, id);
+      }
+      kullanilan.add(id);
+      return { ...p, id };
+    });
+    const kaynakDuzenHam = panellerIcinDuzen(kaynakPaneller, kaynak.layout);
+    const kaynakDuzen = kaynakDuzenHam && harita.size ? duzenIdYenile(kaynakDuzenHam, harita) : kaynakDuzenHam;
+    let yeniPaneller;
+    let yeniDuzen;
+    if (!hedefPaneller.length) {
+      yeniPaneller = eklenecek;
+      yeniDuzen = kaynakDuzen;
+    } else {
+      const hedefDuzen = panellerIcinDuzen(hedefPaneller, hedef.layout);
+      if (!hedefDuzen || !kaynakDuzen)
+        return;
+      yeniPaneller = [...hedefPaneller, ...eklenecek];
+      yeniDuzen = {
+        tip: "satir",
+        cocuklar: [
+          { oran: 24, duzen: hedefDuzen },
+          { oran: 24, duzen: kaynakDuzen }
+        ]
+      };
+    }
+    const yeniSekmeler = cur.sekmeler.filter((s) => s.id !== fromId).map((s) => s.id === toId ? { ...s, panes: yeniPaneller, ...yeniDuzen ? { layout: yeniDuzen } : {} } : s);
+    yazTab({ sekmeler: yeniSekmeler, aktifId: toId });
   }
   function sekmeGuncelle(id, yama) {
     const cur = tabsRef.current;
@@ -79021,6 +79114,7 @@ function App() {
         onKapatDigerleri: sekmeKapatDigerleri,
         onKapatSag: sekmeKapatSag,
         onTasi: sekmeTasi,
+        onBirlestir: sekmeBirlestir,
         onYeniSekme: yeniWorkbenchAc,
         onPalette: () => setPaletAcik(true),
         sekmeIkon,

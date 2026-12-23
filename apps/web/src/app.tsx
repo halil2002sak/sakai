@@ -96,8 +96,9 @@ import { WelcomeScreen } from "./welcome";
 import { PreviewTab } from "./tabs/PreviewTab";
 import type { Panel, PanelKind } from "./canvas-state";
 import { MAKS_PANE, paneGridStil, paneOzelSinif } from "./pane-grid";
+import { duzenDogrula, duzenPaneEkle, type Duzen } from "./workbench-duzen";
 
-const SURUM = "v1.1.1";
+const SURUM = "v1.1.2";
 
 const GRUP_SABLONLARI: { anahtar: string; panes: string[] }[] = [
   { anahtar: "kod", panes: ["files", "editor", "terminal"] },
@@ -730,6 +731,80 @@ function App() {
     if (!oge) return;
     liste.splice(toIdx, 0, oge);
     yazTab({ sekmeler: liste, aktifId: cur.aktifId });
+  }
+
+  function panellerIcinDuzen(
+    paneller: { id: string; tur: string; threadId?: string; slot?: { x: number; y: number; w: number; h: number } }[],
+    kayitli: Duzen | undefined,
+  ): Duzen | null {
+    if (!paneller.length) return null;
+    const idler = new Set(paneller.map((p) => p.id));
+    const dogru = duzenDogrula(kayitli, idler);
+    if (dogru) return dogru;
+    let d: Duzen = { tip: "pane", paneId: paneller[0]!.id };
+    for (let i = 1; i < paneller.length; i++) {
+      d = duzenPaneEkle(d, paneller[i - 1]!.id, paneller[i]!.id, "sag");
+    }
+    return d;
+  }
+
+  function duzenIdYenile(d: Duzen, harita: Map<string, string>): Duzen {
+    if (d.tip === "pane") return { ...d, paneId: harita.get(d.paneId) ?? d.paneId };
+    return { ...d, cocuklar: d.cocuklar.map((c) => ({ ...c, duzen: duzenIdYenile(c.duzen, harita) })) };
+  }
+
+  /** Bir sekmenin panelerini baska bir workbench sekmesine birlestirir (yan yana). */
+  function sekmeBirlestir(fromId: string, toId: string) {
+    if (fromId === toId) return;
+    const cur = tabsRef.current;
+    const kaynak = cur.sekmeler.find((s) => s.id === fromId);
+    const hedef = cur.sekmeler.find((s) => s.id === toId);
+    if (!kaynak || !hedef) return;
+    if (kaynak.tur !== "group" || hedef.tur !== "group") return;
+    const kaynakPaneller = kaynak.panes ?? [];
+    const hedefPaneller = hedef.panes ?? [];
+    if (!kaynakPaneller.length) return;
+    if (hedefPaneller.length + kaynakPaneller.length > MAKS_PANE) return;
+
+    const kullanilan = new Set(hedefPaneller.map((p) => p.id));
+    const harita = new Map<string, string>();
+    const eklenecek = kaynakPaneller.map((p) => {
+      let id = p.id;
+      if (kullanilan.has(id)) {
+        id = yeniGrupPaneId();
+        while (kullanilan.has(id)) id = yeniGrupPaneId();
+        harita.set(p.id, id);
+      }
+      kullanilan.add(id);
+      return { ...p, id };
+    });
+    const kaynakDuzenHam = panellerIcinDuzen(kaynakPaneller, kaynak.layout);
+    const kaynakDuzen = kaynakDuzenHam && harita.size ? duzenIdYenile(kaynakDuzenHam, harita) : kaynakDuzenHam;
+
+    let yeniPaneller: typeof hedefPaneller;
+    let yeniDuzen: Duzen | null;
+    if (!hedefPaneller.length) {
+      yeniPaneller = eklenecek;
+      yeniDuzen = kaynakDuzen;
+    } else {
+      const hedefDuzen = panellerIcinDuzen(hedefPaneller, hedef.layout);
+      if (!hedefDuzen || !kaynakDuzen) return;
+      yeniPaneller = [...hedefPaneller, ...eklenecek];
+      yeniDuzen = {
+        tip: "satir",
+        cocuklar: [
+          { oran: 24, duzen: hedefDuzen },
+          { oran: 24, duzen: kaynakDuzen },
+        ],
+      };
+    }
+
+    const yeniSekmeler = cur.sekmeler
+      .filter((s) => s.id !== fromId)
+      .map((s) =>
+        s.id === toId ? { ...s, panes: yeniPaneller, ...(yeniDuzen ? { layout: yeniDuzen } : {}) } : s,
+      );
+    yazTab({ sekmeler: yeniSekmeler, aktifId: toId });
   }
 
   function sekmeGuncelle(id: string, yama: Partial<Sekme>) {
@@ -2606,6 +2681,7 @@ function App() {
         onKapatDigerleri={sekmeKapatDigerleri}
         onKapatSag={sekmeKapatSag}
         onTasi={sekmeTasi}
+        onBirlestir={sekmeBirlestir}
         onYeniSekme={yeniWorkbenchAc}
         onPalette={() => setPaletAcik(true)}
         sekmeIkon={sekmeIkon}

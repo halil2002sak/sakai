@@ -15,6 +15,7 @@ export function TabWorkbench(props: {
   onKapatDigerleri: (id: string) => void;
   onKapatSag: (id: string) => void;
   onTasi: (fromId: string, toId: string) => void;
+  onBirlestir?: (fromId: string, toId: string) => void;
   onYeniSekme: () => void;
   onPalette: () => void;
   sekmeIkon: (s: Sekme) => ReactNode;
@@ -29,6 +30,7 @@ export function TabWorkbench(props: {
   const { t } = props;
   const [menu, setMenu] = useState<{ x: number; y: number; id: string } | null>(null);
   const [surukId, setSurukId] = useState<string | null>(null);
+  const [birlesHedef, setBirlesHedef] = useState<string | null>(null);
   useEffect(() => {
     ustKatmanAyarla("tab-menu", Boolean(menu));
   }, [menu]);
@@ -98,16 +100,37 @@ export function TabWorkbench(props: {
                   e.dataTransfer.effectAllowed = "move";
                   setSurukId(s.id);
                 }}
-                onDragEnd={() => setSurukId(null)}
-                onDragOver={(e) => e.preventDefault()}
+                onDragEnd={() => {
+                  setSurukId(null);
+                  setBirlesHedef(null);
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  const r = e.currentTarget.getBoundingClientRect();
+                  const oran = r.width > 0 ? (e.clientX - r.left) / r.width : 0.5;
+                  const orta = oran > 0.3 && oran < 0.7;
+                  e.dataTransfer.dropEffect = orta ? "link" : "move";
+                  setBirlesHedef(orta && surukId && surukId !== s.id ? s.id : null);
+                }}
+                onDragLeave={() => {
+                  if (birlesHedef === s.id) setBirlesHedef(null);
+                }}
                 onDrop={(e) => {
                   e.preventDefault();
-                  const from = e.dataTransfer.getData("text/plain");
-                  if (from && from !== s.id) props.onTasi(from, s.id);
+                  const from = e.dataTransfer.getData("text/plain") || surukId;
+                  const r = e.currentTarget.getBoundingClientRect();
+                  const oran = r.width > 0 ? (e.clientX - r.left) / r.width : 0.5;
+                  const orta = oran > 0.3 && oran < 0.7;
+                  setBirlesHedef(null);
                   setSurukId(null);
+                  if (!from || from === s.id) return;
+                  if (orta && props.onBirlestir) props.onBirlestir(from, s.id);
+                  else props.onTasi(from, s.id);
                 }}
                 className={`group flex h-8 min-w-0 max-w-[210px] shrink-0 cursor-pointer items-center gap-1.5 rounded-t-lg border border-b-0 px-2.5 text-[12px] transition-colors [-webkit-app-region:no-drag] ${
                   surukId === s.id ? "opacity-50" : ""
+                } ${
+                  birlesHedef === s.id ? "outline outline-1 -outline-offset-1 outline-accent bg-surface-2" : ""
                 } ${
                   aktif
                     ? "border-border bg-surface text-text"
